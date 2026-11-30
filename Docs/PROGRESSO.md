@@ -3172,3 +3172,18 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - **Testes:** `teste_painel` (série com lacunas, gráfico, página, API sem o ano, IDEB sem lacuna); 43 suítes sem falha sobre o código e sobre a imagem.
 - **Implantado em 28/11/2026, ~22h20 (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `e4dde3b`; backup ok; `atualizar` "pronto.".
 - **Conferido:** pmbora e cmbora, nos três indicadores: 2022 e 2023 marcados na tabela e no gráfico; a API de `saude_minimo` não tem 2022; sem erros nos logs.
+
+## 30/11/2026 — PNTP: checklist de evidências por critério; botões da home em 320 px (tag `pntp-evidencias`)
+- **Pedido do usuário:** "dentro do portal auto avaliação PNTP gostaria que para cada questionamento tenha a opção de registrarmos a evidência atendida dentro do portal como se fosse um checklist e qual lugar/sessão/página do portal atendemos o requisitado".
+- **Feito:**
+  - migração `051_orgao_pntp_evidencias.sql`: coluna `evidencias` (JSONB) em `pntp_marcacoes`, com `{item: {pagina, secao}}`;
+  - painel → Autoavaliação PNTP: em todo critério, um checklist com uma linha por item de verificação aplicável (D, A, S, G, F), mostrando ✓ ou ✗, a página do portal (com link) e a seção. O formulário fica numa linha própria da tabela, com "atende", "Página do portal" (sugestões: menus, seções da Transparência do órgão e páginas públicas, sem as que só existem na Câmara e sem `/api`) e "Seção ou local na página";
+  - critérios medidos pelo portal: só os locais são registrados ("Salvar locais"); a nota continua a da medição;
+  - a página da Disponibilidade é obrigatória quando o item atende e vira o "link da evidência"; endereço inválido é recusado; marcações antigas mostram o link como local da Disponibilidade;
+  - a planilha CSV ganhou a coluna "Onde no portal (checklist)"; tudo vai para a auditoria;
+  - `admin.css?v=32`.
+- **Junto:** página inicial com botões em grupos de até 280 px (telas de 320 px): letra menor, sem a seta, sem transbordar (`portal.css?v=49`). Conferido no Chrome em 300, 320, 360, 375, 768 e 1024 px, com a home de produção num iframe `srcdoc`.
+- **Conferência visual:** prévia da tela do PNTP (banco de teste, valores marcados EXEMPLO) injetada no Chrome com o CSS de produção. A primeira versão espremia o formulário na última coluna; ele foi para uma linha própria antes dos testes finais.
+- **Testes:** `teste_pntp` (checklist gravado, página da disponibilidade como link, sugestões, página inválida recusada, locais em critério automático sem mudar a nota, auditoria, CSV); 43 suítes sem falha sobre o código e sobre a imagem.
+- **Implantado em 30/11/2026, ~14h20 (Brasília)**, com aprovação do usuário ("implemente há snapshot"): mescla `69702d4`; backup ok; `atualizar` "pronto." (coluna criada nos dois órgãos).
+- **Conferido:** pmbora e cmbora 200 em `/`; `/admin/pntp` pede login; `admin.css?v=32` com as regras novas; `portal.css?v=49`; avaliação da Prefeitura (96 critérios, 40 automáticos, 25,1%) e da Câmara (83, 50, 22,5%) iguais às de antes; sem erros nos logs.
