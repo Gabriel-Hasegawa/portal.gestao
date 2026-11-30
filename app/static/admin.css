@@ -437,3 +437,15 @@ label.caixa{display:flex;gap:8px;align-items:flex-start;font-weight:600}
 .abas-diario .grupo+.grupo .rot,.abas-diario .grupo+.grupo .abas{border-top:1px solid var(--bd)}
 @media (max-width:720px){.abas-diario{grid-template-columns:minmax(0,1fr)}.abas-diario .rot{padding-top:8px}.abas-diario .grupo+.grupo .abas{border-top:0}}
 .filtro-linha{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:0 0 12px}.filtro-linha label{display:flex;flex-direction:column;gap:3px;font-weight:600;font-size:var(--fs-rotulo)}
+/* 30/11/2026: autoavaliação PNTP — checklist de evidências por critério (item, página e seção) */
+.pntp-check{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px;font-size:var(--fs-peq,.92em)}
+.pntp-check li{display:flex;gap:6px;align-items:baseline;min-width:0}.pntp-check li>span:last-child{min-width:0;overflow-wrap:anywhere}
+.pntp-check .marca{flex:0 0 1.1em;font-weight:700;text-align:center}.pntp-check .ck-sim .marca{color:#1E7B34}.pntp-check .ck-nao .marca{color:#A4260C}
+.pntp-check .sem-local{color:var(--sub)}
+tr.pntp-form>td{padding-top:0;border-top:0}tr.pntp-form details{max-width:980px}
+fieldset.pntp-ev{border:1px solid var(--bd,#D5DBE1);border-radius:10px;padding:10px 12px;margin:0;display:grid;gap:8px;min-width:0}
+.pntp-ev-cab,.pntp-ev-linha{display:grid;grid-template-columns:minmax(150px,.9fr) minmax(0,1.2fr) minmax(0,1.2fr);gap:8px;align-items:center}
+.pntp-ev-cab{font-size:var(--fs-rotulo);font-weight:700;color:var(--sub)}
+.campos-m .pntp-ev-linha label.item{flex-direction:row;align-items:center;gap:6px}
+.pntp-ev-linha .item{font-weight:600}
+@media (max-width:760px){.pntp-ev-cab{display:none}.pntp-ev-linha{grid-template-columns:1fr;padding-bottom:8px;border-bottom:1px solid var(--bd,#D5DBE1)}.pntp-ev-linha:last-child{border-bottom:0}}
