@@ -87,25 +87,77 @@ def marcacoes(banco, ciclo=CICLO):
     return {m['criterio']: m for m in db.todos(banco, 'SELECT * FROM pntp_marcacoes WHERE ciclo=%s', (ciclo,))}
 
 
-def validar_marcacao(c, itens, link):
-    """Erros da marcação (lista vazia = válida). Regras do Avalia: item "atende" exige o link da evidência; sem disponibilidade, nada mais conta."""
-    erros = []
+def _endereco_ok(l):
+    return (l.startswith('https://') or l.startswith('http://') or l.startswith('/')) and len(l) <= 500 and not any(ch in l for ch in ' <>"\'')
+
+
+def ler_evidencias(c, f):
+    """Checklist do formulário: {item: {'pagina', 'secao'}} para os itens aplicáveis com página ou seção preenchida."""
+    ev = {}
+    for i in aplicaveis(c):
+        pg, sc = (f.get(f'pagina_{i}') or '').strip(), ' '.join((f.get(f'secao_{i}') or '').split())[:200]
+        if pg or sc:
+            ev[i] = {'pagina': pg, 'secao': sc}
+    return ev
+
+
+def validar_marcacao(c, itens, link, evidencias=None):
+    """Erros da marcação (lista vazia = válida). Regras do Avalia: item "atende" exige o link da evidência; sem disponibilidade, nada mais conta.
+    O link da disponibilidade é a página informada no checklist (ou, como antes, o campo "link")."""
+    erros, ev = [], evidencias or {}
     if any(itens.get(i) for i in ITENS if not c['itens'][i]):
         erros.append('Há item marcado que não se aplica a este critério.')
     if any(itens.values()) and not itens.get('disponibilidade'):
         erros.append('Sem disponibilidade, os demais itens não contam: marque a disponibilidade ou desmarque os outros.')
     if itens.get('disponibilidade'):
-        l = (link or '').strip()
-        if not (l.startswith('https://') or l.startswith('http://') or l.startswith('/')) or len(l) > 500 or any(ch in l for ch in ' <>"\''):
-            erros.append('Informe o link da evidência (endereço completo, ou caminho do portal começando com “/”).')
+        l = ((ev.get('disponibilidade') or {}).get('pagina') or link or '').strip()
+        if not _endereco_ok(l):
+            erros.append('Informe a página do portal onde está a evidência (caminho começando com “/” ou endereço completo).')
+    ruins = [NOME_ITEM[i] for i, e in ev.items() if e.get('pagina') and not _endereco_ok(e['pagina'])]
+    if ruins:
+        erros.append('Página inválida em: ' + ', '.join(ruins) + ' (use um caminho começando com “/” ou um endereço completo).')
     return erros
 
 
-def gravar_marcacao(banco, cid, itens, link, obs, por, ciclo=CICLO):
+def _ev_json(ev):
     from psycopg.types.json import Jsonb
-    db.exe(banco, """INSERT INTO pntp_marcacoes (ciclo, criterio, itens, link, obs, por, em) VALUES (%s,%s,%s,%s,%s,%s,now())
-                     ON CONFLICT (ciclo, criterio) DO UPDATE SET itens=EXCLUDED.itens, link=EXCLUDED.link, obs=EXCLUDED.obs, por=EXCLUDED.por, em=now()""",
-           (ciclo, cid, Jsonb(itens), (link or '').strip(), (obs or '').strip()[:1000], por))
+    return Jsonb({i: {'pagina': e.get('pagina', ''), 'secao': e.get('secao', '')} for i, e in (ev or {}).items()})
+
+
+def gravar_marcacao(banco, cid, itens, link, obs, por, ciclo=CICLO, evidencias=None):
+    from psycopg.types.json import Jsonb
+    ev = evidencias or {}
+    link = ((ev.get('disponibilidade') or {}).get('pagina') or link or '').strip()
+    db.exe(banco, """INSERT INTO pntp_marcacoes (ciclo, criterio, itens, link, obs, por, em, evidencias) VALUES (%s,%s,%s,%s,%s,%s,now(),%s)
+                     ON CONFLICT (ciclo, criterio) DO UPDATE SET itens=EXCLUDED.itens, link=EXCLUDED.link, obs=EXCLUDED.obs, por=EXCLUDED.por, em=now(),
+                     evidencias=EXCLUDED.evidencias""",
+           (ciclo, cid, Jsonb(itens), link, (obs or '').strip()[:1000], por, _ev_json(ev)))
+
+
+def gravar_locais(banco, cid, evidencias, por, ciclo=CICLO):
+    """Critério medido pelo portal: registra só onde a evidência está (os itens e a nota continuam os da medição automática)."""
+    ev = evidencias or {}
+    link = (ev.get('disponibilidade') or {}).get('pagina', '')
+    db.exe(banco, """INSERT INTO pntp_marcacoes (ciclo, criterio, itens, link, obs, por, em, evidencias) VALUES (%s,%s,'{}',%s,'',%s,now(),%s)
+                     ON CONFLICT (ciclo, criterio) DO UPDATE SET evidencias=EXCLUDED.evidencias, link=EXCLUDED.link, por=EXCLUDED.por, em=now()""",
+           (ciclo, cid, link, por, _ev_json(ev)))
+
+
+def checklist(l):
+    """Linhas do checklist de um critério avaliado: uma por item aplicável, com situação e onde está no portal."""
+    c, m = l['c'], l['marcacao']
+    ev = dict((m or {}).get('evidencias') or {})
+    if m and m.get('link') and not ev.get('disponibilidade') and l['origem'] == 'marcacao':
+        ev['disponibilidade'] = {'pagina': m['link'], 'secao': ''}  # marcações antigas: só o link
+    if l['origem'] == 'auto' and l['link'] and not ev.get('disponibilidade'):
+        ev['disponibilidade'] = {'pagina': l['link'], 'secao': '', 'auto': True}
+    return [{'item': i, 'nome': NOME_ITEM[i], 'atende': bool(l['itens'] and l['itens'].get(i)), 'pagina': (ev.get(i) or {}).get('pagina', ''),
+             'secao': (ev.get(i) or {}).get('secao', ''), 'auto': (ev.get(i) or {}).get('auto', False)} for i in aplicaveis(c)]
+
+
+def texto_locais(l):
+    """Resumo do checklist para a planilha: "Disponibilidade: /pagina (seção); …"."""
+    return '; '.join(f"{x['nome']}: {x['pagina'] or '—'}" + (f" ({x['secao']})" if x['secao'] else '') for x in checklist(l) if x['pagina'] or x['secao'])
 
 
 def apagar_marcacao(banco, cid, ciclo=CICLO):
