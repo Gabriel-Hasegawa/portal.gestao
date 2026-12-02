@@ -5,9 +5,9 @@
 {% set P = passos_d %}
 <p><a href="/admin/sessoes">‹ Sessões</a> · <a href="/sessoes/{{ s.id }}">ver no portal ↗</a></p>
 <p class="legal">Registre cada etapa quando puder, durante ou depois da sessão. <strong>Nenhuma etapa é obrigatória</strong>: o que ficar sem registro simplesmente não aparece no portal, e cada parte é publicada separadamente.</p>
-<nav aria-label="Etapas da sessão"><ol class="sessao-mapa">{% for p in passos %}<li><a href="#{{ p.chave }}" class="{{ 'feito' if p.feito }}"><span class="n" aria-hidden="true">{{ '✓' if p.feito else loop.index }}</span>{{ p.titulo }}<span class="sr">: {{ 'registrado' if p.feito else 'sem registro' }}</span></a></li>{% endfor %}</ol></nav>
+<nav aria-label="Etapas da sessão" class="sessao-nav"><ol class="sessao-mapa" data-abas>{% for p in passos %}<li><a href="#{{ p.chave }}" id="aba-{{ p.chave }}" class="{{ 'feito' if p.feito }}"><span class="n" aria-hidden="true">{{ '✓' if p.feito else loop.index }}</span>{{ p.titulo }}<span class="sr">: {{ 'registrado' if p.feito else 'sem registro' }}</span></a></li>{% endfor %}<li><a href="#publicacao" id="aba-publicacao"><span class="n" aria-hidden="true">{{ passos|length + 1 }}</span>Publicação</a></li></ol></nav>
 
-<ol class="linha">
+<ol class="linha" id="etapas-sessao">
 <li class="etapa feito" id="agenda"><span class="marca" aria-hidden="true">1</span><section class="cx"><div class="cab-etapa"><h2>Agendamento</h2><span class="chip {{ 'ok' if s.situacao == 'realizada' else 'erro' if s.situacao == 'cancelada' else '' }}">{{ situacoes[s.situacao] }}</span></div>
 {{ f_ini('agenda') }}<div class="grade2"><label>Tipo<select name="tipo">{% for t in tipos_sessao %}<option {{ 'selected' if s.tipo == t }}>{{ t }}</option>{% endfor %}</select></label><label>Número<input name="numero" inputmode="numeric" value="{{ s.numero or '' }}" size="4"></label>
 <label>Data<input type="date" name="data" value="{{ s.data }}"></label><label>Hora marcada<input name="hora" value="{{ s.hora }}" size="6"></label></div>

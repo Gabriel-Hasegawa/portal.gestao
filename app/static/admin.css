@@ -449,3 +449,13 @@ fieldset.pntp-ev{border:1px solid var(--bd,#D5DBE1);border-radius:10px;padding:1
 .campos-m .pntp-ev-linha label.item{flex-direction:row;align-items:center;gap:6px}
 .pntp-ev-linha .item{font-weight:600}
 @media (max-width:760px){.pntp-ev-cab{display:none}.pntp-ev-linha{grid-template-columns:1fr;padding-bottom:8px;border-bottom:1px solid var(--bd,#D5DBE1)}.pntp-ev-linha:last-child{border-bottom:0}}
+/* sessão da Câmara em abas (02/12/2026); sem JS continua a linha do tempo com âncoras */
+.sessao-mapa.em-abas{gap:4px;border-bottom:2px solid var(--bd,#D9DEE5);padding-bottom:8px;margin-bottom:12px}
+.sessao-mapa.em-abas a{border-radius:8px}
+.sessao-mapa.em-abas a:hover{border-color:var(--cor)}
+.sessao-mapa.em-abas a.atual{background:var(--cor);border-color:var(--cor);color:#fff;font-weight:700}
+.sessao-mapa.em-abas a.atual .n{background:#fff;color:var(--cor)}
+.sessao-mapa.em-abas a:focus-visible{outline:3px solid var(--cor);outline-offset:2px}
+.linha.em-abas{padding-left:0}.linha.em-abas:before,.linha.em-abas>li.etapa>.marca{display:none}
+.linha.em-abas>li.etapa:focus{outline:none}
+.aba-passos{display:flex;justify-content:space-between;gap:8px;margin:16px 0 0;padding-top:10px;border-top:1px solid #EEF0F3;font-weight:600}

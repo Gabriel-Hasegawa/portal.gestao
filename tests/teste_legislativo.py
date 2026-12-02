@@ -244,6 +244,15 @@ ux = f"/admin/sessoes/{sx['id']}"
 r = ok(cm.get(ux), txt='Nenhuma etapa é obrigatória', nome='tela da sessão')
 for t_ in ('Agendamento', 'Pauta (Ordem do Dia)', 'Abertura e presença', 'Acontecimentos', 'Votações', 'Encerramento', 'Vídeos', 'Ata', 'Publicação no portal', 'Matéria nova nesta sessão'):
     if t_ not in r.text: falha(f'tela da sessão sem "{t_}"')
+# etapas em abas (02/12/2026): cada aba aponta para o painel da etapa, e cada formulário volta para a sua aba
+import re as _re
+_abas = _re.findall(r'<a href="#([a-z]+)" id="aba-\1"', r.text)
+if _abas != ['agenda', 'pauta', 'abertura', 'acontecimentos', 'votacoes', 'encerramento', 'videos', 'ata', 'publicacao']: falha(f'abas da sessão: {_abas}')
+if 'data-abas' not in r.text or 'id="etapas-sessao"' not in r.text: falha('tela da sessão sem a marcação das abas')
+for k_ in _abas:
+    if f'id="{k_}"' not in r.text: falha(f'aba {k_} sem painel')
+_alvos = set(_re.findall(r'action="/admin/sessoes/\d+#([a-z]+)"', r.text))
+if not _alvos or not _alvos <= set(_abas) | {'materia'}: falha(f'formulário volta para âncora sem aba: {_alvos}')
 # matéria nova dentro da sessão, com autores, lida e na pauta
 r = post(ux, {'acao': 'materia', 'tipo_materia': 'Moção', 'ementa': 'Moção de aplauso fictícia de teste.', 'autor': ['Carla Teste', 'Diego Teste'], 'lida': '1', 'na_pauta': '1', 'quorum': 'simples'},
          txt='Moção nº', nome='matéria nova')
