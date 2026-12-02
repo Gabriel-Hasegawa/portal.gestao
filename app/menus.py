@@ -71,13 +71,27 @@ def destino_valido(destino):
     d = (destino or '').strip()
     return bool(re.match(r'^(/[^\s]*|https://[^\s]+)$', d)) and len(d) <= 300
 
+CIDADE = '{cidade}'  # no rótulo, vira o nome curto do município da Identidade na hora de mostrar (02/12/2026)
+
+def rotulo_final(rotulo, cidade):
+    return (rotulo or '').replace(CIDADE, cidade or 'a cidade')
+
+def cidade_do_orgao(banco):
+    ident = db.cfg(banco, 'identidade', {}) or {}
+    return (ident.get('nome_curto') or '').strip()
+
 def semear(banco, tipo, cidade=''):
-    """Cria os itens padrão que ainda não existem (nunca altera o que o órgão editou)."""
+    """Cria os itens padrão que ainda não existem (nunca altera o que o órgão editou).
+    O rótulo guarda "{cidade}" (até 02/12/2026 guardava o nome da época, ex.: "Conheça Borá", e não acompanhava a Identidade)."""
     n = 0
     for i, (barra, rotulo, destino, modulo, classe) in enumerate(PADRAO.get(tipo, [])):
         r = db.exe(banco, 'INSERT INTO menus (barra, rotulo, destino, ordem, modulo, classe) VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (destino) DO NOTHING RETURNING 1',
-                   (barra, rotulo.replace('{cidade}', cidade or 'a cidade'), destino, (i + 1) * 10, modulo, classe))
+                   (barra, rotulo, destino, (i + 1) * 10, modulo, classe))
         n += 1 if r else 0
+    # uma vez por órgão: o "Conheça <nome antigo>" gravado pelo semear antigo passa a acompanhar o nome da Identidade
+    if not db.cfg(banco, 'menu_conheca_cidade'):
+        db.exe(banco, "UPDATE menus SET rotulo='Conheça {cidade}' WHERE destino='/conheca' AND rotulo LIKE 'Conheça %%' AND rotulo NOT LIKE '%%{cidade}%%'")
+        db.set_cfg(banco, 'menu_conheca_cidade', True)
     if not db.um(banco, 'SELECT 1 FROM atalhos LIMIT 1'):
         for i, (t, d, dest, ic) in enumerate(ATALHOS_PADRAO.get(tipo, [])):
             db.exe(banco, 'INSERT INTO atalhos (titulo, descricao, destino, icone, ordem) VALUES (%s,%s,%s,%s,%s)', (t, d, dest, ic, (i + 1) * 10))
@@ -96,13 +110,14 @@ def barras(banco, mods, defeso, ao_vivo=False, externos=None):
     Diário, e-SIC e Ouvidoria com sistema de terceiros cadastrado levam direto a ele, mesmo sem o módulo próprio."""
     from .sistemas import trocar_destino
     out = {b: [] for b in BARRAS}
+    cidade = cidade_do_orgao(banco)
     for m in db.todos(banco, 'SELECT * FROM menus WHERE ativo ORDER BY barra, ordem, id'):
         ext = trocar_destino(m['destino'], externos or {})
         if m['modulo'] and not mods.get(m['modulo']) and not ext:
             continue
         if defeso and m['classe'] in VEDADAS:
             continue
-        item = dict(m, vivo=bool(ao_vivo and normalizar(m['destino']) == '/transmissoes'), externo=bool(ext), nova_aba=bool(ext and ext['nova_aba']), destino=ext['url'] if ext else m['destino'])
+        item = dict(m, rotulo=rotulo_final(m['rotulo'], cidade), vivo=bool(ao_vivo and normalizar(m['destino']) == '/transmissoes'), externo=bool(ext), nova_aba=bool(ext and ext['nova_aba']), destino=ext['url'] if ext else m['destino'])
         if item['vivo']:
             item['rotulo'] = 'Ao vivo'
         out[m['barra']].append(item)

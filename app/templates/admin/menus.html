@@ -17,7 +17,7 @@
 <button class="btn sec">Salvar</button><button class="btn sec" name="acao" value="excluir_item">Excluir</button></form></td></tr>{% endfor %}
 </tbody></table></div></section>{% endfor %}
 <section class="cx"><h2>Novo item</h2><form class="campos" method="post" action="/admin/menus"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="novo">
-<div class="grade2"><label>Barra<select name="barra">{% for k, n in barras.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label><label>Rótulo<input name="rotulo" maxlength="60" required></label></div>
+<div class="grade2"><label>Barra<select name="barra">{% for k, n in barras.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label><label>Rótulo (<code>{cidade}</code> vira o nome curto do município da Identidade)<input name="rotulo" maxlength="60" required></label></div>
 <div class="grade2"><label>Destino (ex.: /legislacao ou https://…)<input name="destino" required></label><label>Ordem<input name="ordem" type="number" value="100"></label></div>
 <input type="hidden" name="ativo" value="1"><button class="btn">Incluir</button></form></section>
 {% elif aba == 'atalhos' %}
