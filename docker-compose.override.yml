@@ -1,0 +1,4 @@
+networks:
+  proxy:
+    external: true
+    name: portal-proxy
