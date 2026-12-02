@@ -121,7 +121,7 @@ def vhost(incluir=None, teste=None, excluir=None):
     """Conteúdo inteiro do portal-orgaos.conf (nginx)."""
     doms = dominios(incluir, teste, excluir)
     cab = ('# GERADO pelo ativador dos Portais (/opt/portal_web/deploy/ativador.sh) a partir do banco de controle. NÃO EDITE À MÃO.\n'
-           '# Um par de blocos por órgão publicado pelo console. O piloto continua em portal-bora.conf.\n\n')
+           '# Um par de blocos por órgão publicado pelo console. O piloto fica em portal-bora.conf, salvo com PILOTO_PELO_ATIVADOR=1.\n\n')
     return cab + '\n'.join(bloco(d) for d in doms)
 
 NOME_TRAEFIK = re.compile(r'^[A-Za-z0-9_-]{1,40}$')

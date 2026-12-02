@@ -131,6 +131,17 @@ checa(CFG.ip_cliente(req({'X-Forwarded-For': '1.2.3.4, 203.0.113.8'})) == '203.0
 checa(CFG.ip_cliente(req({})) == '10.0.0.9', 'IP: sem cabeçalhos, o da conexão')
 r = con.post('/orgao/1/dominio', data={'csrf': tok(con, '/orgao/1'), 'acao': 'ativar'}, follow_redirects=True)
 checa('publicados pelo portal-bora.conf' in r.text and 'portal-bora.conf' in con.get('/orgao/1').text, 'domínios do piloto ficam fora do ativador')
+# PILOTO_PELO_ATIVADOR=1 (VPS da gestão sem portal-bora.conf): o piloto ganha o botão e o pedido entra na fila como qualquer órgão
+o1 = db.um(db.PLATAFORMA, 'SELECT * FROM orgaos WHERE id=1')
+CFG.PILOTO_PELO_ATIVADOR = True
+DNS[o1['dominio']] = [VPS]
+t = con.get('/orgao/1').text
+checa('fora do ativador' not in t and re.search(r'<button class="btn"\s*>Publicar domínio</button>', t), 'com PILOTO_PELO_ATIVADOR o piloto mostra "Publicar domínio"')
+r = con.post('/orgao/1/dominio', data={'csrf': tok(con, '/orgao/1'), 'acao': 'ativar'}, follow_redirects=True)
+a1 = db.um(db.PLATAFORMA, 'SELECT * FROM ativacoes WHERE orgao_id=1 ORDER BY id DESC LIMIT 1')
+checa(a1 and a1['situacao'] == 'pendente' and 'Pedido de ativação registrado' in r.text, 'com PILOTO_PELO_ATIVADOR o pedido do piloto entra na fila')
+db.exe(db.PLATAFORMA, 'DELETE FROM ativacoes WHERE orgao_id=1')
+CFG.PILOTO_PELO_ATIVADOR = False
 anon = TestClient(app, base_url='http://gestao.localhost')
 checa(anon.post(f'{U}/dominio', data={'acao': 'ativar'}, follow_redirects=False).status_code in (302, 303, 400, 401, 403), 'sem login não pede ativação')
 

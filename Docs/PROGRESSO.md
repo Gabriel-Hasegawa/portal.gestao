@@ -3144,3 +3144,11 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - **Testes:** `teste_diario_fontes` (abas, ajuda fora do rótulo, cartões por padrão, linhas com 2 edições, valores inválidos recusados, volta para a aba); 43 suítes sem falha sobre o código e sobre a imagem.
 - **Implantado em 27/11/2026, ~13h20 (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `6fb6ded`; backup ok; `atualizar` "pronto.".
 - **Conferido:** pmbora e cmbora 200 em `/`, com `portal.css?v=47` servido; `admin.css?v=30` com as regras novas; Prefeitura com 122 edições da DOSP, ainda em cartões (padrão: 4); sem erros nos logs; app 71 MiB e worker 49 MiB.
+
+## 02/12/2026 — Piloto publicado pelo ativador na VPS nova da gestão (`PILOTO_PELO_ATIVADOR`)
+- **Pedido do usuário:** publicar pmalfa.fggtech.cloud (pm-bora) na mesma VPS da gestão ("suba a alteracao e implemente a liberacao da publicacao do piloto"; autorização: "autorizo gravar na VPS 189.24.42.140, commit/push no GitHub e recriar app e worker").
+- **Causa:** o console escondia "Publicar domínio" e recusava o pedido para o piloto sem nó, porque na VPS antiga os domínios dele ficavam no `portal-bora.conf` feito à mão. Na VPS nova esse arquivo não existe, então o domínio nunca era publicado. O ativador e `app/ativacao.py` não tinham regra de piloto.
+- **Feito:** opção `PILOTO_PELO_ATIVADOR` em `app/config.py` (desligada por padrão); `app/console.py` só trata o piloto como manual com a opção desligada; cabeçalho do vhost gerado ajustado; `tests/teste_ativacao.py` mantém o teste do bloqueio e testa a opção ligada (botão e pedido na fila). O ativador continua recusando domínio já presente em outro arquivo do nginx.
+- **Testes:** `teste_ativacao` sem falha num PostgreSQL descartável.
+- **Implantado em 02/12/2026, ~18h20 (Brasília):** backup `backups/diario-20261202-181351` antes (snapshot da Hostinger não confirmado); `.env` com `PILOTO_PELO_ATIVADOR=1` (cópia anterior guardada); `docker compose build app worker` e `up -d app worker`; app healthy, console 200 em `/login`.
+- **Pendente (usuário):** no console, órgão pm-bora → Publicação → "Publicar domínio".

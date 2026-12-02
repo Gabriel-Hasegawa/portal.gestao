@@ -31,6 +31,10 @@ LICENCA_VALIDADE_DIAS = int(env('LICENCA_VALIDADE_DIAS', '15') or 15)  # sem con
 INSTANCIA = env('INSTANCIA') if __import__('re').fullmatch(r'[a-z0-9]{1,20}', env('INSTANCIA')) else ''
 SUFIXO = f'-{INSTANCIA}' if INSTANCIA else ''      # "-camara": vai em portal-web-app-camara, portal-orgaos-camara.conf, portal-comum-camara.inc
 APP_ALIAS = f'portal-web-app{SUFIXO}'              # nome do app na rede do proxy (nginx/Traefik chegam ao app por ele)
+# Piloto (pm-bora/cm-bora) hospedado nesta VPS (02/12/2026): por padrão os domínios dele ficam no portal-bora.conf feito à mão,
+# fora do ativador. PILOTO_PELO_ATIVADOR=1 (VPS nova da gestão, sem portal-bora.conf) libera o "Publicar domínio" do console
+# para o piloto como para qualquer órgão; o ativador continua recusando domínio que já esteja em outro arquivo do nginx.
+PILOTO_PELO_ATIVADOR = env('PILOTO_PELO_ATIVADOR') in ('1', 'true', 'sim')
 
 def hoje() -> date:
     """Data de referência. DATA_SIMULADA (AAAA-MM-DD ou AAAA-MM-DDTHH:MM) permite testar período eleitoral, Diário etc."""

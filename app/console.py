@@ -173,7 +173,7 @@ def orgao(request: Request, oid: int):
     opc = [dict(chave=m[0], nome=m[1], desc=m[2], depende=m[5], on=contratados.get(m[0], False)) for m in MODULOS if m[3] == 'opc' and serve(m[0], o['tipo'])]
     anos = (c['fim'] - c['inicio']).days / 365.25
     from . import ativacao as AT
-    pub = {'dns': AT.dns(o['dominio'], AT.ip_do_no(o['no_id']) if o.get('no_id') else None), 'ultima': AT.ultima(oid), 'pilotos': {x['slug'] for x in provision.PILOTO}}
+    pub = {'dns': AT.dns(o['dominio'], AT.ip_do_no(o['no_id']) if o.get('no_id') else None), 'ultima': AT.ultima(oid), 'pilotos': set() if config.PILOTO_PELO_ATIVADOR else {x['slug'] for x in provision.PILOTO}}
     from . import licenca
     lic = licenca.situacao(o)
     lic['doc'] = licenca.documento(o)
@@ -383,8 +383,9 @@ async def orgao_dominio(request: Request, oid: int):
     o = db.um(db.PLATAFORMA, 'SELECT * FROM orgaos WHERE id=%s', (oid,))
     if not o:
         raise HTTPException(404)
-    if o['slug'] in {x['slug'] for x in provision.PILOTO} and not o.get('no_id'):
+    if o['slug'] in {x['slug'] for x in provision.PILOTO} and not o.get('no_id') and not config.PILOTO_PELO_ATIVADOR:
         # nesta VPS o piloto segue no portal-bora.conf (feito à mão); hospedado num nó, é publicado pelo ativador do nó como qualquer órgão
+        # (com PILOTO_PELO_ATIVADOR=1, o ativador desta VPS publica o piloto como qualquer órgão)
         return ir(f'/orgao/{oid}#publicacao', 'Os domínios do piloto são publicados pelo portal-bora.conf, fora do ativador.', request)
     from . import ativacao as AT
     ok, msg = AT.pedir(o, f.get('acao', ''), g['nome'])
