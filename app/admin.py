@@ -480,7 +480,13 @@ async def eleicao_post(request: Request):
 @r.get('/usuarios')
 def usuarios(request: Request):
     u = exige(request)
-    return T('usuarios', request, u, itens=db.todos(request.state.orgao['banco'], 'SELECT id, nome, email, cpf_final, setor, perfil, escopo, situacao, validade, ultimo_acesso, trocar_senha FROM usuarios ORDER BY nome'))
+    # totp_ativo, cpf_hash e bloqueado_ate: a tela usa nas pílulas e nos botões (até 02/12/2026 ficavam de fora e a pílula do
+    # 2º fator ficava sempre em "a cadastrar"); do cpf_hash só vai se existe, nunca o valor
+    return T('usuarios', request, u, itens=db.todos(request.state.orgao['banco'], 'SELECT id, nome, email, telefone, cpf_final, setor, perfil, escopo, situacao, validade, ultimo_acesso, trocar_senha, '
+                                                    'totp_ativo, (cpf_hash IS NOT NULL) AS cpf_hash, bloqueado_ate FROM usuarios ORDER BY nome'))
+
+def _telefone(v):
+    return re.sub(r'[^0-9()+\- ]', '', (v or '').strip())[:30]
 
 @r.post('/usuarios')
 async def usuarios_post(request: Request):
@@ -495,8 +501,8 @@ async def usuarios_post(request: Request):
         except ValueError:
             h = None
         try:
-            db.exe(b, 'INSERT INTO usuarios (nome, email, cpf_final, cpf_hash, setor, perfil, escopo, senha_hash, validade) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)',
-                   (f['nome'], f['email'].lower(), cpf_d[-2:], h, f.get('setor', ''), f['perfil'], f.get('escopo', ''), hash_senha(f['senha']), f.get('validade') or None))
+            db.exe(b, 'INSERT INTO usuarios (nome, email, telefone, cpf_final, cpf_hash, setor, perfil, escopo, senha_hash, validade) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)',
+                   (f['nome'], f['email'].lower(), _telefone(f.get('telefone')), cpf_d[-2:], h, f.get('setor', ''), f['perfil'], f.get('escopo', ''), hash_senha(f['senha']), f.get('validade') or None))
         except Exception:
             return ir('/admin/usuarios', 'Já existe usuário com esse e-mail.', request)
         auditar(request, f"Cadastrou usuário {f['nome']} ({PERFIS[f['perfil']]})")
@@ -504,6 +510,17 @@ async def usuarios_post(request: Request):
     uid = int(f['id'])
     if uid == u['id']:
         return ir('/admin/usuarios', 'Você não pode alterar o próprio acesso por aqui.', request)
+    if acao == 'dados':  # dados básicos de outro usuário (o próprio usuário usa "Meus dados")
+        nome = (f.get('nome') or '').strip()[:120]; email = (f.get('email') or '').strip().lower()
+        volta = f'/admin/usuarios?id={uid}'
+        if not nome or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email):
+            return ir(volta, 'Preencha o nome e um e-mail válido.', request)
+        if db.um(b, 'SELECT 1 FROM usuarios WHERE lower(email)=%s AND id<>%s', (email, uid)):
+            return ir(volta, 'Já existe usuário com esse e-mail.', request)
+        db.exe(b, 'UPDATE usuarios SET nome=%s, email=%s, telefone=%s, setor=%s, escopo=%s, validade=%s WHERE id=%s',
+               (nome, email, _telefone(f.get('telefone')), (f.get('setor') or '').strip()[:120], (f.get('escopo') or '').strip()[:200], f.get('validade') or None, uid))
+        auditar(request, f'Usuário {uid}: dados básicos corrigidos')
+        return ir(volta, 'Dados do usuário salvos.', request)
     if acao == 'suspender':
         db.exe(b, "UPDATE usuarios SET situacao='suspenso' WHERE id=%s", (uid,))
     elif acao == 'reativar':
@@ -528,6 +545,25 @@ async def usuarios_post(request: Request):
             return ir('/admin/usuarios', 'Esse CPF já está vinculado a outro usuário.', request)
     auditar(request, f'Usuário {uid}: {acao}')
     return ir('/admin/usuarios', 'Usuário atualizado.', request)
+
+# ---------- meus dados (o próprio usuário corrige nome, setor e telefone; e-mail e perfil só por outro administrador) ----------
+@r.get('/meus-dados')
+def meus_dados(request: Request):
+    u = exige(request)
+    d = db.um(request.state.orgao['banco'], 'SELECT nome, email, telefone, setor FROM usuarios WHERE id=%s', (u['id'],))
+    return T('meus_dados', request, u, d=d)
+
+@r.post('/meus-dados')
+async def meus_dados_post(request: Request):
+    u = exige(request); f = await ler_form(request)
+    nome = (f.get('nome') or '').strip()[:120]
+    if not nome:
+        return ir('/admin/meus-dados', 'Informe o nome.', request)
+    db.exe(request.state.orgao['banco'], 'UPDATE usuarios SET nome=%s, telefone=%s, setor=%s WHERE id=%s',
+           (nome, _telefone(f.get('telefone')), (f.get('setor') or '').strip()[:120], u['id']))
+    u['nome'] = nome; request.session['u'] = u
+    auditar(request, 'Atualizou os próprios dados')
+    return ir('/admin/meus-dados', 'Dados salvos.', request)
 
 @r.get('/auditoria')
 def auditoria(request: Request):

@@ -1,0 +1,3 @@
+{% extends 'admin/base.html' %}{% block h1 %}Meus dados{% endblock %}
+{% block conteudo %}<form class="campos" method="post" action="/admin/meus-dados" style="max-width:520px"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><label>Nome<input name="nome" value="{{ d.nome }}" required maxlength="120"></label><label>E-mail (é o login; muda só por outro administrador)<input value="{{ d.email }}" disabled></label><label>Telefone<input name="telefone" type="tel" value="{{ d.telefone or '' }}" maxlength="30" autocomplete="tel"></label><label>Setor<input name="setor" value="{{ d.setor or '' }}" maxlength="120"></label><button class="btn">Salvar</button></form>
+<p class="legal">Para trocar a senha, use <a href="/admin/senha">Trocar senha</a>.</p>{% endblock %}

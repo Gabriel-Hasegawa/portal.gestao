@@ -3152,3 +3152,10 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - **Testes:** `teste_ativacao` sem falha num PostgreSQL descartável.
 - **Implantado em 02/12/2026, ~18h20 (Brasília):** backup `backups/diario-20261202-181351` antes (snapshot da Hostinger não confirmado); `.env` com `PILOTO_PELO_ATIVADOR=1` (cópia anterior guardada); `docker compose build app worker` e `up -d app worker`; app healthy, console 200 em `/login`.
 - **Pendente (usuário):** no console, órgão pm-bora → Publicação → "Publicar domínio".
+
+## 02/12/2026 — Usuários do painel: pílula do 2º fator, dados básicos, "Meus dados" e telefone
+- **Pedido do usuário:** "eu deveria ter a opcao de pelo menos corrigir o nome, dados de contato, (dados basicos) e salvar, bem como conseguir cadastrar nova senha, e pilula de cadastro em 2fa nao atualiza"; aprovação: "pode implementar e acrescente telefone tambem".
+- **Causa da pílula:** a lista de `/admin/usuarios` não buscava `totp_ativo`, `cpf_hash` e `bloqueado_ate`; a pílula ficava sempre em "2º fator a cadastrar" e "Refazer 2º fator"/"Desbloquear"/"gov.br vinculado" nunca apareciam.
+- **Feito:** consulta da lista com essas colunas (do `cpf_hash` só se existe); migração `051_orgao_usuarios_telefone.sql` (`usuarios.telefone`); telefone no cadastro, na lista e no Gerenciar; seção "Dados básicos" em Gerenciar (nome, e-mail, telefone, setor, escopo, validade; e-mail repetido recusado; só para outro usuário); tela "Meus dados" (`/admin/meus-dados`: nome, telefone e setor do próprio usuário; e-mail só por outro administrador) com link no rodapé do menu. Nova senha continua em "Trocar senha". Tudo auditado.
+- **Testes:** nova suíte `teste_usuarios_dados`; `teste_painel_admin` e `teste_aprovacao` sem falha, cada um num PostgreSQL descartável. `teste_fluxos` falha no Diário (linha 60) igual no código anterior (sem relação com esta mudança).
+- **Implantado em 02/12/2026, ~19h00 (Brasília):** backup `backups/diario-20261202-185336`; build; `provision atualizar` aplicou a `051` (e semeou os exemplos da vitrine do piloto, marcados como exemplo, como faz em todo `atualizar`); app e worker recriados; pmalfa e gestão 200.
