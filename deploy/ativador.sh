@@ -164,8 +164,12 @@ renovacao() {
   local marca="$ESTADO/ultima-renovacao"
   [ -f "$marca" ] || { touch "$marca"; return; }
   if find "$CERTS_DIR/archive" -name '*.pem' -newer "$marca" 2>/dev/null | grep -q .; then
-    touch "$marca"
-    if nginx_testa_e_recarrega; then log "certificado renovado: nginx recarregado"; else log "certificado renovado, mas nginx -t falhou: NÃO recarregado"; fi
+    if nginx_testa_e_recarrega; then
+      touch "$marca"
+      log "certificado renovado: nginx recarregado"
+    else
+      log "certificado renovado, mas nginx falhou: nova tentativa na proxima verificacao"
+    fi
   fi
 }
 
