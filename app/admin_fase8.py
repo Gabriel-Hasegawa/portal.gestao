@@ -3,12 +3,14 @@ Comunicados e Conheça (perfis com fotos e vídeos)."""
 import re
 from datetime import date, datetime
 from fastapi import APIRouter, Request, HTTPException
+from fastapi.responses import JSONResponse
 from . import db, fase8 as F, menus as MN
 from .catalogo import CLASSES, VEDADAS
 from .web import ler_form, ir, exige, auditar
 from .admin import T, salvar_midia
 
 r = APIRouter(prefix='/_a')
+LOTE_FOTOS = 30  # fotos por envio no Conheça (sem JavaScript, todas no mesmo formulário)
 
 # ---------- Menus ----------
 @r.get('/menus')
@@ -246,8 +248,7 @@ async def conheca_post(request: Request):
         if not titulo:
             return ir(volta, 'Informe o título.', request)
         destaque = f.get('destaque') == '1'
-        if destaque and db.um(b, 'SELECT count(*) n FROM perfis WHERE destaque AND id<>%s', (pid or 0,))['n'] >= 3:
-            return ir(volta, 'Já há 3 perfis em destaque na página inicial. Tire um deles antes.', request)
+        # destaques sem limite (02/12/2026): a página inicial mostra até 5; com mais, sorteia a cada visita
         cat = f.get('categoria') if f.get('categoria') in F.CATEGORIAS else 'Lugares'
         classe = 'pub' if cat == 'Eventos' else (f.get('classe') if f.get('classe') in CLASSES else 'util')  # evento da gestão é publicidade (sai no defeso)
         html, desc = _rico(f, 'descricao')
@@ -293,20 +294,43 @@ async def conheca_post(request: Request):
         auditar(request, f"Conheça: perfil “{perfil['titulo']}” devolvido")
         return ir(volta, 'Perfil devolvido. O que esperava aprovação continua fora do ar.', request)
     if acao == 'foto':
-        arq = f.get('arquivo')
-        try:
-            url = await salvar_midia(request, u, arq, 'conheca', f.get('alt', '').strip(), f.get('credito', '').strip())
-        except ValueError as e:
-            return ir(volta, str(e), request)
+        # Envio em lote (02/12/2026): o campo "arquivo" pode trazer várias fotos (arrastar e soltar ou seleção múltipla).
+        # O painel manda uma por vez (js=1, resposta em JSON) para não estourar o limite de 25 MB por requisição do nginx;
+        # sem JavaScript, as fotos escolhidas vão juntas no mesmo envio.
+        form = await request.form()
+        arqs = [a for a in form.getlist('arquivo') if getattr(a, 'filename', '')][:LOTE_FOTOS]
+        js = f.get('js') == '1'
+        if not arqs:
+            return JSONResponse({'ok': 0, 'erros': ['Nenhuma foto recebida.']}, status_code=400) if js else ir(volta, 'Escolha ao menos uma foto.', request)
         pessoas, autoriz = f.get('tem_pessoas') == '1', f.get('autorizacao') == '1'
-        capa = f.get('capa') == '1' or not db.um(b, 'SELECT 1 FROM perfil_fotos WHERE perfil_id=%s', (pid,))
-        if capa:
-            db.exe(b, 'UPDATE perfil_fotos SET capa=FALSE WHERE perfil_id=%s', (pid,))
-        db.exe(b, 'INSERT INTO perfil_fotos (perfil_id, url, alt, legenda, credito, tem_pessoas, autorizacao_imagem, capa, aguarda_aprovacao) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)',
-               (pid, url, f.get('alt', '').strip()[:300], f.get('legenda', '').strip()[:200], f.get('credito', '').strip()[:200], pessoas, autoriz, capa, pendente))
-        auditar(request, f'Conheça: foto enviada ao perfil {pid}' + (' (com pessoas, autorização ' + ('registrada' if autoriz else 'NÃO registrada: não publica') + ')' if pessoas else ''))
-        return ir(volta, 'Foto enviada.' + (' Ela não aparece no portal até a autorização de uso de imagem ser registrada.' if pessoas and not autoriz else '')
-                  + (' Ela fica fora do ar até a aprovação.' if pendente else ''), request)
+        alt = f.get('alt', '').strip() if len(arqs) == 1 else ''  # texto alternativo é de cada foto: no lote fica para ajustar depois
+        legenda, credito = f.get('legenda', '').strip()[:200], f.get('credito', '').strip()[:200]
+        ok, erros = 0, []
+        for arq in arqs:
+            try:
+                url = await salvar_midia(request, u, arq, 'conheca', alt, credito)
+            except ValueError as e:
+                erros.append(f'{arq.filename}: {e}')
+                continue
+            capa = (f.get('capa') == '1' and ok == 0) or not db.um(b, 'SELECT 1 FROM perfil_fotos WHERE perfil_id=%s', (pid,))
+            if capa:
+                db.exe(b, 'UPDATE perfil_fotos SET capa=FALSE WHERE perfil_id=%s', (pid,))
+            db.exe(b, 'INSERT INTO perfil_fotos (perfil_id, url, alt, legenda, credito, tem_pessoas, autorizacao_imagem, capa, aguarda_aprovacao) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)',
+                   (pid, url, alt[:300], legenda, credito, pessoas, autoriz, capa, pendente))
+            ok += 1
+        if ok:
+            auditar(request, f'Conheça: {ok} foto(s) enviada(s) ao perfil {pid}' + (' (com pessoas, autorização ' + ('registrada' if autoriz else 'NÃO registrada: não publica') + ')' if pessoas else ''))
+        msg = (f'{ok} foto(s) enviada(s).' if ok != 1 else 'Foto enviada.') if ok else 'Nenhuma foto foi enviada.'
+        um = ok == 1
+        if ok and pessoas and not autoriz:
+            msg += (' Ela não aparece' if um else ' Elas não aparecem') + ' no portal até a autorização de uso de imagem ser registrada.'
+        if ok and pendente:
+            msg += ' Ela fica fora do ar até a aprovação.' if um else ' Elas ficam fora do ar até a aprovação.'
+        if erros:
+            msg += ' Não enviadas: ' + '; '.join(erros)
+        if js:
+            return JSONResponse({'ok': ok, 'erros': erros, 'msg': msg, 'pendente': bool(pendente)}, status_code=200 if ok else 400)
+        return ir(volta, msg, request)
     if acao == 'foto_editar':
         fid = int(f.get('foto_id') or 0)
         alt = f.get('alt', '').strip()

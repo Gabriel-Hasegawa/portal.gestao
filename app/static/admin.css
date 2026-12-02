@@ -428,3 +428,18 @@ label.caixa{display:flex;gap:8px;align-items:flex-start;font-weight:600}
 .abas.quebra{flex-wrap:wrap;overflow-x:visible;row-gap:0}
 .grade2>label.campo-curto{max-width:220px}
 @media (min-width:700px){.grade2.duas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Conheça: fotos em grade e envio em lote por arrastar e soltar (02/12/2026) */
+.fotos-adm{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin-bottom:18px}
+.fotos-adm .linha-foto{flex-direction:column!important;margin:0;position:relative}.fotos-adm .linha-foto>img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}
+.fotos-adm .capa-tag{position:absolute;top:20px;left:20px}.fotos-adm .grade2{grid-template-columns:1fr}
+.lote-fotos{border-top:1px solid var(--bd);padding-top:14px}.lote-fotos h3{margin:0}
+.soltar{border:2px dashed #9AA8B6;border-radius:14px;padding:26px 16px;text-align:center;background:#F7F9FB;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:6px;transition:background .15s,border-color .15s}
+.soltar p{margin:0}.soltar strong{color:var(--tx,#17212B)}.soltar.sobre{background:#E7F0F3;border-color:var(--cor);color:var(--cor)}
+.soltar-btn{position:relative;cursor:pointer}.soltar-btn:focus-within{outline:3px solid var(--cor);outline-offset:2px}
+.soltar-input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.lote-lista{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.lote-lista li{position:relative;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:#fff;font-size:var(--fs-etq)}
+.lote-lista .mini{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#EEF0F3}.lote-lista .nm{display:block;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lote-lista .st{display:block;padding:0 6px 5px;font-weight:700}.lote-lista .erro .st,.lote-lista .erro-envio .st{color:#9B1C1C}.lote-lista .feito .st{color:#146C43}.lote-lista .indo .st{color:var(--cor)}
+.lote-lista .tirar{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(23,33,43,.8);color:#fff;cursor:pointer;font-size:15px;line-height:1}
+.lote-status{margin:0;font-weight:700}.lote-status:empty{display:none}

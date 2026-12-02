@@ -132,12 +132,11 @@ t = tok(pm, f'/admin/conheca?id={pid}')
 ok(pm.post('/admin/conheca', data={'csrf': t, 'acao': 'video', 'id': pid, 'youtube': 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'}, follow_redirects=True), txt='Vídeo incluído', nome='vídeo do YouTube')
 ok(pm.get(f'/conheca/{slug}'), txt='youtube-nocookie.com/embed/aqz-KE-bpKQ', nome='vídeo sem cookies')
 ok(pm.get('/conheca?categoria=Lugares&q=praça'), txt='Praça de teste', nome='busca e filtro do Conheça')
-# no máximo 3 em destaque
+# destaques sem limite (02/12/2026): a página inicial mostra até 5, sorteados (teste em teste_conheca_lote.py)
 for k in range(4):
     t = tok(pm, '/admin/conheca')
     r = pm.post('/admin/conheca', data={'csrf': t, 'acao': 'perfil', 'titulo': f'Destaque {k}', 'categoria': 'Lugares', 'publicado': '1', 'destaque': '1'}, follow_redirects=True)
-checa(db.um(PM, 'SELECT count(*) n FROM perfis WHERE destaque')['n'] <= 3, 'no máximo 3 perfis em destaque')
-checa('Já há 3 perfis' in r.text, 'aviso do limite de destaques')
+checa(db.um(PM, "SELECT count(*) n FROM perfis WHERE destaque AND titulo LIKE 'Destaque %%'")['n'] == 4, 'mais de 3 perfis em destaque é permitido')
 # evento é publicidade: sai no defeso
 t = tok(pm, '/admin/conheca')
 pm.post('/admin/conheca', data={'csrf': t, 'acao': 'perfil', 'titulo': 'Festa de teste da gestão', 'categoria': 'Eventos', 'classe': 'util', 'publicado': '1'})

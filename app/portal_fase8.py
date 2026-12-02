@@ -1,4 +1,5 @@
 """Páginas públicas da Fase 8."""
+import random
 import csv, io, re
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import RedirectResponse, Response, JSONResponse
@@ -87,7 +88,8 @@ def perfil(request: Request, slug: str):
     p = next((x for x in F.perfis(b) if x['slug'] == slug), None)
     if not p:
         raise HTTPException(404, 'Perfil não encontrado.')
-    outros = [x for x in F.perfis(b) if x['id'] != p['id']][:3]
+    outros = [x for x in F.perfis(b) if x['id'] != p['id']]
+    outros = random.sample(outros, 3) if len(outros) > 3 else outros  # varia a cada visita (02/12/2026)
     return templates.TemplateResponse(request, 'portal/perfil.html', dict(ctx, p=p, fotos=F.fotos(b, p['id']), outros=outros,
         videos=db.todos(b, 'SELECT * FROM perfil_videos WHERE perfil_id=%s AND NOT aguarda_aprovacao ORDER BY ordem, id', (p['id'],)), legal='conheca'))
 

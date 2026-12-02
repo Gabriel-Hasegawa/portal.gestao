@@ -385,3 +385,84 @@
     cx.addEventListener('change', at); at();
   });
 })();
+
+/* Conheça: envio de várias fotos de uma vez, arrastando para o formulário (02/12/2026).
+   Envia uma foto por requisição (limite de 25 MB por envio no nginx) e mostra o andamento de cada uma. Sem JS, o campo múltiplo envia todas juntas. */
+(function () {
+  var form = document.querySelector('form[data-lote-fotos]');
+  if (!form || !window.fetch || !window.FormData) return;
+  var input = form.querySelector('input[type=file]'), zona = form.querySelector('[data-soltar]');
+  var lista = form.querySelector('[data-lote-lista]'), status = form.querySelector('[data-lote-status]'), botao = form.querySelector('[data-lote-enviar]');
+  var TIPOS = ['image/png', 'image/jpeg', 'image/webp'], MAX = 3 * 1024 * 1024, LIMITE = 30, itens = [], enviando = false;
+  input.required = false;
+  function desenhar() {
+    lista.hidden = !itens.length; lista.innerHTML = '';
+    itens.forEach(function (it, i) {
+      var li = document.createElement('li'); li.className = it.estado;
+      var img = document.createElement(TIPOS.indexOf(it.file.type) >= 0 ? 'img' : 'span'); img.className = 'mini'; if (img.tagName === 'IMG') { img.alt = ''; img.src = it.url; } li.appendChild(img);
+      var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = it.file.name; li.appendChild(nm);
+      var st = document.createElement('span'); st.className = 'st'; st.textContent = it.msg; li.appendChild(st);
+      if (!enviando && it.estado !== 'feito') {
+        var x = document.createElement('button'); x.type = 'button'; x.className = 'tirar'; x.textContent = '×';
+        x.setAttribute('aria-label', 'Tirar ' + it.file.name + ' do envio');
+        x.addEventListener('click', function () { URL.revokeObjectURL(it.url); itens.splice(i, 1); desenhar(); });
+        li.appendChild(x);
+      }
+      lista.appendChild(li);
+    });
+    var validas = itens.filter(function (it) { return it.estado === 'pronta'; }).length;
+    if (!enviando) status.textContent = itens.length ? validas + ' foto(s) pronta(s) para enviar.' : '';
+    botao.textContent = validas > 1 ? 'Enviar ' + validas + ' fotos' : 'Enviar fotos';
+  }
+  function juntar(files) {
+    var avisou = false;
+    Array.prototype.forEach.call(files, function (f) {
+      if (itens.some(function (it) { return it.file.name === f.name && it.file.size === f.size; })) return;
+      if (itens.length >= LIMITE) { avisou = true; return; }
+      var it = { file: f, url: URL.createObjectURL(f), estado: 'pronta', msg: 'Pronta' };
+      if (TIPOS.indexOf(f.type) < 0) { it.estado = 'erro'; it.msg = 'Formato não aceito'; }
+      else if (f.size > MAX) { it.estado = 'erro'; it.msg = 'Maior que 3 MB'; }
+      itens.push(it);
+    });
+    desenhar();
+    if (avisou) status.textContent = 'Limite de ' + LIMITE + ' fotos por envio. Envie estas e depois as demais.';
+  }
+  input.addEventListener('change', function () { juntar(input.files); input.value = ''; });
+  ['dragenter', 'dragover'].forEach(function (ev) { zona.addEventListener(ev, function (e) { e.preventDefault(); zona.classList.add('sobre'); }); });
+  ['dragleave', 'dragend'].forEach(function (ev) { zona.addEventListener(ev, function () { zona.classList.remove('sobre'); }); });
+  zona.addEventListener('drop', function (e) { e.preventDefault(); zona.classList.remove('sobre'); if (e.dataTransfer) juntar(e.dataTransfer.files); });
+  // solta fora da área não abre a imagem no navegador (perderia o que foi preenchido)
+  ['dragover', 'drop'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault(); }); });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (enviando) return;
+    var fila = itens.filter(function (it) { return it.estado === 'pronta' || it.estado === 'erro-envio'; });
+    if (!fila.length) { status.textContent = 'Escolha ou arraste ao menos uma foto.'; return; }
+    enviando = true; botao.disabled = true;
+    var feitas = 0, primeira = true, n = 0;
+    (function proxima() {
+      if (n >= fila.length) {
+        enviando = false; botao.disabled = false;
+        var falhas = fila.length - feitas;
+        status.textContent = feitas + ' de ' + fila.length + ' foto(s) enviada(s).' + (falhas ? ' Veja as que deram erro, corrija e envie de novo.' : ' Atualizando a página…');
+        desenhar();
+        if (!falhas) setTimeout(function () { location.href = location.href; }, 900);
+        return;
+      }
+      var it = fila[n++];
+      it.estado = 'indo'; it.msg = 'Enviando…'; status.textContent = 'Enviando ' + n + ' de ' + fila.length + '…'; desenhar();
+      var fd = new FormData(form);
+      fd.delete('arquivo'); fd.set('js', '1'); fd.append('arquivo', it.file, it.file.name);
+      if (!primeira) fd.delete('capa');
+      if (fila.length > 1) fd.delete('alt');
+      fetch(form.action, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.json().catch(function () { return { ok: 0, erros: ['Erro ' + r.status + (r.status === 400 ? ' (formulário expirado? recarregue a página)' : '')] }; }); })
+        .then(function (j) {
+          if (j.ok) { it.estado = 'feito'; it.msg = 'Enviada'; feitas++; primeira = false; }
+          else { it.estado = 'erro-envio'; it.msg = ((j.erros && j.erros[0]) || 'Erro no envio').replace(it.file.name + ': ', ''); }
+        })
+        .catch(function () { it.estado = 'erro-envio'; it.msg = 'Sem conexão'; })
+        .then(proxima);
+    })();
+  });
+})();

@@ -1,5 +1,5 @@
 """Portal público de cada órgão (Prefeitura ou Câmara)."""
-import re, secrets
+import random, re, secrets
 from pathlib import Path
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import FileResponse
@@ -7,6 +7,8 @@ from . import config, db, eleicao
 from . import avaliacao as AVAL
 from .catalogo import BLOCOS, VEDADAS, LARGURA, PARES
 from .web import templates, ctx_orgao, ler_form, ir
+
+MOSAICO_CONHECA = 5  # perfis no mosaico do Conheça da página inicial
 
 r = APIRouter(prefix='/_p')
 
@@ -103,7 +105,9 @@ def home(request: Request):
     from . import carta as CT
     dados['servicos_top'] = CT.mais_acessados(b, 6) if ctx['mods'].get('carta') else []
     dados['noticias8'] = F8.noticias_home(b) if ctx['mods'].get('noticias') else None
-    dados['perfis'] = F8.perfis(b, destaque=True)[:3]
+    # Conheça na página inicial (02/12/2026): até 5 perfis em destaque; com mais de 5, um sorteio novo a cada visita
+    dest = F8.perfis(b, destaque=True)
+    dados['perfis'] = random.sample(dest, MOSAICO_CONHECA) if len(dest) > MOSAICO_CONHECA else dest
     from . import portal_fase9 as P9  # galeria: últimos álbuns; sem o bloco "Galeria de fotos" visível, o Conheça mostra o botão
     dados['albuns'] = P9.albuns_publicos(b, limite=6, recentes=True)  # home: os 6 álbuns mais recentes
     dados['bloco_fotos'] = any(x['chave'] == 'fotos' for x in blocos)

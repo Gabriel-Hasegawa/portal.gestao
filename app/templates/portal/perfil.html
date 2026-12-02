@@ -1,16 +1,34 @@
 {% extends 'portal/base.html' %}
 {% block titulo %}{{ p.titulo }} — Conheça {{ ident.nome_curto or '' }} — {{ ident.nome }}{% endblock %}
 {% block conteudo %}
+{# Perfil do "Conheça" (redesenho 02/12/2026): capa grande com o título por cima, texto em coluna de leitura, galeria em mosaico com ampliação. #}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/conheca">Conheça {{ ident.nome_curto or 'a cidade' }}</a><span aria-hidden="true">›</span><span aria-current="page">{{ p.titulo }}</span></nav>
-<p class="rotulo">{{ p.categoria }}</p><h1>{{ p.titulo }}</h1>{{ legal_topo(legal) }}
-{% if fotos %}<figure class="perfil-capa"><img src="{{ fotos[0].url }}" alt="{{ fotos[0].alt }}"><figcaption>{{ fotos[0].legenda }}{% if fotos[0].credito %} · {{ fotos[0].credito }}{% endif %}</figcaption></figure>{% endif %}
-{% if p.html %}<div class="texto texto-rico">{{ p.html|rico }}</div>{% elif p.descricao %}<div class="texto">{% for par in p.descricao.split('\n') if par.strip() %}<p>{{ par }}</p>{% endfor %}</div>{% endif %}
-{% if fotos|length > 1 %}<section aria-labelledby="h-gal" class="secao"><h2 id="h-gal">Galeria de fotos</h2>
-<ul class="galeria">{% for f in fotos %}<li><a href="{{ f.url }}" data-galeria="{{ loop.index0 }}" aria-label="Ampliar foto {{ loop.index }} de {{ fotos|length }}: {{ f.alt }}"><img src="{{ f.url }}" alt="{{ f.alt }}" loading="lazy"></a>{% if f.legenda or f.credito %}<small>{{ f.legenda }}{% if f.credito %} · {{ f.credito }}{% endif %}</small>{% endif %}</li>{% endfor %}</ul>
+<article class="perfil9">
+{% if fotos %}<header class="perfil9-capa">
+<img src="{{ fotos[0].url }}" alt="{{ fotos[0].alt }}" fetchpriority="high">
+<div class="perfil9-tit"><p class="perfil9-cat">{{ p.categoria }}</p><h1>{{ p.titulo }}</h1>
+<p class="perfil9-meta">{% if fotos|length > 1 %}<span>{{ fotos|length }} fotos</span>{% endif %}{% if videos %}<span>{{ videos|length }} vídeo{{ 's' if videos|length > 1 }}</span>{% endif %}</p></div>
+{% if fotos[0].legenda or fotos[0].credito %}<p class="perfil9-cred">{{ fotos[0].legenda }}{% if fotos[0].legenda and fotos[0].credito %} · {% endif %}{% if fotos[0].credito %}Foto: {{ fotos[0].credito }}{% endif %}</p>{% endif %}
+</header>
+{% else %}<header class="perfil9-sem"><p class="rotulo">{{ p.categoria }}</p><h1>{{ p.titulo }}</h1></header>{% endif %}
+{{ legal_topo(legal) }}
+<div class="perfil9-corpo{{ ' sem-texto' if not (p.html or p.descricao) }}">
+{% if p.html %}<div class="perfil9-texto texto-rico">{{ p.html|rico }}</div>{% elif p.descricao %}<div class="perfil9-texto">{% for par in p.descricao.split('\n') if par.strip() %}<p>{{ par }}</p>{% endfor %}</div>{% endif %}
+<aside class="perfil9-ficha" aria-labelledby="h-ficha"><h2 id="h-ficha">Sobre este perfil</h2>
+<dl><div><dt>Categoria</dt><dd><a href="/conheca?categoria={{ p.categoria|urlencode }}">{{ p.categoria }}</a></dd></div>
+{% if fotos %}<div><dt>Fotos</dt><dd>{{ fotos|length }}</dd></div>{% endif %}{% if videos %}<div><dt>Vídeos</dt><dd>{{ videos|length }}</dd></div>{% endif %}</dl>
+{% if fotos|length > 1 or videos %}<ul class="perfil9-atalhos">{% if fotos|length > 1 %}<li><a href="#h-gal">Ver a galeria de fotos</a></li>{% endif %}{% if videos %}<li><a href="#h-vid">Assistir aos vídeos</a></li>{% endif %}</ul>{% endif %}
+<div class="perfil9-comp"><a class="btn sec" href="https://wa.me/?text={{ (p.titulo ~ ' ' ~ request.url)|urlencode }}" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+<button class="btn sec" type="button" data-copiar="{{ request.url }}">Copiar link</button><span role="status" class="perfil9-ok"></span></div>
+<script>document.querySelectorAll('[data-copiar]').forEach(function(b){b.addEventListener('click',function(){var s=b.parentNode.querySelector('.perfil9-ok');(navigator.clipboard?navigator.clipboard.writeText(b.getAttribute('data-copiar')):Promise.reject()).then(function(){s.textContent='Link copiado.'},function(){s.textContent=b.getAttribute('data-copiar')})})});</script>
+</aside></div>
+{% if fotos|length > 1 %}<section aria-labelledby="h-gal" class="secao perfil9-sec"><div class="perfil9-h"><h2 id="h-gal">Galeria de fotos</h2><span class="perfil9-n">{{ fotos|length }} fotos · clique para ampliar</span></div>
+<ul class="mosaico9{{ ' poucas' if fotos|length < 4 }}">{% for f in fotos %}<li><a href="{{ f.url }}" data-galeria="{{ loop.index0 }}" aria-label="Ampliar foto {{ loop.index }} de {{ fotos|length }}{{ ': ' ~ (f.legenda or f.alt) if (f.legenda or f.alt) }}"><img src="{{ f.url }}" alt="{{ f.alt }}" loading="lazy">{% if f.legenda %}<span class="leg" aria-hidden="true">{{ f.legenda }}</span>{% endif %}</a></li>{% endfor %}</ul>
 <dialog class="ampliada" aria-labelledby="amp-leg"><figure><img alt=""><figcaption id="amp-leg"></figcaption></figure><div class="botoes"><button class="btn sec" type="button" data-amp="-1">‹ Anterior</button><span role="status" data-amp-pos></span><button class="btn sec" type="button" data-amp="1">Próxima ›</button><button class="btn" type="button" data-amp-fechar>Fechar</button></div></dialog>
 <script type="application/json" id="fotos-dados">{{ fotos|map(attribute='url')|list|tojson }}</script>
-<script type="application/json" id="fotos-leg">{{ fotos|map(attribute='alt')|list|tojson }}</script></section>{% endif %}
-{% if videos %}<section aria-labelledby="h-vid" class="secao"><h2 id="h-vid">Vídeos</h2><div class="videos">{% for v in videos %}<figure><iframe src="https://www.youtube-nocookie.com/embed/{{ v.youtube_id }}?rel=0" title="Vídeo: {{ v.titulo or p.titulo }}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>{% if v.titulo %}<figcaption>{{ v.titulo }}</figcaption>{% endif %}</figure>{% endfor %}</div></section>{% endif %}
-{% if outros %}<section aria-labelledby="h-out" class="secao"><h2 id="h-out">Outros perfis</h2><ul class="perfis-grade">{% for x in outros %}<li><a href="/conheca/{{ x.slug }}">{% if x.capa %}<img src="{{ x.capa.url }}" alt="" loading="lazy">{% else %}<span class="sem-foto" aria-hidden="true"></span>{% endif %}<span class="t"><small>{{ x.categoria }}</small><strong>{{ x.titulo }}</strong></span></a></li>{% endfor %}</ul></section>{% endif %}
-<div class="acoes"><a class="btn sec" href="/conheca">Todos os perfis</a></div>
+<script type="application/json" id="fotos-leg">{% set legs = [] %}{% for f in fotos %}{% set _ = legs.append(((f.legenda or f.alt or '') ~ (' · Foto: ' ~ f.credito if f.credito else ''))|trim(' ·')) %}{% endfor %}{{ legs|tojson }}</script></section>{% endif %}
+{% if videos %}<section aria-labelledby="h-vid" class="secao perfil9-sec"><div class="perfil9-h"><h2 id="h-vid">Vídeos</h2></div><div class="videos">{% for v in videos %}<figure><iframe src="https://www.youtube-nocookie.com/embed/{{ v.youtube_id }}?rel=0" title="Vídeo: {{ v.titulo or p.titulo }}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>{% if v.titulo %}<figcaption>{{ v.titulo }}</figcaption>{% endif %}</figure>{% endfor %}</div></section>{% endif %}
+</article>
+{% if outros %}<section aria-labelledby="h-out" class="secao perfil9-sec"><div class="perfil9-h"><h2 id="h-out">Conheça também</h2><a href="/conheca">Ver todos os perfis ›</a></div><ul class="perfis-grade">{% for x in outros %}<li><a href="/conheca/{{ x.slug }}">{% if x.capa %}<img src="{{ x.capa.url }}" alt="" loading="lazy">{% else %}<span class="sem-foto" aria-hidden="true"></span>{% endif %}<span class="t"><small>{{ x.categoria }}</small><strong>{{ x.titulo }}</strong></span></a></li>{% endfor %}</ul></section>{% endif %}
+<div class="acoes"><a class="btn sec" href="/conheca">‹ Todos os perfis</a></div>
 {% endblock %}
