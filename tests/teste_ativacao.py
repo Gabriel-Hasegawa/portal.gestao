@@ -180,6 +180,16 @@ checa(not any('www' in k for k in traefik(False)['routers']), 'traefik: sem --ww
 DNS['www.pmw.exemplo.com'] = []
 checa(not any('www' in k for k in traefik(True)['routers']), 'traefik: www sem DNS fica de fora')
 
+# ---------- publicar de novo sem tirar do ar (03/12/2026) ----------
+db.exe(db.PLATAFORMA, "UPDATE ativacoes SET situacao='erro' WHERE orgao_id=%s AND situacao IN ('pendente','processando')", (o['id'],))
+db.exe(db.PLATAFORMA, 'UPDATE orgaos SET vhost_ativo=true WHERE id=%s', (o['id'],))
+DNS['pmativa.exemplo.com'] = [VPS]
+t = con.get(U).text
+checa('Publicar de novo</button>' in t and 'Tirar do ar</button>' in t and 'Publicar domínio</button>' not in t, 'publicado: mostra "Publicar de novo" ao lado de "Tirar do ar"')
+r = con.post(f'{U}/dominio', data={'csrf': tok(con, U), 'acao': 'ativar'}, follow_redirects=True)
+a2 = AT.ultima(o['id'])
+checa(a2 and a2['acao'] == 'ativar' and a2['situacao'] == 'pendente', 'publicar de novo entra na fila sem tirar do ar')
+
 if erros:
     print('ERROS:', len(erros)); [print(e) for e in erros]; sys.exit(1)
 print('ativação: tudo ok')

@@ -3313,3 +3313,4 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - nginx: www.DOMINIO → 301 para https://DOMINIO (só para domínios cujo certificado cobre o www, lido pelo ativador em CERTS_DIR). Traefik: rotas do www com redirectRegex quando o DNS do www aponta para a VPS.
 - Conclusão no console informa se o www entrou. Testes: teste_ativacao.py (novos casos) e tests/teste_ativador_www.sh (ativador com docker/certbot simulados).
 - Nós precisam do pacote novo (instalar.sh em modo atualização) e de nova publicação do domínio para ganhar o www.
+- Console: botão "Publicar de novo" para domínio já publicado (refaz certificado/configuração sem tirar do ar, ex.: incluir o www); comandos longos da página de instalação do nó quebram dentro do quadro.

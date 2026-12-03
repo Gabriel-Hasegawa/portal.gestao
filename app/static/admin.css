@@ -498,3 +498,6 @@ label.opc{flex-direction:row!important;gap:6px!important;font-weight:400!importa
 .msg-svc h3{margin-top:0}
 tr.svc-esic td:first-child{box-shadow:inset 5px 0 #2F6FB5}tr.svc-ouv td:first-child{box-shadow:inset 5px 0 #7B3FB0}
 .svc-legenda{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px;color:var(--sub)}
+
+/* 03/12/2026: comandos longos (instalação do nó) quebram dentro do quadro em vez de estourar a página */
+pre.trecho{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;overflow-x:auto}
