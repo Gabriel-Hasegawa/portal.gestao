@@ -3212,3 +3212,15 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - **Testes:** 43 suítes sem falha sobre o código e sobre a imagem.
 - **Implantado em 02/12/2026, ~22h (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `4dba65a`; backup ok; `atualizar` "pronto.".
 - **Conferido:** pmbora e cmbora 200; `/admin/sessoes/1` pede login (303); `admin.css?v=34` com as regras novas; sem erros nos logs.
+
+## 03/12/2026 — Legislaturas: editar e excluir; excluir vereador (tag `legislaturas-editar`)
+- **Pedido:** "eu preciso ter opcao de excluir/editar legislaturas, para excluir legislatura a mesma nao pode ter vereador inserido para isso primeiramente deve-se excluir o vereador para depois excluir a legislatura".
+- **Feito (painel da Câmara → Vereadores e Mesas → Legislaturas e Mesas):**
+  - "Editar legislatura": anos, prefeito e vice (o número não muda); anos com quatro anos; se os anos mudam, os biênios das Mesas e das datas de eleição/posse acompanham;
+  - "Excluir legislatura": só sem vereadores (a tela mostra "exclua antes os N vereador(es)" e o servidor recusa); exige "Confirmo a exclusão"; as Mesas da legislatura saem junto;
+  - "Excluir" em cada vereador (não existia), com confirmação. Recusado, com o motivo, quando há presença, voto, autoria, comissão, registro na linha do tempo de sessão ou cargo na Mesa: o histórico da Câmara não é apagado;
+  - tudo vai para a auditoria; sem migração.
+- **Conferência visual:** prévia do banco de teste (legislaturas e vereadores fictícios) renderizada com o `wkhtmltoimage` da VPS em 1366 px.
+- **Testes:** `teste_legislativo` (recusa com vereador, recusa sem confirmação, anos inválidos, biênios renomeados, vereador com autoria recusado, exclusão, auditoria, 16ª intacta); 43 suítes sem falha sobre o código e sobre a imagem.
+- **Implantado em 03/12/2026, ~7h35 (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `621ad2b`; backup ok; `atualizar` "pronto.".
+- **Conferido:** pmbora e cmbora 200; `/admin/legislaturas` pede login (303); `/vereadores` 200; sem erros nos logs.
