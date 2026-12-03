@@ -55,7 +55,8 @@ def pacote_codigo():
         for base, dest in ((FONTE / 'deploy', 'portal_web/deploy'), (APP, 'portal_web/app')):
             for p in sorted(base.rglob('*')):
                 rel = p.relative_to(base)
-                if p.is_file() and not _ignora(rel):
+                # arquivo que o app não consegue ler (ex.: script só do root) fica fora do pacote em vez de derrubar o download (03/12/2026)
+                if p.is_file() and not _ignora(rel) and os.access(p, os.R_OK):
                     t.add(p, arcname=f'{dest}/{rel.as_posix()}', recursive=False)
     return buf.getvalue()
 
