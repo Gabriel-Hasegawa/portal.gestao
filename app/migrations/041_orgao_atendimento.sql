@@ -84,14 +84,7 @@ CREATE TABLE IF NOT EXISTS email_fila (
 );
 CREATE INDEX IF NOT EXISTS email_fila_pend_idx ON email_fila (id) WHERE enviado_em IS NULL;
 
--- SMTP próprio do órgão (opcional). Senha CIFRADA com a CHAVE_CREDENCIAIS; nenhuma tela a devolve.
-CREATE TABLE IF NOT EXISTS atendimento_smtp (
-  id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
-  servidor TEXT NOT NULL, porta INT NOT NULL, seguranca TEXT NOT NULL CHECK (seguranca IN ('ssl','starttls','nenhuma')),
-  usuario TEXT NOT NULL DEFAULT '', senha_cifrada TEXT NOT NULL DEFAULT '', remetente TEXT NOT NULL, remetente_nome TEXT NOT NULL DEFAULT '',
-  atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now(), atualizado_por TEXT NOT NULL DEFAULT '',
-  teste_em TIMESTAMPTZ, teste_resultado TEXT NOT NULL DEFAULT ''
-);
+-- (03/12/2026) O SMTP do órgão virou o "e-mail do portal": tabela smtp_portal, criada em 054_orgao_smtp_portal.sql.
 
 -- LAI arts. 24, 30 e 31: informações classificadas (grau, assunto, categoria, fundamento, prazo) e desclassificadas
 CREATE TABLE IF NOT EXISTS info_classificadas (
