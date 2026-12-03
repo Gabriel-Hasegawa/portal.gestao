@@ -3187,3 +3187,16 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - **Testes:** `teste_pntp` (checklist gravado, página da disponibilidade como link, sugestões, página inválida recusada, locais em critério automático sem mudar a nota, auditoria, CSV); 43 suítes sem falha sobre o código e sobre a imagem.
 - **Implantado em 30/11/2026, ~14h20 (Brasília)**, com aprovação do usuário ("implemente há snapshot"): mescla `69702d4`; backup ok; `atualizar` "pronto." (coluna criada nos dois órgãos).
 - **Conferido:** pmbora e cmbora 200 em `/`; `/admin/pntp` pede login; `admin.css?v=32` com as regras novas; `portal.css?v=49`; avaliação da Prefeitura (96 critérios, 40 automáticos, 25,1%) e da Câmara (83, 50, 22,5%) iguais às de antes; sem erros nos logs.
+
+## 03/12/2026 — Sessão da Câmara: etapas em abas (tag `sessao-abas`)
+- **Pedido:** "a parte de agendamento/gerenciamento de sessoes, ao inves ser por ancora ficando cada etapa uma abaixo da outra seja configurado para abas".
+- **Feito:**
+  - painel da Câmara → Sessões → uma sessão: a barra de etapas virou barra de abas (Agendamento, Pauta, Abertura e presença, Acontecimentos, Votações, Encerramento, Vídeos, Ata, Publicação), e só a etapa escolhida aparece. "Publicação" entrou na barra;
+  - os formulários já enviavam para `#etapa`, e o navegador mantém o `#` depois do redirecionamento: ao salvar, a tela volta à mesma aba (`#materia` abre a aba Pauta com o quadro aberto);
+  - abas acessíveis (`role=tab/tabpanel`, setas, Home, End) e links "anterior / próxima" no pé de cada etapa;
+  - sem JavaScript, continua a linha do tempo com âncoras;
+  - código único: a tela só existe no módulo legislativo; `admin.js?v=10`, `admin.css?v=33`.
+- **Testes:** `teste_legislativo` confere as 9 abas, um painel para cada uma e que todo formulário volta para uma aba existente; 43 suítes sem falha sobre o código e sobre a imagem.
+- **Não conferido visualmente:** o Chrome estava desconectado e não há navegador na VPS; a troca de abas no navegador foi revisada só no código. Conferir abrindo uma sessão no painel da Câmara.
+- **Implantado em 03/12/2026, ~21h10 (Brasília, 02/12)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `c9fcea3`; backup ok; `atualizar` "pronto.".
+- **Conferido:** pmbora e cmbora 200 em `/`; `/admin/sessoes/1` pede login (303); `admin.js?v=10` e `admin.css?v=33` com as regras novas; sem erros nos logs.
