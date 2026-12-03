@@ -2,7 +2,7 @@
 <title>{% block titulo %}Painel{% endblock %} — {{ ident.nome }}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&display=swap">
-<link rel="stylesheet" href="/static/admin.css?v=32"><style>:root{--cor:{{ tokens.cor }};--cor-escura:{{ tokens.cor_escura }}}</style></head>
+<link rel="stylesheet" href="/static/admin.css?v=33"><style>:root{--cor:{{ tokens.cor }};--cor-escura:{{ tokens.cor_escura }}}</style></head>
 <body><a class="pular" href="#conteudo">Ir para o conteúdo</a><div class="casca">
 {% set aba_q = request.query_params.get('aba', '') %}
 {% macro item(href, ic, rotulo, badge=0, ativo=None) %}{% set on = ativo if ativo is not none else (atual == href or (href != '/' and atual.startswith(href))) %}<a href="/admin{{ href }}"{% if on %} aria-current="page"{% endif %}>{{ icone(ic, 20) }}<span>{{ rotulo }}</span>{% if badge %}<span class="badge" aria-label="{{ badge }} pendente(s)">{{ badge }}</span>{% endif %}</a>{% endmacro %}
@@ -27,4 +27,4 @@
 {% if defeso %}<div class="defeso" role="status">Período eleitoral em vigor até {{ eleicao.fim|br }}: conteúdos de publicidade, agentes políticos e marcas de gestão estão fora do ar.</div>{% endif %}
 <header class="barra"><button type="button" class="btn-menu" aria-controls="menu-painel" aria-expanded="false" hidden>{{ icone('menu', 20) }}<span>Menu</span></button><h1>{% block h1 %}{% endblock %}</h1><input type="hidden" name="csrf" value="{{ csrf_token(request) }}" form="sem-form" aria-hidden="true"><a class="ver-portal" href="/" target="_blank" rel="noopener">Ver portal <span aria-hidden="true">↗</span><span class="sr"> (abre em nova aba)</span></a></header>
 <main id="conteudo" tabindex="-1">{% set m = pega_msg(request) %}{% if m %}<p class="msg" role="status">{{ m }}</p>{% endif %}{% block conteudo %}{% endblock %}</main>
-</div></div><script src="/static/admin.js?v=9" defer></script></body></html>
+</div></div><script src="/static/admin.js?v=10" defer></script></body></html>
