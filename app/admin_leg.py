@@ -75,6 +75,54 @@ async def legislaturas_post(request: Request):
             db.exe(b, 'INSERT INTO mesa_bienios (legislatura, bienio, eleicao, posse, ato) VALUES (%s,%s,%s,%s,%s) ON CONFLICT (legislatura, bienio) DO UPDATE SET eleicao=EXCLUDED.eleicao, posse=EXCLUDED.posse, ato=EXCLUDED.ato',
                    (leg, bi, _d(f.get('eleicao')), _d(f.get('posse')), f.get('ato', '')[:300]))
             msg = f'Mesa do biênio {bi} salva.'
+        elif acao == 'editar_leg':
+            L_ = db.um(b, 'SELECT * FROM legislaturas WHERE numero=%s', (leg,))
+            if not L_:
+                raise ValueError('Legislatura não encontrada.')
+            anos = (f.get('anos') or '').strip().replace('-', '–')
+            if not re.match(r'^\d{4}–\d{4}$', anos):
+                raise ValueError('Anos no formato 2029–2032.')
+            a1, z1 = [int(x) for x in anos.split('–')]
+            if z1 != a1 + 3:
+                raise ValueError('A legislatura tem quatro anos (ex.: 2029–2032).')
+            with db.conn(b) as c:
+                c.execute('UPDATE legislaturas SET anos=%s, prefeito=%s, vice=%s WHERE numero=%s', (anos, (f.get('prefeito') or '')[:120], (f.get('vice') or '')[:120], leg))
+                if anos != L_['anos']:  # os biênios das Mesas acompanham os anos
+                    a0, z0 = [int(x) for x in L_['anos'].replace('-', '–').split('–')]
+                    for velho, novo_ in ((f'{a0}–{a0 + 1}', f'{a1}–{a1 + 1}'), (f'{a0 + 2}–{z0}', f'{a1 + 2}–{z1}')):
+                        c.execute('UPDATE mesas SET bienio=%s WHERE legislatura=%s AND bienio=%s', (novo_, leg, velho))
+                        c.execute('UPDATE mesa_bienios SET bienio=%s WHERE legislatura=%s AND bienio=%s', (novo_, leg, velho))
+            msg = f'{leg}ª Legislatura atualizada.' + (' Os biênios das Mesas acompanharam os anos novos.' if anos != L_['anos'] else '')
+        elif acao == 'excluir_leg':
+            if not db.um(b, 'SELECT 1 FROM legislaturas WHERE numero=%s', (leg,)):
+                raise ValueError('Legislatura não encontrada.')
+            n = db.um(b, 'SELECT count(*) n FROM vereadores WHERE legislatura=%s', (leg,))['n']
+            if n:
+                raise ValueError(f'A {leg}ª Legislatura ainda tem {n} vereador(es). Exclua os vereadores primeiro e depois a legislatura.')
+            if f.get('confirmo') != '1':
+                raise ValueError('Marque “Confirmo a exclusão” para excluir a legislatura.')
+            with db.conn(b) as c:
+                c.execute('DELETE FROM mesas WHERE legislatura=%s', (leg,))
+                c.execute('DELETE FROM mesa_bienios WHERE legislatura=%s', (leg,))
+                c.execute('DELETE FROM legislaturas WHERE numero=%s', (leg,))
+            auditar(request, f'Legislaturas: excluir_leg ({leg})')
+            return ir('/admin/legislaturas', f'{leg}ª Legislatura excluída, com as Mesas dela.', request)
+        elif acao == 'excluir_vereador':
+            v = db.um(b, 'SELECT * FROM vereadores WHERE id=%s AND legislatura=%s', (int(f.get('vereador') or 0), leg))
+            if not v:
+                raise ValueError('Vereador não encontrado nesta legislatura.')
+            if f.get('confirmo') != '1':
+                raise ValueError(f'Marque “Confirmo a exclusão” para excluir {v["nome"]}.')
+            usos = [(nome, db.um(b, f'SELECT count(*) n FROM {tab} WHERE vereador_id=%s', (v['id'],))['n']) for tab, nome in
+                    (('presencas', 'presença(s) em sessão'), ('votos', 'voto(s)'), ('proposicao_autores', 'autoria(s) de proposição'),
+                     ('comissao_membros', 'participação(ões) em comissão'), ('sessao_eventos', 'registro(s) na linha do tempo das sessões'))]
+            usos = [f'{n} {nome}' for nome, n in usos if n]
+            if db.um(b, 'SELECT 1 FROM mesas WHERE legislatura=%s AND nome=%s', (leg, v['nome'])):
+                usos.append('cargo na Mesa Diretora (deixe o cargo “a eleger” antes)')
+            if usos:
+                raise ValueError(f'{v["nome"]} não pode ser excluído(a): tem ' + '; '.join(usos) + '. Esses registros fazem parte do histórico da Câmara.')
+            db.exe(b, 'DELETE FROM vereadores WHERE id=%s', (v['id'],))
+            msg = f'Vereador(a) {v["nome"]} excluído(a).'
         elif acao == 'mesa_layout':
             v = f.get('mesa_layout')
             if v not in ('lado', 'abaixo'):

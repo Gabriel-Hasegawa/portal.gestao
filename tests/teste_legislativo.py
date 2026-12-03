@@ -364,6 +364,34 @@ r = ok(cm.get('/admin/'), txt='Atalhos', nome='visão geral nova')
 for t_ in ('class="vg-hero"', 'Proposições em tramitação', 'Últimas ações', 'class="vg-data'):
     if t_ not in r.text: falha(f'visão geral sem "{t_}"')
 
+# editar e excluir legislatura (03/12/2026): só sem vereadores; vereador com histórico não sai
+post('/admin/legislaturas', {'acao': 'nova', 'numero': '17', 'anos': '2033–2036', 'prefeito': 'Prefeito Fictício 2', 'vice': ''}, txt='Legislatura salva', nome='legislatura 17')
+post('/admin/legislaturas', {'acao': 'vereador', 'leg': '17', 'nome': 'Zeca Teste', 'partido': 'PT1', 'votos': '50'}, txt='Vereador salvo', nome='vereador da 17')
+r = ok(cm.get('/admin/legislaturas?leg=17'), txt='Editar legislatura', nome='tela da 17')
+if 'exclua antes os 1 vereador' not in r.text or 'value="excluir_leg"' in r.text: falha('com vereador, a tela não deveria oferecer a exclusão da legislatura')
+r = post('/admin/legislaturas', {'acao': 'excluir_leg', 'leg': '17', 'confirmo': '1'}, nome='excluir legislatura com vereador')
+if 'Exclua os vereadores primeiro' not in msg(r) or not db.um(CM, 'SELECT 1 FROM legislaturas WHERE numero=17'): falha(f'legislatura com vereador não deveria sair: {msg(r)}')
+r = post('/admin/legislaturas', {'acao': 'editar_leg', 'leg': '17', 'anos': '2034-2036', 'prefeito': 'x', 'vice': ''}, nome='anos inválidos')
+if 'quatro anos' not in msg(r): falha(f'anos com 3 anos deveriam ser recusados: {msg(r)}')
+post('/admin/legislaturas', {'acao': 'editar_leg', 'leg': '17', 'anos': '2037-2040', 'prefeito': 'Prefeito Fictício 3', 'vice': 'Vice 3'}, txt='biênios das Mesas acompanharam', nome='editar legislatura')
+l17 = db.um(CM, 'SELECT * FROM legislaturas WHERE numero=17')
+bi17 = sorted({m['bienio'] for m in db.todos(CM, 'SELECT bienio FROM mesas WHERE legislatura=17')})
+if l17['anos'] != '2037–2040' or l17['prefeito'] != 'Prefeito Fictício 3' or bi17 != ['2037–2038', '2039–2040']: falha(f'edição da legislatura: {l17}, {bi17}')
+zid = db.um(CM, "SELECT id FROM vereadores WHERE nome='Zeca Teste'")['id']
+r = post('/admin/legislaturas', {'acao': 'excluir_vereador', 'leg': '17', 'vereador': str(zid)}, nome='excluir vereador sem confirmar')
+if 'Confirmo' not in msg(r) or not db.um(CM, 'SELECT 1 FROM vereadores WHERE id=%s', (zid,)): falha('vereador saiu sem confirmação')
+r = post('/admin/legislaturas', {'acao': 'excluir_vereador', 'leg': '16', 'vereador': str(V['Carla Teste']), 'confirmo': '1'}, nome='excluir vereador com histórico')
+if 'não pode ser excluído' not in msg(r) or 'autoria' not in msg(r) or not db.um(CM, 'SELECT 1 FROM vereadores WHERE id=%s', (V['Carla Teste'],)): falha(f'vereador com histórico não deveria sair: {msg(r)}')
+r = post('/admin/legislaturas', {'acao': 'excluir_vereador', 'leg': '16', 'vereador': str(V['Ana Teste']), 'confirmo': '1'}, nome='excluir vereador da Mesa')
+if 'Mesa Diretora' not in msg(r) and 'não pode ser excluído' not in msg(r): falha(f'presidente da Mesa não deveria sair: {msg(r)}')
+post('/admin/legislaturas', {'acao': 'excluir_vereador', 'leg': '17', 'vereador': str(zid), 'confirmo': '1'}, txt='Zeca Teste excluído', nome='excluir vereador')
+r = post('/admin/legislaturas', {'acao': 'excluir_leg', 'leg': '17'}, nome='excluir legislatura sem confirmar')
+if 'Confirmo' not in msg(r): falha(f'exclusão sem confirmação deveria ser recusada: {msg(r)}')
+post('/admin/legislaturas', {'acao': 'excluir_leg', 'leg': '17', 'confirmo': '1'}, txt='17ª Legislatura excluída', nome='excluir legislatura')
+if db.um(CM, 'SELECT 1 FROM legislaturas WHERE numero=17') or db.um(CM, 'SELECT 1 FROM mesas WHERE legislatura=17'): falha('legislatura 17 ou as Mesas dela ficaram')
+if not db.um(CM, 'SELECT 1 FROM legislaturas WHERE numero=16'): falha('a 16ª não deveria ser afetada')
+if not db.um(CM, "SELECT 1 FROM auditoria WHERE acao LIKE '%%excluir_leg (17)%%'"): falha('exclusão da legislatura sem auditoria')
+
 # LGPD geral: nenhuma página pública com CPF
 for pg in ('/', '/proposicoes', f"/proposicoes/{pl['id']}", '/sessoes', f'/sessoes/{sid}', '/comissoes', '/contas', '/transmissoes', '/transparencia/diarias-camara', f"/vereador/{V['Ana Teste']}"):
     if re.search(r'\b\d{3}\.\d{3}\.\d{3}-\d{2}\b', cm.get(pg).text): falha(f'CPF em {pg}')
