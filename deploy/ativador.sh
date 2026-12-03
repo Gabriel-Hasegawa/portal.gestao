@@ -82,11 +82,23 @@ nginx_testa_e_recarrega() {
   $DOCKER exec "$NGINX_C" nginx -s reload >>"$LOG" 2>&1
 }
 
+# domínios (separados por vírgula) cujo certificado guardado cobre também o www (03/12/2026): só esses ganham o bloco do www
+com_www() {
+  local f n lista=""
+  for f in "$CERTS_DIR"/live/*/fullchain.pem; do
+    [ -s "$f" ] || continue
+    n=$(basename "$(dirname "$f")")
+    dominio_ok "$n" || continue
+    openssl x509 -in "$f" -noout -text 2>/dev/null | tr ', ' '\n\n' | grep -qxF "DNS:www.$n" && lista="$lista${lista:+,}$n"
+  done
+  echo "$lista"
+}
+
 gerar() {  # conteúdo novo do arquivo do proxy (saída do app)
   if [ "$TRAEFIK" = 1 ]; then
-    app vhost --formato traefik --entrada-http "$TRAEFIK_ENTRADA_HTTP" --entrada-https "$TRAEFIK_ENTRADA_HTTPS" --resolvedor "$TRAEFIK_RESOLVEDOR" "$@"
+    app vhost --formato traefik --entrada-http "$TRAEFIK_ENTRADA_HTTP" --entrada-https "$TRAEFIK_ENTRADA_HTTPS" --resolvedor "$TRAEFIK_RESOLVEDOR" --www-dns 1 "$@"
   else
-    app vhost "$@"
+    app vhost --www "$(com_www)" "$@"
   fi
 }
 
@@ -110,9 +122,24 @@ certificado() {
   [ "$TRAEFIK" = 1 ] && return 0   # o Traefik emite o certificado sozinho quando a rota entra
   local d="$1" extra=()
   [ "${DRY_RUN:-}" = 1 ] && extra+=(--dry-run)
+  # www (03/12/2026): se o DNS de www.$d aponta para esta VPS (e nenhum outro site usa www.$d), o certificado cobre os dois.
+  # Se o www falhar no Let's Encrypt, tenta só o domínio: o www nunca impede a publicação. Sem DNS do www, o certificado
+  # volta a ser só do domínio (assim a renovação automática não falha por causa de um www que deixou de apontar para cá).
+  if [ "${SEM_WWW:-}" != 1 ] && app www "$d" >/dev/null 2>&1 && ! em_outro_site "www.$d"; then
+    if $DOCKER exec "$CERTBOT_C" certbot certonly --webroot -w /var/www/certbot -d "$d" -d "www.$d" --cert-name "$d" \
+        --non-interactive --agree-tos --keep-until-expiring "${extra[@]}" >>"$LOG" 2>&1; then
+      [ "${DRY_RUN:-}" = 1 ] || [ -s "$CERTS_DIR/live/$d/fullchain.pem" ]; return
+    fi
+    log "certificado com www.$d falhou; tentando só $d"
+  fi
   $DOCKER exec "$CERTBOT_C" certbot certonly --webroot -w /var/www/certbot -d "$d" --cert-name "$d" \
       --non-interactive --agree-tos --keep-until-expiring "${extra[@]}" >>"$LOG" 2>&1 || return 1
   [ "${DRY_RUN:-}" = 1 ] || [ -s "$CERTS_DIR/live/$d/fullchain.pem" ]
+}
+
+www_no_ar() {  # https://www.$d responde (redirecionando para $d) com certificado válido?
+  local cod
+  cod=$($CURL -sS -o /dev/null -w '%{http_code}' --max-time 20 --resolve "www.$1:443:127.0.0.1" "https://www.$1/" 2>>"$LOG") && [[ "$cod" =~ ^30[178]$ ]]
 }
 
 no_ar() {  # HTTPS responde pelo nginx local com certificado válido para o domínio (o curl confere a cadeia e o nome).
@@ -144,7 +171,13 @@ ativar() {
   publicar --incluir "$id" || { app concluir "$id" erro "O $PROXY_NOME recusou a configuração nova; a anterior foi mantida."; return; }
   app passo "$id" "$PROXY_NOME atualizado; conferindo o HTTPS"
   if no_ar "$d"; then
-    app concluir "$id" no_ar "No ar em https://$d (certificado válido)."; log "pedido $id: $d no ar"
+    local w=""
+    if [ "$TRAEFIK" = 0 ] && [[ ",$(com_www)," == *",$d,"* ]]; then
+      if www_no_ar "$d"; then w=" https://www.$d também abre (redireciona para https://$d)."; else w=" Atenção: https://www.$d ainda não respondeu."; fi
+    elif [ "$TRAEFIK" = 0 ]; then
+      w=" O www.$d ficou de fora (o DNS do www não aponta só para esta VPS ou o Let's Encrypt não emitiu)."
+    fi
+    app concluir "$id" no_ar "No ar em https://$d (certificado válido).$w"; log "pedido $id: $d no ar.$w"
   else
     publicar --excluir "$id"
     app concluir "$id" erro "O $PROXY_NOME foi atualizado, mas https://$d não respondeu com certificado válido; o domínio foi retirado de novo."

@@ -5,9 +5,14 @@ O app web NUNCA executa comandos na VPS: o console só grava o pedido (tabela `a
 
   python -m app.ativacao pendentes              # um pedido por linha: ID<TAB>ACAO<TAB>DOMINIO
   python -m app.ativacao validar ID             # revalida o pedido (domínio cadastrado, formato, DNS na VPS); sai 0 se ok
-  python -m app.ativacao vhost [--incluir ID] [--teste DOMINIO]   # imprime o portal-orgaos.conf inteiro (nginx)
-  python -m app.ativacao vhost --formato traefik [--entrada-http web] [--entrada-https websecure] [--resolvedor letsencrypt] ...
+  python -m app.ativacao vhost [--incluir ID] [--teste DOMINIO] [--www D1,D2]   # imprime o portal-orgaos.conf inteiro (nginx)
+  python -m app.ativacao vhost --formato traefik [--entrada-http web] [--entrada-https websecure] [--resolvedor letsencrypt] [--www-dns 1] ...
                                                 # imprime o portal-orgaos.yml (rotas do Traefik, ex.: VPS com Dokploy)
+  python -m app.ativacao www DOMINIO            # o DNS de www.DOMINIO aponta só para a VPS? sai 0 se sim
+
+www (03/12/2026): o endereço www.DOMINIO redireciona (301) para DOMINIO. No nginx, só entra para os domínios passados em
+--www: o ativador passa os que têm certificado que cobre o www (ele pede o www junto quando o DNS do www aponta para a VPS).
+No Traefik (--www-dns 1), entra quando o DNS do www aponta para a VPS; o Traefik tira o certificado do www sozinho.
   python -m app.ativacao passo ID "texto"       # registra um passo (aparece no console)
   python -m app.ativacao concluir ID SITUACAO "mensagem"   # no_ar | desativado | erro
 
@@ -80,13 +85,22 @@ def pedir(o, acao, quem):
     return True, ('Pedido de ativação registrado: o ativador da VPS emite o certificado, publica o domínio e informa aqui em 1 a 3 minutos.' if acao == 'ativar'
                   else 'Pedido para tirar do ar registrado: o ativador da VPS remove o domínio do nginx em 1 a 3 minutos (o certificado fica guardado).')
 
-def bloco(dominio):
-    """Dois blocos do nginx (porta 80 com o desafio do Let's Encrypt e porta 443 com o certificado) para um domínio já validado."""
+def bloco(dominio, www=False):
+    """Dois blocos do nginx (porta 80 com o desafio do Let's Encrypt e porta 443 com o certificado) para um domínio já validado.
+    Com www: a porta 80 atende também www.DOMINIO e um terceiro bloco (443) manda www.DOMINIO para DOMINIO (o certificado cobre os dois)."""
     if not DOMINIO.match(dominio):
         raise ValueError(f'domínio inválido: {dominio!r}')
+    extra = f"""server {{
+    listen 443 ssl http2;
+    server_name www.{dominio};
+    ssl_certificate     /etc/letsencrypt/live/{dominio}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/{dominio}/privkey.pem;
+    return 301 https://{dominio}$request_uri;
+}}
+""" if www else ''
     return f"""server {{
     listen 80;
-    server_name {dominio};
+    server_name {dominio}{f' www.{dominio}' if www else ''};
     location /.well-known/acme-challenge/ {{ root /var/www/certbot; }}
     location / {{ return 301 https://$host$request_uri; }}
 }}
@@ -97,7 +111,11 @@ server {{
     ssl_certificate_key /etc/letsencrypt/live/{dominio}/privkey.pem;
     include {INC};
 }}
-"""
+""" + extra
+
+def www_ok(dominio):
+    """O DNS de www.DOMINIO aponta só para esta VPS?"""
+    return bool(DOMINIO.match(dominio)) and dns('www.' + dominio)['ok']
 
 def dominios(incluir=None, teste=None, excluir=None):
     """Domínios a publicar: órgãos com vhost_ativo, mais o do pedido em processamento (incluir), menos o retirado (excluir)
@@ -117,16 +135,17 @@ def dominios(incluir=None, teste=None, excluir=None):
         doms.append(teste)
     return doms
 
-def vhost(incluir=None, teste=None, excluir=None):
-    """Conteúdo inteiro do portal-orgaos.conf (nginx)."""
+def vhost(incluir=None, teste=None, excluir=None, www=()):
+    """Conteúdo inteiro do portal-orgaos.conf (nginx). www = domínios cujo certificado cobre também o www."""
     doms = dominios(incluir, teste, excluir)
     cab = ('# GERADO pelo ativador dos Portais (/opt/portal_web/deploy/ativador.sh) a partir do banco de controle. NÃO EDITE À MÃO.\n'
-           '# Um par de blocos por órgão publicado pelo console. O piloto fica em portal-bora.conf, salvo com PILOTO_PELO_ATIVADOR=1.\n\n')
-    return cab + '\n'.join(bloco(d) for d in doms)
+           '# Um par de blocos por órgão publicado pelo console (mais um para o www, quando o certificado cobre o www).\n'
+           '# O piloto fica em portal-bora.conf, salvo com PILOTO_PELO_ATIVADOR=1.\n\n')
+    return cab + '\n'.join(bloco(d, d in www) for d in doms)
 
 NOME_TRAEFIK = re.compile(r'^[A-Za-z0-9_-]{1,40}$')
 
-def rotas_traefik(incluir=None, teste=None, excluir=None, entrada_http='web', entrada_https='websecure', resolvedor='letsencrypt'):
+def rotas_traefik(incluir=None, teste=None, excluir=None, entrada_http='web', entrada_https='websecure', resolvedor='letsencrypt', www_dns=False):
     """Conteúdo inteiro do portal-orgaos.yml para o provedor de arquivos do Traefik (VPS em que o Traefik, ex.: do Dokploy,
     ocupa as portas 80/443). O corpo é JSON — que também é YAML válido —, então nunca sai um arquivo malformado.
     Tudo leva o prefixo "portal-orgaos-" para não colidir com rotas de outros sistemas. O Traefik emite e renova o
@@ -145,10 +164,16 @@ def rotas_traefik(incluir=None, teste=None, excluir=None, entrada_http='web', en
                                    'service': f'{PREFIXO}-app'}
         routers[nome] = {'rule': regra, 'entryPoints': [entrada_https], 'service': f'{PREFIXO}-app', 'tls': {'certResolver': resolvedor},
                          'middlewares': [f'{PREFIXO}-cabecalhos', f'{PREFIXO}-limite', f'{PREFIXO}-gzip']}
+        if www_dns and www_ok(d):  # www.DOMINIO → https://DOMINIO (o Traefik tira o certificado do www sozinho)
+            rw = f'Host(`www.{d}`)'
+            routers[nome + '-www-http'] = {'rule': rw, 'entryPoints': [entrada_http], 'middlewares': [f'{PREFIXO}-sem-www'], 'service': f'{PREFIXO}-app'}
+            routers[nome + '-www'] = {'rule': rw, 'entryPoints': [entrada_https], 'service': f'{PREFIXO}-app', 'tls': {'certResolver': resolvedor},
+                                      'middlewares': [f'{PREFIXO}-sem-www']}
     conf = {'http': {
         'routers': routers,
         'middlewares': {
             f'{PREFIXO}-https': {'redirectScheme': {'scheme': 'https', 'permanent': True}},
+            f'{PREFIXO}-sem-www': {'redirectRegex': {'regex': r'^https?://www\.([^/:]+)(?::\d+)?(.*)$', 'replacement': 'https://${1}${2}', 'permanent': True}},
             f'{PREFIXO}-cabecalhos': {'headers': {'contentTypeNosniff': True, 'referrerPolicy': 'strict-origin-when-cross-origin',
                                                      'stsSeconds': 31536000}},
             f'{PREFIXO}-limite': {'buffering': {'maxRequestBodyBytes': 25 * 1024 * 1024}},
@@ -214,14 +239,22 @@ def main(args):
         if '--teste' in op and not DOMINIO.match(op['--teste']):
             print('domínio de teste inválido', file=sys.stderr); return 2
         alvo = (int(op['--incluir']) if '--incluir' in op else None, op.get('--teste'), int(op['--excluir']) if '--excluir' in op else None)
+        www = [w for w in op.get('--www', '').split(',') if w]
+        if any(not DOMINIO.match(w) for w in www):
+            print('lista --www inválida', file=sys.stderr); return 2
         if op.get('--formato') == 'traefik':
             try:
                 sys.stdout.write(rotas_traefik(*alvo, entrada_http=op.get('--entrada-http', 'web'),
-                                               entrada_https=op.get('--entrada-https', 'websecure'), resolvedor=op.get('--resolvedor', 'letsencrypt')))
+                                               entrada_https=op.get('--entrada-https', 'websecure'), resolvedor=op.get('--resolvedor', 'letsencrypt'),
+                                               www_dns=op.get('--www-dns') == '1'))
             except ValueError as e:
                 print(e, file=sys.stderr); return 2
         else:
-            sys.stdout.write(vhost(*alvo))
+            sys.stdout.write(vhost(*alvo, www=www))
+    elif cmd == 'www':
+        ok = len(args) > 1 and www_ok(args[1])
+        print('ok' if ok else 'não')
+        return 0 if ok else 1
     elif cmd == 'passo':
         passo(int(args[1]), args[2])
     elif cmd == 'concluir':

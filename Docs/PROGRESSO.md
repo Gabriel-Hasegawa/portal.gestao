@@ -3307,3 +3307,9 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - **Pedido do usuário:** "ao baixar o pacote gerado para instalar na vps deu erro 500"; aprovação: "pode corrigir".
 - **Causa:** `instalacao.pacote_codigo` empacota `deploy/`; `backup.sh`, `backup-completo.sh` e `backup-semanal.sh` (criados no servidor em 02/12, commit 44f2ab1) estavam com modo 700 (só root) e o app roda como `portal` → PermissionError. O link é marcado como usado antes de montar o pacote, então o link que falhou não serve mais.
 - **Feito:** chmod 755 nos 3 scripts (sem senhas/chaves); `pacote_codigo` pula arquivo ilegível em vez de derrubar o download; imagem refeita, app e worker recriados. Conferido: pacote gerado (~2,9 MB, 396 arquivos, com os scripts de backup).
+
+## 03/12/2026 — www na publicação de domínio
+- Publicação passa a cobrir www.DOMINIO: se o DNS do www aponta para a VPS (e nenhum outro site o usa), o certificado sai com os dois nomes; senão, ou se o Let's Encrypt recusar o www, publica só o domínio.
+- nginx: www.DOMINIO → 301 para https://DOMINIO (só para domínios cujo certificado cobre o www, lido pelo ativador em CERTS_DIR). Traefik: rotas do www com redirectRegex quando o DNS do www aponta para a VPS.
+- Conclusão no console informa se o www entrou. Testes: teste_ativacao.py (novos casos) e tests/teste_ativador_www.sh (ativador com docker/certbot simulados).
+- Nós precisam do pacote novo (instalar.sh em modo atualização) e de nova publicação do domínio para ganhar o www.

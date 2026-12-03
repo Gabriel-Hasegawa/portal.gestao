@@ -145,6 +145,41 @@ CFG.PILOTO_PELO_ATIVADOR = False
 anon = TestClient(app, base_url='http://gestao.localhost')
 checa(anon.post(f'{U}/dominio', data={'acao': 'ativar'}, follow_redirects=False).status_code in (302, 303, 400, 401, 403), 'sem login não pede ativação')
 
+# ---------- www (03/12/2026): www.DOMINIO redireciona para DOMINIO ----------
+b = AT.bloco('pmw.exemplo.com')
+checa('www.' not in b and b.count('server {') == 2, 'sem www: os dois blocos de sempre')
+b = AT.bloco('pmw.exemplo.com', True)
+checa('server_name pmw.exemplo.com www.pmw.exemplo.com;' in b, 'com www: a porta 80 atende os dois (desafio do Let\'s Encrypt e http→https)')
+checa(re.search(r'server_name www\.pmw\.exemplo\.com;\s+ssl_certificate\s+/etc/letsencrypt/live/pmw\.exemplo\.com/fullchain\.pem;[^}]*return 301 https://pmw\.exemplo\.com\$request_uri;', b)
+      and b.count('server {') == 3 and b.count('include ') == 1, 'com www: bloco 443 do www usa o certificado do domínio e redireciona para ele')
+v = AT.vhost(teste='pmw.exemplo.com', www=['pmw.exemplo.com', 'outro.exemplo.com'])
+checa('server_name www.pmw.exemplo.com;' in v and 'outro.exemplo.com' not in v, 'vhost: www só para os domínios publicados da lista')
+checa('www.' not in AT.vhost(teste='pmw.exemplo.com'), 'vhost: sem lista, nenhum www')
+rc, _ = roda('vhost', '--teste', 'pmw.exemplo.com', '--www', 'pmw.exemplo.com,x;y')
+checa(rc == 2, 'lista --www inválida recusada')
+rc, v = roda('vhost', '--teste', 'pmw.exemplo.com', '--www', 'pmw.exemplo.com')
+checa(rc == 0 and 'server_name www.pmw.exemplo.com;' in v, 'comando vhost com --www')
+rc, v = roda('vhost', '--teste', 'pmw.exemplo.com', '--www', '')
+checa(rc == 0 and 'www.pmw' not in v, 'comando vhost com --www vazio (nenhum certificado com www)')
+DNS['www.pmw.exemplo.com'] = ['198.51.100.7']
+checa(not AT.www_ok('pmw.exemplo.com') and AT.main(['www', 'pmw.exemplo.com']) == 1, 'www fora da VPS: não')
+DNS['www.pmw.exemplo.com'] = [VPS]
+checa(AT.www_ok('pmw.exemplo.com') and AT.main(['www', 'pmw.exemplo.com']) == 0, 'www apontando para a VPS: sim')
+checa(AT.main(['www', 'x;y']) == 1 and AT.main(['www']) == 1, 'www: domínio inválido ou ausente = não')
+def traefik(www_dns):
+    t = AT.rotas_traefik(teste='pmw.exemplo.com', www_dns=www_dns)
+    return json.loads(''.join(l for l in t.splitlines(True) if not l.startswith('#')))['http']
+h = traefik(True)
+rw = h['routers'].get('portal-orgaos-pmw-exemplo-com-www', {})
+checa(rw.get('rule') == 'Host(`www.pmw.exemplo.com`)' and rw.get('middlewares') == ['portal-orgaos-sem-www'] and rw.get('tls')
+      and h['routers'].get('portal-orgaos-pmw-exemplo-com-www-http', {}).get('middlewares') == ['portal-orgaos-sem-www'], 'traefik: rotas do www com redirecionamento')
+rx = h['middlewares']['portal-orgaos-sem-www']['redirectRegex']
+m = re.match(rx['regex'], 'https://www.pmw.exemplo.com/conheca/praca?x=1')
+checa(m and rx['replacement'].replace('${1}', m.group(1)).replace('${2}', m.group(2)) == 'https://pmw.exemplo.com/conheca/praca?x=1', 'traefik: www → domínio mantendo o caminho')
+checa(not any('www' in k for k in traefik(False)['routers']), 'traefik: sem --www-dns, nenhuma rota de www')
+DNS['www.pmw.exemplo.com'] = []
+checa(not any('www' in k for k in traefik(True)['routers']), 'traefik: www sem DNS fica de fora')
+
 if erros:
     print('ERROS:', len(erros)); [print(e) for e in erros]; sys.exit(1)
 print('ativação: tudo ok')
