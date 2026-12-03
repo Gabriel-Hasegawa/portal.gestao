@@ -3200,3 +3200,15 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - **Não conferido visualmente:** o Chrome estava desconectado e não há navegador na VPS; a troca de abas no navegador foi revisada só no código. Conferir abrindo uma sessão no painel da Câmara.
 - **Implantado em 02/12/2026, ~21h10 (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `c9fcea3`; backup ok; `atualizar` "pronto.".
 - **Conferido:** pmbora e cmbora 200 em `/`; `/admin/sessoes/1` pede login (303); `admin.js?v=10` e `admin.css?v=33` com as regras novas; sem erros nos logs.
+
+## 02/12/2026 — Sessão da Câmara: abas clássicas e botões de salvar em destaque (tag `sessao-abas2`)
+- **Pedido:** "nao vejo botao de salvar e a selecao da aba quando a mesma selecionada fica muito estranha".
+- **Causa:** a aba ativa virava uma "pílula" cheia no meio de pílulas vazadas, e a barra quebrava em duas linhas; os botões de salvar eram secundários (brancos) e se perdiam nos formulários.
+- **Feito:**
+  - abas clássicas: a ativa é branca, unida ao quadro da etapa, com faixa na cor do órgão; as outras são discretas; barra numa linha só (rola para o lado em telas estreitas, sem rolagem vertical);
+  - botões principais de cada etapa em destaque e com o que salvam: "Salvar agendamento", "Salvar horário de abertura", "Salvar presença", "Registrar acontecimento", "Registrar resultado", "Salvar horário de encerramento", "Vincular vídeo", "Salvar ata";
+  - `admin.css?v=34`.
+- **Conferência visual:** prévia do banco de teste (sessão fictícia, item marcado EXEMPLO) renderizada com o `wkhtmltoimage` da VPS em 1100 e 1366 px, inclusive a troca de aba por clique. O Chrome estava desconectado; o layout de celular não foi visto.
+- **Testes:** 43 suítes sem falha sobre o código e sobre a imagem.
+- **Implantado em 02/12/2026, ~22h (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `4dba65a`; backup ok; `atualizar` "pronto.".
+- **Conferido:** pmbora e cmbora 200; `/admin/sessoes/1` pede login (303); `admin.css?v=34` com as regras novas; sem erros nos logs.
