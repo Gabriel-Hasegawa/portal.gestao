@@ -5,7 +5,7 @@
 <title>{% block titulo %}{{ ident.nome or orgao.nome }}{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="/static/portal.css?v=49">
+<link rel="stylesheet" href="{{ estatico('portal.css') }}">
 {% if ident.favicon %}{% if ident.favicon.svg %}<link rel="icon" type="image/svg+xml" href="{{ ident.favicon.svg }}">{% endif %}<link rel="icon" type="image/png" sizes="32x32" href="{{ ident.favicon['32'] }}"><link rel="icon" type="image/png" sizes="16x16" href="{{ ident.favicon['16'] }}"><link rel="apple-touch-icon" sizes="180x180" href="{{ ident.favicon['180'] }}"><link rel="icon" type="image/png" sizes="512x512" href="{{ ident.favicon['512'] }}">{% else %}<link rel="icon" type="image/svg+xml" href="/static/favicon-padrao.svg">{% endif %}
 <style>:root{--largura-max:{{ tokens.largura_css }};--cor:{{ tokens.cor }};--cor-escura:{{ tokens.cor_escura }};--cor-clara:{{ tokens.cor_clara }};--destaque:{{ tokens.destaque }}}</style>
 <script>document.documentElement.classList.add('js');try{var p=JSON.parse(localStorage.getItem('acess')||'{}');var h=document.documentElement;if(p.hc)h.classList.add('hc');if(p.sub)h.classList.add('sub');if(p.fonte)h.style.fontSize=p.fonte+'%'}catch(e){}</script>
@@ -63,8 +63,15 @@
 {% set m = pega_msg(request) %}{% if m %}<p class="msg" role="status">{{ m }}</p>{% endif %}
 {% block conteudo %}{% endblock %}
 {% set m_aval = request.session.pop('msg_aval', '') %}{% set ja_aval = avaliada_em(request, orgao.banco, atual) %}<div class="avaliar" id="avaliar"><p class="aval-msg" role="status" aria-live="polite"{% if not m_aval and not ja_aval %} hidden{% endif %}>{% if m_aval %}{{ m_aval }}{% elif ja_aval %}Você já avaliou esta página em {{ ja_aval.strftime('%d/%m/%Y') }}. Obrigado!{% endif %}</p>{% if not ja_aval and not m_aval %}<form class="aval-form" method="post" action="/avaliar" aria-labelledby="h-aval"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><input type="hidden" name="pagina" value="{{ atual }}">
-<span id="h-aval"><strong>Avalie esta página:</strong> as informações foram úteis?</span><span class="botoes"><button class="btn sec" name="util" value="sim">Sim</button><button class="btn sec" name="util" value="nao">Não</button></span>
-<details><summary>Quer comentar? (opcional, sem dados pessoais)</summary><label class="sr" for="aval-c">Comentário</label><textarea id="aval-c" name="comentario" rows="2" maxlength="600"></textarea></details><label class="sr">Não preencha<input name="site" tabindex="-1" autocomplete="off"></label></form>{% endif %}</div>
+<span id="h-aval"><strong>Avalie esta página:</strong> as informações foram úteis?</span><span class="aval-sn"><button class="btn sec" name="util" value="sim">Sim</button><button class="btn sec" name="util" value="nao">Não</button></span>
+<details class="aval-mais"><summary>Dar uma nota de 0 a 5 e comentar (opcional)</summary>
+<fieldset class="aval-notas"><legend>Sua nota para esta página</legend><div class="notas-op">{% for n in range(6) %}<label for="aval-n{{ n }}"><input type="radio" id="aval-n{{ n }}" name="nota" value="{{ n }}"> {{ n }}</label>{% endfor %}</div><small>0 = muito ruim · 5 = excelente</small></fieldset>
+<label for="aval-c">Comentário (opcional, sem dados pessoais)</label><textarea id="aval-c" name="comentario" rows="3" maxlength="600"></textarea>
+<p class="aval-nota-leg">A nota e o comentário só aparecem nesta página depois de aprovados pela equipe do portal.</p>
+<button class="btn" name="util" value="">Enviar avaliação</button></details><label class="sr">Não preencha<input name="site" tabindex="-1" autocomplete="off"></label></form>{% endif %}
+{% set pub_av = aval_publicadas(orgao.banco, atual) %}{% if pub_av %}<section class="aval-pub" aria-labelledby="h-aval-pub"><h2 id="h-aval-pub">Avaliações desta página</h2>
+{% if pub_av.n %}<p class="aval-media"><strong>{{ ('%.1f'|format(pub_av.media)).replace('.', ',') }}</strong> de 5 <span>({{ pub_av.n }} {{ 'nota' if pub_av.n == 1 else 'notas' }} publicada{{ '' if pub_av.n == 1 else 's' }})</span></p>{% endif %}
+<ul>{% for c in pub_av.itens %}{% if c.comentario %}<li>{% if c.nota is not none %}<span class="chip">Nota {{ c.nota }}</span> {% endif %}<span class="aval-txt">{{ c.comentario }}</span> <small>{{ c.criado_em|br }}</small></li>{% endif %}{% endfor %}</ul></section>{% endif %}</div>
 </main>
 
 <footer class="rodape" id="rodape" tabindex="-1"{% if rod_style %} style="{{ rod_style }}"{% endif %}>
@@ -111,8 +118,8 @@
 var p=ler();document.querySelectorAll('[data-acess]').forEach(function(b){var k=b.getAttribute('data-acess');b.setAttribute('aria-pressed',p[k]?'true':'false');b.addEventListener('click',function(){p[k]=!p[k];h.classList.toggle(k,!!p[k]);b.setAttribute('aria-pressed',p[k]?'true':'false');gravar(p)})});
 document.querySelectorAll('[data-fonte]').forEach(function(b){b.addEventListener('click',function(){var d=parseInt(b.getAttribute('data-fonte'),10);p.fonte=d===0?0:Math.min(150,Math.max(80,(p.fonte||100)+d));h.style.fontSize=p.fonte?p.fonte+'%':'';gravar(p)})});})();
 </script>
-<div id="aviso-cookies" class="aviso-cookies" role="region" aria-label="Aviso de privacidade e cookies" hidden><p><strong>Privacidade (LGPD):</strong> este portal usa só cookies necessários ao funcionamento (sessão de formulários e área restrita, e o registro de avaliação de página), sem publicidade nem rastreamento. Vídeos do YouTube e câmeras ao vivo só são carregados quando você clica. <a href="/privacidade#cookies">Política de privacidade</a></p><button type="button" class="btn" data-ok>Entendi</button></div>
-<script src="/static/portal.js?v=10" defer></script>
+<div id="aviso-cookies" class="aviso-cookies" role="region" aria-label="Aviso de privacidade e cookies" hidden><span class="ck-ico" aria-hidden="true">{{ icone('lgpd', 26) }}</span><p><strong class="ck-tit">Privacidade e cookies (LGPD)</strong> Este portal usa só cookies necessários ao funcionamento (sessão de formulários e área restrita, e o registro de avaliação de página), sem publicidade nem rastreamento. Vídeos do YouTube e câmeras ao vivo só são carregados quando você clica. <a href="/privacidade#cookies">Política de privacidade</a></p><button type="button" class="btn" data-ok>Entendi</button></div>
+<script src="{{ estatico('portal.js') }}" defer></script>
 {% if vlibras %}<div vw class="enabled"><div vw-access-button class="active"></div><div vw-plugin-wrapper><div class="vw-plugin-top-wrapper"></div></div></div>
 <script src="https://vlibras.gov.br/app/vlibras-plugin.js" defer></script><script src="/static/vlibras-iniciar.js" defer></script>{% endif %}
 </body>

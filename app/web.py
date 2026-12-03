@@ -395,6 +395,20 @@ def csrf(request: Request) -> str:
 
 templates.env.globals['csrf_token'] = csrf
 
+# 03/12/2026 (design system): uma versão só para cada arquivo estático, calculada do conteúdo — painel, console, telas de
+# login e portal sempre pedem a mesma folha de estilo, e o navegador nunca fica com uma versão antiga em cache.
+import hashlib as _hl
+_EST_DIR = Path(__file__).parent / 'static'
+_EST_V = {}
+def estatico(nome):
+    if nome not in _EST_V:
+        try:
+            _EST_V[nome] = _hl.sha256((_EST_DIR / nome).read_bytes()).hexdigest()[:10]
+        except OSError:
+            _EST_V[nome] = '0'
+    return f'/static/{nome}?v={_EST_V[nome]}'
+templates.env.globals['estatico'] = estatico
+
 def _avaliada_em(request, banco, pagina):
     from . import avaliacao
     try:
@@ -402,6 +416,14 @@ def _avaliada_em(request, banco, pagina):
     except Exception:
         return None
 templates.env.globals['avaliada_em'] = _avaliada_em
+
+def _aval_publicadas(banco, pagina):
+    from . import avaliacao
+    try:
+        return avaliacao.publicadas(banco, pagina)
+    except Exception:
+        return None
+templates.env.globals['aval_publicadas'] = _aval_publicadas
 
 async def ler_form(request: Request) -> dict:
     f = await request.form()

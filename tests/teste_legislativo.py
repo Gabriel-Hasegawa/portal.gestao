@@ -392,6 +392,18 @@ if db.um(CM, 'SELECT 1 FROM legislaturas WHERE numero=17') or db.um(CM, 'SELECT 
 if not db.um(CM, 'SELECT 1 FROM legislaturas WHERE numero=16'): falha('a 16ª não deveria ser afetada')
 if not db.um(CM, "SELECT 1 FROM auditoria WHERE acao LIKE '%%excluir_leg (17)%%'"): falha('exclusão da legislatura sem auditoria')
 
+# home (03/12/2026): cada sessão e cada proposição dos cartões abre a página dela
+h = ok(cm.get('/'), txt='Últimas sessões', nome='home com sessões').text
+ses = re.search(r'id="h-ses".*?</section>', h, re.S); proj = re.search(r'id="h-proj".*?</section>', h, re.S)
+ls = re.findall(r'<li><a href="(/sessoes/\d+)"', ses.group(0)) if ses else []
+lp = re.findall(r'<li><a href="(/proposicoes/\d+)"', proj.group(0)) if proj else []
+if not ls: falha('cartão Últimas sessões sem link para cada sessão')
+if not lp: falha('cartão Projetos e proposições sem link para cada proposição')
+for u_ in ls[:2] + lp[:2]:
+    ok(cm.get(u_), nome=f'link do cartão {u_}')
+m_ = re.search(r'<a class="btn" href="(/sessoes/\d+)">Ver a pauta</a>', h)
+if 'Ver a pauta' in h and not m_: falha('“Ver a pauta” da próxima sessão deveria abrir a sessão')
+
 # LGPD geral: nenhuma página pública com CPF
 for pg in ('/', '/proposicoes', f"/proposicoes/{pl['id']}", '/sessoes', f'/sessoes/{sid}', '/comissoes', '/contas', '/transmissoes', '/transparencia/diarias-camara', f"/vereador/{V['Ana Teste']}"):
     if re.search(r'\b\d{3}\.\d{3}\.\d{3}-\d{2}\b', cm.get(pg).text): falha(f'CPF em {pg}')

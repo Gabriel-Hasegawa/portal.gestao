@@ -203,12 +203,12 @@
 
 {% elif b.chave == 'sessoes' %}
 <section class="lista-cartao" aria-labelledby="h-ses"><h2 id="h-ses" style="font-size:var(--fs-h2-cartao)">Últimas sessões</h2>
-<ul>{% for s in d.sessoes %}<li><div style="flex-direction:row;justify-content:space-between;gap:12px"><span><strong>{{ s.nome }}</strong><small style="display:block">{{ s.data|br }} · {{ s.hora }}</small></span><span class="chip {{ 'ok' if s.ata_publicada else '' }}" style="align-self:center">{{ 'Ata publicada' if s.ata_publicada else ('Pauta publicada' if s.pauta_publicada else 'Realizada') }}</span></div></li>{% else %}<li><div><strong>Nenhuma sessão registrada.</strong></div></li>{% endfor %}</ul>
+<ul>{% for s in d.sessoes %}<li><a href="/sessoes/{{ s.id }}" style="flex-direction:row;justify-content:space-between;gap:12px"><span><strong>{{ s.nome }}</strong><small style="display:block">{{ s.data|br }} · {{ s.hora }}</small></span>{% if s.situacao == 'cancelada' %}<span class="chip erro" style="align-self:center">Cancelada</span>{% else %}<span class="chip {{ 'ok' if s.ata_publicada else '' }}" style="align-self:center">{{ 'Ata publicada' if s.ata_publicada else ('Pauta publicada' if s.pauta_publicada else 'Realizada') }}</span>{% endif %}</a></li>{% else %}<li><div><strong>Nenhuma sessão registrada.</strong></div></li>{% endfor %}</ul>
 <div class="acoes"><a class="btn sec" href="/sessoes">Todas as sessões {{ icone('seta', 18, 'seta') }}</a></div></section>
 
 {% elif b.chave == 'projetos' %}
 <section class="lista-cartao" aria-labelledby="h-proj"><h2 id="h-proj" style="font-size:var(--fs-h2-cartao)">Projetos e proposições</h2>
-<ul>{% for p in d.projetos %}<li><div><span><strong>{{ p.tipo }} nº {{ p.numero }}/{{ p.ano }}</strong> <span class="chip ok">{{ p.situacao }}</span></span><span>{{ p.ementa }}</span><small>Autoria: {{ p.autor }}</small></div></li>{% else %}<li><div><strong>Nenhuma proposição registrada.</strong></div></li>{% endfor %}</ul>
+<ul>{% for p in d.projetos %}<li><a href="/proposicoes/{{ p.id }}"><span><strong>{{ p.tipo }} nº {{ p.numero }}/{{ p.ano }}</strong> <span class="chip ok">{{ p.situacao }}</span></span><span>{{ p.ementa }}</span><small>Autoria: {{ p.autor }}</small></a></li>{% else %}<li><div><strong>Nenhuma proposição registrada.</strong></div></li>{% endfor %}</ul>
 <div class="acoes"><a class="btn sec" href="/proposicoes">Todos os projetos {{ icone('seta', 18, 'seta') }}</a></div></section>
 {% endif %}
 {% endmacro %}
@@ -228,7 +228,7 @@
 {% if leg %}<aside class="prox" aria-labelledby="h-prox"><p class="rotulo">Próxima sessão</p>
 {% if d.proxima %}<h2 id="h-prox">{{ d.proxima.nome }}</h2><p><strong>{{ d.proxima.data|br }}</strong>, às {{ d.proxima.hora }}{% if ident.endereco %} · {{ ident.endereco.split(' · ')[0] }}{% endif %}</p>
 <p style="font-size:var(--fs-peq);color:var(--sub)">Sessões são públicas. A pauta é publicada antes da sessão.</p>
-<div class="botoes"><a class="btn" href="/sessoes">Ver a pauta</a><a class="btn sec" href="/proposicoes">Projetos em tramitação</a></div>
+<div class="botoes"><a class="btn" href="/sessoes/{{ d.proxima.id }}">Ver a pauta</a><a class="btn sec" href="/proposicoes">Projetos em tramitação</a></div>
 {% else %}<h2 id="h-prox">Nenhuma sessão agendada</h2><p style="font-size:var(--fs-desc);color:var(--sub)">O calendário é publicado pela Mesa Diretora.</p><div class="botoes"><a class="btn sec" href="/sessoes">Sessões anteriores</a></div>{% endif %}
 </aside>{% endif %}
 </div>

@@ -103,13 +103,17 @@
   var f = document.querySelector('form.aval-form'), msg = document.querySelector('.aval-msg');
   if (!f || !msg || !window.fetch) return;
   f.addEventListener('submit', function (e) {
-    var bt = e.submitter; if (!bt || !bt.value) return;
+    var bt = e.submitter; if (!bt || bt.name !== 'util') return;
     e.preventDefault();
     var dados = new FormData(f); dados.set('util', bt.value);
     f.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
     fetch(f.action, { method: 'POST', body: dados, headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
-      .then(function (r) { return r.json(); })
-      .then(function (d) { msg.textContent = d.msg; msg.hidden = false; f.remove(); })
+      .then(function (r) { return r.json().then(function (d) { d.st = r.status; return d; }); })
+      .then(function (d) {
+        msg.textContent = d.msg; msg.hidden = false;
+        if (d.st === 400 && !d.ok) { f.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); return; } // falta escolher: o formulário fica
+        f.remove();
+      })
       .catch(function () { msg.textContent = 'Não foi possível enviar agora. Tente de novo.'; msg.hidden = false; f.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); });
   });
 })();

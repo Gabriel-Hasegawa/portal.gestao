@@ -818,10 +818,19 @@ nav.menu a{font-size:var(--fs-menu)}
 .cam-nome{margin:8px 0 0;display:flex;flex-direction:column;gap:2px}.cam-nome small{font-size:var(--fs-meta);color:var(--sub)}.cam-nome .exemplo{align-self:flex-start}
 
 /* Aviso de privacidade e cookies (LGPD), 26/11/2026 */
-.aviso-cookies{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;max-width:880px;margin:0 auto;display:flex;gap:16px;align-items:center;padding:14px 18px;background:#fff;color:var(--tx);border:1px solid var(--bd);border-radius:16px;box-shadow:0 12px 32px rgba(11,22,32,.22)}
+/* barra de privacidade (03/12/2026: mais destaque — fundo escuro na cor do órgão, faixa de destaque, título e botão grande) */
+.aviso-cookies{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;max-width:1040px;margin:0 auto;display:flex;gap:18px;align-items:center;padding:18px 22px;background:var(--cor-escura,#0A3646);color:#fff;border:0;border-top:5px solid var(--destaque,#F0B429);border-radius:16px;box-shadow:0 18px 48px rgba(11,22,32,.45),0 0 0 1px rgba(255,255,255,.08);animation:ck-entra .35s ease-out}
 .aviso-cookies[hidden]{display:none}
-.aviso-cookies p{margin:0;font-size:var(--fs-peq);flex:1}
-@media (max-width:640px){.aviso-cookies{flex-direction:column;align-items:stretch}.aviso-cookies .btn{width:100%}}
+.aviso-cookies .ck-ico{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff}
+.aviso-cookies p{margin:0;font-size:var(--fs-desc,1rem);line-height:1.5;flex:1}
+.aviso-cookies .ck-tit{display:block;font-size:1.12em;margin-bottom:2px}
+.aviso-cookies a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.aviso-cookies a:focus-visible,.aviso-cookies .btn:focus-visible{outline:3px solid var(--destaque,#F0B429);outline-offset:3px}
+.aviso-cookies .btn{flex:0 0 auto;min-height:48px;padding:0 26px;background:#fff;color:var(--cor-escura,#0A3646);border:0;font-size:1.02em}
+.aviso-cookies .btn:hover{background:var(--destaque,#F0B429);color:#17212B}
+@keyframes ck-entra{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.aviso-cookies{animation:none}}
+@media (max-width:640px){.aviso-cookies{flex-direction:column;align-items:stretch;left:8px;right:8px;bottom:8px;padding:16px}.aviso-cookies .ck-ico{display:none}.aviso-cookies .btn{width:100%;justify-content:center}}
 
 /* Câmeras ao vivo (26/11/2026): botão "Mais câmeras" na galeria e página /cameras-ao-vivo com o mapa (Leaflet + OpenStreetMap) */
 .cams-mais{margin-top:14px;display:inline-flex;align-items:center;gap:8px}
@@ -875,3 +884,30 @@ main.home .acoes>.btn,main.home .botoes>.btn,main.home .acoes>a,main.home .botoe
 main.home .acoes>.btn .ic,main.home .botoes>.btn .ic{flex:0 0 auto}
 @container acoes (max-width:420px){main.home .acoes>.btn,main.home .botoes>.btn{padding-left:12px;padding-right:12px;font-size:.92em;gap:6px}}
 @container acoes (max-width:280px){main.home .acoes>.btn,main.home .botoes>.btn{padding-left:8px;padding-right:8px;font-size:.8em;gap:4px;hyphens:auto}main.home .acoes>.btn .seta,main.home .botoes>.btn .seta{display:none}}
+/* 03/12/2026: "Avalie esta página" — Sim/Não sempre lado a lado (fora da regra de container dos botões da home), nota de 0 a 5 e avaliações publicadas */
+div.avaliar .aval-sn{display:flex;flex:0 0 auto;gap:8px}
+div.avaliar .aval-sn .btn{min-width:72px;justify-content:center}
+div.avaliar .aval-mais summary{cursor:pointer;font-weight:600;color:var(--link,var(--cor))}
+div.avaliar .aval-mais[open] summary{margin-bottom:10px}
+div.avaliar .aval-notas{border:0;padding:0;margin:0 0 10px;min-width:0}
+div.avaliar .notas-op{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:4px}
+div.avaliar .aval-notas legend{font-weight:600;margin-bottom:6px;padding:0}
+div.avaliar .aval-notas label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;min-height:44px;min-width:52px;padding:0 12px;border:1px solid var(--bd);border-radius:10px;background:#fff;cursor:pointer;font-weight:600}
+div.avaliar .aval-notas label:has(input:checked){border-color:var(--cor);box-shadow:inset 0 0 0 1px var(--cor);background:#F5F7FA}
+div.avaliar .aval-notas small{display:block;color:var(--sub)}
+div.avaliar .aval-mais>label{display:block;font-weight:600;margin-top:4px}
+.aval-nota-leg{font-size:var(--fs-meta);color:var(--sub);margin:6px 0 10px}
+.aval-pub{margin-top:14px;background:#fff;border:1px solid var(--bd);border-radius:14px;padding:14px 18px}
+.aval-pub h2{font-size:var(--fs-h3,1.1rem);margin:0 0 6px}
+.aval-media{margin:0 0 8px}.aval-media strong{font-size:1.4em}.aval-media span{color:var(--sub)}
+.aval-pub ul{list-style:none;margin:0;padding:0}.aval-pub li{padding:8px 0;border-top:1px solid #EEF0F3}
+.aval-pub li small{color:var(--sub)}
+@media (max-width:520px){div.avaliar form.aval-form{justify-content:flex-start}}
+/* 03/12/2026: atendimento — identificado, com sigilo ou anônimo */
+fieldset.ident-modo{border:1px solid var(--bd);border-radius:12px;padding:10px 14px 12px;margin:0;display:grid;gap:8px}
+fieldset.ident-modo legend{font-weight:700;padding:0 4px}
+.campos .ident-modo .modo-op,.ident-modo .modo-op{display:flex;flex-direction:row;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;cursor:pointer;background:#fff}
+.ident-modo .modo-op:has(input:checked){border-color:var(--cor);box-shadow:inset 0 0 0 1px var(--cor);background:#F5F7FA}
+.ident-modo .modo-op input{margin-top:4px;flex:0 0 auto}.ident-modo .modo-op span{display:flex;flex-direction:column;gap:2px}
+.ident-modo .modo-op small{color:var(--sub);font-size:var(--fs-meta)}
+.grade-ident{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
