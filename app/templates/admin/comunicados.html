@@ -5,7 +5,7 @@
 {{ voltar('/admin/comunicados') }}
 {% set direto = pode_publicar('comunicados', c.autor if c else u.nome) %}
 {% if c %}<section class="cx form-tela situacao-aprov" aria-labelledby="h-sit"><h2 id="h-sit">Situação: <span class="chip {{ 'ok' if c.situacao == 'publicado' }}">{{ SIT_COMUNICADO[c.situacao] }}</span></h2>
-{% if c.situacao == 'devolvido' and c.comentario %}<p class="msg" style="background:#FCEFD9">Comentário de quem aprova: {{ c.comentario }}</p>{% endif %}
+{% if c.situacao == 'devolvido' and c.comentario %}<p class="msg alerta">Comentário de quem aprova: {{ c.comentario }}</p>{% endif %}
 <p class="legal">Publicação de comunicados: {{ quem_aprova('comunicados') }}.{% if not direto and politica('comunicados').outro_aprova and c.autor == u.nome %} Quem escreveu não aprova o próprio comunicado.{% endif %}{% if not direto and c.situacao == 'publicado' %} Se você alterar este comunicado, ele sai do ar até a nova aprovação.{% endif %}</p>
 <form class="campos" method="post" action="/admin/comunicados"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="situacao"><input type="hidden" name="id" value="{{ c.id }}">
 {% if c.situacao == 'revisao' and direto %}<label>Comentário para o autor (obrigatório para devolver)<textarea name="comentario" rows="2" maxlength="2000"></textarea></label>{% endif %}

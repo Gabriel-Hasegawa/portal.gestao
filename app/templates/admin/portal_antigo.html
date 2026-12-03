@@ -18,7 +18,7 @@
 
 <section class="cx" aria-labelledby="h-buscas"><h2 id="h-buscas">Buscas</h2>
 {% if buscas %}<div class="tabela"><table><thead><tr><th scope="col">Busca</th><th scope="col">Assunto</th><th scope="col">Situação</th><th scope="col">Páginas lidas</th><th scope="col">Para revisar</th><th scope="col">Migrados</th></tr></thead><tbody>
-{% for v in buscas %}<tr><td><a href="/admin/importar/portal/{{ v.id }}">nº {{ v.id }} · {{ v.dominio }}</a><small style="display:block">{{ v.criado_em|br }} · {{ v.criado_por }}</small></td><td>{{ assuntos[v.assunto] }}{% if v.palavras %}<small style="display:block">“{{ v.palavras }}”</small>{% endif %}</td>
+{% for v in buscas %}<tr><td><a href="/admin/importar/portal/{{ v.id }}">nº {{ v.id }} · {{ v.dominio }}</a><small class="bloco">{{ v.criado_em|br }} · {{ v.criado_por }}</small></td><td>{{ assuntos[v.assunto] }}{% if v.palavras %}<small class="bloco">“{{ v.palavras }}”</small>{% endif %}</td>
 <td><span class="chip {{ 'ok' if v.situacao == 'concluida' else 'erro' if v.situacao == 'erro' else 'alerta' if v.situacao == 'pausada' else '' }}">{{ sit[v.situacao] }}</span></td><td>{{ v.paginas_lidas }} / {{ v.limite_paginas }}</td><td>{{ v.a_revisar }}</td><td>{{ v.migrados }}</td></tr>{% endfor %}</tbody></table></div>
 {% else %}<p class="vg-vazio">Nenhuma busca ainda.</p>{% endif %}</section>
 <p class="legal"><strong>Base legal:</strong> Lei nº 13.709/2018 (LGPD), art. 6º e 7º; Lei nº 12.527/2011 (LAI), art. 8º — continuidade das informações públicas já divulgadas.</p>

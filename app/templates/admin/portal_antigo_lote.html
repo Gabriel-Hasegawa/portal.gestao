@@ -7,7 +7,7 @@
 <section class="cx" aria-labelledby="h-criar"><h2 id="h-criar">Sessões e proposições que serão criadas</h2>
 <p class="legal">Os dados abaixo foram lidos no portal antigo. Confira com o original; para mudar algum, volte e use “Migrar” no item. Itens com dado faltando não são criados aqui.</p>
 <div class="tabela"><table><thead><tr><th scope="col">Item</th><th scope="col">Dados lidos</th><th scope="col">Situação</th></tr></thead><tbody>
-{% for x in lote.criar %}{% set d = x.dados %}<tr><td><a href="{{ x.it.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ x.it.titulo[:80] }}</a><small style="display:block">{{ destinos[x.destino] }}</small></td>
+{% for x in lote.criar %}{% set d = x.dados %}<tr><td><a href="{{ x.it.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ x.it.titulo[:80] }}</a><small class="bloco">{{ destinos[x.destino] }}</small></td>
 <td>{% if x.destino == 'nova_proposicao' %}<b>{{ d.tipo }} nº {{ d.numero }}/{{ d.ano }}</b><br>{{ d.ementa[:200] }}<br><small>Autor: {{ d.autor or '—' }}{% if d.apresentada %} · apresentada em {{ d.apresentada|br }}{% endif %}</small>
 {% else %}<b>{{ d.numero }}ª Sessão {{ d.tipo }}</b><br>{{ d.data|br if d.data else '—' }} · {{ d.hora or '—' }}{% endif %}
 {% if x.falta %}<p class="pa-falta">Falta: {{ x.falta|join(', ') }}. Não será criada; abra o item para preencher.</p>{% endif %}</td>

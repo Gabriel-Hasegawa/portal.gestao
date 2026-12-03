@@ -1,7 +1,7 @@
 {% extends 'console/base.html' %}{% block h1 %}Cadastrar órgão{% endblock %}
 {% block conteudo %}{% set v = f.get %}
 <p>Cria o órgão a partir do modelo: banco próprio, esquema, menus, página inicial, identidade com os dados abaixo, integrações montadas a partir do código IBGE, do CNPJ e do sistema da transparência, e o administrador inicial, que recebe por e-mail um convite de primeiro acesso. O órgão nasce “em implantação”.</p>
-{% if erros %}<div class="msg" role="alert" style="background:#FBE4D8"><strong>Não cadastrado:</strong><ul>{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+{% if erros %}<div class="msg erro" role="alert"><strong>Não cadastrado:</strong><ul>{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 <form class="campos cadastro-orgao" method="post" action="/orgaos/novo" id="form-cadastro"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
 <fieldset><legend>1. Órgão e município</legend>
 <div class="grade2"><label>Tipo<select name="tipo" id="c-tipo"><option value="executivo" {{ 'selected' if v('tipo') != 'legislativo' }}>Prefeitura (Executivo)</option><option value="legislativo" {{ 'selected' if v('tipo') == 'legislativo' }}>Câmara (Legislativo)</option></select></label>

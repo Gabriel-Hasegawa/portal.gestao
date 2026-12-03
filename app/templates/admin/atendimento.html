@@ -2,7 +2,7 @@
 {% block conteudo %}{{ abas_tela('Atendimento', abas) }}
 {{ cab('Pedidos de informação (LAI) e manifestações da Ouvidoria. Os prazos já contam prorrogação, complemento e recurso. Nome e e-mail de quem pediu só aparecem para o perfil Ouvidoria / SIC e para o administrador.', '/admin/atendimento/novo', 'Registro presencial') }}
 {% if fila and fila.n %}<p class="msg">{{ fila.n }} e-mail(s) na fila{% if fila.erro %}: {{ fila.erro }}{% endif %}.</p>{% endif %}
-<form class="filtros campos" style="flex-direction:row;flex-wrap:wrap;gap:8px;align-items:end">
+<form class="filtros campos linha-campos">
 <label>Tipo<select name="tipo"><option value="">Todos</option><option value="pedido" {{ 'selected' if f.tipo == 'pedido' }}>Pedido (LAI)</option><option value="manifestacao" {{ 'selected' if f.tipo == 'manifestacao' }}>Ouvidoria</option></select></label>
 <label>Situação<select name="situacao"><option value="abertos" {{ 'selected' if f.situacao == 'abertos' }}>Em aberto</option><option value="todas" {{ 'selected' if f.situacao == 'todas' }}>Todas</option>{% for k, n in A.SITUACOES.items() %}<option value="{{ k }}" {{ 'selected' if f.situacao == k }}>{{ n }}</option>{% endfor %}</select></label>
 <label>Setor<select name="setor"><option value="">Todos</option>{% for s in setores %}<option {{ 'selected' if f.setor == s }}>{{ s }}</option>{% endfor %}</select></label>

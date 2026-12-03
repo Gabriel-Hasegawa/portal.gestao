@@ -1,8 +1,8 @@
-{% extends 'admin/base.html' %}{% block h1 %}Integrações{% endblock %}
+{% extends 'admin/base.html' %}{% block h1 %}Integrações{% endblock %}{% from 'admin/_tela.html' import cab, abas_tela, voltar with context %}
 {% from 'partials/consulta.html' import consulta %}
 {% block conteudo %}{% set C = csrf_token(request) %}
-<p>Todas as fontes de dados que o portal consulta sozinho: como cada consulta é montada, os parâmetros (editáveis pelo administrador, com teste antes de salvar), a última execução e um trecho da última resposta. Credenciais nunca aparecem aqui: só “configurada no console”.</p>
-{% if aviso_tv %}<p class="msg" role="status" style="background:#FCEFD9"><strong>Transmissões não aparecem no portal porque:</strong> {{ aviso_tv|join('; ') }}.</p>{% endif %}
+{{ cab('Todas as fontes de dados que o portal consulta sozinho: como cada consulta é montada, os parâmetros (editáveis pelo administrador, com teste antes de salvar), a última execução e um trecho da última resposta. Credenciais nunca aparecem aqui: só “configurada no console”.'|safe) }}
+{% if aviso_tv %}<p class="msg alerta" role="status"><strong>Transmissões não aparecem no portal porque:</strong> {{ aviso_tv|join('; ') }}.</p>{% endif %}
 <nav class="subabas" aria-label="Fontes deste órgão">{% for f in fontes %}<a href="/admin/integracoes?fonte={{ f.fonte }}"{% if f.fonte == sel %} aria-current="page"{% endif %}>{{ f.nome }}{% if not f.ativo %} (desligada){% elif ult.get(f.fonte) and not ult[f.fonte].ok %} ⚠{% endif %}</a>{% endfor %}</nav>
 {% if ag %}<section class="cx form-tela" id="agenda" aria-labelledby="h-agenda"><h2 id="h-agenda">Agenda de execução</h2>
 {% if ag.fixa %}<p>Esta fonte tem agenda automática: {{ ag.fixa }}.</p>

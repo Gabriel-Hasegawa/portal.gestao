@@ -4,11 +4,11 @@
 <section class="cx form-tela"><form class="campos" method="post" action="/admin/transmissoes"><input type="hidden" name="csrf" value="{{ C }}"><div class="grade2">
 <label>Título<input name="titulo" required></label><label>Tipo<select name="tipo"><option>Sessão</option><option>Audiência pública</option><option>Sessão solene</option><option>Reunião de comissão</option></select></label><label>Início previsto<input type="datetime-local" name="previsto_para"></label>
 <label>Vídeo (ID ou endereço do YouTube, ou URL https do player)<input name="video"></label><label>Sessão vinculada<select name="sessao"><option value="">—</option>{% for s in sessoes %}<option value="{{ s.id }}">{{ s.nome }} · {{ s.data|br }}</option>{% endfor %}</select></label></div>
-<label style="flex-direction:row;gap:6px"><input type="checkbox" name="legendas"> Com legendas</label><label style="flex-direction:row;gap:6px"><input type="checkbox" name="libras"> Com janela de Libras</label><div class="acoes-form"><button class="btn" name="acao" value="nova">Agendar</button><a class="btn sec" href="/admin/transmissoes">Cancelar</a></div></form></section>
+<label class="opc"><input type="checkbox" name="legendas"> Com legendas</label><label class="opc"><input type="checkbox" name="libras"> Com janela de Libras</label><div class="acoes-form"><button class="btn" name="acao" value="nova">Agendar</button><a class="btn sec" href="/admin/transmissoes">Cancelar</a></div></form></section>
 {% else %}
 {{ cab('Transmissões agendadas e gravadas. Com o canal configurado, o “ao vivo” é detectado sozinho dentro da janela de cada transmissão agendada.', '/admin/transmissoes?novo=1', 'Agendar transmissão') }}
 {{ abas_tela('Transmissões', [('/admin/transmissoes', 'Transmissões', request.query_params.get('aba') != 'canal'), ('/admin/transmissoes?aba=canal', 'Canal do YouTube', request.query_params.get('aba') == 'canal')]) }}
-{% if not conf.canal %}<p class="msg" role="status" style="background:#FCEFD9"><strong>Configure o canal:</strong> sem o ID do canal oficial no YouTube, o bloco “Transmissões” fica fora da página inicial e o “ao vivo” só aparece pelo botão “Iniciar transmissão”.</p>{% endif %}
+{% if not conf.canal %}<p class="msg alerta" role="status"><strong>Configure o canal:</strong> sem o ID do canal oficial no YouTube, o bloco “Transmissões” fica fora da página inicial e o “ao vivo” só aparece pelo botão “Iniciar transmissão”.</p>{% endif %}
 {% if request.query_params.get('aba') == 'canal' %}
 <section class="cx form-tela">
 <p>Com o ID do canal (começa com <code>UC</code>, 24 caracteres; em YouTube Studio → Configurações → Canal → Configurações avançadas), o sistema detecta sozinho a transmissão ao vivo — a cada 2 minutos, só dentro da janela de cada transmissão agendada abaixo (15 min antes até 4 h depois) — e registra uma vez por dia as gravações das transmissões do canal. Vídeos comuns do canal não entram.</p>
@@ -21,7 +21,7 @@
 <details><summary>Editar vídeo, capítulos, legendas e Libras</summary><form class="campos" method="post" action="/admin/transmissoes"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ t.id }}"><label>Vídeo<input name="video" value="{{ t.video }}"></label>
 <label>Sessão vinculada<select name="sessao"><option value="">—</option>{% for s in sessoes %}<option value="{{ s.id }}" {{ 'selected' if s.id == t.sessao_id }}>{{ s.nome }} · {{ s.data|br }}</option>{% endfor %}</select></label>
 <label>Capítulos (um por linha: 0:05:30 Ordem do Dia)<textarea name="capitulos" rows="4">{% for c in t.capitulos %}{{ c[0] }} {{ c[1] }}
-{% endfor %}</textarea></label><label style="flex-direction:row;gap:6px"><input type="checkbox" name="legendas" {{ 'checked' if t.legendas }}> Legendas</label><label style="flex-direction:row;gap:6px"><input type="checkbox" name="libras" {{ 'checked' if t.libras }}> Libras</label><button class="btn sec" name="acao" value="editar">Salvar</button></form></details></section>{% endfor %}
+{% endfor %}</textarea></label><label class="opc"><input type="checkbox" name="legendas" {{ 'checked' if t.legendas }}> Legendas</label><label class="opc"><input type="checkbox" name="libras" {{ 'checked' if t.libras }}> Libras</label><button class="btn sec" name="acao" value="editar">Salvar</button></form></details></section>{% endfor %}
 {% endif %}
 <p class="legal"><strong>Base legal:</strong> {{ BASE_LEGAL.transmissoes }}</p>
 {% endif %}{% endblock %}
