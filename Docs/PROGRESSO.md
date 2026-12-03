@@ -3239,3 +3239,16 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - **Testes:** `teste_legislativo` (links dos cartões), `teste_fase9` (nota, publicação, retirada, dado pessoal, auditoria), `teste_atendimento` (três modos, sigilo escondido para Ouvidoria/SIC e administrador, CPF mascarado, avisos), `teste_diario_orgaos` (mesma versão do CSS no painel e no console); 43 suítes sem falha sobre o código e sobre a imagem.
 - **Implantado em 03/12/2026, ~9h05 (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `fbcd22a`; backup ok; `atualizar` "pronto." (colunas novas nos dois órgãos; nenhum pedido existente).
 - **Conferido:** pmbora, cmbora e gestao 200; `/e-sic` com os três modos, a nota e a barra nova; home da Câmara com link para as sessões; console e login da Câmara com o mesmo `admin.css?v=7ae1cd172c`; sem erros nos logs.
+
+## 03/12/2026 — Painel: cabeçalho padrão nas telas e classes no lugar de estilos inline (tag `design-painel`)
+- **Pedido do usuário:** "Sim, padronize" (o que tinha ficado para depois na entrada `pedido-0312`).
+- **Feito:**
+  - cabeçalho padrão `cab()` (descrição + ações à direita) em Registro de ações, Comissões, Conteúdos, Emendas, Período eleitoral, Funcionalidades, Proposições, Importar Carta de Serviços, Indicadores, Integrações, Página inicial e Participação;
+  - `voltar()` nas telas de detalhe Proposição, Sessão, Comissão, Vereador e Indicador, com "Ver no portal ↗" ao lado (classe `.tela-volta`);
+  - Conteúdos: filtros por situação viram abas `nav.abas`;
+  - 129 estilos inline estáticos trocados por classes utilitárias do `admin.css` (`.msg.alerta/erro/info/aviso`, `label.opc`, margens, larguras etc.); ficaram 15 estilos estáticos únicos e os que dependem de dados.
+- **Sem padrão de propósito ou por serem telas especiais:** `painel` (visão geral), `login`, `senha`, `versao`, `carta_ficha` e `conteudo` (formulários de edição) — 6 de 61 telas.
+- **Testes:** `teste_vitrine` esperava o texto antigo da barra LGPD ("Privacidade (LGPD)"), trocado em `pedido-0312`; atualizado para "Privacidade e cookies (LGPD)" com aprovação do usuário. 43 suítes sem falha sobre o código e sobre a imagem.
+- **Conferência visual:** prévias do banco de teste com o `wkhtmltoimage` (Proposições, Nova proposição, Conteúdos). No motor antigo, os botões do cabeçalho de Proposições caem abaixo da descrição; não foi visto em navegador atual nem no celular.
+- **Implantado em 03/12/2026, ~12h50 (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `11a6cd2`; backup ok; `atualizar` "pronto." (sem migração nova).
+- **Conferido:** pmbora, cmbora e gestao 200; `/admin/proposicoes` redireciona para o login (303); `admin.css` novo (`v=a2f70acfae`) com `.tela-volta`; app saudável; sem erros nos logs.
