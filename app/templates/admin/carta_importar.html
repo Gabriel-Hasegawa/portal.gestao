@@ -1,7 +1,7 @@
-{% extends 'admin/base.html' %}{% block h1 %}Carta de Serviços — importar inventário{% endblock %}
+{% extends 'admin/base.html' %}{% block h1 %}Carta de Serviços — importar inventário{% endblock %}{% from 'admin/_tela.html' import cab, abas_tela, voltar with context %}
 {% block conteudo %}{% set C = csrf_token(request) %}
-<p>Etapa 1 do fluxo: inventário. Cada linha da planilha vira um <strong>rascunho</strong> da secretaria indicada (pelo nome oficial ou sigla já cadastrados), que depois é completado, enviado para validação e publicado como qualquer ficha. CSV em UTF-8, separador ponto e vírgula. Modelo em <code>Docs/modelos/carta-servicos.csv</code>.</p>
-<p class="legal" style="overflow-wrap:anywhere">Colunas: {{ colunas|join('; ') }} · público: cidadao, empresa, servidor, orgaos · formas: online, presencial, telefone, whatsapp (separados por vírgula).</p>
+{{ cab('Etapa 1 do fluxo: inventário. Cada linha da planilha vira um <strong>rascunho</strong> da secretaria indicada (pelo nome oficial ou sigla já cadastrados), que depois é completado, enviado para validação e publicado como qualquer ficha. CSV em UTF-8, separador ponto e vírgula. Modelo em <code>Docs/modelos/carta-servicos.csv</code>.'|safe) }}
+<p class="legal quebra">Colunas: {{ colunas|join('; ') }} · público: cidadao, empresa, servidor, orgaos · formas: online, presencial, telefone, whatsapp (separados por vírgula).</p>
 <section class="cx"><form class="campos" method="post" action="/admin/carta-importar" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}">
 <label>Arquivo CSV (até 2 MB)<input type="file" name="arquivo" accept=".csv,text/csv" required></label>
 <div class="acoes"><button class="btn sec" name="acao" value="simular">Simular (não grava)</button><button class="btn" name="acao" value="gravar">Importar como rascunhos</button></div></form></section>

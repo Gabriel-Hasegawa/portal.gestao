@@ -1,7 +1,7 @@
 {% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela with context %}{% block h1 %}Relatório do atendimento{% endblock %}
 {% block conteudo %}{{ abas_tela('Atendimento', abas) }}
 {{ cab('Os mesmos números das páginas públicas (Estatísticas do e-SIC e Relatório da Ouvidoria), os prazos dos próximos 7 dias e a fila de e-mails.', extra=[('/e-sic/estatisticas?ano=' ~ ano, 'Página pública do e-SIC'), ('/ouvidoria/relatorio?ano=' ~ ano, 'Página pública da Ouvidoria')]) }}
-<form class="campos" style="flex-direction:row;gap:8px;align-items:end"><label>Ano<select name="ano">{% for a in anos %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label><button class="btn sec">Ver</button></form>
+<form class="campos linha-campos"><label>Ano<select name="ano">{% for a in anos %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label><button class="btn sec">Ver</button></form>
 <section class="cx"><h2>e-SIC ({{ ano }})</h2><div class="tabela"><table><tbody>{% for k, n in A.ROTULOS_EST %}<tr><td>{{ n }}</td><td>{{ e[k] if e[k] is not none else '—' }}</td></tr>{% endfor %}</tbody></table></div></section>
 <section class="cx"><h2>Ouvidoria ({{ ano }})</h2>{% set t = rel.totais %}<p>{{ t.recebidas }} recebidas · {{ t.respondidas }} respondidas ({{ t.no_prazo }} no prazo) · {{ t.em_aberto }} em aberto · {{ t.anonimas }} anônimas · tempo médio {{ t.dias_medios if t.dias_medios is not none else '—' }} dia(s)</p>
 <p>Por categoria: {% for c in rel.categorias %}{{ c.categoria }} {{ c.n }}{{ ' · ' if not loop.last }}{% else %}—{% endfor %}</p>

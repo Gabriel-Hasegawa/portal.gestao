@@ -463,3 +463,15 @@ fieldset.pntp-ev{border:1px solid var(--bd,#D5DBE1);border-radius:10px;padding:1
 .linha.em-abas>li.etapa{margin:0}
 .linha.em-abas>li.etapa:focus{outline:none}
 .aba-passos{display:flex;justify-content:space-between;gap:8px;margin:16px 0 0;padding-top:10px;border-top:1px solid #EEF0F3;font-weight:600}
+/* 03/12/2026 — design system do painel: classes utilitárias no lugar dos estilos escritos direto nos templates */
+.msg.alerta{background:#FCEFD9!important}.msg.erro{background:#FBE4D8!important;color:#9B1C1C!important}.msg.info{background:#E7F0F7!important}.msg.aviso{background:#FFF7E0!important}
+.m-0{margin:0!important}.mt-6{margin:6px 0 0!important}.mt-8{margin-top:8px!important}.mt-12{margin-top:12px!important}.mt-14{margin-top:14px!important}.mt-18{margin-top:18px!important}
+.mb-6{margin:0 0 6px!important}.mb-8{margin:0 0 8px!important}.mb-10{margin-bottom:10px!important}.mb-12{margin-bottom:12px!important}.mb-14{margin-bottom:14px!important}
+.pre{white-space:pre-line!important}.quebra{overflow-wrap:anywhere!important}.bloco{display:block!important}.fonte-kpi{font-size:var(--fs-kpi)!important}
+.linha-opcoes{display:flex!important;gap:14px!important;flex-wrap:wrap!important}.linha-btns{display:flex!important;gap:8px!important;flex-wrap:wrap!important}.quebra-linha{flex-wrap:wrap!important}.quebra-linha-6{flex-wrap:wrap!important;gap:6px!important}
+.quadro{border:1px solid var(--bd)!important;border-radius:12px!important;padding:12px!important}.sem-moldura{border:0!important;padding:0!important}
+.texto-sub{font-weight:400!important;color:var(--sub)!important}.al-fim{align-self:end!important}
+.w-5em{width:5em!important}.w-7em{width:7em!important}.w-8em{width:8em!important}.max-8em{max-width:8em!important}.max-420{max-width:420px!important}
+label.opc{flex-direction:row!important;gap:6px!important;font-weight:400!important}label.opc-8{flex-direction:row!important;gap:8px!important;font-weight:400!important}label.opc-4{flex-direction:row!important;gap:4px!important;font-weight:400!important}
+.linha-campos{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:8px!important;align-items:end!important}
+.tela-volta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin:0 0 10px}.tela-volta .voltar{margin:0}

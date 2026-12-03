@@ -46,7 +46,7 @@ checa('class="c-vivo"' in hk and 'exemplo-camera.svg' in hk and 'data-cam=' not 
 checa('id="h-cams"' not in h and 'Vídeos e câmeras ao vivo</h2>' in hv and 'exemplo-camera.svg' in h and 'data-cam=' not in h, 'mesma seção: câmeras de exemplo, sem endereço')
 g_ = h[h.index('id="h-videos"'):]
 checa('<div class="vc dois">' in g_ and g_.index('class="vc-videos"') < g_.index('class="vc-cams"') and 'Vídeos do YouTube</h3>' in g_ and 'Câmeras ao vivo</h3>' in g_, 'vídeos e câmeras em colunas separadas, vídeos primeiro')
-checa('id="aviso-cookies"' in h and 'Privacidade (LGPD)' in h and '/privacidade#cookies' in h, 'aviso de privacidade e cookies')
+checa('id="aviso-cookies"' in h and 'Privacidade e cookies (LGPD)' in h and '/privacidade#cookies' in h, 'aviso de privacidade e cookies')
 hc = anon_cm.get('/').text
 checa('id="h-selos"' in hc and re.search(r'<div class="b ">\s*<section class="selos-b"', hc), 'Câmara: selos em faixa de largura total')
 checa('id="aviso-cookies"' in hc and 'Galeria de vídeos</h2>' in hc and '<div class="vc">' in hc and 'vc-cams' not in hc, 'Câmara: aviso de cookies e só a coluna de vídeos, em largura total')

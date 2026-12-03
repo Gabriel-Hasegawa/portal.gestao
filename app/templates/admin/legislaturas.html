@@ -11,17 +11,17 @@
 {% else %}
 {{ abas_tela('Vereadores e Mesas', [('/admin/vereadores', 'Perfis dos vereadores', False), ('/admin/legislaturas', 'Legislaturas e Mesas', True)]) }}
 {{ cab('Composição de cada legislatura e a Mesa Diretora de cada biênio. Foto, biografia e contato ficam em “Perfis dos vereadores”.', '/admin/legislaturas?incluir=1&leg=' ~ (leg or '') if leg else None, 'Incluir vereador', [('/admin/legislaturas?novo=1', 'Nova legislatura')]) }}
-<nav class="acoes" aria-label="Legislaturas" style="margin-bottom:14px">{% for l in legs %}<a class="btn {{ '' if l.numero == leg else 'sec' }}" href="/admin/legislaturas?leg={{ l.numero }}"{% if l.numero == leg %} aria-current="page"{% endif %}>{{ l.numero }}ª · {{ l.anos }}</a>{% endfor %}</nav>
+<nav class="acoes mb-14" aria-label="Legislaturas">{% for l in legs %}<a class="btn {{ '' if l.numero == leg else 'sec' }}" href="/admin/legislaturas?leg={{ l.numero }}"{% if l.numero == leg %} aria-current="page"{% endif %}>{{ l.numero }}ª · {{ l.anos }}</a>{% endfor %}</nav>
 
 {% if leg %}{% set L = legs|selectattr('numero', 'equalto', leg)|first %}
 {% if L %}<section class="cx"><h2>{{ leg }}ª Legislatura · {{ L.anos }}</h2>
 <p>Prefeito(a) no período: {{ L.prefeito or '—' }} · Vice: {{ L.vice or '—' }}</p>
 <details class="anexar"><summary>Editar legislatura</summary><form class="campos" method="post" action="/admin/legislaturas"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="editar_leg"><input type="hidden" name="leg" value="{{ leg }}">
 <div class="grade2"><label>Anos (ex.: 2029–2032)<input name="anos" value="{{ L.anos }}" required></label><label>Prefeito(a) no período<input name="prefeito" value="{{ L.prefeito }}" maxlength="120"></label><label>Vice<input name="vice" value="{{ L.vice }}" maxlength="120"></label></div>
-<p class="legal" style="margin:0">O número da legislatura não muda. Se os anos mudarem, os biênios das Mesas acompanham.</p><button class="btn">Salvar legislatura</button></form></details>
+<p class="legal m-0">O número da legislatura não muda. Se os anos mudarem, os biênios das Mesas acompanham.</p><button class="btn">Salvar legislatura</button></form></details>
 <details class="anexar"><summary>Excluir legislatura</summary>{% if ver %}<p class="legal">Para excluir a {{ leg }}ª Legislatura, exclua antes os {{ ver|length }} vereador(es) dela, na tabela abaixo.</p>
 {% else %}<form class="campos" method="post" action="/admin/legislaturas"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="excluir_leg"><input type="hidden" name="leg" value="{{ leg }}">
-<p class="legal" style="margin:0">A legislatura e as Mesas dela saem do painel e do portal. Não dá para desfazer.</p>
+<p class="legal m-0">A legislatura e as Mesas dela saem do painel e do portal. Não dá para desfazer.</p>
 <label class="opc"><input type="checkbox" name="confirmo" value="1" required> Confirmo a exclusão da {{ leg }}ª Legislatura</label><button class="btn perigo">Excluir legislatura</button></form>{% endif %}</details></section>{% endif %}
 <section class="cx"><h2>Vereadores da {{ leg }}ª Legislatura ({{ ver|length }})</h2><div class="tabela"><table><thead><tr><th scope="col">Nome</th><th scope="col">Apelido</th><th scope="col">Partido</th><th scope="col">Votos</th><th scope="col">Perfil</th><th scope="col">Excluir</th></tr></thead><tbody>{% for v in ver %}<tr><td>{{ v.nome }}</td><td>{{ v.apelido }}</td><td>{{ v.partido }}</td><td>{{ v.votos or '—' }}</td><td><a href="/admin/vereadores/{{ v.id }}">editar perfil</a></td><td><details class="anexar"><summary>Excluir<span class="sr"> {{ v.nome }}</span></summary><form class="campos" method="post" action="/admin/legislaturas"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="excluir_vereador"><input type="hidden" name="leg" value="{{ leg }}"><input type="hidden" name="vereador" value="{{ v.id }}">
 <label class="opc"><input type="checkbox" name="confirmo" value="1" required> Confirmo excluir {{ v.nome }}</label><button class="btn perigo mini">Excluir</button></form></details></td></tr>{% else %}<tr><td colspan="6">Nenhum vereador nesta legislatura.</td></tr>{% endfor %}</tbody></table></div></section>
@@ -29,7 +29,7 @@
 <fieldset><legend>Quando os dois biênios estiverem em vigor, mostrar as composições</legend>
 <label><input type="radio" name="mesa_layout" value="lado" {{ 'checked' if mesa_layout != 'abaixo' }}> Uma ao lado da outra</label>
 <label><input type="radio" name="mesa_layout" value="abaixo" {{ 'checked' if mesa_layout == 'abaixo' }}> Uma abaixo da outra</label></fieldset>
-<p class="legal" style="margin:0">Enquanto só o 1º biênio estiver em vigor, a página mostra só ele, ocupando toda a largura.</p>
+<p class="legal m-0">Enquanto só o 1º biênio estiver em vigor, a página mostra só ele, ocupando toda a largura.</p>
 <button class="btn">Salvar exibição</button></form></section>
 {% for g in mesas|groupby('bienio') %}{% set bi = bienios.get(g.grouper) %}
 <section class="cx"><h2>Mesa Diretora · biênio {{ g.grouper }}</h2><form class="campos" method="post" action="/admin/legislaturas"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="mesa"><input type="hidden" name="leg" value="{{ leg }}"><input type="hidden" name="bienio" value="{{ g.grouper }}">

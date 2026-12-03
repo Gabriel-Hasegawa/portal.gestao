@@ -2,19 +2,19 @@
 {% block conteudo %}{% set C = csrf_token(request) %}
 <p>Credenciais usadas pelos coletores para consultar fontes que exigem acesso. Os valores são gravados <strong>cifrados</strong> no banco da plataforma e <strong>nunca são exibidos</strong> de volta, nem no registro de ações. Para mudar, use “Trocar”.</p>
 <p class="legal"><strong>YouTube e Meta (Instagram e Facebook):</strong> são credenciais de cada órgão. Cada portal cadastra as suas no próprio painel administrativo, em Administração → Credenciais de API.</p>
-{% if not chave_ok %}<p class="msg" role="alert" style="background:#FBE4D8;color:#9B1C1C"><strong>Cadastro desligado:</strong> a chave CHAVE_CREDENCIAIS não está configurada no .env do servidor.</p>{% endif %}
+{% if not chave_ok %}<p class="msg erro" role="alert"><strong>Cadastro desligado:</strong> a chave CHAVE_CREDENCIAIS não está configurada no .env do servidor.</p>{% endif %}
 {% for x in itens %}
 <section class="cx" aria-labelledby="h-{{ x.chave }}"><h2 id="h-{{ x.chave }}">{{ x.nome }} <small>(fonte <code>{{ x.chave }}</code>)</small></h2>
 <p class="legal">{{ x.explica }}</p>
 {% if x.sit %}
 <p><span class="chip {{ 'ok' if x.sit.legivel else 'erro' }}">{{ 'configurada' if x.sit.legivel else 'ilegível: recadastre (chave trocada?)' }}</span> em {{ x.sit.configurada_em|br }} por {{ x.sit.configurada_por }}</p>
 {% if x.sit.testada_em %}<p>Último teste: {{ x.sit.testada_em|br }} por {{ x.sit.testada_por }} — {{ x.sit.teste_resultado }}</p>{% endif %}
-<div class="acoes" style="display:flex;gap:8px;flex-wrap:wrap">
+<div class="acoes linha-btns">
 <form class="inline" method="post" action="/credenciais"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="fonte" value="{{ x.chave }}"><button class="btn" name="acao" value="testar">Testar conexão</button></form>
 <form class="inline" method="post" action="/credenciais"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="fonte" value="{{ x.chave }}"><button class="btn sec" name="acao" value="apagar">Apagar</button></form>
 {% if nos %}<form class="inline" method="post" action="/credenciais"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="fonte" value="{{ x.chave }}"><button class="btn sec" name="acao" value="reenviar" title="Manda de novo, cifrada, a {{ nos|length }} nó(s)">Reenviar aos nós ({{ nos|length }})</button></form>{% endif %}
 </div>
-<details style="margin-top:12px"><summary>Trocar</summary>
+<details class="mt-12"><summary>Trocar</summary>
 {% else %}
 <p><span class="chip alerta">não configurada</span> — a coleta usa a reserva do .env, se houver; senão, fica desligada.</p>
 <details open><summary>Cadastrar</summary>

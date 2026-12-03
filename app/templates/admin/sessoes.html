@@ -11,7 +11,7 @@
 {% else %}
 <div class="tela-cab"><p>Sessões ordinárias, extraordinárias, solenes e especiais: da agenda ao encerramento, em linha do tempo.</p><div class="tela-acoes"><a class="btn" href="/admin/sessoes?novo=1">+ Agendar sessão</a></div></div>
 <div class="tabela"><table><thead><tr><th scope="col">Sessão</th><th scope="col">Data</th><th scope="col">Situação</th><th scope="col">Itens</th><th scope="col">Pauta</th><th scope="col">Presença</th><th scope="col">Linha do tempo</th><th scope="col">Votação</th><th scope="col">Ata</th></tr></thead><tbody>
-{% for s in itens %}<tr><td><a href="/admin/sessoes/{{ s.id }}">{{ s.nome }}</a>{% if s.origem == 'importacao' %} <span class="chip">importada</span>{% endif %}<small style="display:block">{{ s.tipo }}</small></td><td>{{ s.data|br }} · {{ s.hora }}</td>
+{% for s in itens %}<tr><td><a href="/admin/sessoes/{{ s.id }}">{{ s.nome }}</a>{% if s.origem == 'importacao' %} <span class="chip">importada</span>{% endif %}<small class="bloco">{{ s.tipo }}</small></td><td>{{ s.data|br }} · {{ s.hora }}</td>
 <td><span class="chip {{ 'ok' if s.situacao == 'realizada' else 'erro' if s.situacao == 'cancelada' else 'alerta' if s.data < hoje else '' }}">{{ situacoes[s.situacao] }}{% if s.situacao == 'agendada' and s.data < hoje %} · sem registro{% endif %}</span></td><td>{{ s.n_itens }}</td>
 {% for c in (s.pauta_publicada, s.presenca_publicada, s.linha_publicada, s.votacao_publicada, s.ata_publicada) %}<td><span class="chip {{ 'ok' if c else '' }}">{{ 'Publicada' if c else '—' }}</span></td>{% endfor %}</tr>{% else %}<tr><td colspan="9">Nenhuma sessão ainda. Use “Agendar sessão”.</td></tr>{% endfor %}
 </tbody></table></div><p class="legal"><strong>Base legal:</strong> {{ BASE_LEGAL.sessoes }}</p>
