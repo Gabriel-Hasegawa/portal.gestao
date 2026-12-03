@@ -47,7 +47,7 @@ async def enviar(request: Request):
     if tipo == 'manifestacao' and str(f.get('servico_id', '')).isdigit():  # Fase 10: manifestação ligada a um serviço da Carta
         x = db.um(o['banco'], 'SELECT id FROM servicos WHERE id=%s AND publicado_dados IS NOT NULL', (int(f['servico_id']),))
         sid = x['id'] if x else None
-    p, codigo, erro = A.registrar(o, dict(f, tipo=tipo, servico_id=sid, anonimo=f.get('anonimo') == '1'))
+    p, codigo, erro = A.registrar(o, dict(f, tipo=tipo, servico_id=sid, anonimo=f.get('anonimo') == '1' or f.get('modo') == 'anonimo'))
     if erro:
         return ir('/e-sic' if tipo == 'pedido' else '/ouvidoria', erro, request)
     return templates.TemplateResponse(request, 'portal/acesso_protocolo.html', dict(ctx_orgao(request), legal='acesso', modo='registrado', p=p, codigo=codigo, A=A,

@@ -94,6 +94,33 @@ db.exe(PM, "INSERT INTO avaliacoes (pagina, util, comentario) VALUES ('/x', fals
 cid = db.um(PM, "SELECT id FROM avaliacoes WHERE comentario='comentário de teste'")['id']
 pm.post('/admin/participacao', data={'csrf': tok(pm, '/admin/participacao?aba=regras'), 'acao': 'coment_remover', 'id': cid})
 checa(db.um(PM, 'SELECT moderacao FROM avaliacoes WHERE id=%s', (cid,))['moderacao'] == 'removido', 'moderação remove o comentário')
+# 2.4) nota de 0 a 5 e comentário (03/12/2026): só aparecem na página depois de publicados
+n9 = cli('pmbora.localhost', '198.51.100.21'); h9 = n9.get('/ouvidoria').text
+checa('name="nota" value="0"' in h9 and 'name="nota" value="5"' in h9 and 'class="aval-sn"' in h9, 'formulário com nota de 0 a 5 e Sim/Não fora da regra de container da home')
+t9 = re.search(r'name="csrf" value="([^"]+)"', h9).group(1)
+r = n9.post('/avaliar', data={'csrf': t9, 'pagina': '/ouvidoria', 'util': ''}, headers={'Accept': 'application/json'})
+checa(r.status_code == 400 and 'nota de 0 a 5' in r.json()['msg'], f'sem Sim/Não e sem nota é recusado: {r.status_code}')
+r = n9.post('/avaliar', data={'csrf': t9, 'pagina': '/ouvidoria', 'util': '', 'nota': '4', 'comentario': 'EXEMPLO: página clara e objetiva'}, headers={'Accept': 'application/json'})
+checa(r.status_code == 200 and 'depois de aprovados' in r.json()['msg'], f'nota e comentário gravados: {r.text[:160]}')
+av = db.um(PM, "SELECT * FROM avaliacoes WHERE pagina='/ouvidoria' ORDER BY id DESC LIMIT 1")
+checa(av and av['nota'] == 4 and av['util'] is None and not av['publicado'], f'avaliação gravada sem publicar: {av}')
+m9 = cli('pmbora.localhost', '198.51.100.22')
+checa('Avaliações desta página' not in m9.get('/ouvidoria').text, 'nota não publicada não aparece na página')
+r = m9.get('/dados-abertos'); t9b = re.search(r'name="csrf" value="([^"]+)"', r.text).group(1)
+r = m9.post('/avaliar', data={'csrf': t9b, 'pagina': '/ouvidoria', 'util': 'sim', 'nota': '9'}, headers={'Accept': 'application/json'})
+checa(r.status_code == 200 and db.um(PM, "SELECT nota FROM avaliacoes WHERE pagina='/ouvidoria' ORDER BY id DESC LIMIT 1")['nota'] is None, 'nota fora de 0 a 5 é ignorada')
+r = ok(pm.get('/admin/participacao?aba=comentarios'), txt='EXEMPLO: página clara e objetiva', nome='painel lista nota e comentário')
+checa('Aguardando' in r.text and 'value="aval_publicar"' in r.text, 'painel oferece publicar')
+ok(pm.post('/admin/participacao', data={'csrf': tok(pm, '/admin/participacao?aba=comentarios'), 'acao': 'aval_publicar', 'id': av['id']}, follow_redirects=True), txt='publicada na página', nome='publicar avaliação')
+h9 = cli('pmbora.localhost', '198.51.100.23').get('/ouvidoria').text
+checa('Avaliações desta página' in h9 and '4,0</strong> de 5' in h9 and 'EXEMPLO: página clara e objetiva' in h9, 'avaliação publicada aparece na página com a média')
+ok(pm.post('/admin/participacao', data={'csrf': tok(pm, '/admin/participacao?aba=comentarios'), 'acao': 'aval_ocultar', 'id': av['id']}, follow_redirects=True), txt='não publicada', nome='tirar do portal')
+checa('Avaliações desta página' not in cli('pmbora.localhost', '198.51.100.24').get('/ouvidoria').text, 'avaliação tirada do portal some da página')
+db.exe(PM, "INSERT INTO avaliacoes (pagina, nota, comentario) VALUES ('/ouvidoria', 1, 'ligue para 14 99999-0000')")
+xid = db.um(PM, "SELECT id FROM avaliacoes WHERE comentario LIKE 'ligue para%%'")['id']
+pm.post('/admin/participacao', data={'csrf': tok(pm, '/admin/participacao?aba=comentarios'), 'acao': 'aval_publicar', 'id': xid})
+checa(not db.um(PM, 'SELECT publicado FROM avaliacoes WHERE id=%s', (xid,))['publicado'], 'comentário com dado pessoal não é publicado')
+checa(db.um(PM, "SELECT 1 FROM auditoria WHERE acao LIKE %s", (f'%avaliação {av["id"]} publicada%',)), 'publicação vai para a auditoria')
 
 # ---------- 3) consultas: teste sem gravar, parâmetros com confirmação e histórico ----------
 import httpx

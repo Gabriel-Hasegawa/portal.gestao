@@ -795,12 +795,15 @@ def participacao(request: Request, aba: str = 'pagina'):
     for x in op:
         x['avisos'] = L.problemas_texto(x['texto'])
     trib = db.todos(b, 'SELECT t.*, s.nome sessao, s.data FROM tribuna_inscricoes t JOIN sessoes s ON s.id=t.sessao_id ORDER BY (t.situacao=%s) DESC, s.data DESC, t.id', ('pendente',)) if o['tipo'] == 'legislativo' else []
-    aval = db.todos(b, "SELECT pagina, count(*) n, count(*) FILTER (WHERE util) sim, count(*) FILTER (WHERE NOT util) nao, max(criado_em) ultima FROM avaliacoes GROUP BY pagina ORDER BY count(*) DESC LIMIT 100")
-    coment = db.todos(b, "SELECT id, pagina, util, comentario, moderacao, criado_em FROM avaliacoes WHERE comentario<>'' AND moderacao<>'removido' ORDER BY (moderacao='pendente') DESC, id DESC LIMIT 100")
-    mensal = db.todos(b, "SELECT to_char(criado_em AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM') mes, count(*) n, count(*) FILTER (WHERE util) sim FROM avaliacoes GROUP BY 1 ORDER BY 1 DESC LIMIT 24")
+    aval = db.todos(b, """SELECT pagina, count(*) n, count(util) n_util, count(*) FILTER (WHERE util) sim, count(*) FILTER (WHERE NOT util) nao, count(nota) n_nota, round(avg(nota), 1) media,
+                              count(nota) FILTER (WHERE publicado) n_pub, round(avg(nota) FILTER (WHERE publicado), 1) media_pub, max(criado_em) ultima FROM avaliacoes GROUP BY pagina ORDER BY count(*) DESC LIMIT 100""")
+    coment = db.todos(b, "SELECT id, pagina, util, nota, comentario, moderacao, publicado, criado_em FROM avaliacoes WHERE (comentario<>'' OR nota IS NOT NULL) AND moderacao<>'removido' ORDER BY (moderacao='pendente' AND NOT publicado) DESC, id DESC LIMIT 200")
+    for c in coment:
+        c['avisos'] = L.problemas_texto(c['comentario']) if c['comentario'] else []
+    mensal = db.todos(b, "SELECT to_char(criado_em AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM') mes, count(*) n, count(util) n_util, count(*) FILTER (WHERE util) sim, count(nota) n_nota, round(avg(nota), 1) media FROM avaliacoes GROUP BY 1 ORDER BY 1 DESC LIMIT 24")
     from . import avaliacao as AV
     return T('participacao', request, u, op=op, trib=trib, aval=aval, coment=coment, mensal=mensal, aba=aba if aba in ('pagina', 'mes', 'comentarios', 'regras') else 'pagina',
-             pend_coment=sum(1 for c in coment if c['moderacao'] == 'pendente'), prazo=AV.prazo(b))
+             pend_coment=sum(1 for c in coment if c['moderacao'] == 'pendente' and not c['publicado']), prazo=AV.prazo(b))
 
 @r.post('/participacao')
 async def participacao_post(request: Request):
@@ -813,11 +816,23 @@ async def participacao_post(request: Request):
             return ir('/admin/participacao?aba=regras', 'Informe um prazo entre 1 e 365 dias.', request)
         db.set_cfg(b, 'avaliacao', {'dias': int(d)}); auditar(request, f'Avaliação do portal: prazo para nova avaliação = {d} dias')
         return ir('/admin/participacao?aba=regras', 'Regra salva.', request)
+    if acao in ('aval_publicar', 'aval_ocultar'):
+        av = db.um(b, "SELECT * FROM avaliacoes WHERE id=%s AND moderacao<>'removido'", (i,))
+        if not av:
+            return ir('/admin/participacao?aba=comentarios#avaliacao', 'Avaliação não encontrada.', request)
+        if acao == 'aval_publicar':
+            if av['comentario'] and L.problemas_texto(av['comentario']):
+                return ir('/admin/participacao?aba=comentarios#avaliacao', 'Não publicado: o comentário tem dado pessoal ou possível ofensa. Remova o texto ou deixe sem publicar.', request)
+            db.exe(b, "UPDATE avaliacoes SET publicado=TRUE, publicado_em=now(), moderacao='lido' WHERE id=%s", (i,))
+        else:
+            db.exe(b, "UPDATE avaliacoes SET publicado=FALSE, publicado_em=NULL, moderacao='lido' WHERE id=%s", (i,))
+        auditar(request, f'Avaliação do portal: avaliação {i} ' + ('publicada' if acao == 'aval_publicar' else 'não publicada'))
+        return ir('/admin/participacao?aba=comentarios#avaliacao', 'Avaliação publicada na página.' if acao == 'aval_publicar' else 'Avaliação fora do portal (não publicada).', request)
     if acao in ('coment_lido', 'coment_remover'):
         if acao == 'coment_lido':
             db.exe(b, "UPDATE avaliacoes SET moderacao='lido' WHERE id=%s", (i,))
         else:
-            db.exe(b, "UPDATE avaliacoes SET moderacao='removido', comentario='[comentário removido pela moderação]' WHERE id=%s", (i,))
+            db.exe(b, "UPDATE avaliacoes SET moderacao='removido', publicado=FALSE, comentario='[comentário removido pela moderação]' WHERE id=%s", (i,))
         auditar(request, f'Avaliação do portal: comentário {i} ' + ('marcado como lido' if acao == 'coment_lido' else 'removido'))
         return ir('/admin/participacao?aba=comentarios', 'Comentário ' + ('marcado como lido.' if acao == 'coment_lido' else 'removido.'), request)
     if acao == 'publicar':

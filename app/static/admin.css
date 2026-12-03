@@ -449,16 +449,17 @@ fieldset.pntp-ev{border:1px solid var(--bd,#D5DBE1);border-radius:10px;padding:1
 .campos-m .pntp-ev-linha label.item{flex-direction:row;align-items:center;gap:6px}
 .pntp-ev-linha .item{font-weight:600}
 @media (max-width:760px){.pntp-ev-cab{display:none}.pntp-ev-linha{grid-template-columns:1fr;padding-bottom:8px;border-bottom:1px solid var(--bd,#D5DBE1)}.pntp-ev-linha:last-child{border-bottom:0}}
-/* sessão da Câmara em abas (02/12/2026; refeito 03/12): abas clássicas, a ativa unida ao quadro da etapa; sem JS continua a linha do tempo */
-.sessao-mapa.em-abas{flex-wrap:nowrap;gap:2px;overflow-x:auto;overflow-y:hidden;margin:0;padding:0 2px;background:linear-gradient(var(--bd,#D9DEE5),var(--bd,#D9DEE5)) left bottom/100% 1px no-repeat;scrollbar-width:thin}
+/* sessão da Câmara em abas (02/12/2026; 03/12: mesmo padrão das abas do painel — nav.abas, sublinhado na cor do órgão); sem JS continua a linha do tempo */
+.sessao-mapa.em-abas{flex-wrap:nowrap;gap:2px;overflow-x:auto;overflow-y:hidden;margin:0 0 16px;padding:0;border-bottom:2px solid var(--bd);scrollbar-width:thin}
 .sessao-mapa.em-abas li{flex:0 0 auto}
-.sessao-mapa.em-abas a{gap:5px;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;padding:8px 9px;color:var(--sub,#4B5563);font-weight:600;white-space:nowrap}
-.sessao-mapa.em-abas a .n{width:18px;height:18px;font-size:.85em}
+.sessao-mapa.em-abas a{gap:5px;min-height:44px;padding:0 9px;border:0;border-bottom:3px solid transparent;border-radius:0;margin-bottom:-2px;background:transparent;color:var(--tx);font-weight:600;white-space:nowrap}
+.sessao-mapa.em-abas a .n{width:20px;height:20px;font-size:.82em}
 .sessao-mapa.em-abas a.feito{border-color:transparent}
-.sessao-mapa.em-abas a:hover{background:#EEF1F5;color:var(--tx)}
-.sessao-mapa.em-abas a.atual,.sessao-mapa.em-abas a.atual:hover{background:#fff;border-color:var(--bd,#D9DEE5);color:var(--tx);font-weight:700;box-shadow:inset 0 3px 0 var(--cor)}
+.sessao-mapa.em-abas a:hover{color:var(--cor);background:transparent}
+.sessao-mapa.em-abas a.atual,.sessao-mapa.em-abas a.atual:hover{color:var(--cor);border-bottom-color:var(--cor);background:transparent;font-weight:700}
+.sessao-mapa.em-abas a.atual .n{background:var(--cor);color:#fff}
 .sessao-mapa.em-abas a:focus{outline:none}.sessao-mapa.em-abas a:focus-visible{outline:3px solid var(--cor);outline-offset:-3px}
 .linha.em-abas{padding-left:0}.linha.em-abas:before,.linha.em-abas>li.etapa>.marca{display:none}
-.linha.em-abas>li.etapa{margin:0}.linha.em-abas>li.etapa>.cx{border-top:0;border-top-left-radius:0;border-top-right-radius:0}
+.linha.em-abas>li.etapa{margin:0}
 .linha.em-abas>li.etapa:focus{outline:none}
 .aba-passos{display:flex;justify-content:space-between;gap:8px;margin:16px 0 0;padding-top:10px;border-top:1px solid #EEF0F3;font-weight:600}

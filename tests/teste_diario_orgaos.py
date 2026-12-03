@@ -123,7 +123,11 @@ checa('.campos-m :is(input:not([type=checkbox],[type=radio]),select,textarea){wi
 checa('.grade2>label:not(:has(>input[type=checkbox],>input[type=radio],' in css and 'justify-content:flex-end' in css, 'campos lado a lado na mesma altura')
 cf = pm.get('/admin/diario/config').text
 checa('<form class="inline" method="post" action="/admin/diario/config"><input type="hidden" name="csrf" value="' not in cf.split('Calendário')[1].split('</section>')[0], 'cadastro de feriado em grade (sem rolagem no celular)')
-checa('admin.css?v=34' in cf and 'admin.js?v=10' in cf, 'versões novas do CSS e do JS do painel')
+import hashlib as _h
+_v = lambda n: _h.sha256(open(f'app/static/{n}', 'rb').read()).hexdigest()[:10]
+checa(f"admin.css?v={_v('admin.css')}" in cf and f"admin.js?v={_v('admin.js')}" in cf, 'painel pede o CSS e o JS na versão do conteúdo atual (03/12/2026)')
+cl = TestClient(app, base_url='http://gestao.localhost').get('/login').text
+checa(f"admin.css?v={_v('admin.css')}" in cl, 'console e telas de login usam a mesma versão do CSS do painel')
 
 print('ERROS:', len(erros))
 for e in erros:

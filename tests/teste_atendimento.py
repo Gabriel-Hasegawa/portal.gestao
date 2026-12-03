@@ -73,7 +73,7 @@ def enviar(c=pub, **d):
     base.update(d)
     return c.post('/acesso', data=base, follow_redirects=True)
 checa('nome e um e-mail' in enviar(email='').text, 'pedido sem e-mail recusado')
-checa('Só a denúncia pode ser anônima' in enviar(tipo='manifestacao', categoria='Reclamação', anonimo='1', nome='', email='').text, 'anônimo fora da denúncia recusado')
+checa('só a denúncia pode ser anônima' in enviar(tipo='manifestacao', categoria='Reclamação', anonimo='1', nome='', email='').text, 'anônimo fora da denúncia recusado')
 r = enviar(perfil_solicitante='pf')
 prot = re.search(r'Protocolo (SIC-\d{4}-[0-9A-F]+)', r.text).group(1)
 cod = re.search(r'<code>([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})</code>', r.text).group(1)
@@ -94,6 +94,31 @@ checa('Quero a folha' in ver().text and 'Cidadã Exemplo' not in ver().text, 'co
 r = enviar(tipo='manifestacao', categoria='Denúncia', anonimo='1', nome='Ignorado', email='ignorado@exemplo.invalid', assunto='Denúncia de exemplo', texto='Fato de exemplo.')
 DEN = A.por_protocolo(B, re.search(r'Protocolo (OUV-\d{4}-[0-9A-F]+)', r.text).group(1))
 checa(DEN['anonimo'] and DEN['nome'] == '' and DEN['email'] == '' and DEN['prazo'] == hoje + timedelta(days=30), 'denúncia anônima: sem identidade, prazo de 30 dias')
+
+# 3.1) três modos (03/12/2026): identificado, com sigilo e anônimo; CPF e telefone opcionais
+for pg in ('/e-sic', '/ouvidoria'):
+    t_ = pub.get(pg).text
+    checa(all(f'value="{m}"' in t_ for m in ('identificado', 'sigiloso', 'anonimo')) and 'name="cpf"' in t_ and 'name="telefone"' in t_, f'{pg}: três modos, CPF e telefone')
+checa('não é pedido formal da LAI' in pub.get('/e-sic').text, 'e-SIC avisa que o anônimo não é pedido formal da LAI')
+checa('CPF inválido' in enviar(cpf='111.111.111-11').text, 'CPF inválido recusado')
+checa('Telefone incompleto' in enviar(telefone='12').text, 'telefone incompleto recusado')
+r = enviar(modo='sigiloso', nome='Pessoa Sigilo Exemplo', email='sigilo@exemplo.invalid', cpf='529.982.247-25', telefone='(14) 3333-0000', assunto='Pedido sigiloso de exemplo')
+SIG = A.por_protocolo(B, re.search(r'Protocolo (SIC-\d{4}-[0-9A-F]+)', r.text).group(1))
+checa(SIG and SIG['modo'] == 'sigiloso' and SIG['cpf'] == '52998224725' and SIG['telefone'] == '(14) 3333-0000' and SIG['email'] == 'sigilo@exemplo.invalid', f'pedido sigiloso gravado: {SIG and SIG["modo"]}')
+for c_ in (ouv, adm):
+    t_ = c_.get(f"/admin/atendimento/{SIG['id']}").text
+    checa('com sigilo' in t_ and 'Pessoa Sigilo' not in t_ and 'sigilo@' not in t_ and '3333-0000' not in t_ and '982.247' not in t_, 'pedido sigiloso: ninguém no painel vê a identidade')
+fila(); checa(ultimo('sigilo@exemplo.invalid'), 'pedido sigiloso: o cidadão recebe o protocolo por e-mail')
+r = enviar(modo='identificado', cpf='52998224725', telefone='14 99999-0000', assunto='Pedido identificado com CPF')
+IDC = A.por_protocolo(B, re.search(r'Protocolo (SIC-\d{4}-[0-9A-F]+)', r.text).group(1))
+t_ = ouv.get(f"/admin/atendimento/{IDC['id']}").text
+checa('***.982.247-**' in t_ and '52998224725' not in t_ and '529.982.247-25' not in t_ and '99999-0000' in t_, 'identificado: CPF mascarado e telefone para a equipe da Ouvidoria/SIC')
+r = enviar(modo='anonimo', nome='Ignorado', email='ignorado@exemplo.invalid', cpf='52998224725', assunto='Pedido anônimo de exemplo')
+ANP = A.por_protocolo(B, re.search(r'Protocolo (SIC-\d{4}-[0-9A-F]+)', r.text).group(1))
+checa(ANP and ANP['anonimo'] and ANP['modo'] == 'anonimo' and ANP['nome'] == ANP['email'] == ANP['cpf'] == '', 'e-SIC anônimo aceito, sem nenhum dado')
+checa('não é pedido formal da LAI' in ouv.get(f"/admin/atendimento/{ANP['id']}").text, 'painel avisa que o pedido anônimo não é formal da LAI')
+r = enviar(tipo='manifestacao', categoria='Reclamação', modo='sigiloso', nome='Pessoa Sig Ouv', email='sigouv@exemplo.invalid', assunto='Reclamação com sigilo')
+checa(re.search(r'Protocolo OUV-', r.text) and 'Pessoa Sig Ouv' not in ouv.get(f"/admin/atendimento/{A.por_protocolo(B, re.search(r'Protocolo (OUV-\d{4}-[0-9A-F]+)', r.text).group(1))['id']}").text, 'Ouvidoria aceita sigilo e esconde a identidade')
 
 # ---------- 4. painel: identidade só para Ouvidoria/SIC e administrador ----------
 pid = P['id']

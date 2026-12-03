@@ -4,8 +4,10 @@
 Regras (LAI = Lei 12.527/2011; CDU = Lei 13.460/2017):
 - Pedido de informação: 20 dias, uma prorrogação de 10 com justificativa (LAI art. 11, §§ 1º e 2º).
   Manifestação da Ouvidoria: 30 dias, uma prorrogação de 30 (CDU art. 16).
-- Identificação: nome e e-mail, sem documento nem motivo (LAI art. 10, §§ 1º e 3º; CDU art. 10). Anônimo só para denúncia
-  na Ouvidoria (e então não há e-mail: o cidadão acompanha pelo protocolo e código).
+- Identificação (03/12/2026): três modos. Identificado: nome e e-mail (CPF e telefone opcionais), sem documento nem motivo
+  (LAI art. 10, §§ 1º e 3º; CDU art. 10). Com sigilo: os mesmos dados, mas a identidade não aparece no painel para ninguém;
+  o sistema usa o e-mail só para os avisos. Anônimo: sem dado algum; na Ouvidoria só para denúncia; no e-SIC é aceito com
+  aviso de que não é pedido formal da LAI (sem recurso). Sem e-mail, o cidadão acompanha pelo protocolo e código.
 - Complemento: a equipe pode pedir UMA vez; o cidadão tem 20 dias; o prazo fica suspenso e volta a correr com o que faltava
   (CDU art. 18, parágrafo único). Sem complemento no prazo, o atendimento é encerrado.
 - Resposta de pedido: resultado (concedido, parcial, negado, inexistente); negativa ou acesso parcial exige o fundamento legal
@@ -60,6 +62,26 @@ def tem_cpf(*textos):
     return any(CPF.search(t or '') for t in textos)
 
 
+MODOS = {'identificado': 'Identificado', 'sigiloso': 'Com sigilo (identidade preservada)', 'anonimo': 'Anônimo'}
+
+
+def cpf_valido(c):
+    """CPF com 11 dígitos e dígitos verificadores corretos (só dígitos)."""
+    if len(c) != 11 or c == c[0] * 11:
+        return False
+    for n in (9, 10):
+        s = sum(int(c[i]) * (n + 1 - i) for i in range(n)) * 10 % 11
+        if s % 10 != int(c[n]):
+            return False
+    return True
+
+
+def mascara_cpf(c):
+    """LGPD: CPF nunca completo — ***.456.789-**."""
+    c = re.sub(r'\D', '', c or '')
+    return f'***.{c[3:6]}.{c[6:9]}-**' if len(c) == 11 else ''
+
+
 # ---------- protocolo e código ----------
 def _hash(protocolo, codigo):
     return hashlib.sha256(f"{protocolo}:{codigo.replace('-', '').strip().upper()}".encode()).hexdigest()
@@ -110,16 +132,25 @@ def registrar(o, d, canal='internet', quem='cidadão', origem=None):
     categoria = (d.get('categoria') or '') if tipo == 'manifestacao' else ''
     if categoria and categoria not in CATEGORIAS:
         categoria = ''
-    anonimo = bool(d.get('anonimo')) and not origem
+    modo = d.get('modo') if d.get('modo') in MODOS else ('anonimo' if d.get('anonimo') else 'identificado')
+    if origem:
+        modo = 'identificado'
+    anonimo = modo == 'anonimo'
     nome, email = (d.get('nome') or '').strip()[:120], (d.get('email') or '').strip()[:120]
+    cpf = re.sub(r'\D', '', d.get('cpf') or '')
+    telefone = re.sub(r'[^\d()+ -]', '', d.get('telefone') or '').strip()[:20]
     if not (d.get('assunto') and d.get('texto')):
         return None, None, 'Preencha o assunto e o texto.'
+    if cpf and not cpf_valido(cpf):
+        return None, None, 'CPF inválido. Ele é opcional: confira os números ou deixe em branco.'
+    if telefone and len(re.sub(r'\D', '', telefone)) < 8:
+        return None, None, 'Telefone incompleto. Ele é opcional: confira ou deixe em branco.'
     if anonimo:
-        if tipo != 'manifestacao' or categoria != 'Denúncia':
-            return None, None, 'Só a denúncia pode ser anônima (Lei 13.460/2017). Para os demais, informe nome e e-mail.'
-        nome, email = '', ''
+        if tipo == 'manifestacao' and categoria != 'Denúncia':
+            return None, None, 'Na Ouvidoria, só a denúncia pode ser anônima (Lei 13.460/2017). Para os demais, escolha “Identificado” ou “Com sigilo”.'
+        nome, email, cpf, telefone = '', '', '', ''
     elif origem:
-        nome, email = '', ''  # encaminhado: a identidade fica no órgão de origem
+        nome, email, cpf, telefone = '', '', '', ''  # encaminhado: a identidade fica no órgão de origem
     elif canal == 'presencial':
         if not nome:
             return None, None, 'Informe o nome de quem fez o pedido (o e-mail é opcional no atendimento presencial).'
@@ -136,9 +167,9 @@ def registrar(o, d, canal='internet', quem='cidadão', origem=None):
     perfil = d.get('perfil_solicitante') if d.get('perfil_solicitante') in ('pf', 'pj') else ''
     prazo = hoje() + timedelta(days=PRAZO[tipo][0])
     p = db.um(b, """INSERT INTO esic (protocolo, tipo, categoria, assunto, texto, nome, email, servico_id, codigo_hash, anonimo, perfil_solicitante, canal,
-                    origem_orgao, origem_protocolo, recebido, prazo) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
+                    origem_orgao, origem_protocolo, recebido, prazo, modo, cpf, telefone) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
               (prot, tipo, categoria, d['assunto'][:200], d['texto'][:5000], nome, email, d.get('servico_id'), _hash(prot, codigo), anonimo, perfil, canal,
-               (origem or {}).get('slug', ''), (origem or {}).get('protocolo', '')[:40], hoje(), prazo))
+               (origem or {}).get('slug', ''), (origem or {}).get('protocolo', '')[:40], hoje(), prazo, modo, cpf, telefone))
     hist(b, p['id'], quem, 'Registrado' + (f" (encaminhado por {origem['nome']}, protocolo {origem['protocolo']})" if origem else ' (atendimento presencial)' if canal == 'presencial' else ''))
     if email:
         enfileirar(b, email, f"{o['nome']}: protocolo {prot}",

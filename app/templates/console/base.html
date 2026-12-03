@@ -1,17 +1,18 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block titulo %}Console do gestor{% endblock %}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&display=swap"><link rel="stylesheet" href="/static/admin.css?v=22"><style>:root{--cor:#1B1E30}nav.lado{background:#1B1E30}</style></head>
-<body><div class="casca"><nav class="lado" aria-label="Menu do console"><div class="marca">Console do gestor<small>Plataforma de portais</small></div>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block titulo %}Console do gestor{% endblock %}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&display=swap"><link rel="stylesheet" href="{{ estatico('admin.css') }}"><style>:root{--cor:#1B1E30}nav.lado{background:#1B1E30}</style></head>
+<body><a class="pular" href="#conteudo">Ir para o conteúdo</a><div class="casca"><nav class="lado" id="menu-painel" aria-label="Menu do console"><div class="marca">Console do gestor<small>Plataforma de portais</small></div>
 {% set atual = request.url.path[3:] or '/' %}
 <a href="/"{% if atual == '/' or atual.startswith('/orgao/') %} aria-current="page"{% endif %}>{{ icone('orgaos', 20) }}<span>Órgãos e licenças</span></a>
 <a href="/orgaos/novo"{% if atual == '/orgaos/novo' %} aria-current="page"{% endif %}>{{ icone('users', 20) }}<span>Cadastrar órgão</span></a>
-<details class="grupo" open><summary>Plataforma</summary>
+<details class="grupo" data-grupo="c-plat" open><summary>Plataforma</summary>
 <a href="/catalogo"{% if atual == '/catalogo' %} aria-current="page"{% endif %}>{{ icone('mods', 20) }}<span>Catálogo de módulos</span></a>
 <a href="/log"{% if atual == '/log' %} aria-current="page"{% endif %}>{{ icone('integ', 20) }}<span>Registro e coletas</span></a>
 </details>
-<details class="grupo" open><summary>Integrações</summary>
+<details class="grupo" data-grupo="c-integ" open><summary>Integrações</summary>
 <a href="/nos"{% if atual == '/nos' %} aria-current="page"{% endif %}>{{ icone('integ', 20) }}<span>Nós e licenças</span></a><a href="/remocoes"{% if atual == '/remocoes' %} aria-current="page"{% endif %}>{{ icone('aud', 20) }}<span>Remoções</span></a>
 <a href="/email"{% if atual == '/email' %} aria-current="page"{% endif %}>{{ icone('integ', 20) }}<span>E-mail de saída</span></a>
 <a href="/credenciais"{% if atual == '/credenciais' %} aria-current="page"{% endif %}>{{ icone('cadeado', 20) }}<span>Credenciais de fontes</span></a>
 <a href="/aparencia"{% if atual == '/aparencia' %} aria-current="page"{% endif %}>{{ icone('ident', 20) }}<span>Aparência do login</span></a>
 </details>
-<div class="rodape">{{ g.nome if g else '' }} · Hoje: {{ hoje|br }}<br><a href="/senha" style="padding:0;color:#C9D1D9">Trocar senha</a> · <a href="/sair" style="padding:0;color:#C9D1D9">Sair</a></div></nav>
-<div class="principal"><header class="barra"><h1>{% block h1 %}{% endblock %}</h1></header><main class="console">{% set m = pega_msg(request) %}{% if m %}<p class="msg" role="status">{{ m }}</p>{% endif %}{% block conteudo %}{% endblock %}</main></div></div></body></html>
+{% if g %}<div class="usuario"><span class="ini" aria-hidden="true">{{ g.nome|iniciais }}</span><span><strong>{{ g.nome }}</strong><small>Gestor da plataforma · hoje {{ hoje|br }}</small></span></div>{% endif %}
+<div class="rodape"><a href="/senha">Trocar senha</a> · <a href="/sair">Sair</a></div></nav>
+<div class="principal"><header class="barra"><button type="button" class="btn-menu" aria-controls="menu-painel" aria-expanded="false" hidden>{{ icone('menu', 20) }}<span>Menu</span></button><h1>{% block h1 %}{% endblock %}</h1></header><main class="console" id="conteudo" tabindex="-1">{% set m = pega_msg(request) %}{% if m %}<p class="msg" role="status">{{ m }}</p>{% endif %}{% block conteudo %}{% endblock %}</main></div></div><script src="{{ estatico('admin.js') }}" defer></script></body></html>

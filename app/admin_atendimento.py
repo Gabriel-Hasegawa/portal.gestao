@@ -69,7 +69,7 @@ def novo(request: Request):
 async def novo_post(request: Request):
     u = exige(request, 'atendimento_responder'); f = await ler_form(request)
     o = request.state.orgao
-    p, codigo, erro = A.registrar(o, dict(f, anonimo=f.get('anonimo') == '1'), canal='presencial', quem=u['nome'])
+    p, codigo, erro = A.registrar(o, dict(f, anonimo=f.get('anonimo') == '1' or f.get('modo') == 'anonimo'), canal='presencial', quem=u['nome'])
     if erro:
         return ir('/admin/atendimento/novo', erro, request)
     auditar(request, f"e-SIC/Ouvidoria: registro presencial {p['protocolo']}")

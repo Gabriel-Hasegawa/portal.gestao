@@ -59,3 +59,10 @@ def excedeu(banco, h):
     db.exe(banco, "UPDATE avaliacoes SET ip_hash='' WHERE ip_hash<>'' AND criado_em < now() - interval '2 days'")
     n = db.um(banco, "SELECT count(*) n FROM avaliacoes WHERE ip_hash=%s AND criado_em > now() - interval '1 hour'", (h,))['n']
     return n >= LIMITE_HORA
+
+
+def publicadas(banco, pagina):
+    """Notas e comentários desta página aprovados pela equipe (03/12/2026). Só o que foi publicado; sem dado pessoal."""
+    r = db.um(banco, 'SELECT count(nota) n, round(avg(nota), 1) media FROM avaliacoes WHERE pagina=%s AND publicado AND nota IS NOT NULL', (pagina,))
+    c = db.todos(banco, "SELECT nota, comentario, criado_em FROM avaliacoes WHERE pagina=%s AND publicado AND moderacao<>'removido' AND (comentario<>'' OR nota IS NOT NULL) ORDER BY id DESC LIMIT 10", (pagina,))
+    return {'n': r['n'], 'media': r['media'], 'itens': c} if (r['n'] or c) else None
