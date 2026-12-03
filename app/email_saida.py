@@ -92,7 +92,7 @@ def _smtp_enviar(r, senha, msg):
         except Exception:
             pass
 
-def enviar(para, assunto, texto, html=None):
+def enviar(para, assunto, texto, html=None, nome=None):
     """Envia um e-mail. Levanta NaoConfigurado ou RuntimeError (com mensagem sem segredos)."""
     r = db.um(db.PLATAFORMA, 'SELECT * FROM email_saida WHERE id=1')
     if not r:
@@ -100,7 +100,7 @@ def enviar(para, assunto, texto, html=None):
     if not EMAIL.match(para or ''):
         raise RuntimeError('destinatário inválido')
     msg = EmailMessage()
-    msg['From'] = formataddr((r['remetente_nome'] or config.NOME_PLATAFORMA, r['remetente']))
+    msg['From'] = formataddr((nome or r['remetente_nome'] or config.NOME_PLATAFORMA, r['remetente']))  # nome: órgão/serviço que envia
     msg['To'] = para
     msg['Subject'] = assunto
     msg['Message-ID'] = make_msgid(domain=r['remetente'].split('@')[1])

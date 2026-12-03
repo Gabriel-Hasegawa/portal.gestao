@@ -12,7 +12,7 @@
 </section>
 {% elif modo == 'situacao' %}
 {% if p %}<section class="secao cartao"><h2>Protocolo {{ p.protocolo }}</h2>
-<p>{{ 'Pedido de informação' if p.tipo == 'pedido' else 'Manifestação da Ouvidoria' }} · recebido em {{ p.recebido|br }}</p>
+<p><span class="chip {{ A.svc(p.tipo).cls }}">{{ A.svc(p.tipo).nome }}</span> {{ 'Pedido de informação' if p.tipo == 'pedido' else 'Manifestação da Ouvidoria' }} · recebido em {{ p.recebido|br }}</p>
 <p>Situação: <span class="chip">{{ A.SITUACOES[p.situacao] }}</span>{% if p.situacao in ('recebido','analise') and p.prazo %} · prazo de resposta: {{ p.prazo|br }}{% endif %}</p>
 <p>Para ver o conteúdo e a resposta, informe o código de acesso.</p>
 <form class="campos" method="post" action="/acesso/consulta"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><input type="hidden" name="protocolo" value="{{ p.protocolo }}">
@@ -22,13 +22,13 @@
 {% else %}
 {% if aviso %}<p class="msg" role="status"{% if aviso_erro %} style="background:#FBE4D8"{% endif %}>{{ aviso }}</p>{% endif %}
 {% macro acao_form(acao, botao) %}<form class="campos" method="post" action="/acesso/acao"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><input type="hidden" name="protocolo" value="{{ p.protocolo }}"><input type="hidden" name="codigo" value="{{ codigo }}"><input type="hidden" name="acao" value="{{ acao }}">{{ caller() }}<button class="btn">{{ botao }}</button></form>{% endmacro %}
-<section class="secao cartao"><h2>{{ p.assunto }}</h2>
-<p>{{ 'Pedido de informação' if p.tipo == 'pedido' else 'Ouvidoria' ~ (' · ' ~ p.categoria if p.categoria else '') }} · recebido em {{ p.recebido|br }} · <span class="chip">{{ A.SITUACOES[p.situacao] }}</span>{% if p.situacao in ('recebido','analise') %} · prazo: {{ p.prazo|br }}{% if p.prorrogado %} (prorrogado){% endif %}{% endif %}</p>
+{% set sv = A.svc(p.tipo) %}<section class="secao cartao svc-borda {{ sv.cls }}"><h2>{{ p.assunto }}</h2>
+<p><span class="chip {{ sv.cls }}">{{ sv.nome }}</span> {{ 'Pedido de informação' if p.tipo == 'pedido' else 'Manifestação' ~ (' · ' ~ p.categoria if p.categoria else '') }} · recebido em {{ p.recebido|br }} · <span class="chip">{{ A.SITUACOES[p.situacao] }}</span>{% if p.situacao in ('recebido','analise') %} · prazo: {{ p.prazo|br }}{% if p.prorrogado %} (prorrogado){% endif %}{% endif %}</p>
 <h3>O que você escreveu</h3><p style="white-space:pre-line">{{ p.texto }}</p>
-{% if p.complemento_pedido %}<h3>Complemento pedido pela equipe</h3><p style="white-space:pre-line">{{ p.complemento_pedido }}</p>{% if p.complemento_resposta %}<h3>Seu complemento</h3><p style="white-space:pre-line">{{ p.complemento_resposta }}</p>{% endif %}{% endif %}
+{% if p.complemento_pedido %}<div class="msg-svc {{ sv.cls }}"><h3><span class="chip {{ sv.cls }}">{{ sv.nome }}</span> Complemento pedido {{ 'pelo e-SIC' if p.tipo == 'pedido' else 'pela Ouvidoria' }}</h3><p style="white-space:pre-line">{{ p.complemento_pedido }}</p></div>{% if p.complemento_resposta %}<h3>Seu complemento</h3><p style="white-space:pre-line">{{ p.complemento_resposta }}</p>{% endif %}{% endif %}
 {% if p.prorrogado and p.justificativa %}<p><strong>Prorrogação:</strong> {{ p.justificativa }}</p>{% endif %}
 {% if p.situacao == 'encaminhado' %}<h3>Encaminhado</h3><p>A informação é de <strong>{{ p.encaminhado_orgao }}</strong>, para onde o pedido foi encaminhado sem o seu nome e e-mail. Novo protocolo: <strong>{{ p.encaminhado_protocolo }}</strong>, código de acesso <code>{{ p.encaminhado_codigo }}</code>. <a href="https://{{ p.encaminhado_dominio }}/acesso?protocolo={{ p.encaminhado_protocolo }}">Acompanhar lá ↗</a></p>{% endif %}
-{% if p.resposta %}<h3>Resposta{% if p.resultado %} — {{ A.RESULTADOS[p.resultado] }}{% endif %}</h3><p style="white-space:pre-line">{{ p.resposta }}</p>{% if p.fundamento %}<p><strong>Fundamento:</strong> {{ p.fundamento }}</p>{% endif %}{% endif %}
+{% if p.resposta %}<div class="msg-svc {{ sv.cls }}"><h3><span class="chip {{ sv.cls }}">{{ sv.nome }}</span> Resposta {{ sv.de }}{% if p.resultado %} — {{ A.RESULTADOS[p.resultado] }}{% endif %}</h3><p style="white-space:pre-line">{{ p.resposta }}</p>{% if p.fundamento %}<p><strong>Fundamento:</strong> {{ p.fundamento }}</p>{% endif %}</div>{% endif %}
 {% for r in recursos %}<h3>Recurso de {{ r.instancia }}ª instância ({{ r.criado_em|br }})</h3><p style="white-space:pre-line">{{ r.texto }}</p>
 {% if r.resultado %}<p><strong>{{ A.DECISOES[r.resultado] }}</strong> em {{ r.decidido_em|br }}</p><p style="white-space:pre-line">{{ r.decisao }}</p>{% else %}<p>Aguardando decisão até {{ r.prazo|br }}{% if at['autoridade' ~ r.instancia ~ '_cargo'] %} ({{ at['autoridade' ~ r.instancia ~ '_cargo'] }}){% endif %}.</p>{% endif %}{% endfor %}
 {% if p.encerrado_motivo %}<p><strong>Encerrado:</strong> {{ p.encerrado_motivo }}.</p>{% endif %}

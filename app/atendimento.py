@@ -18,13 +18,11 @@ Regras (LAI = Lei 12.527/2011; CDU = Lei 13.460/2017):
   protocolo mostra só a situação.
 - Encaminhamento ao órgão que tem a informação (LAI art. 11, § 1º, III): vai sem nome nem e-mail; lá nasce um protocolo
   novo, cujo código o cidadão recebe daqui.
-- E-mails: ao cidadão em cada passo; à equipe sem dado pessoal; saem pelo SMTP próprio do órgão, senão pelo e-mail da
+- E-mails: ao cidadão em cada passo; à equipe sem dado pessoal; saem pelo SMTP do portal (app/email_orgao.py, o mesmo para todos os serviços), senão pelo e-mail da
   plataforma (só na instalação "tudo"), senão esperam na fila."""
 import hashlib, hmac, re, secrets
 from datetime import timedelta
-from email.message import EmailMessage
-from email.utils import formataddr, make_msgid
-from . import config, db
+from . import config, db, email_orgao as EO
 
 PRAZO = {'pedido': (20, 10), 'manifestacao': (30, 30)}
 COMPLEMENTO_DIAS = 20
@@ -172,7 +170,7 @@ def registrar(o, d, canal='internet', quem='cidadão', origem=None):
                (origem or {}).get('slug', ''), (origem or {}).get('protocolo', '')[:40], hoje(), prazo, modo, cpf, telefone))
     hist(b, p['id'], quem, 'Registrado' + (f" (encaminhado por {origem['nome']}, protocolo {origem['protocolo']})" if origem else ' (atendimento presencial)' if canal == 'presencial' else ''))
     if email:
-        enfileirar(b, email, f"{o['nome']}: protocolo {prot}",
+        enfileirar(b, email, f"{servico(tipo)} · {o['nome']}: protocolo {prot}",
                    f"Recebemos o seu {rotulo(p)}: “{p['assunto']}”.\n\nProtocolo: {prot}\nCódigo de acesso: {codigo}\n"
                    f"Prazo de resposta: {prazo:%d/%m/%Y}.\n\nGuarde o protocolo e o código. Para acompanhar e ver a resposta: {_link(o, p)}" + _assinatura(o), 'cidadao', p['id'])
     avisar_equipe(o, p, 'novo ' + rotulo(p) + (' (encaminhado por outro órgão)' if origem else ''))
@@ -183,14 +181,14 @@ def avisar_equipe(o, p, oque):
     """E-mail para a equipe, SEM dado pessoal: só o protocolo, o tipo, o prazo e o caminho no painel."""
     para = conf(o['banco'])['email_equipe']
     if para and EMAIL.match(para):
-        enfileirar(o['banco'], para, f"[{o['nome']}] {oque}: {p['protocolo']}",
+        enfileirar(o['banco'], para, f"[{servico(p['tipo'])} · {o['nome']}] {oque}: {p['protocolo']}",
                    f"{oque[:1].upper() + oque[1:]}: {p['protocolo']}.\nPrazo: {p['prazo']:%d/%m/%Y}.\n\nVeja no painel: https://{o['dominio']}/admin/atendimento/{p['id']}" + _assinatura(o),
                    'equipe', p['id'])
 
 
 def _cidadao(o, p, assunto, texto):
     if p['email']:
-        enfileirar(o['banco'], p['email'], f"{o['nome']}: {assunto} ({p['protocolo']})", texto + f"\n\nProtocolo {p['protocolo']}: {_link(o, p)}" + _assinatura(o), 'cidadao', p['id'])
+        enfileirar(o['banco'], p['email'], f"{servico(p['tipo'])} · {o['nome']}: {assunto} ({p['protocolo']})", texto + f"\n\nProtocolo {p['protocolo']}: {_link(o, p)}" + _assinatura(o), 'cidadao', p['id'])
 
 
 def _recarregar(b, p):
@@ -468,101 +466,58 @@ def rotina_diaria(o):
     return {'encerrados': encerrar_complementos(o), 'resumo': resumo_equipe(o)}
 
 
-# ---------- e-mail: fila, SMTP próprio do órgão ou da plataforma ----------
+# ---------- e-mail: fila; envio pelo SMTP do portal ou da plataforma (app/email_orgao.py) ----------
 def enfileirar(b, para, assunto, texto, tipo='cidadao', eid=None):
     db.exe(b, 'INSERT INTO email_fila (para, assunto, texto, tipo, esic_id) VALUES (%s,%s,%s,%s,%s)', (para[:200], assunto[:250], texto, tipo, eid))
 
 
+# O SMTP é do portal inteiro (app/email_orgao.py), não do atendimento: estes nomes ficam por compatibilidade.
 def smtp_atual(b):
-    r = db.um(b, 'SELECT * FROM atendimento_smtp WHERE id=1')
-    if not r:
-        return None
-    d = {k: r[k] for k in ('servidor', 'porta', 'seguranca', 'usuario', 'remetente', 'remetente_nome', 'atualizado_em', 'atualizado_por', 'teste_em', 'teste_resultado')}
-    d['tem_senha'] = bool(r['senha_cifrada'])
-    return d
+    return EO.atual(b)
 
 
 def smtp_salvar(b, f, quem):
-    from . import email_saida as EM, credenciais
-    d, erros = EM.validar(f)
-    if erros:
-        return ' '.join(erros)
-    atual = db.um(b, 'SELECT senha_cifrada FROM atendimento_smtp WHERE id=1')
-    try:
-        cif = credenciais._fernet().encrypt(d['senha'].encode()).decode() if d['senha'] else (atual or {}).get('senha_cifrada', '')
-    except credenciais.SemChave:
-        return 'Não gravado: falta a CHAVE_CREDENCIAIS da instalação (ela cifra a senha do SMTP). Peça à equipe técnica.'
-    db.exe(b, """INSERT INTO atendimento_smtp (id, servidor, porta, seguranca, usuario, senha_cifrada, remetente, remetente_nome, atualizado_em, atualizado_por)
-                 VALUES (1,%s,%s,%s,%s,%s,%s,%s,now(),%s) ON CONFLICT (id) DO UPDATE SET servidor=EXCLUDED.servidor, porta=EXCLUDED.porta, seguranca=EXCLUDED.seguranca,
-                 usuario=EXCLUDED.usuario, senha_cifrada=EXCLUDED.senha_cifrada, remetente=EXCLUDED.remetente, remetente_nome=EXCLUDED.remetente_nome,
-                 atualizado_em=now(), atualizado_por=EXCLUDED.atualizado_por, teste_em=NULL, teste_resultado=''""",
-           (d['servidor'], d['porta'], d['seguranca'], d['usuario'], cif, d['remetente'], d['remetente_nome'], quem))
-    return None
+    return EO.salvar(b, f, quem)
 
 
 def smtp_remover(b):
-    db.exe(b, 'DELETE FROM atendimento_smtp WHERE id=1')
+    EO.remover(b)
 
 
-def _via(b):
-    """Função de envio (para, assunto, texto) e o nome do caminho, ou (None, motivo)."""
-    from . import email_saida as EM
-    r = db.um(b, 'SELECT * FROM atendimento_smtp WHERE id=1')
-    if r:
-        def proprio(para, assunto, texto):
-            msg = EmailMessage()
-            msg['From'] = formataddr((r['remetente_nome'] or r['remetente'], r['remetente']))
-            msg['To'] = para; msg['Subject'] = assunto
-            msg['Message-ID'] = make_msgid(domain=r['remetente'].split('@')[1])
-            msg.set_content(texto)
-            try:
-                EM._smtp_enviar(r, EM._senha(r), msg)
-            except EM.NaoConfigurado as e:
-                raise RuntimeError(str(e)) from None
-            except Exception as e:  # mensagem sem segredos: só o tipo do erro
-                raise RuntimeError(f'falha no SMTP do órgão ({type(e).__name__})') from None
-        return proprio, 'SMTP do órgão'
-    if config.PAPEL != 'no' and db.LOCAL == db.PLATAFORMA and db.um(db.PLATAFORMA, 'SELECT 1 x FROM email_saida WHERE id=1'):
-        return (lambda para, assunto, texto: EM.enviar(para, assunto, texto)), 'e-mail da plataforma'
-    return None, 'aguardando: configure o SMTP do órgão em e-SIC e Ouvidoria → Configuração'
+def smtp_testar(o, para, quem):
+    return EO.testar(o, para, quem)
+
+
+def servico(tipo):
+    """Nome do serviço que fala com o cidadão: e-SIC (pedido de informação) ou Ouvidoria (manifestação)."""
+    return 'e-SIC' if tipo == 'pedido' else 'Ouvidoria'
+
+
+def svc(tipo):
+    """Identificação visual do serviço (03/12/2026): nome, "do/da" e classe de cor (azul = e-SIC, roxo = Ouvidoria)."""
+    return {'nome': 'e-SIC', 'de': 'do e-SIC', 'cls': 'svc-esic'} if tipo == 'pedido' else {'nome': 'Ouvidoria', 'de': 'da Ouvidoria', 'cls': 'svc-ouv'}
 
 
 def enviar_fila(o, limite=30):
     b = o['banco']
-    pend = db.todos(b, """SELECT * FROM email_fila WHERE enviado_em IS NULL AND tentativas < 6
-                          AND (ultima_tentativa IS NULL OR ultima_tentativa < now() - (interval '5 minutes' * tentativas)) ORDER BY id LIMIT %s""", (limite,))
+    pend = db.todos(b, """SELECT f.*, e.tipo FROM email_fila f LEFT JOIN esic e ON e.id=f.esic_id
+                          WHERE f.enviado_em IS NULL AND f.tentativas < 6
+                          AND (f.ultima_tentativa IS NULL OR f.ultima_tentativa < now() - (interval '5 minutes' * f.tentativas)) ORDER BY f.id LIMIT %s""", (limite,))
     if not pend:
         return 0
-    via, nome = _via(b)
+    via, nome = EO.via(b, o['nome'])
     if not via:
         db.exe(b, 'UPDATE email_fila SET erro=%s WHERE enviado_em IS NULL AND erro<>%s', (nome, nome))
         return 0
     n = 0
     for m in pend:
         try:
-            via(m['para'], m['assunto'], m['texto'])
+            via(m['para'], m['assunto'], m['texto'], servico(m['tipo']) if m['tipo'] else '')
             db.exe(b, "UPDATE email_fila SET enviado_em=now(), texto='', erro=%s WHERE id=%s", (f'enviado ({nome})', m['id']))
             n += 1
         except Exception as e:
             db.exe(b, 'UPDATE email_fila SET tentativas=tentativas+1, ultima_tentativa=now(), erro=%s WHERE id=%s', (str(e)[:300], m['id']))
     return n
-
-
-def smtp_testar(o, para, quem):
-    b = o['banco']
-    if not EMAIL.match(para or ''):
-        return 'Informe um e-mail válido para o teste.'
-    via, nome = _via(b)
-    if not via:
-        res = 'falhou: ' + nome
-    else:
-        try:
-            via(para, f"Teste do e-mail do e-SIC/Ouvidoria — {o['nome']}", 'Se chegou, o e-mail do atendimento está funcionando.' + _assinatura(o))
-            res = f'enviado para {para} ({nome})'
-        except Exception as e:
-            res = f'falhou: {e}'
-    db.exe(b, 'UPDATE atendimento_smtp SET teste_em=now(), teste_resultado=%s WHERE id=1', (res[:300],))
-    return res
 
 
 # ---------- números públicos (sem dado pessoal) ----------

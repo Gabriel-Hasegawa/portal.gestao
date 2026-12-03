@@ -475,3 +475,11 @@ fieldset.pntp-ev{border:1px solid var(--bd,#D5DBE1);border-radius:10px;padding:1
 label.opc{flex-direction:row!important;gap:6px!important;font-weight:400!important}label.opc-8{flex-direction:row!important;gap:8px!important;font-weight:400!important}label.opc-4{flex-direction:row!important;gap:4px!important;font-weight:400!important}
 .linha-campos{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:8px!important;align-items:end!important}
 .tela-volta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin:0 0 10px}.tela-volta .voltar{margin:0}
+
+/* 03/12/2026 — e-SIC (azul) e Ouvidoria (roxo) identificados por cor: lista, ficha e mensagens */
+.chip.svc-esic{background:#DCEAFB;color:#164A86}.chip.svc-ouv{background:#EEE2F8;color:#5A2585}
+.svc-borda.svc-esic{border-top:5px solid #2F6FB5}.svc-borda.svc-ouv{border-top:5px solid #7B3FB0}
+.msg-svc{margin:12px 0;padding:10px 14px;border-left:5px solid;border-radius:6px}.msg-svc.svc-esic{border-color:#2F6FB5;background:#F2F7FD}.msg-svc.svc-ouv{border-color:#7B3FB0;background:#F8F3FC}
+.msg-svc h3{margin-top:0}
+tr.svc-esic td:first-child{box-shadow:inset 5px 0 #2F6FB5}tr.svc-ouv td:first-child{box-shadow:inset 5px 0 #7B3FB0}
+.svc-legenda{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px;color:var(--sub)}

@@ -1,11 +1,11 @@
 """Painel → e-SIC e Ouvidoria (23/11/2026): fila com filtros, ficha com histórico e notas internas, setor, prorrogação,
 complemento, resposta com resultado e fundamento, decisão de recurso, encaminhamento ao órgão parceiro, registro
-presencial, configuração (unidade, autoridades, norma local, e-mail da equipe e SMTP próprio), relatório e informações
+presencial, configuração (unidade, autoridades, norma local, e-mail da equipe; o SMTP é o do portal, em /admin/email-portal), relatório e informações
 classificadas. Regras em app/atendimento.py; perfis em catalogo.PODE (atendimento*, recurso_decidir)."""
 from datetime import date, timedelta
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.concurrency import run_in_threadpool
-from . import db, atendimento as A, integracao as IG
+from . import db, atendimento as A, integracao as IG, email_orgao as EO
 from .admin import T
 from .catalogo import PODE
 from .web import ler_form, ir, exige, auditar
@@ -86,7 +86,7 @@ def config_ver(request: Request):
     u = exige(request, 'atendimento_config')
     b = request.state.orgao['banco']
     from . import credenciais
-    return T('atendimento_config', request, u, A=A, abas=_abas('config'), c=A.conf(b), smtp=A.smtp_atual(b), autoridades=_autoridades(b), chave_ok=credenciais.chave_ok())
+    return T('atendimento_config', request, u, A=A, abas=_abas('config'), c=A.conf(b), smtp=EO.atual(b), plataforma=EO.plataforma_disponivel(), autoridades=_autoridades(b), chave_ok=credenciais.chave_ok())
 
 
 @r.post('/atendimento/configuracao')
@@ -116,16 +116,35 @@ async def config_post(request: Request):
         db.set_cfg(b, 'atendimento', c)
         auditar(request, 'e-SIC/Ouvidoria: configuração salva')
         return ir(volta, 'Configuração salva.', request)
+    raise HTTPException(400)
+
+
+# ---------- E-mail do portal (03/12/2026): um SMTP para todos os serviços do órgão (app/email_orgao.py) ----------
+@r.get('/email-portal')
+def email_portal_ver(request: Request):
+    u = exige(request, 'config')
+    b = request.state.orgao['banco']
+    from . import credenciais
+    fila = db.um(b, 'SELECT count(*) n, max(erro) erro FROM email_fila WHERE enviado_em IS NULL')
+    return T('email_portal', request, u, smtp=EO.atual(b), plataforma=EO.plataforma_disponivel(), chave_ok=credenciais.chave_ok(), fila=fila)
+
+
+@r.post('/email-portal')
+async def email_portal_post(request: Request):
+    u = exige(request, 'config'); f = await ler_form(request)
+    o = request.state.orgao; b = o['banco']
+    acao = f.get('acao', '')
+    volta = '/admin/email-portal'
     if acao == 'smtp':
-        erro = A.smtp_salvar(b, f, u['nome'])
-        auditar(request, 'e-SIC/Ouvidoria: SMTP próprio ' + ('recusado' if erro else 'gravado'))
-        return ir(volta, erro or 'SMTP do órgão gravado (a senha fica cifrada). Faça o teste.', request)
+        erro = EO.salvar(b, f, u['nome'])
+        auditar(request, 'E-mail do portal: SMTP ' + ('recusado' if erro else 'gravado'))
+        return ir(volta, erro or 'SMTP do portal gravado (a senha fica cifrada). Faça o teste.', request)
     if acao == 'smtp_remover':
-        A.smtp_remover(b)
-        auditar(request, 'e-SIC/Ouvidoria: SMTP próprio removido')
-        return ir(volta, 'SMTP do órgão removido.', request)
+        EO.remover(b)
+        auditar(request, 'E-mail do portal: SMTP removido')
+        return ir(volta, 'SMTP do portal removido.', request)
     if acao == 'smtp_testar':
-        res = await run_in_threadpool(A.smtp_testar, o, f.get('para', ''), u['nome'])
+        res = await run_in_threadpool(EO.testar, o, f.get('para', ''), u['nome'])
         return ir(volta, f'Teste: {res}', request)
     raise HTTPException(400)
 
