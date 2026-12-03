@@ -1,13 +1,13 @@
-{% extends 'admin/base.html' %}{% block h1 %}{{ v.nome }}{% endblock %}
+{% extends 'admin/base.html' %}{% block h1 %}{{ v.nome }}{% endblock %}{% from 'admin/_tela.html' import cab, abas_tela, voltar with context %}
 {% block conteudo %}
-<p><a href="/admin/vereadores?leg={{ v.legislatura }}">‹ Vereadores da {{ v.legislatura }}ª Legislatura</a> · <a href="/vereador/{{ v.id }}">ver no portal ↗</a></p>
+<div class="tela-volta">{{ voltar('/admin/vereadores?leg=' ~ v.legislatura, 'Vereadores da ' ~ v.legislatura ~ 'ª Legislatura') }}<a href="/vereador/{{ v.id }}">Ver no portal ↗</a></div>
 <form class="campos" method="post" action="/admin/vereadores/{{ v.id }}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
-<div class="midia" style="border:0;padding:0"><div class="prev">{% if v.foto_url %}<img src="{{ v.foto_url }}" alt="{{ v.foto_alt }}">{% else %}<span class="ini-grande">{{ v.nome|iniciais }}</span>{% endif %}</div>
+<div class="midia sem-moldura"><div class="prev">{% if v.foto_url %}<img src="{{ v.foto_url }}" alt="{{ v.foto_alt }}">{% else %}<span class="ini-grande">{{ v.nome|iniciais }}</span>{% endif %}</div>
 <div class="campos-m"><strong>Foto oficial</strong>
 <label>Arquivo (PNG, JPG ou WEBP, até 3 MB)<input type="file" name="foto" accept="image/png,image/jpeg,image/webp" {{ 'disabled' if not pode('editar') }}></label>
 <label>Texto alternativo (opcional: o que a foto mostra)<input name="foto_alt" value="{{ v.foto_alt }}" placeholder="Ex.: Retrato oficial de {{ v.nome }}, de terno escuro" {{ 'disabled' if not pode('editar') }}></label>
 <label>Crédito e licença<input name="foto_credito" value="{{ v.foto_credito }}" {{ 'disabled' if not pode('editar') }}></label>
-{% if v.foto_url %}<label style="flex-direction:row;gap:8px;font-weight:400"><input type="checkbox" name="remover_foto" value="1"> Remover a foto (o portal volta a mostrar as iniciais)</label>{% endif %}
+{% if v.foto_url %}<label class="opc-8"><input type="checkbox" name="remover_foto" value="1"> Remover a foto (o portal volta a mostrar as iniciais)</label>{% endif %}
 </div></div>
 <label>Nome<input value="{{ v.nome }}" disabled></label>
 <label>Apelido<input name="apelido" value="{{ v.apelido }}" {{ 'disabled' if not pode('editar') }}></label>

@@ -1,0 +1,19 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab with context %}{% block h1 %}E-mail do portal{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ cab('Um único servidor de e-mail (SMTP) para todo o portal deste órgão: e-SIC, Ouvidoria e qualquer serviço que envie e-mail usam este mesmo endereço. Cada mensagem diz no nome do remetente e no assunto de qual serviço partiu (ex.: “' ~ orgao.nome ~ ' — Ouvidoria”).') }}
+<section class="cx"><h2>Situação</h2>
+<p>{% if smtp %}<span class="chip ok">SMTP do portal configurado</span> {{ smtp.servidor }}:{{ smtp.porta }} ({{ smtp.seguranca }}) · remetente {{ smtp.remetente }} · senha {{ 'gravada (cifrada)' if smtp.tem_senha else 'não gravada' }} · por {{ smtp.atualizado_por }} em {{ smtp.atualizado_em|br }}{% if smtp.teste_em %} · último teste ({{ smtp.teste_em|br }}): {{ smtp.teste_resultado }}{% endif %}
+{% elif plataforma %}<span class="chip">Usando o e-mail da plataforma</span> Este órgão ainda não tem SMTP próprio: os e-mails saem pelo e-mail da plataforma, com o nome do órgão e do serviço como remetente. Configure abaixo para usar um endereço do próprio órgão.
+{% else %}<span class="chip alerta">Não configurado</span> Este órgão não tem SMTP e não há e-mail da plataforma nesta instalação: os e-mails esperam na fila até o SMTP ser configurado abaixo.{% endif %}</p>
+{% if fila and fila.n %}<p class="msg">{{ fila.n }} e-mail(s) na fila{% if fila.erro %}: {{ fila.erro }}{% endif %}.</p>{% endif %}</section>
+<section class="cx"><h2>{{ 'Alterar o SMTP' if smtp else 'Configurar o SMTP do portal' }}</h2>
+{% if not chave_ok %}<p class="msg">A CHAVE_CREDENCIAIS desta instalação não está configurada: não dá para gravar a senha do SMTP.</p>{% endif %}
+<form class="campos" method="post" action="/admin/email-portal" autocomplete="off"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="smtp">
+<div class="grade2"><label>Servidor<input name="servidor" value="{{ smtp.servidor if smtp }}" placeholder="Ex.: smtp.seuprovedor.com.br" required></label><label>Porta<input name="porta" value="{{ smtp.porta if smtp else 465 }}" required></label>
+<label>Segurança<select name="seguranca">{% for k, n in [('ssl','SSL/TLS direto (porta 465)'), ('starttls','STARTTLS (porta 587)'), ('nenhuma','Sem criptografia (não recomendado)')] %}<option value="{{ k }}" {{ 'selected' if smtp and smtp.seguranca == k }}>{{ n }}</option>{% endfor %}</select></label>
+<label>Usuário<input name="usuario" value="{{ smtp.usuario if smtp }}"></label><label>Senha{% if smtp and smtp.tem_senha %} (deixe em branco para manter){% endif %}<input name="senha" type="password" autocomplete="new-password"></label>
+<label>Remetente<input name="remetente" type="email" value="{{ smtp.remetente if smtp }}" placeholder="Ex.: nao-responda@orgao.sp.gov.br" required></label><label>Nome do remetente<input name="remetente_nome" value="{{ smtp.remetente_nome if smtp else orgao.nome }}"></label></div>
+<div class="acoes-form"><button class="btn">Gravar SMTP</button></div></form>
+{% if smtp %}<form class="campos" method="post" action="/admin/email-portal"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="smtp_testar"><label>Enviar teste para<input name="para" type="email" required></label><div class="acoes-form"><button class="btn sec">Testar</button></div></form>
+<form class="inline" method="post" action="/admin/email-portal"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="smtp_remover"><button class="btn sec">Remover o SMTP do portal</button></form>{% endif %}</section>
+<p class="legal"><strong>Base legal:</strong> LAI, art. 9º (atendimento ao cidadão); Lei 13.460/2017, art. 12 (respostas da Ouvidoria); LGPD, art. 46 (segurança: a senha do SMTP fica cifrada e nunca é mostrada).</p>{% endblock %}

@@ -443,3 +443,58 @@ label.caixa{display:flex;gap:8px;align-items:flex-start;font-weight:600}
 .lote-lista .st{display:block;padding:0 6px 5px;font-weight:700}.lote-lista .erro .st,.lote-lista .erro-envio .st{color:#9B1C1C}.lote-lista .feito .st{color:#146C43}.lote-lista .indo .st{color:var(--cor)}
 .lote-lista .tirar{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(23,33,43,.8);color:#fff;cursor:pointer;font-size:15px;line-height:1}
 .lote-status{margin:0;font-weight:700}.lote-status:empty{display:none}
+/* Diário: abas em três grupos — Diário próprio, plataforma externa e exibição no portal (27/11/2026) */
+.abas-diario{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:14px;margin:0 0 16px;border-bottom:2px solid var(--bd)}
+.abas-diario .grupo{display:contents}
+.abas-diario .rot{align-self:center;font-size:var(--fs-meta);font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.03em;padding:0 0 0 2px}
+.abas-diario .grupo.atual .rot{color:var(--cor)}
+.abas-diario .abas{border-bottom:0;margin:0}
+.abas-diario .grupo+.grupo .rot,.abas-diario .grupo+.grupo .abas{border-top:1px solid var(--bd)}
+@media (max-width:720px){.abas-diario{grid-template-columns:minmax(0,1fr)}.abas-diario .rot{padding-top:8px}.abas-diario .grupo+.grupo .abas{border-top:0}}
+.filtro-linha{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:0 0 12px}.filtro-linha label{display:flex;flex-direction:column;gap:3px;font-weight:600;font-size:var(--fs-rotulo)}
+/* 30/11/2026: autoavaliação PNTP — checklist de evidências por critério (item, página e seção) */
+.pntp-check{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px;font-size:var(--fs-peq,.92em)}
+.pntp-check li{display:flex;gap:6px;align-items:baseline;min-width:0}.pntp-check li>span:last-child{min-width:0;overflow-wrap:anywhere}
+.pntp-check .marca{flex:0 0 1.1em;font-weight:700;text-align:center}.pntp-check .ck-sim .marca{color:#1E7B34}.pntp-check .ck-nao .marca{color:#A4260C}
+.pntp-check .sem-local{color:var(--sub)}
+tr.pntp-form>td{padding-top:0;border-top:0}tr.pntp-form details{max-width:980px}
+fieldset.pntp-ev{border:1px solid var(--bd,#D5DBE1);border-radius:10px;padding:10px 12px;margin:0;display:grid;gap:8px;min-width:0}
+.pntp-ev-cab,.pntp-ev-linha{display:grid;grid-template-columns:minmax(150px,.9fr) minmax(0,1.2fr) minmax(0,1.2fr);gap:8px;align-items:center}
+.pntp-ev-cab{font-size:var(--fs-rotulo);font-weight:700;color:var(--sub)}
+.campos-m .pntp-ev-linha label.item{flex-direction:row;align-items:center;gap:6px}
+.pntp-ev-linha .item{font-weight:600}
+@media (max-width:760px){.pntp-ev-cab{display:none}.pntp-ev-linha{grid-template-columns:1fr;padding-bottom:8px;border-bottom:1px solid var(--bd,#D5DBE1)}.pntp-ev-linha:last-child{border-bottom:0}}
+/* sessão da Câmara em abas (02/12/2026; 03/12: mesmo padrão das abas do painel — nav.abas, sublinhado na cor do órgão); sem JS continua a linha do tempo */
+.sessao-mapa.em-abas{flex-wrap:nowrap;gap:2px;overflow-x:auto;overflow-y:hidden;margin:0 0 16px;padding:0;border-bottom:2px solid var(--bd);scrollbar-width:thin}
+.sessao-mapa.em-abas li{flex:0 0 auto}
+.sessao-mapa.em-abas a{gap:5px;min-height:44px;padding:0 9px;border:0;border-bottom:3px solid transparent;border-radius:0;margin-bottom:-2px;background:transparent;color:var(--tx);font-weight:600;white-space:nowrap}
+.sessao-mapa.em-abas a .n{width:20px;height:20px;font-size:.82em}
+.sessao-mapa.em-abas a.feito{border-color:transparent}
+.sessao-mapa.em-abas a:hover{color:var(--cor);background:transparent}
+.sessao-mapa.em-abas a.atual,.sessao-mapa.em-abas a.atual:hover{color:var(--cor);border-bottom-color:var(--cor);background:transparent;font-weight:700}
+.sessao-mapa.em-abas a.atual .n{background:var(--cor);color:#fff}
+.sessao-mapa.em-abas a:focus{outline:none}.sessao-mapa.em-abas a:focus-visible{outline:3px solid var(--cor);outline-offset:-3px}
+.linha.em-abas{padding-left:0}.linha.em-abas:before,.linha.em-abas>li.etapa>.marca{display:none}
+.linha.em-abas>li.etapa{margin:0}
+.linha.em-abas>li.etapa:focus{outline:none}
+.aba-passos{display:flex;justify-content:space-between;gap:8px;margin:16px 0 0;padding-top:10px;border-top:1px solid #EEF0F3;font-weight:600}
+/* 03/12/2026 — design system do painel: classes utilitárias no lugar dos estilos escritos direto nos templates */
+.msg.alerta{background:#FCEFD9!important}.msg.erro{background:#FBE4D8!important;color:#9B1C1C!important}.msg.info{background:#E7F0F7!important}.msg.aviso{background:#FFF7E0!important}
+.m-0{margin:0!important}.mt-6{margin:6px 0 0!important}.mt-8{margin-top:8px!important}.mt-12{margin-top:12px!important}.mt-14{margin-top:14px!important}.mt-18{margin-top:18px!important}
+.mb-6{margin:0 0 6px!important}.mb-8{margin:0 0 8px!important}.mb-10{margin-bottom:10px!important}.mb-12{margin-bottom:12px!important}.mb-14{margin-bottom:14px!important}
+.pre{white-space:pre-line!important}.quebra{overflow-wrap:anywhere!important}.bloco{display:block!important}.fonte-kpi{font-size:var(--fs-kpi)!important}
+.linha-opcoes{display:flex!important;gap:14px!important;flex-wrap:wrap!important}.linha-btns{display:flex!important;gap:8px!important;flex-wrap:wrap!important}.quebra-linha{flex-wrap:wrap!important}.quebra-linha-6{flex-wrap:wrap!important;gap:6px!important}
+.quadro{border:1px solid var(--bd)!important;border-radius:12px!important;padding:12px!important}.sem-moldura{border:0!important;padding:0!important}
+.texto-sub{font-weight:400!important;color:var(--sub)!important}.al-fim{align-self:end!important}
+.w-5em{width:5em!important}.w-7em{width:7em!important}.w-8em{width:8em!important}.max-8em{max-width:8em!important}.max-420{max-width:420px!important}
+label.opc{flex-direction:row!important;gap:6px!important;font-weight:400!important}label.opc-8{flex-direction:row!important;gap:8px!important;font-weight:400!important}label.opc-4{flex-direction:row!important;gap:4px!important;font-weight:400!important}
+.linha-campos{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:8px!important;align-items:end!important}
+.tela-volta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin:0 0 10px}.tela-volta .voltar{margin:0}
+
+/* 03/12/2026 — e-SIC (azul) e Ouvidoria (roxo) identificados por cor: lista, ficha e mensagens */
+.chip.svc-esic{background:#DCEAFB;color:#164A86}.chip.svc-ouv{background:#EEE2F8;color:#5A2585}
+.svc-borda.svc-esic{border-top:5px solid #2F6FB5}.svc-borda.svc-ouv{border-top:5px solid #7B3FB0}
+.msg-svc{margin:12px 0;padding:10px 14px;border-left:5px solid;border-radius:6px}.msg-svc.svc-esic{border-color:#2F6FB5;background:#F2F7FD}.msg-svc.svc-ouv{border-color:#7B3FB0;background:#F8F3FC}
+.msg-svc h3{margin-top:0}
+tr.svc-esic td:first-child{box-shadow:inset 5px 0 #2F6FB5}tr.svc-ouv td:first-child{box-shadow:inset 5px 0 #7B3FB0}
+.svc-legenda{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px;color:var(--sub)}

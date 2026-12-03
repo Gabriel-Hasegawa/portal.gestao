@@ -1,2 +1,3 @@
-{% extends 'admin/base.html' %}{% block h1 %}Registro de ações{% endblock %}
-{% block conteudo %}<div class="tabela"><table><thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Origem</th></tr></thead><tbody>{% for l in itens %}<tr><td>{{ l.quando|br }}</td><td>{{ l.usuario }}</td><td>{{ l.acao }}</td><td>{{ l.ip }}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}
+{% extends 'admin/base.html' %}{% block h1 %}Registro de ações{% endblock %}{% from 'admin/_tela.html' import cab, abas_tela, voltar with context %}
+{% block conteudo %}{{ cab('Tudo o que foi feito neste painel: quem fez, o quê, quando e de onde.') }}
+<div class="tabela"><table><thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Origem</th></tr></thead><tbody>{% for l in itens %}<tr><td>{{ l.quando|br }}</td><td>{{ l.usuario }}</td><td>{{ l.acao }}</td><td>{{ l.ip }}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

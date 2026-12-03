@@ -19,6 +19,6 @@
 <div class="grade2"><label>Nome oficial<input name="nome" required maxlength="120" placeholder="Ex.: Gabinete do Prefeito"></label><label>Sigla (opcional)<input name="sigla" maxlength="20"></label>
 <label>Caderno<select name="caderno"><option value="executivo" {{ 'selected' if orgao.tipo != 'legislativo' }}>Poder Executivo</option><option value="legislativo" {{ 'selected' if orgao.tipo == 'legislativo' }}>Poder Legislativo</option></select></label></div>
 <div><button class="btn">Cadastrar órgão</button></div></form>
-{% if secretarias %}<form class="campos" method="post" action="/admin/diario/orgaos" style="margin-top:14px"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="importar">
+{% if secretarias %}<form class="campos mt-14" method="post" action="/admin/diario/orgaos"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="importar">
 <p class="legal">Há {{ secretarias|length }} secretaria(s) no cadastro de secretarias (Carta de Serviços) que ainda não estão aqui: {{ secretarias|map(attribute='nome')|join(', ') }}.</p><div><button class="btn sec">Trazer as secretarias cadastradas</button></div></form>{% endif %}</section>{% endif %}
 {% endblock %}

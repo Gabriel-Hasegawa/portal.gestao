@@ -10,10 +10,10 @@
 <label class="sr" for="r{{ m.id }}">Rótulo</label><input id="r{{ m.id }}" name="rotulo" value="{{ m.rotulo }}" maxlength="60" required>
 <label class="sr" for="d{{ m.id }}">Destino</label><input id="d{{ m.id }}" name="destino" value="{{ m.destino }}" required>
 <label class="sr" for="b{{ m.id }}">Barra</label><select id="b{{ m.id }}" name="barra">{% for k, n in barras.items() %}<option value="{{ k }}" {{ 'selected' if m.barra == k }}>{{ n }}</option>{% endfor %}</select>
-<label class="sr" for="o{{ m.id }}">Ordem</label><input id="o{{ m.id }}" name="ordem" type="number" value="{{ m.ordem }}" style="width:5em">
-<label class="sr" for="m{{ m.id }}">Módulo exigido</label><input id="m{{ m.id }}" name="modulo" value="{{ m.modulo }}" style="width:7em" placeholder="módulo">
+<label class="sr" for="o{{ m.id }}">Ordem</label><input class="w-5em" id="o{{ m.id }}" name="ordem" type="number" value="{{ m.ordem }}">
+<label class="sr" for="m{{ m.id }}">Módulo exigido</label><input class="w-7em" id="m{{ m.id }}" name="modulo" value="{{ m.modulo }}" placeholder="módulo">
 <label class="sr" for="c{{ m.id }}">Classe eleitoral</label><select id="c{{ m.id }}" name="classe">{% for k, v in classes.items() %}<option value="{{ k }}" {{ 'selected' if m.classe == k }}>{{ v[0] }}</option>{% endfor %}</select>
-<label style="flex-direction:row;gap:4px;font-weight:400"><input type="checkbox" name="ativo" value="1" {{ 'checked' if m.ativo }}> ativo</label>
+<label class="opc-4"><input type="checkbox" name="ativo" value="1" {{ 'checked' if m.ativo }}> ativo</label>
 <button class="btn sec">Salvar</button><button class="btn sec" name="acao" value="excluir_item">Excluir</button></form></td></tr>{% endfor %}
 </tbody></table></div></section>{% endfor %}
 <section class="cx"><h2>Novo item</h2><form class="campos" method="post" action="/admin/menus"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="novo">
@@ -25,8 +25,8 @@
 <div class="tabela"><table><caption class="sr">Botões de acesso direto</caption><thead><tr><th scope="col">Botão</th></tr></thead><tbody>
 {% for a in atalhos %}<tr><td><form class="inline linha-menu" method="post" action="/admin/menus"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="atalho"><input type="hidden" name="id" value="{{ a.id }}">
 <label class="sr" for="at{{ a.id }}">Título</label><input id="at{{ a.id }}" name="titulo" value="{{ a.titulo }}" maxlength="60" required><label class="sr" for="ad{{ a.id }}">Descrição</label><input id="ad{{ a.id }}" name="descricao" value="{{ a.descricao }}" maxlength="120">
-<label class="sr" for="ae{{ a.id }}">Destino</label><input id="ae{{ a.id }}" name="destino" value="{{ a.destino }}" required><label class="sr" for="ai{{ a.id }}">Ícone</label><input id="ai{{ a.id }}" name="icone" value="{{ a.icone }}" style="width:8em">
-<label class="sr" for="ao{{ a.id }}">Ordem</label><input id="ao{{ a.id }}" name="ordem" type="number" value="{{ a.ordem }}" style="width:5em"><label style="flex-direction:row;gap:4px;font-weight:400"><input type="checkbox" name="ativo" value="1" {{ 'checked' if a.ativo }}> ativo</label>
+<label class="sr" for="ae{{ a.id }}">Destino</label><input id="ae{{ a.id }}" name="destino" value="{{ a.destino }}" required><label class="sr" for="ai{{ a.id }}">Ícone</label><input class="w-8em" id="ai{{ a.id }}" name="icone" value="{{ a.icone }}">
+<label class="sr" for="ao{{ a.id }}">Ordem</label><input class="w-5em" id="ao{{ a.id }}" name="ordem" type="number" value="{{ a.ordem }}"><label class="opc-4"><input type="checkbox" name="ativo" value="1" {{ 'checked' if a.ativo }}> ativo</label>
 <button class="btn sec">Salvar</button><button class="btn sec" name="acao" value="excluir_atalho">Excluir</button></form></td></tr>{% endfor %}
 <tr><td><form class="inline linha-menu" method="post" action="/admin/menus"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="atalho"><input type="hidden" name="ativo" value="1">
 <label class="sr" for="at-novo">Título do novo botão</label><input id="at-novo" name="titulo" placeholder="Título do novo botão" maxlength="60"><label class="sr" for="ad-novo">Descrição</label><input id="ad-novo" name="descricao" placeholder="Descrição curta" maxlength="120"><label class="sr" for="ae-novo">Destino</label><input id="ae-novo" name="destino" placeholder="/servicos"><button class="btn">Incluir botão</button></form></td></tr>
@@ -45,6 +45,6 @@
 {% elif aba == 'vlibras' %}
 <section class="cx" id="vlibras"><h2>VLibras (tradução para Libras)</h2><form class="campos" method="post" action="/admin/menus"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="vlibras">
 <p>Widget oficial e gratuito do Governo Federal (vlibras.gov.br). Mostra o botão “Libras” na barra de acessibilidade e o avatar intérprete.</p>
-<label style="flex-direction:row;gap:6px;font-weight:400"><input type="checkbox" name="vlibras" value="1" {{ 'checked' if vlibras }}> Ligado em todas as páginas do portal</label><button class="btn">Salvar</button></form></section>
+<label class="opc"><input type="checkbox" name="vlibras" value="1" {{ 'checked' if vlibras }}> Ligado em todas as páginas do portal</label><button class="btn">Salvar</button></form></section>
 {% endif %}
 {% endblock %}

@@ -3174,3 +3174,124 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - **Página inicial (portal.py):** sem o limite de 3 destaques; mosaico mostra até 5 (`MOSAICO_CONHECA`), sorteados a cada visita quando há mais de 5; CSS do mosaico para 4 e 5.
 - **Testes:** nova suíte `teste_conheca_lote`; `teste_fase8` ajustado (limite de 3 removido). `teste_fase8` segue com as falhas antigas de Legislação/Diário (iguais no código anterior); `teste_fluxos` linha 60 idem.
 - **Implantado em 02/12/2026, ~20h25 (Brasília):** backup `diario-20261202-202154`; build; `provision atualizar`; app e worker recriados. Conferido: pmalfa 200 em /, /conheca e perfil; capa e ficha novas no ar.
+## 27/11/2026 — Diário próprio separado da plataforma externa no painel; Comunicados em Publicações oficiais (tag `diario-separado`)
+- **Pedido do usuário:** "organizar/separar o que é referente ao diário nativo do portal ao diário de plataforma externa, ficou confuso, e no portal principal onde está o card diário oficial, pode remover … ficou meio que duplicado, no lugar do diário se quiser colocar uma para levar aos concursos pode trocar". Depois: "pode ser comunicados e o drop lista as categorias do comunicado levando a um portal já com os filtros selecionados".
+- **Feito:**
+  - painel → Diário Oficial com as abas em três grupos, uma linha cada: **Diário próprio do portal** (Visão geral, Atos, Edições, Órgãos, Signatários, Calendário, Lei e horários), **Diário em plataforma externa** (Plataformas e sincronização; nova aba **Edições importadas**, com filtro por plataforma e link para a edição) e **No portal** (Exibição no portal). Cada grupo é um `<nav>` com o nome do grupo;
+  - as abas do Diário próprio não mostram mais nada da plataforma externa. Os alertas de falha da sincronização (`fonte_externa`) aparecem na aba da plataforma, e o "Resolvido" volta para ela;
+  - página inicial → Publicações oficiais: saiu o cartão "Diário Oficial", que repetia "Atos oficiais e oportunidades". No lugar entrou **Comunicados**, com o total publicado no ano e a lista dos tipos de comunicado do órgão; a página `/comunicados` abre já filtrada pelo tipo escolhido;
+  - `admin.css?v=31`.
+- **Conferência visual:** prévia no Chrome do usuário (sem login no painel). Ela mostrou que o CSS só desenha abas dentro de `nav.abas`; os grupos foram ajustados antes dos testes.
+- **Testes:** `teste_diario_fontes` (grupos e aba atual em todas as telas; Diário próprio sem itens da DOSP; Edições importadas; alerta só na aba da plataforma; cartão Comunicados com os tipos; filtro aplicado); 43 suítes sem falha sobre o código e sobre a imagem.
+- **Implantado em 27/11/2026, ~14h50 (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `fea9d8f`; backup ok; `atualizar` "pronto.".
+- **Conferido:** pmbora e cmbora 200 em `/`; a home da Prefeitura tem o cartão Comunicados e não tem mais o do Diário; "Atos oficiais e oportunidades" continua; `/comunicados?tipo=Aviso` abre com Aviso selecionado; `admin.css?v=31` com as abas em grupos; sem erros nos logs; app 72 MiB e worker 49 MiB.
+
+## 28/11/2026 — Página inicial: botões sempre lado a lado (tag `botoes-lado`); análise do histórico dos mínimos de saúde e educação
+- **Pedido do usuário:** "analise porque alguns índices histórico do painel de indicadores pula exercício passando de 2021 para 2024, isso acontece na saúde, educação, fundeb, alguns botões como os da sessão paço municipal, dependendo da resolução da tela fica um abaixo do outro, eu preciso que esses botões se ajustem a resolução e sempre fiquem um ao lado do outro, isso vale para todas as sessões do portal principal".
+- **Análise (só leitura, nada alterado):** `saude_minimo`, `edu_mde_minimo` e `edu_fundeb_minimo` vêm do RREO Anexo 14 no Siconfi. Na API pública, Borá (IBGE 3507209) enviou o Anexo 14 de 2022 (43 linhas) e de 2023 (37 linhas) **sem** as linhas de saúde, de MDE e do FUNDEB; elas aparecem em 2021 e de 2024 em diante. Os Anexos 8 e 12 não estão no Siconfi em nenhum ano. O coletor tenta esses anos de novo uma vez por dia. O gráfico desenha só os anos que têm valor, e por isso 2021 aparece ao lado de 2024 sem nenhuma marca da lacuna. Nada foi corrigido aqui; os caminhos possíveis foram apresentados ao usuário: marcar 2022 e 2023 como "não declarado ao Siconfi" ou criar um coletor do SIOPS/SIOPE.
+- **Feito:** em `main.home`, `.acoes` e `.botoes` não quebram mais a linha. Cada botão encolhe e o texto quebra dentro dele; abaixo de 420 px de largura do grupo (container query), o espaço interno e a letra diminuem um pouco. As outras páginas não mudaram. `portal.css?v=48`.
+- **Conferência visual:** não feita; o Chrome do usuário estava desconectado.
+- **Testes:** 43 suítes sem falha sobre o código e sobre a imagem.
+- **Implantado em 28/11/2026, ~21h40 (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `81bad0d`; backup ok; `atualizar` "pronto.".
+- **Conferido:** pmbora e cmbora 200 em `/`, com `portal.css?v=48` servido e contendo a regra nova; sem erros nos logs.
+
+## 28/11/2026 — Painel: anos sem os mínimos no Siconfi marcados como "não declarado" (tag `minimos-lacuna`)
+- **Pedido do usuário:** escolheu "Marcar como não declarado" para a lacuna de 2022 e 2023 (ver a entrada `botoes-lado`).
+- **Feito:** `painel.LACUNA_ANUAL` (saude_minimo, edu_mde_minimo, edu_fundeb_minimo) e `com_lacunas(ind, serie)`, usada só na página do indicador. Os anos que faltam entre o primeiro e o último aparecem no gráfico sem barra, com "não declarado", e na tabela com "não declarado ao Siconfi" e a nota "O RREO (Anexo 14) deste ano no Siconfi não traz este percentual.". Nada é gravado: o banco, a API, os downloads, o último valor e a variação continuam só com dados reais. O IDEB, que é bienal, não é afetado. Se a declaração for corrigida no Siconfi, o coletor (que tenta uma vez por dia) grava o valor real e a marca some.
+- **Testes:** `teste_painel` (série com lacunas, gráfico, página, API sem o ano, IDEB sem lacuna); 43 suítes sem falha sobre o código e sobre a imagem.
+- **Implantado em 28/11/2026, ~22h20 (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `e4dde3b`; backup ok; `atualizar` "pronto.".
+- **Conferido:** pmbora e cmbora, nos três indicadores: 2022 e 2023 marcados na tabela e no gráfico; a API de `saude_minimo` não tem 2022; sem erros nos logs.
+
+## 30/11/2026 — PNTP: checklist de evidências por critério; botões da home em 320 px (tag `pntp-evidencias`)
+- **Pedido do usuário:** "dentro do portal auto avaliação PNTP gostaria que para cada questionamento tenha a opção de registrarmos a evidência atendida dentro do portal como se fosse um checklist e qual lugar/sessão/página do portal atendemos o requisitado".
+- **Feito:**
+  - migração `051_orgao_pntp_evidencias.sql`: coluna `evidencias` (JSONB) em `pntp_marcacoes`, com `{item: {pagina, secao}}`;
+  - painel → Autoavaliação PNTP: em todo critério, um checklist com uma linha por item de verificação aplicável (D, A, S, G, F), mostrando ✓ ou ✗, a página do portal (com link) e a seção. O formulário fica numa linha própria da tabela, com "atende", "Página do portal" (sugestões: menus, seções da Transparência do órgão e páginas públicas, sem as que só existem na Câmara e sem `/api`) e "Seção ou local na página";
+  - critérios medidos pelo portal: só os locais são registrados ("Salvar locais"); a nota continua a da medição;
+  - a página da Disponibilidade é obrigatória quando o item atende e vira o "link da evidência"; endereço inválido é recusado; marcações antigas mostram o link como local da Disponibilidade;
+  - a planilha CSV ganhou a coluna "Onde no portal (checklist)"; tudo vai para a auditoria;
+  - `admin.css?v=32`.
+- **Junto:** página inicial com botões em grupos de até 280 px (telas de 320 px): letra menor, sem a seta, sem transbordar (`portal.css?v=49`). Conferido no Chrome em 300, 320, 360, 375, 768 e 1024 px, com a home de produção num iframe `srcdoc`.
+- **Conferência visual:** prévia da tela do PNTP (banco de teste, valores marcados EXEMPLO) injetada no Chrome com o CSS de produção. A primeira versão espremia o formulário na última coluna; ele foi para uma linha própria antes dos testes finais.
+- **Testes:** `teste_pntp` (checklist gravado, página da disponibilidade como link, sugestões, página inválida recusada, locais em critério automático sem mudar a nota, auditoria, CSV); 43 suítes sem falha sobre o código e sobre a imagem.
+- **Implantado em 30/11/2026, ~14h20 (Brasília)**, com aprovação do usuário ("implemente há snapshot"): mescla `69702d4`; backup ok; `atualizar` "pronto." (coluna criada nos dois órgãos).
+- **Conferido:** pmbora e cmbora 200 em `/`; `/admin/pntp` pede login; `admin.css?v=32` com as regras novas; `portal.css?v=49`; avaliação da Prefeitura (96 critérios, 40 automáticos, 25,1%) e da Câmara (83, 50, 22,5%) iguais às de antes; sem erros nos logs.
+
+## 02/12/2026 — Sessão da Câmara: etapas em abas (tag `sessao-abas`)
+- **Pedido:** "a parte de agendamento/gerenciamento de sessoes, ao inves ser por ancora ficando cada etapa uma abaixo da outra seja configurado para abas".
+- **Feito:**
+  - painel da Câmara → Sessões → uma sessão: a barra de etapas virou barra de abas (Agendamento, Pauta, Abertura e presença, Acontecimentos, Votações, Encerramento, Vídeos, Ata, Publicação), e só a etapa escolhida aparece. "Publicação" entrou na barra;
+  - os formulários já enviavam para `#etapa`, e o navegador mantém o `#` depois do redirecionamento: ao salvar, a tela volta à mesma aba (`#materia` abre a aba Pauta com o quadro aberto);
+  - abas acessíveis (`role=tab/tabpanel`, setas, Home, End) e links "anterior / próxima" no pé de cada etapa;
+  - sem JavaScript, continua a linha do tempo com âncoras;
+  - código único: a tela só existe no módulo legislativo; `admin.js?v=10`, `admin.css?v=33`.
+- **Testes:** `teste_legislativo` confere as 9 abas, um painel para cada uma e que todo formulário volta para uma aba existente; 43 suítes sem falha sobre o código e sobre a imagem.
+- **Não conferido visualmente:** o Chrome estava desconectado e não há navegador na VPS; a troca de abas no navegador foi revisada só no código. Conferir abrindo uma sessão no painel da Câmara.
+- **Implantado em 02/12/2026, ~21h10 (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `c9fcea3`; backup ok; `atualizar` "pronto.".
+- **Conferido:** pmbora e cmbora 200 em `/`; `/admin/sessoes/1` pede login (303); `admin.js?v=10` e `admin.css?v=33` com as regras novas; sem erros nos logs.
+
+## 02/12/2026 — Sessão da Câmara: abas clássicas e botões de salvar em destaque (tag `sessao-abas2`)
+- **Pedido:** "nao vejo botao de salvar e a selecao da aba quando a mesma selecionada fica muito estranha".
+- **Causa:** a aba ativa virava uma "pílula" cheia no meio de pílulas vazadas, e a barra quebrava em duas linhas; os botões de salvar eram secundários (brancos) e se perdiam nos formulários.
+- **Feito:**
+  - abas clássicas: a ativa é branca, unida ao quadro da etapa, com faixa na cor do órgão; as outras são discretas; barra numa linha só (rola para o lado em telas estreitas, sem rolagem vertical);
+  - botões principais de cada etapa em destaque e com o que salvam: "Salvar agendamento", "Salvar horário de abertura", "Salvar presença", "Registrar acontecimento", "Registrar resultado", "Salvar horário de encerramento", "Vincular vídeo", "Salvar ata";
+  - `admin.css?v=34`.
+- **Conferência visual:** prévia do banco de teste (sessão fictícia, item marcado EXEMPLO) renderizada com o `wkhtmltoimage` da VPS em 1100 e 1366 px, inclusive a troca de aba por clique. O Chrome estava desconectado; o layout de celular não foi visto.
+- **Testes:** 43 suítes sem falha sobre o código e sobre a imagem.
+- **Implantado em 02/12/2026, ~22h (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `4dba65a`; backup ok; `atualizar` "pronto.".
+- **Conferido:** pmbora e cmbora 200; `/admin/sessoes/1` pede login (303); `admin.css?v=34` com as regras novas; sem erros nos logs.
+
+## 03/12/2026 — Legislaturas: editar e excluir; excluir vereador (tag `legislaturas-editar`)
+- **Pedido:** "eu preciso ter opcao de excluir/editar legislaturas, para excluir legislatura a mesma nao pode ter vereador inserido para isso primeiramente deve-se excluir o vereador para depois excluir a legislatura".
+- **Feito (painel da Câmara → Vereadores e Mesas → Legislaturas e Mesas):**
+  - "Editar legislatura": anos, prefeito e vice (o número não muda); anos com quatro anos; se os anos mudam, os biênios das Mesas e das datas de eleição/posse acompanham;
+  - "Excluir legislatura": só sem vereadores (a tela mostra "exclua antes os N vereador(es)" e o servidor recusa); exige "Confirmo a exclusão"; as Mesas da legislatura saem junto;
+  - "Excluir" em cada vereador (não existia), com confirmação. Recusado, com o motivo, quando há presença, voto, autoria, comissão, registro na linha do tempo de sessão ou cargo na Mesa: o histórico da Câmara não é apagado;
+  - tudo vai para a auditoria; sem migração.
+- **Conferência visual:** prévia do banco de teste (legislaturas e vereadores fictícios) renderizada com o `wkhtmltoimage` da VPS em 1366 px.
+- **Testes:** `teste_legislativo` (recusa com vereador, recusa sem confirmação, anos inválidos, biênios renomeados, vereador com autoria recusado, exclusão, auditoria, 16ª intacta); 43 suítes sem falha sobre o código e sobre a imagem.
+- **Implantado em 03/12/2026, ~7h35 (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `621ad2b`; backup ok; `atualizar` "pronto.".
+- **Conferido:** pmbora e cmbora 200; `/admin/legislaturas` pede login (303); `/vereadores` 200; sem erros nos logs.
+
+## 03/12/2026 — Cartões com link, avaliação 0–5 moderada, e-SIC/Ouvidoria com sigilo, barra LGPD e design system (tag `pedido-0312`)
+- **Pedidos:** cartão "Últimas sessões" (e comunicados, proposições, serviços) abrindo cada item; Sim/Não do "Avalie esta página" fora de formatação; nota de 0 a 5 e comentário com publicação controlada pelo painel; e-SIC com a estrutura da Ouvidoria (protocolo; identificado, sigiloso e anônimo); Ouvidoria com sigilo; CPF e telefone opcionais; barra de cookies/LGPD com mais destaque; verificar o design system, principalmente nos painéis.
+- **Decisões do usuário (03/12/2026):** anônimo no e-SIC permitido com aviso (não é pedido formal da LAI, art. 10; sem recurso); identidade do sigiloso não aparece no painel para ninguém; avaliações aprovadas aparecem na própria página.
+- **Feito:**
+  - home: cada sessão e proposição dos cartões abre a página dela; "Ver a pauta" abre a próxima sessão; sessão cancelada com chip "Cancelada". Comunicados e serviços já tinham link (a Carta de Serviços está vazia);
+  - avaliação: o Sim/Não perdia a largura pela regra `container` dos botões da home (introduzida em `botoes-lado`) — agora usa `.aval-sn`; nota 0–5 e comentário opcionais (migração `052_orgao_avaliacao_nota.sql`: `util` aceita nulo, `nota`, `publicado`, `publicado_em`); painel "Notas e comentários" com Publicar / Não publicar / Tirar do portal (comentário com dado pessoal ou ofensa não publica); a página mostra a média e os comentários publicados;
+  - atendimento: três modos (migração `053_orgao_atendimento_sigilo.sql`: `modo`, `cpf`, `telefone`); com sigilo, a ficha mostra só "com sigilo" e o e-mail serve só aos avisos; CPF validado e mascarado (`***.456.789-**`) para o perfil Ouvidoria/SIC; Ouvidoria anônima continua só para denúncia; registro presencial com os três modos;
+  - barra de privacidade: fundo na cor escura do órgão, faixa de destaque, ícone, título, botão grande;
+  - design system: `estatico()` dá a versão dos CSS/JS pelo conteúdo (console e login pediam `admin.css?v=22`); console com o esqueleto do painel (pular para o conteúdo, menu no celular, usuário, `admin.js`); abas da sessão no padrão `nav.abas`.
+- **Fica para depois (design system):** 35 de 62 telas do painel sem o cabeçalho padrão (`cab`) e 123 estilos inline nos templates.
+- **Conferência visual:** prévias do banco de teste (avaliações marcadas EXEMPLO) renderizadas com o `wkhtmltoimage`: e-SIC (formulário, avaliação, barra) e abas da sessão. Celular e Chrome não vistos.
+- **Testes:** `teste_legislativo` (links dos cartões), `teste_fase9` (nota, publicação, retirada, dado pessoal, auditoria), `teste_atendimento` (três modos, sigilo escondido para Ouvidoria/SIC e administrador, CPF mascarado, avisos), `teste_diario_orgaos` (mesma versão do CSS no painel e no console); 43 suítes sem falha sobre o código e sobre a imagem.
+- **Implantado em 03/12/2026, ~9h05 (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `fbcd22a`; backup ok; `atualizar` "pronto." (colunas novas nos dois órgãos; nenhum pedido existente).
+- **Conferido:** pmbora, cmbora e gestao 200; `/e-sic` com os três modos, a nota e a barra nova; home da Câmara com link para as sessões; console e login da Câmara com o mesmo `admin.css?v=7ae1cd172c`; sem erros nos logs.
+
+## 03/12/2026 — Painel: cabeçalho padrão nas telas e classes no lugar de estilos inline (tag `design-painel`)
+- **Pedido do usuário:** "Sim, padronize" (o que tinha ficado para depois na entrada `pedido-0312`).
+- **Feito:**
+  - cabeçalho padrão `cab()` (descrição + ações à direita) em Registro de ações, Comissões, Conteúdos, Emendas, Período eleitoral, Funcionalidades, Proposições, Importar Carta de Serviços, Indicadores, Integrações, Página inicial e Participação;
+  - `voltar()` nas telas de detalhe Proposição, Sessão, Comissão, Vereador e Indicador, com "Ver no portal ↗" ao lado (classe `.tela-volta`);
+  - Conteúdos: filtros por situação viram abas `nav.abas`;
+  - 129 estilos inline estáticos trocados por classes utilitárias do `admin.css` (`.msg.alerta/erro/info/aviso`, `label.opc`, margens, larguras etc.); ficaram 15 estilos estáticos únicos e os que dependem de dados.
+- **Sem padrão de propósito ou por serem telas especiais:** `painel` (visão geral), `login`, `senha`, `versao`, `carta_ficha` e `conteudo` (formulários de edição) — 6 de 61 telas.
+- **Testes:** `teste_vitrine` esperava o texto antigo da barra LGPD ("Privacidade (LGPD)"), trocado em `pedido-0312`; atualizado para "Privacidade e cookies (LGPD)" com aprovação do usuário. 43 suítes sem falha sobre o código e sobre a imagem.
+- **Conferência visual:** prévias do banco de teste com o `wkhtmltoimage` (Proposições, Nova proposição, Conteúdos). No motor antigo, os botões do cabeçalho de Proposições caem abaixo da descrição; não foi visto em navegador atual nem no celular.
+- **Implantado em 03/12/2026, ~12h50 (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `11a6cd2`; backup ok; `atualizar` "pronto." (sem migração nova).
+- **Conferido:** pmbora, cmbora e gestao 200; `/admin/proposicoes` redireciona para o login (303); `admin.css` novo (`v=a2f70acfae`) com `.tela-volta`; app saudável; sem erros nos logs.
+
+## 03/12/2026 — E-mail do portal (um SMTP para todos os serviços) e e-SIC/Ouvidoria identificados por cor (tag `email-portal`)
+- **Pedido do usuário:** o SMTP das configurações do e-SIC e da Ouvidoria deve ser o mesmo para todo o portal (criar um se o órgão não tiver), não exclusivo de um serviço; pedidos e manifestações bem identificados, talvez por cores, quando a mensagem parte da Ouvidoria ou do e-SIC.
+- **Feito:**
+  - `app/email_orgao.py`: um SMTP por órgão para todos os serviços; sem SMTP próprio, a instalação principal usa o e-mail da plataforma (com o nome do órgão e do serviço como remetente); num nó, a fila espera;
+  - Administração → **E-mail do portal** (`/admin/email-portal`, só administrador): situação, configurar, testar, remover; a configuração do atendimento só mostra o estado e o link (antes o perfil Ouvidoria/SIC também configurava o SMTP);
+  - migração `054_orgao_smtp_portal.sql`: `atendimento_smtp` → `smtp_portal` (em produção nenhum órgão tinha SMTP gravado; conferido só com contagem); a 041 deixa de criar a tabela antiga (as migrações rodam a cada `atualizar`);
+  - remetente "Órgão — e-SIC" / "Órgão — Ouvidoria" (mesmo endereço) e assunto começando por "e-SIC · " ou "Ouvidoria · ";
+  - cores: azul = e-SIC, roxo = Ouvidoria — faixa na linha e chip na lista (com legenda), borda na ficha, quadro colorido em "Resposta do e-SIC/da Ouvidoria" e no complemento pedido, no painel e no acompanhamento do cidadão.
+- **Testes:** `teste_atendimento` (só administrador configura, senha cifrada, tabela renomeada, mesmo endereço para os dois serviços, remetente e assunto com o serviço, linhas e ficha com a cor); 43 suítes sem falha sobre o código e sobre a imagem.
+- **Conferência visual:** prévias do banco de teste (registros EXEMPLO) com o `wkhtmltoimage`: lista, ficha da Ouvidoria e E-mail do portal. Celular e Chrome não vistos.
+- **Implantado em 03/12/2026, ~13h50 (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `976a19c`; backup ok; `atualizar` "pronto." (054 aplicada nos dois órgãos).
+- **Conferido:** pmbora, cmbora e gestao 200; `/e-sic` 200; `/admin/email-portal` pede login (303); `smtp_portal` existe e `atendimento_smtp` não, nos dois órgãos; `portal.css` com as cores; sem erros nos logs.
+- **Para o usuário:** configurar o SMTP em Administração → E-mail do portal em cada órgão (Prefeitura e Câmara) e usar "Testar"; até lá os e-mails do atendimento saem pelo e-mail da plataforma, se ele estiver configurado no console.

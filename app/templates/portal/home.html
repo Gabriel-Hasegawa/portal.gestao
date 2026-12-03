@@ -50,9 +50,8 @@
 
 {% elif b.chave == 'publicacoes' and d.pub %}
 <section aria-labelledby="h-pub"><h2 id="h-pub">Publicações oficiais</h2><p class="sub">Escolha o que procura e clique em Ver.</p>
-{% call fileira_cartoes(3 + (1 if mods.diario or externos.diario else 0), 'Publicações oficiais', 'fil-pub', classe='pub-cartoes') %}
-{% if externos.diario %}<form action="/diario" class="pub-c"><h3>Diário Oficial</h3><p>Publicado em sistema próprio{% if externos.diario.empresa %} ({{ externos.diario.empresa }}){% endif %}</p><button class="btn sec" type="submit">Ver edições {{ icone('seta', 18, 'seta') }}</button></form>
-{% elif mods.diario %}<form action="/diario" class="pub-c"><h3>Diário Oficial</h3><p>{% if d.pub.ultima_edicao %}Edição nº {{ d.pub.ultima_edicao.numero }}{{ d.pub.ultima_edicao.letra }} de {{ d.pub.ultima_edicao.data|br }}{% if d.pub.ultima_edicao.modo_teste %}<br><span class="chip erro">{{ legenda_teste }}</span>{% endif %}{% else %}Nenhuma edição publicada ainda{% endif %}</p><button class="btn sec" type="submit">Ver edições {{ icone('seta', 18, 'seta') }}</button></form>{% endif %}
+{% call fileira_cartoes(4, 'Publicações oficiais', 'fil-pub', classe='pub-cartoes') %}
+{# 27/11/2026: Comunicados no lugar do Diário (o Diário fica em "Atos oficiais e oportunidades"); o tipo escolhido já chega filtrado #}<form action="/comunicados" class="pub-c"><h3>Comunicados</h3><p>{{ d.pub.comunicados }} publicado(s) em {{ hoje.year }}</p><label class="sr" for="pub-com">Tipo de comunicado</label><select id="pub-com" name="tipo"><option value="">Todos os tipos</option>{% for t in d.pub.tipos_comunicado %}<option>{{ t }}</option>{% endfor %}</select><button class="btn sec" type="submit">Ver comunicados {{ icone('seta', 18, 'seta') }}</button></form>
 <form action="/transparencia/despesas" class="pub-c" onsubmit="this.action=this.querySelector('select').value;"><h3>Contas públicas</h3><p>Receitas, despesas e relatórios</p><label class="sr" for="pub-contas">Categoria</label><select id="pub-contas"><option value="/transparencia/despesas">Despesas</option><option value="/transparencia/receitas">Receitas</option><option value="/transparencia/relatorios-fiscais">Relatórios fiscais</option></select><button class="btn sec" type="submit">Ver contas {{ icone('seta', 18, 'seta') }}</button></form>
 <form action="/transparencia/licitacoes" class="pub-c"><h3>Licitações</h3><p>{{ d.pub.licitacoes }} publicação(ões) em {{ hoje.year }}</p><label class="sr" for="pub-lic">Modalidade</label><select id="pub-lic" name="unidade"><option value="">Todas as modalidades</option>{% for m in d.pub.modalidades %}<option>{{ m }}</option>{% endfor %}</select><button class="btn sec" type="submit">Ver licitações {{ icone('seta', 18, 'seta') }}</button></form>
 <form action="/legislacao" class="pub-c"><h3>Legislação</h3><p>{{ d.pub.legislacao }} ato(s) no acervo</p><label class="sr" for="pub-leg">Tipo de ato</label><select id="pub-leg" name="tipo"><option value="">Todos os tipos</option><option>Lei</option><option>Lei Complementar</option><option>Decreto</option><option>Portaria</option><option>Resolução</option></select><button class="btn sec" type="submit">Ver legislação {{ icone('seta', 18, 'seta') }}</button></form>
@@ -204,12 +203,12 @@
 
 {% elif b.chave == 'sessoes' %}
 <section class="lista-cartao" aria-labelledby="h-ses"><h2 id="h-ses" style="font-size:var(--fs-h2-cartao)">Últimas sessões</h2>
-<ul>{% for s in d.sessoes %}<li><div style="flex-direction:row;justify-content:space-between;gap:12px"><span><strong>{{ s.nome }}</strong><small style="display:block">{{ s.data|br }} · {{ s.hora }}</small></span><span class="chip {{ 'ok' if s.ata_publicada else '' }}" style="align-self:center">{{ 'Ata publicada' if s.ata_publicada else ('Pauta publicada' if s.pauta_publicada else 'Realizada') }}</span></div></li>{% else %}<li><div><strong>Nenhuma sessão registrada.</strong></div></li>{% endfor %}</ul>
+<ul>{% for s in d.sessoes %}<li><a href="/sessoes/{{ s.id }}" style="flex-direction:row;justify-content:space-between;gap:12px"><span><strong>{{ s.nome }}</strong><small style="display:block">{{ s.data|br }} · {{ s.hora }}</small></span>{% if s.situacao == 'cancelada' %}<span class="chip erro" style="align-self:center">Cancelada</span>{% else %}<span class="chip {{ 'ok' if s.ata_publicada else '' }}" style="align-self:center">{{ 'Ata publicada' if s.ata_publicada else ('Pauta publicada' if s.pauta_publicada else 'Realizada') }}</span>{% endif %}</a></li>{% else %}<li><div><strong>Nenhuma sessão registrada.</strong></div></li>{% endfor %}</ul>
 <div class="acoes"><a class="btn sec" href="/sessoes">Todas as sessões {{ icone('seta', 18, 'seta') }}</a></div></section>
 
 {% elif b.chave == 'projetos' %}
 <section class="lista-cartao" aria-labelledby="h-proj"><h2 id="h-proj" style="font-size:var(--fs-h2-cartao)">Projetos e proposições</h2>
-<ul>{% for p in d.projetos %}<li><div><span><strong>{{ p.tipo }} nº {{ p.numero }}/{{ p.ano }}</strong> <span class="chip ok">{{ p.situacao }}</span></span><span>{{ p.ementa }}</span><small>Autoria: {{ p.autor }}</small></div></li>{% else %}<li><div><strong>Nenhuma proposição registrada.</strong></div></li>{% endfor %}</ul>
+<ul>{% for p in d.projetos %}<li><a href="/proposicoes/{{ p.id }}"><span><strong>{{ p.tipo }} nº {{ p.numero }}/{{ p.ano }}</strong> <span class="chip ok">{{ p.situacao }}</span></span><span>{{ p.ementa }}</span><small>Autoria: {{ p.autor }}</small></a></li>{% else %}<li><div><strong>Nenhuma proposição registrada.</strong></div></li>{% endfor %}</ul>
 <div class="acoes"><a class="btn sec" href="/proposicoes">Todos os projetos {{ icone('seta', 18, 'seta') }}</a></div></section>
 {% endif %}
 {% endmacro %}
@@ -229,7 +228,7 @@
 {% if leg %}<aside class="prox" aria-labelledby="h-prox"><p class="rotulo">Próxima sessão</p>
 {% if d.proxima %}<h2 id="h-prox">{{ d.proxima.nome }}</h2><p><strong>{{ d.proxima.data|br }}</strong>, às {{ d.proxima.hora }}{% if ident.endereco %} · {{ ident.endereco.split(' · ')[0] }}{% endif %}</p>
 <p style="font-size:var(--fs-peq);color:var(--sub)">Sessões são públicas. A pauta é publicada antes da sessão.</p>
-<div class="botoes"><a class="btn" href="/sessoes">Ver a pauta</a><a class="btn sec" href="/proposicoes">Projetos em tramitação</a></div>
+<div class="botoes"><a class="btn" href="/sessoes/{{ d.proxima.id }}">Ver a pauta</a><a class="btn sec" href="/proposicoes">Projetos em tramitação</a></div>
 {% else %}<h2 id="h-prox">Nenhuma sessão agendada</h2><p style="font-size:var(--fs-desc);color:var(--sub)">O calendário é publicado pela Mesa Diretora.</p><div class="botoes"><a class="btn sec" href="/sessoes">Sessões anteriores</a></div>{% endif %}
 </aside>{% endif %}
 </div>

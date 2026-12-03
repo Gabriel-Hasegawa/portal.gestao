@@ -1,6 +1,6 @@
-{% extends 'admin/base.html' %}{% block h1 %}Painel de indicadores{% endblock %}
+{% extends 'admin/base.html' %}{% block h1 %}Painel de indicadores{% endblock %}{% from 'admin/_tela.html' import cab, abas_tela, voltar with context %}
 {% from 'partials/consulta.html' import consulta %}{% block conteudo %}{% set C = csrf_token(request) %}
-<p>Catálogo dos indicadores publicados em <a href="/painel">/painel</a>. Cada número vem de uma fonte oficial (coleta automática) ou de lançamento manual com motivo. Indicador sem nenhum valor não aparece no portal; aqui ele aparece como “aguardando primeira coleta”.</p>
+{{ cab('Catálogo dos indicadores publicados em <a href="/painel">/painel</a>. Cada número vem de uma fonte oficial (coleta automática) ou de lançamento manual com motivo. Indicador sem nenhum valor não aparece no portal; aqui ele aparece como “aguardando primeira coleta”.'|safe) }}
 <p class="legal">Base legal: LRF, art. 48; LAI, arts. 7º e 8º; Lei 14.129/2021. Classe eleitoral: transparência obrigatória (continua no ar no período eleitoral, com textos neutros). Até {{ max_dest }} indicadores em destaque aparecem no bloco “Indicadores em números” da página inicial.</p>
 {% if aviso_cert %}<p class="chip erro" role="alert">{{ aviso_cert }}</p>{% endif %}
 

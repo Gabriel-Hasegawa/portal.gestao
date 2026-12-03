@@ -465,4 +465,79 @@
         .then(proxima);
     })();
   });
+/* Sessão da Câmara (02/12/2026): etapas em abas. Sem JS continua a lista com âncoras.
+   Os formulários enviam para "#etapa", e o navegador mantém o # depois do redirecionamento: ao salvar, volta à mesma aba. */
+(function () {
+  var lista = document.querySelector('.sessao-mapa[data-abas]'), corpo = document.getElementById('etapas-sessao');
+  if (!lista || !corpo) return;
+  var abas = Array.prototype.slice.call(lista.querySelectorAll('a[href^="#"]')), paineis = [];
+  abas.forEach(function (a) {
+    var p = document.getElementById(a.getAttribute('href').slice(1));
+    if (!p) return;
+    paineis.push(p);
+    a.setAttribute('role', 'tab'); a.setAttribute('aria-controls', p.id);
+    a.parentNode.setAttribute('role', 'presentation');
+    p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', a.id); p.tabIndex = -1;
+  });
+  lista.setAttribute('role', 'tablist'); lista.setAttribute('aria-label', 'Etapas da sessão');
+  corpo.classList.add('em-abas'); lista.classList.add('em-abas');
+  // navegação "anterior / próxima" no pé de cada aba
+  paineis.forEach(function (p, k) {
+    var nav = document.createElement('p'); nav.className = 'aba-passos';
+    [[k - 1, '‹ ', ''], [k + 1, '', ' ›']].forEach(function (x) {
+      if (x[0] < 0 || x[0] >= paineis.length) { nav.appendChild(document.createElement('span')); return; }
+      var a = document.createElement('a'); a.href = '#' + paineis[x[0]].id;
+      a.textContent = x[1] + abas[x[0]].textContent.replace(/^[✓\d]+/, '').replace(/:.*$/, '') + x[2];
+      a.className = x[0] < k ? 'ant' : 'prox';
+      nav.appendChild(a);
+    });
+    (p.querySelector('section') || p).appendChild(nav);
+  });
+  function painelDe(id) {
+    var el = id && document.getElementById(id);
+    while (el && paineis.indexOf(el) < 0) el = el.parentElement;
+    return el;
+  }
+  function mostrar(p, foco) {
+    paineis.forEach(function (q, k) {
+      var on = q === p;
+      q.hidden = !on;
+      abas[k].setAttribute('aria-selected', on ? 'true' : 'false');
+      abas[k].tabIndex = on ? 0 : -1;
+      abas[k].classList.toggle('atual', on);
+    });
+    if (foco === 'aba') abas[paineis.indexOf(p)].focus();
+  }
+  function pelaHash(rolar) {
+    var id = decodeURIComponent(location.hash.slice(1)), p = painelDe(id) || paineis[0];
+    mostrar(p);
+    var alvo = id && document.getElementById(id);
+    if (rolar && alvo && alvo !== p) { if (alvo.tagName === 'DETAILS') alvo.open = true; alvo.scrollIntoView(); }
+    else if (rolar && id) lista.scrollIntoView({ block: 'start' });
+  }
+  abas.forEach(function (a, k) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault(); mostrar(paineis[k]);
+      if (history.replaceState) history.replaceState(null, '', '#' + paineis[k].id);
+    });
+    a.addEventListener('keydown', function (e) {
+      var n = { ArrowRight: k + 1, ArrowLeft: k - 1, Home: 0, End: abas.length - 1 }[e.key];
+      if (n === undefined) return;
+      e.preventDefault(); n = (n + abas.length) % abas.length;
+      mostrar(paineis[n], 'aba');
+      if (history.replaceState) history.replaceState(null, '', '#' + paineis[n].id);
+    });
+  });
+  // links "anterior / próxima" e qualquer outro link interno: troca a aba e leva o foco ao começo dela
+  corpo.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.ant, a.prox');
+    if (!a) return;
+    e.preventDefault();
+    var p = document.getElementById(a.getAttribute('href').slice(1));
+    mostrar(p);
+    if (history.replaceState) history.replaceState(null, '', '#' + p.id);
+    lista.scrollIntoView({ block: 'start' }); p.focus({ preventScroll: true });
+  });
+  window.addEventListener('hashchange', function () { pelaHash(true); });
+  pelaHash(!!location.hash);
 })();

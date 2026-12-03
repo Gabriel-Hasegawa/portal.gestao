@@ -1,13 +1,13 @@
-{% extends 'admin/base.html' %}{% block h1 %}{{ (p.tipo ~ ' nº ' ~ p.numero ~ '/' ~ p.ano) if p else 'Nova proposição' }}{% endblock %}
+{% extends 'admin/base.html' %}{% block h1 %}{{ (p.tipo ~ ' nº ' ~ p.numero ~ '/' ~ p.ano) if p else 'Nova proposição' }}{% endblock %}{% from 'admin/_tela.html' import cab, abas_tela, voltar with context %}
 {% block conteudo %}{% set C = csrf_token(request) %}
-<p><a href="/admin/proposicoes">‹ Proposições</a>{% if p %} · <a href="/proposicoes/{{ p.id }}">ver no portal ↗</a>{% endif %}</p>
+<div class="tela-volta">{{ voltar('/admin/proposicoes', 'Proposições') }}{% if p %}<a href="/proposicoes/{{ p.id }}">Ver no portal ↗</a>{% endif %}</div>
 <section class="cx"><h2>Dados</h2><form class="campos" method="post" action="/admin/proposicoes/{{ p.id if p else 'nova' }}"><input type="hidden" name="csrf" value="{{ C }}">
 <div class="grade2"><label>Tipo<select name="tipo" {{ 'disabled' if p }} required>{% for t, s in tipos %}<option {{ 'selected' if p and p.tipo == t }}>{{ t }}</option>{% endfor %}</select>{% if p %}<input type="hidden" name="tipo" value="{{ p.tipo }}">{% endif %}</label>
 <label>Ano<input name="ano" value="{{ p.ano if p else hoje.year }}" {{ 'disabled' if p }} inputmode="numeric"></label>
 <label>Número<input value="{{ p.numero if p else 'automático (próximo do tipo no ano)' }}" disabled></label>
 <label>Apresentada em<input type="date" name="apresentada" value="{{ p.apresentada if p and p.apresentada }}"></label></div>
 <label>Ementa<textarea name="ementa" rows="3" required>{{ p.ementa if p }}</textarea></label>
-<fieldset><legend>Autoria (um ou vários)</legend><div class="grade2">{% for v in ver %}<label style="flex-direction:row;gap:6px;font-weight:400"><input type="checkbox" name="autor" value="{{ v.nome }}" {{ 'checked' if v.nome in autores }}> {{ v.nome }}</label>{% endfor %}</div>
+<fieldset><legend>Autoria (um ou vários)</legend><div class="grade2">{% for v in ver %}<label class="opc"><input type="checkbox" name="autor" value="{{ v.nome }}" {{ 'checked' if v.nome in autores }}> {{ v.nome }}</label>{% endfor %}</div>
 <label>Outros autores (separe por ;) — ex.: Poder Executivo; Mesa Diretora; Comissão de Finanças<input name="autor_outro" value="{{ autores|reject('in', ver|map(attribute='nome')|list)|join('; ') }}"></label></fieldset>
 <div class="grade2"><label>Relator<select name="relator"><option value="">—</option>{% for v in ver %}<option {{ 'selected' if p and p.relator == v.nome }}>{{ v.nome }}</option>{% endfor %}</select></label>
 <label>Situação<select name="situacao">{% for s in situacoes %}<option {{ 'selected' if p and p.situacao == s }}>{{ s }}</option>{% endfor %}</select></label></div>

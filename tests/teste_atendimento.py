@@ -73,7 +73,7 @@ def enviar(c=pub, **d):
     base.update(d)
     return c.post('/acesso', data=base, follow_redirects=True)
 checa('nome e um e-mail' in enviar(email='').text, 'pedido sem e-mail recusado')
-checa('Só a denúncia pode ser anônima' in enviar(tipo='manifestacao', categoria='Reclamação', anonimo='1', nome='', email='').text, 'anônimo fora da denúncia recusado')
+checa('só a denúncia pode ser anônima' in enviar(tipo='manifestacao', categoria='Reclamação', anonimo='1', nome='', email='').text, 'anônimo fora da denúncia recusado')
 r = enviar(perfil_solicitante='pf')
 prot = re.search(r'Protocolo (SIC-\d{4}-[0-9A-F]+)', r.text).group(1)
 cod = re.search(r'<code>([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})</code>', r.text).group(1)
@@ -94,6 +94,31 @@ checa('Quero a folha' in ver().text and 'Cidadã Exemplo' not in ver().text, 'co
 r = enviar(tipo='manifestacao', categoria='Denúncia', anonimo='1', nome='Ignorado', email='ignorado@exemplo.invalid', assunto='Denúncia de exemplo', texto='Fato de exemplo.')
 DEN = A.por_protocolo(B, re.search(r'Protocolo (OUV-\d{4}-[0-9A-F]+)', r.text).group(1))
 checa(DEN['anonimo'] and DEN['nome'] == '' and DEN['email'] == '' and DEN['prazo'] == hoje + timedelta(days=30), 'denúncia anônima: sem identidade, prazo de 30 dias')
+
+# 3.1) três modos (03/12/2026): identificado, com sigilo e anônimo; CPF e telefone opcionais
+for pg in ('/e-sic', '/ouvidoria'):
+    t_ = pub.get(pg).text
+    checa(all(f'value="{m}"' in t_ for m in ('identificado', 'sigiloso', 'anonimo')) and 'name="cpf"' in t_ and 'name="telefone"' in t_, f'{pg}: três modos, CPF e telefone')
+checa('não é pedido formal da LAI' in pub.get('/e-sic').text, 'e-SIC avisa que o anônimo não é pedido formal da LAI')
+checa('CPF inválido' in enviar(cpf='111.111.111-11').text, 'CPF inválido recusado')
+checa('Telefone incompleto' in enviar(telefone='12').text, 'telefone incompleto recusado')
+r = enviar(modo='sigiloso', nome='Pessoa Sigilo Exemplo', email='sigilo@exemplo.invalid', cpf='529.982.247-25', telefone='(14) 3333-0000', assunto='Pedido sigiloso de exemplo')
+SIG = A.por_protocolo(B, re.search(r'Protocolo (SIC-\d{4}-[0-9A-F]+)', r.text).group(1))
+checa(SIG and SIG['modo'] == 'sigiloso' and SIG['cpf'] == '52998224725' and SIG['telefone'] == '(14) 3333-0000' and SIG['email'] == 'sigilo@exemplo.invalid', f'pedido sigiloso gravado: {SIG and SIG["modo"]}')
+for c_ in (ouv, adm):
+    t_ = c_.get(f"/admin/atendimento/{SIG['id']}").text
+    checa('com sigilo' in t_ and 'Pessoa Sigilo' not in t_ and 'sigilo@' not in t_ and '3333-0000' not in t_ and '982.247' not in t_, 'pedido sigiloso: ninguém no painel vê a identidade')
+fila(); checa(ultimo('sigilo@exemplo.invalid'), 'pedido sigiloso: o cidadão recebe o protocolo por e-mail')
+r = enviar(modo='identificado', cpf='52998224725', telefone='14 99999-0000', assunto='Pedido identificado com CPF')
+IDC = A.por_protocolo(B, re.search(r'Protocolo (SIC-\d{4}-[0-9A-F]+)', r.text).group(1))
+t_ = ouv.get(f"/admin/atendimento/{IDC['id']}").text
+checa('***.982.247-**' in t_ and '52998224725' not in t_ and '529.982.247-25' not in t_ and '99999-0000' in t_, 'identificado: CPF mascarado e telefone para a equipe da Ouvidoria/SIC')
+r = enviar(modo='anonimo', nome='Ignorado', email='ignorado@exemplo.invalid', cpf='52998224725', assunto='Pedido anônimo de exemplo')
+ANP = A.por_protocolo(B, re.search(r'Protocolo (SIC-\d{4}-[0-9A-F]+)', r.text).group(1))
+checa(ANP and ANP['anonimo'] and ANP['modo'] == 'anonimo' and ANP['nome'] == ANP['email'] == ANP['cpf'] == '', 'e-SIC anônimo aceito, sem nenhum dado')
+checa('não é pedido formal da LAI' in ouv.get(f"/admin/atendimento/{ANP['id']}").text, 'painel avisa que o pedido anônimo não é formal da LAI')
+r = enviar(tipo='manifestacao', categoria='Reclamação', modo='sigiloso', nome='Pessoa Sig Ouv', email='sigouv@exemplo.invalid', assunto='Reclamação com sigilo')
+checa(re.search(r'Protocolo OUV-', r.text) and 'Pessoa Sig Ouv' not in ouv.get(f"/admin/atendimento/{A.por_protocolo(B, re.search(r'Protocolo (OUV-\d{4}-[0-9A-F]+)', r.text).group(1))['id']}").text, 'Ouvidoria aceita sigilo e esconde a identidade')
 
 # ---------- 4. painel: identidade só para Ouvidoria/SIC e administrador ----------
 pid = P['id']
@@ -182,15 +207,32 @@ checa(not any('vencendo' in m['Subject'] for m in CAIXA[n:]), 'resumo só uma ve
 # ---------- 10. registro presencial; SMTP próprio; sem SMTP a fila espera ----------
 r = ouv.post('/admin/atendimento/novo', data={'csrf': tok(ouv, '/admin/atendimento/novo'), 'tipo': 'pedido', 'assunto': 'Balcão', 'texto': 'Pedido no balcão (exemplo).', 'nome': 'Pessoa Balcão Exemplo'}, follow_redirects=True)
 checa(re.search(r'código <strong><code>[A-Z0-9-]{14}</code>', r.text) and db.um(B, "SELECT 1 x FROM esic WHERE canal='presencial' AND assunto='Balcão'"), 'registro presencial com protocolo e código')
-r = ouv.post('/admin/atendimento/configuracao', data={'csrf': tok(ouv, '/admin/atendimento/configuracao'), 'acao': 'smtp', 'servidor': 'smtp.pmbora.test', 'porta': '465', 'seguranca': 'ssl',
-             'usuario': 'sic', 'senha': 'senha-de-exemplo-123', 'remetente': 'sic@pmbora.test', 'remetente_nome': 'SIC Exemplo'}, follow_redirects=True)
-s = db.um(B, 'SELECT * FROM atendimento_smtp')
-checa('gravado' in r.text and s and 'senha-de-exemplo-123' not in s['senha_cifrada'] and 'senha-de-exemplo-123' not in ouv.get('/admin/atendimento/configuracao').text, 'SMTP próprio: senha cifrada e nunca mostrada')
-r = ouv.post('/admin/atendimento/configuracao', data={'csrf': tok(ouv, '/admin/atendimento/configuracao'), 'acao': 'smtp_testar', 'para': 'teste@pmbora.invalid'}, follow_redirects=True)
-checa('SMTP do órgão' in r.text and ultimo('teste@pmbora.invalid')['From'].endswith('<sic@pmbora.test>'), 'teste do SMTP próprio')
+# 03/12/2026: o SMTP é do portal (Administração → E-mail do portal), um só para e-SIC, Ouvidoria e os demais serviços
+checa(ouv.get('/admin/email-portal', follow_redirects=False).status_code in (302, 303, 403), 'só o administrador configura o e-mail do portal')
+r = ouv.get('/admin/atendimento/configuracao')
+checa('e-mail do portal' in r.text and 'name="servidor"' not in r.text, 'configuração do atendimento só mostra o estado do e-mail do portal')
+r = adm.post('/admin/email-portal', data={'csrf': tok(adm, '/admin/email-portal'), 'acao': 'smtp', 'servidor': 'smtp.pmbora.test', 'porta': '465', 'seguranca': 'ssl',
+             'usuario': 'portal', 'senha': 'senha-de-exemplo-123', 'remetente': 'portal@pmbora.test', 'remetente_nome': 'Prefeitura Exemplo'}, follow_redirects=True)
+s = db.um(B, 'SELECT * FROM smtp_portal')
+checa('gravado' in r.text and s and 'senha-de-exemplo-123' not in s['senha_cifrada'] and 'senha-de-exemplo-123' not in adm.get('/admin/email-portal').text, 'SMTP do portal: senha cifrada e nunca mostrada')
+checa(not db.um(B, "SELECT to_regclass('atendimento_smtp') t")['t'], 'tabela antiga renomeada para smtp_portal')
+r = adm.post('/admin/email-portal', data={'csrf': tok(adm, '/admin/email-portal'), 'acao': 'smtp_testar', 'para': 'teste@pmbora.invalid'}, follow_redirects=True)
+checa('SMTP do portal' in r.text and ultimo('teste@pmbora.invalid')['From'].endswith('<portal@pmbora.test>'), 'teste do SMTP do portal')
 A.enfileirar(B, 'x@exemplo.invalid', 'Assunto', 'Texto'); fila()
-checa(ultimo('x@exemplo.invalid')['From'].endswith('<sic@pmbora.test>'), 'com SMTP próprio, sai por ele')
+checa(ultimo('x@exemplo.invalid')['From'].endswith('<portal@pmbora.test>'), 'com SMTP do portal, sai por ele')
+pe, _, _ = A.registrar(PM, {'tipo': 'pedido', 'assunto': 'Pedido cor', 'texto': 'Exemplo.', 'nome': 'Pessoa Exemplo', 'email': 'esic-cor@exemplo.invalid'})
+po, _, _ = A.registrar(PM, {'tipo': 'manifestacao', 'categoria': 'Sugestão', 'assunto': 'Sugestão cor', 'texto': 'Exemplo.', 'nome': 'Pessoa Exemplo', 'email': 'ouv-cor@exemplo.invalid'}); fila()
+me, mo = ultimo('esic-cor@exemplo.invalid'), ultimo('ouv-cor@exemplo.invalid')
+checa(me and mo and me['From'] == mo['From'].replace('Ouvidoria', 'e-SIC') and me['From'].endswith('<portal@pmbora.test>') and mo['From'].endswith('<portal@pmbora.test>'),
+      'e-SIC e Ouvidoria saem pelo mesmo endereço')
+checa('Prefeitura Exemplo — e-SIC' in str(me['From']) and 'Prefeitura Exemplo — Ouvidoria' in str(mo['From']) and me['Subject'].startswith('e-SIC · ') and mo['Subject'].startswith('Ouvidoria · '),
+      'remetente e assunto dizem de qual serviço partiu')
+r = adm.get('/admin/atendimento?situacao=todas')
+checa(f'<tr class="svc-esic"><td><a href="/admin/atendimento/{pe["id"]}"' in r.text and f'<tr class="svc-ouv"><td><a href="/admin/atendimento/{po["id"]}"' in r.text, 'lista: linha azul para e-SIC e roxa para Ouvidoria')
+checa('class="cx svc-borda svc-ouv"' in adm.get(f"/admin/atendimento/{po['id']}").text, 'ficha da Ouvidoria com a cor do serviço')
 A.smtp_remover(B); db.exe(db.PLATAFORMA, 'DELETE FROM email_saida')
+r = adm.get('/admin/email-portal')
+checa('Não configurado' in r.text, 'sem SMTP do portal nem da plataforma: tela avisa')
 A.enfileirar(B, 'y@exemplo.invalid', 'Assunto', 'Texto'); fila()
 checa(not ultimo('y@exemplo.invalid') and 'aguardando' in db.um(B, "SELECT erro FROM email_fila WHERE para='y@exemplo.invalid'")['erro'], 'sem SMTP: e-mail espera na fila')
 apoio.ligar_email_teste(); fila()

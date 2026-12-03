@@ -14,6 +14,7 @@
 <li><strong>Resposta:</strong> em até 20 dias, prorrogáveis uma vez por mais 10, com justificativa (LAI, art. 11). Se precisarmos de um complemento, você terá 20 dias para enviá-lo e o prazo fica suspenso.</li>
 <li><strong>Recurso:</strong> se o acesso for negado ou parcial, ou se você não concordar, recorra em até 10 dias depois da resposta; a decisão sai em até 5 dias (LAI, art. 15).
  {% if at.autoridade1_cargo %}1ª instância: {{ at.autoridade1_cargo }}.{% endif %}{% if at.autoridade2_cargo %} 2ª instância: {{ at.autoridade2_cargo }}, também em 10 dias para recorrer e 5 para decidir.{% endif %}</li>
+<li><strong>Identificação:</strong> identificado (a equipe vê seu nome e contato), <strong>com sigilo</strong> (você recebe os avisos, mas o órgão não sabe quem pediu) ou anônimo. O pedido anônimo é aceito, mas não é pedido formal da LAI (art. 10) e não cabe recurso.</li>
 <li><strong>Procedimento:</strong> preencha o formulário; você recebe um protocolo e um código de acesso (também por e-mail). Com eles, acompanhe, veja a resposta, envie complemento e apresente recurso nesta mesma página.</li>
 {% if at.norma_nome %}<li><strong>Regulamentação local da LAI:</strong> {% if at.norma_url %}<a href="{{ at.norma_url }}">{{ at.norma_nome }}</a>{% else %}{{ at.norma_nome }}{% endif %}.</li>{% endif %}
 </ul>
@@ -22,8 +23,8 @@
 <section class="secao cartao" aria-labelledby="h-como"><h2 id="h-como">Como funciona</h2>
 <ul>{% if unidade %}<li><strong>Unidade responsável:</strong> {{ unidade }}.</li>{% endif %}
 <li><strong>Resposta:</strong> em até 30 dias, prorrogáveis uma vez por mais 30, com justificativa (Lei 13.460/2017, art. 16).</li>
-<li><strong>Denúncia anônima:</strong> só a denúncia pode ser feita sem identificação. Sem e-mail, acompanhe pelo protocolo e pelo código que aparecem na tela — anote os dois.</li>
-<li><strong>Sua identidade</strong> fica restrita à equipe da Ouvidoria (Lei 13.460/2017, art. 10, § 7º).</li></ul>
+<li><strong>Identificação:</strong> identificado (a equipe da Ouvidoria vê seu nome e contato), <strong>com sigilo</strong> (você recebe os avisos, mas o órgão não sabe quem você é) ou <strong>anônimo</strong> (só para denúncia). Em todos, você recebe protocolo e código para acompanhar — anote os dois.</li>
+<li><strong>Sua identidade</strong> fica restrita à equipe da Ouvidoria; com sigilo, não aparece para ninguém do órgão (Lei 13.460/2017, art. 10, § 7º).</li></ul>
 <p><a href="/ouvidoria/relatorio">Relatório da Ouvidoria e resultado das avaliações</a></p></section>
 {% endif %}
 <h2 id="pedido">{{ 'Registrar uma manifestação' if tipo_fixo == 'manifestacao' else 'Fazer um pedido de informação' }}</h2>
@@ -33,13 +34,20 @@
 {% if servicos_carta %}<label>Sobre qual serviço? (opcional)<select name="servico_id"><option value="">— nenhum / não sei —</option>{% for x in servicos_carta %}<option value="{{ x.id }}" {{ 'selected' if servico_sel == x.slug }}>{{ x.nome }}</option>{% endfor %}</select></label>{% endif %}{% endif %}
 <label>Assunto<input name="assunto" maxlength="200" required></label>
 <label>Texto<textarea name="texto" rows="6" required></textarea></label>
-{% if tipo_fixo != 'pedido' %}<label class="marca"><input type="checkbox" name="anonimo" value="1" id="anonimo"> Denúncia anônima (sem nome e e-mail)</label>{% endif %}
+<fieldset class="ident-modo"><legend>Como você quer se identificar?</legend>
+<label class="modo-op" for="modo-id"><input type="radio" name="modo" value="identificado" id="modo-id" checked><span><strong>Identificado</strong><small>A equipe vê seu nome e seus contatos, usados só para responder.</small></span></label>
+<label class="modo-op" for="modo-sig"><input type="radio" name="modo" value="sigiloso" id="modo-sig"><span><strong>Com sigilo</strong><small>Você informa seus dados para receber os avisos, mas o órgão não vê quem você é. Acompanhe pelo protocolo.</small></span></label>
+<label class="modo-op" for="modo-an"><input type="radio" name="modo" value="anonimo" id="modo-an"><span><strong>Anônimo</strong><small>{% if tipo_fixo == 'pedido' %}Sem nenhum dado. Atenção: sem identificação não é pedido formal da LAI (art. 10) e não cabe recurso; acompanhe só pelo protocolo e código.{% else %}Sem nenhum dado; só para denúncia. Acompanhe pelo protocolo e código — anote os dois.{% endif %}</small></span></label></fieldset>
 <div id="identificacao"><label>Seu nome<input name="nome" maxlength="120" autocomplete="name"></label>
 <label>E-mail para resposta<input name="email" type="email" maxlength="120" autocomplete="email"></label>
-{% if tipo_fixo == 'pedido' %}<label>Você é (opcional, só para a estatística)<select name="perfil_solicitante"><option value="">Prefiro não informar</option><option value="pf">Pessoa física</option><option value="pj">Pessoa jurídica</option></select></label>{% endif %}</div>
-<p style="font-size:var(--fs-meta);color:#4B5563;margin:0">Seu nome e e-mail são usados só para responder e não aparecem no portal (LGPD). Não pedimos documento nem o motivo do pedido.</p>
+<div class="grade-ident"><label>CPF (opcional)<input name="cpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00"></label>
+<label>Telefone (opcional)<input name="telefone" type="tel" maxlength="20" autocomplete="tel"></label></div>
+{% if tipo_fixo == 'pedido' %}<label>Você é (opcional, só para a estatística)<select name="perfil_solicitante"><option value="">Prefiro não informar</option><option value="pf">Pessoa física</option><option value="pj">Pessoa jurídica</option></select></label>{% endif %}
+<p style="font-size:var(--fs-meta);color:#4B5563;margin:0">Nome e e-mail são necessários para identificado e com sigilo; CPF e telefone são opcionais. Seus dados são usados só para o atendimento e não aparecem no portal (LGPD). Não pedimos documento nem o motivo do pedido.</p></div>
 <button class="btn" type="submit">Enviar</button></form>
-{% if tipo_fixo != 'pedido' %}<script>(function(){var a=document.getElementById('anonimo'),c=document.getElementById('categoria'),i=document.getElementById('identificacao');function f(){if(a.checked){c.value='Denúncia';}i.hidden=a.checked;}a.addEventListener('change',f);c.addEventListener('change',function(){if(c.value!=='Denúncia'){a.checked=false;f();}});})();</script>{% endif %}
+<script>(function(){var an=document.getElementById('modo-an'),c=document.getElementById('categoria'),i=document.getElementById('identificacao');if(!an||!i)return;
+function f(){if(an.checked&&c){c.value='Denúncia';}i.hidden=an.checked;}document.querySelectorAll('input[name=modo]').forEach(function(r){r.addEventListener('change',f);});
+if(c){c.addEventListener('change',function(){if(c.value!=='Denúncia'&&an.checked){document.getElementById('modo-id').checked=true;f();}});}f();})();</script>
 </div>
 <aside class="atend-lado" aria-labelledby="h-canais"><h2 id="h-canais">Outros canais</h2>
 <ul>{% if unidade %}<li>{{ unidade }}</li>{% endif %}{% if ident.telefone %}<li>Telefone: {{ ident.telefone }}</li>{% endif %}{% if ident.whatsapp %}<li>WhatsApp: {{ ident.whatsapp }}</li>{% endif %}{% if ident.email %}<li>E-mail: <a href="mailto:{{ ident.email }}">{{ ident.email }}</a></li>{% endif %}{% if ident.endereco %}<li>Presencial: {{ ident.endereco }}{% if ident.horario %}, {{ ident.horario }}{% endif %}</li>{% endif %}</ul>

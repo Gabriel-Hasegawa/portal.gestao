@@ -1,6 +1,6 @@
-{% extends 'admin/base.html' %}{% block h1 %}{{ i.nome }}{% endblock %}
+{% extends 'admin/base.html' %}{% block h1 %}{{ i.nome }}{% endblock %}{% from 'admin/_tela.html' import cab, abas_tela, voltar with context %}
 {% block conteudo %}{% set C = csrf_token(request) %}
-<p><a href="/admin/indicadores">← Painel de indicadores</a> · {{ tema_nome }} · <a href="/painel/{{ i.chave }}">ver no portal</a></p>
+<div class="tela-volta">{{ voltar('/admin/indicadores', 'Painel de indicadores') }}<span class="texto-sub">{{ tema_nome }}</span><a href="/painel/{{ i.chave }}">Ver no portal ↗</a></div>
 <p>Fonte: {% if link %}<a href="{{ link }}">{{ i.fonte }}</a>{% else %}{{ i.fonte }}{% endif %} · {{ i.periodicidade }} · atualização {{ 'automática' if i.modo == 'automatico' else 'manual' }}{% if i.suprimir %} · contagem de pessoas: abaixo de 5 aparece como “menos de 5”{% endif %}</p>
 {% if i.pendente %}<p class="chip alerta">{{ i.pendente }}</p>{% endif %}
 {% if aviso %}<p class="chip erro">{{ aviso }}</p>{% endif %}
@@ -12,8 +12,8 @@
 <div class="grade2"><label>Meta (opcional)<input name="meta" inputmode="decimal" value="{{ '' if i.meta is none else (i.meta|string).replace('.', ',') }}"></label>
 <label>Base legal ou documento da meta<input name="meta_base_legal" value="{{ i.meta_base_legal }}" maxlength="400"></label></div>
 <div class="grade2"><label>Ordem na área<input name="ordem" type="number" value="{{ i.ordem }}"></label>
-<fieldset><legend>Exibição</legend><label style="flex-direction:row;gap:6px;font-weight:400"><input type="checkbox" name="visivel" value="1" {{ 'checked' if i.visivel }}> Visível no portal</label>
-<label style="flex-direction:row;gap:6px;font-weight:400"><input type="checkbox" name="destaque" value="1" {{ 'checked' if i.destaque }}> Destaque na página inicial (até 4)</label></fieldset></div>
+<fieldset><legend>Exibição</legend><label class="opc"><input type="checkbox" name="visivel" value="1" {{ 'checked' if i.visivel }}> Visível no portal</label>
+<label class="opc"><input type="checkbox" name="destaque" value="1" {{ 'checked' if i.destaque }}> Destaque na página inicial (até 4)</label></fieldset></div>
 <p class="legal">O texto continua no ar no período eleitoral (classe transparência): sem nomes de agentes políticos, adjetivos de promoção ou exclamações (Constituição, art. 37, § 1º).</p>
 <button class="btn">Salvar</button></form></section>
 
@@ -23,8 +23,8 @@
 <p>Acesso ao TCESP: {% if credencial == 'plataforma' %}<span class="chip ok">configurado pela plataforma</span>{% elif credencial == 'env' %}<span class="chip ok">configurado (reserva do servidor)</span>{% elif i.modo == 'automatico' %}<span class="chip alerta">aguardando configuração da plataforma</span>{% else %}<span class="chip alerta">ainda não configurado pela plataforma</span>{% endif %}</p>
 <form class="campos" method="post" action="/admin/indicadores/{{ i.id }}"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="modo">
 <fieldset><legend>Modo de atualização</legend>
-<label style="flex-direction:row;gap:6px;font-weight:400"><input type="radio" name="modo" value="automatico" {{ 'checked' if i.modo == 'automatico' }}> Automático (acesso anônimo do TCESP)</label>
-<label style="flex-direction:row;gap:6px;font-weight:400"><input type="radio" name="modo" value="manual" {{ 'checked' if i.modo != 'automatico' }}> Manual</label></fieldset>
+<label class="opc"><input type="radio" name="modo" value="automatico" {{ 'checked' if i.modo == 'automatico' }}> Automático (acesso anônimo do TCESP)</label>
+<label class="opc"><input type="radio" name="modo" value="manual" {{ 'checked' if i.modo != 'automatico' }}> Manual</label></fieldset>
 <button class="btn">Salvar modo</button></form></section>
 {% endif %}
 {% if i.coletor and i.modo == 'automatico' %}

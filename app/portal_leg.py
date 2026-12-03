@@ -168,7 +168,10 @@ async def avaliar(request: Request):
         if gravar:
             AV.gravar_cookie(r, request, b, pagina)
         return r
-    if not pagina.startswith('/') or pagina.startswith('//') or '\\' in pagina or f.get('util') not in ('sim', 'nao') or f.get('site'):
+    nota = f.get('nota', '')
+    nota = int(nota) if nota in ('0', '1', '2', '3', '4', '5') else None
+    util = {'sim': True, 'nao': False}.get(f.get('util', ''))
+    if not pagina.startswith('/') or pagina.startswith('//') or '\\' in pagina or f.get('util', '') not in ('sim', 'nao', '') or f.get('site'):
         return resp('Não foi possível registrar a avaliação.', False, cod=400)
     antes = AV.avaliada_em(request, b, pagina)
     if antes:
@@ -176,9 +179,12 @@ async def avaliar(request: Request):
     h = AV.ip_hash(request)
     if AV.excedeu(b, h):
         return resp('Muitas avaliações a partir desta conexão na última hora. Tente de novo mais tarde.', False, cod=429)
-    coment = f.get('comentario', '')[:600]
+    coment = f.get('comentario', '').strip()[:600]
+    if util is None and nota is None and not coment:
+        return resp('Escolha “Sim” ou “Não”, ou dê uma nota de 0 a 5.', False, cod=400)
     if L.problemas_texto(coment) and 'dado pessoal' in ' '.join(L.problemas_texto(coment)):
         coment = '[comentário removido: continha dado pessoal]'
-    db.exe(b, 'INSERT INTO avaliacoes (pagina, util, comentario, ip_hash) VALUES (%s,%s,%s,%s)', (pagina, f['util'] == 'sim', coment, h))
+    db.exe(b, 'INSERT INTO avaliacoes (pagina, util, nota, comentario, ip_hash) VALUES (%s,%s,%s,%s,%s)', (pagina, util, nota, coment, h))
     prox = AV.proxima(b, AV.config.hoje()).strftime('%d/%m/%Y')
-    return resp(f'Obrigado! Sua avaliação desta página foi registrada. Você poderá avaliar esta página de novo a partir de {prox}.', True, gravar=True)
+    extra = ' A nota e o comentário aparecem nesta página depois de aprovados pela equipe.' if (nota is not None or coment) else ''
+    return resp(f'Obrigado! Sua avaliação desta página foi registrada.{extra} Você poderá avaliar esta página de novo a partir de {prox}.', True, gravar=True)

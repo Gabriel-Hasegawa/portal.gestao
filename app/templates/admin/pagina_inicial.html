@@ -1,6 +1,6 @@
-{% extends 'admin/base.html' %}{% block h1 %}Página inicial (blocos){% endblock %}
+{% extends 'admin/base.html' %}{% block h1 %}Página inicial (blocos){% endblock %}{% from 'admin/_tela.html' import cab, abas_tela, voltar with context %}
 {% block conteudo %}{% set C = csrf_token(request) %}
-<p>Personalização nível 2: ligue, desligue e ordene os blocos de cada região. Blocos travados são exigidos por lei ou pelo tema. A região de cada bloco é definida no console do gestor.</p>
+{{ cab('Personalização nível 2: ligue, desligue e ordene os blocos de cada região. Blocos travados são exigidos por lei ou pelo tema. A região de cada bloco é definida no console do gestor.'|safe) }}
 <div class="blocos-mapa">
 <form method="post" action="/admin/pagina-inicial" id="form-blocos"><input type="hidden" name="csrf" value="{{ C }}">
 <ol class="lista-blocos" id="lista-blocos">

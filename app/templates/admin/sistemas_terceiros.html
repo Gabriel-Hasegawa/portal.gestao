@@ -1,7 +1,7 @@
 {% extends 'admin/base.html' %}{% block h1 %}Sistemas de terceiros{% endblock %}
 {% block conteudo %}{% set C = csrf_token(request) %}
 <div class="tela-cab"><p>Endereços dos sistemas que o órgão contrata de outras empresas e que ficam <strong>fora deste portal</strong>. Deixe em branco o que o próprio portal atende.</p></div>
-{% if erros %}<div class="msg" role="alert" style="background:#FBE4D8"><strong>Nada foi salvo:</strong><ul>{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+{% if erros %}<div class="msg erro" role="alert"><strong>Nada foi salvo:</strong><ul>{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 <form class="campos" method="post" action="/admin/sistemas-terceiros"><input type="hidden" name="csrf" value="{{ C }}">
 {% for k, (nome, desc, caminho) in sis.items() %}{% set x = cad.get(k) or {} %}
 <section class="cx" aria-labelledby="h-{{ k }}"><h2 id="h-{{ k }}">{{ nome }}</h2><p>{{ desc }}</p>

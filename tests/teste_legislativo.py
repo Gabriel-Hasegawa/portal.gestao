@@ -244,6 +244,15 @@ ux = f"/admin/sessoes/{sx['id']}"
 r = ok(cm.get(ux), txt='Nenhuma etapa é obrigatória', nome='tela da sessão')
 for t_ in ('Agendamento', 'Pauta (Ordem do Dia)', 'Abertura e presença', 'Acontecimentos', 'Votações', 'Encerramento', 'Vídeos', 'Ata', 'Publicação no portal', 'Matéria nova nesta sessão'):
     if t_ not in r.text: falha(f'tela da sessão sem "{t_}"')
+# etapas em abas (02/12/2026): cada aba aponta para o painel da etapa, e cada formulário volta para a sua aba
+import re as _re
+_abas = _re.findall(r'<a href="#([a-z]+)" id="aba-\1"', r.text)
+if _abas != ['agenda', 'pauta', 'abertura', 'acontecimentos', 'votacoes', 'encerramento', 'videos', 'ata', 'publicacao']: falha(f'abas da sessão: {_abas}')
+if 'data-abas' not in r.text or 'id="etapas-sessao"' not in r.text: falha('tela da sessão sem a marcação das abas')
+for k_ in _abas:
+    if f'id="{k_}"' not in r.text: falha(f'aba {k_} sem painel')
+_alvos = set(_re.findall(r'action="/admin/sessoes/\d+#([a-z]+)"', r.text))
+if not _alvos or not _alvos <= set(_abas) | {'materia'}: falha(f'formulário volta para âncora sem aba: {_alvos}')
 # matéria nova dentro da sessão, com autores, lida e na pauta
 r = post(ux, {'acao': 'materia', 'tipo_materia': 'Moção', 'ementa': 'Moção de aplauso fictícia de teste.', 'autor': ['Carla Teste', 'Diego Teste'], 'lida': '1', 'na_pauta': '1', 'quorum': 'simples'},
          txt='Moção nº', nome='matéria nova')
@@ -354,6 +363,46 @@ ok(cm.get(f"/proposicoes/{dm['proposicao_id']}"), txt=dm['titulo'], nome='PDF da
 r = ok(cm.get('/admin/'), txt='Atalhos', nome='visão geral nova')
 for t_ in ('class="vg-hero"', 'Proposições em tramitação', 'Últimas ações', 'class="vg-data'):
     if t_ not in r.text: falha(f'visão geral sem "{t_}"')
+
+# editar e excluir legislatura (03/12/2026): só sem vereadores; vereador com histórico não sai
+post('/admin/legislaturas', {'acao': 'nova', 'numero': '17', 'anos': '2033–2036', 'prefeito': 'Prefeito Fictício 2', 'vice': ''}, txt='Legislatura salva', nome='legislatura 17')
+post('/admin/legislaturas', {'acao': 'vereador', 'leg': '17', 'nome': 'Zeca Teste', 'partido': 'PT1', 'votos': '50'}, txt='Vereador salvo', nome='vereador da 17')
+r = ok(cm.get('/admin/legislaturas?leg=17'), txt='Editar legislatura', nome='tela da 17')
+if 'exclua antes os 1 vereador' not in r.text or 'value="excluir_leg"' in r.text: falha('com vereador, a tela não deveria oferecer a exclusão da legislatura')
+r = post('/admin/legislaturas', {'acao': 'excluir_leg', 'leg': '17', 'confirmo': '1'}, nome='excluir legislatura com vereador')
+if 'Exclua os vereadores primeiro' not in msg(r) or not db.um(CM, 'SELECT 1 FROM legislaturas WHERE numero=17'): falha(f'legislatura com vereador não deveria sair: {msg(r)}')
+r = post('/admin/legislaturas', {'acao': 'editar_leg', 'leg': '17', 'anos': '2034-2036', 'prefeito': 'x', 'vice': ''}, nome='anos inválidos')
+if 'quatro anos' not in msg(r): falha(f'anos com 3 anos deveriam ser recusados: {msg(r)}')
+post('/admin/legislaturas', {'acao': 'editar_leg', 'leg': '17', 'anos': '2037-2040', 'prefeito': 'Prefeito Fictício 3', 'vice': 'Vice 3'}, txt='biênios das Mesas acompanharam', nome='editar legislatura')
+l17 = db.um(CM, 'SELECT * FROM legislaturas WHERE numero=17')
+bi17 = sorted({m['bienio'] for m in db.todos(CM, 'SELECT bienio FROM mesas WHERE legislatura=17')})
+if l17['anos'] != '2037–2040' or l17['prefeito'] != 'Prefeito Fictício 3' or bi17 != ['2037–2038', '2039–2040']: falha(f'edição da legislatura: {l17}, {bi17}')
+zid = db.um(CM, "SELECT id FROM vereadores WHERE nome='Zeca Teste'")['id']
+r = post('/admin/legislaturas', {'acao': 'excluir_vereador', 'leg': '17', 'vereador': str(zid)}, nome='excluir vereador sem confirmar')
+if 'Confirmo' not in msg(r) or not db.um(CM, 'SELECT 1 FROM vereadores WHERE id=%s', (zid,)): falha('vereador saiu sem confirmação')
+r = post('/admin/legislaturas', {'acao': 'excluir_vereador', 'leg': '16', 'vereador': str(V['Carla Teste']), 'confirmo': '1'}, nome='excluir vereador com histórico')
+if 'não pode ser excluído' not in msg(r) or 'autoria' not in msg(r) or not db.um(CM, 'SELECT 1 FROM vereadores WHERE id=%s', (V['Carla Teste'],)): falha(f'vereador com histórico não deveria sair: {msg(r)}')
+r = post('/admin/legislaturas', {'acao': 'excluir_vereador', 'leg': '16', 'vereador': str(V['Ana Teste']), 'confirmo': '1'}, nome='excluir vereador da Mesa')
+if 'Mesa Diretora' not in msg(r) and 'não pode ser excluído' not in msg(r): falha(f'presidente da Mesa não deveria sair: {msg(r)}')
+post('/admin/legislaturas', {'acao': 'excluir_vereador', 'leg': '17', 'vereador': str(zid), 'confirmo': '1'}, txt='Zeca Teste excluído', nome='excluir vereador')
+r = post('/admin/legislaturas', {'acao': 'excluir_leg', 'leg': '17'}, nome='excluir legislatura sem confirmar')
+if 'Confirmo' not in msg(r): falha(f'exclusão sem confirmação deveria ser recusada: {msg(r)}')
+post('/admin/legislaturas', {'acao': 'excluir_leg', 'leg': '17', 'confirmo': '1'}, txt='17ª Legislatura excluída', nome='excluir legislatura')
+if db.um(CM, 'SELECT 1 FROM legislaturas WHERE numero=17') or db.um(CM, 'SELECT 1 FROM mesas WHERE legislatura=17'): falha('legislatura 17 ou as Mesas dela ficaram')
+if not db.um(CM, 'SELECT 1 FROM legislaturas WHERE numero=16'): falha('a 16ª não deveria ser afetada')
+if not db.um(CM, "SELECT 1 FROM auditoria WHERE acao LIKE '%%excluir_leg (17)%%'"): falha('exclusão da legislatura sem auditoria')
+
+# home (03/12/2026): cada sessão e cada proposição dos cartões abre a página dela
+h = ok(cm.get('/'), txt='Últimas sessões', nome='home com sessões').text
+ses = re.search(r'id="h-ses".*?</section>', h, re.S); proj = re.search(r'id="h-proj".*?</section>', h, re.S)
+ls = re.findall(r'<li><a href="(/sessoes/\d+)"', ses.group(0)) if ses else []
+lp = re.findall(r'<li><a href="(/proposicoes/\d+)"', proj.group(0)) if proj else []
+if not ls: falha('cartão Últimas sessões sem link para cada sessão')
+if not lp: falha('cartão Projetos e proposições sem link para cada proposição')
+for u_ in ls[:2] + lp[:2]:
+    ok(cm.get(u_), nome=f'link do cartão {u_}')
+m_ = re.search(r'<a class="btn" href="(/sessoes/\d+)">Ver a pauta</a>', h)
+if 'Ver a pauta' in h and not m_: falha('“Ver a pauta” da próxima sessão deveria abrir a sessão')
 
 # LGPD geral: nenhuma página pública com CPF
 for pg in ('/', '/proposicoes', f"/proposicoes/{pl['id']}", '/sessoes', f'/sessoes/{sid}', '/comissoes', '/contas', '/transmissoes', '/transparencia/diarias-camara', f"/vereador/{V['Ana Teste']}"):

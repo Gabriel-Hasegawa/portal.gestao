@@ -75,6 +75,54 @@ async def legislaturas_post(request: Request):
             db.exe(b, 'INSERT INTO mesa_bienios (legislatura, bienio, eleicao, posse, ato) VALUES (%s,%s,%s,%s,%s) ON CONFLICT (legislatura, bienio) DO UPDATE SET eleicao=EXCLUDED.eleicao, posse=EXCLUDED.posse, ato=EXCLUDED.ato',
                    (leg, bi, _d(f.get('eleicao')), _d(f.get('posse')), f.get('ato', '')[:300]))
             msg = f'Mesa do biênio {bi} salva.'
+        elif acao == 'editar_leg':
+            L_ = db.um(b, 'SELECT * FROM legislaturas WHERE numero=%s', (leg,))
+            if not L_:
+                raise ValueError('Legislatura não encontrada.')
+            anos = (f.get('anos') or '').strip().replace('-', '–')
+            if not re.match(r'^\d{4}–\d{4}$', anos):
+                raise ValueError('Anos no formato 2029–2032.')
+            a1, z1 = [int(x) for x in anos.split('–')]
+            if z1 != a1 + 3:
+                raise ValueError('A legislatura tem quatro anos (ex.: 2029–2032).')
+            with db.conn(b) as c:
+                c.execute('UPDATE legislaturas SET anos=%s, prefeito=%s, vice=%s WHERE numero=%s', (anos, (f.get('prefeito') or '')[:120], (f.get('vice') or '')[:120], leg))
+                if anos != L_['anos']:  # os biênios das Mesas acompanham os anos
+                    a0, z0 = [int(x) for x in L_['anos'].replace('-', '–').split('–')]
+                    for velho, novo_ in ((f'{a0}–{a0 + 1}', f'{a1}–{a1 + 1}'), (f'{a0 + 2}–{z0}', f'{a1 + 2}–{z1}')):
+                        c.execute('UPDATE mesas SET bienio=%s WHERE legislatura=%s AND bienio=%s', (novo_, leg, velho))
+                        c.execute('UPDATE mesa_bienios SET bienio=%s WHERE legislatura=%s AND bienio=%s', (novo_, leg, velho))
+            msg = f'{leg}ª Legislatura atualizada.' + (' Os biênios das Mesas acompanharam os anos novos.' if anos != L_['anos'] else '')
+        elif acao == 'excluir_leg':
+            if not db.um(b, 'SELECT 1 FROM legislaturas WHERE numero=%s', (leg,)):
+                raise ValueError('Legislatura não encontrada.')
+            n = db.um(b, 'SELECT count(*) n FROM vereadores WHERE legislatura=%s', (leg,))['n']
+            if n:
+                raise ValueError(f'A {leg}ª Legislatura ainda tem {n} vereador(es). Exclua os vereadores primeiro e depois a legislatura.')
+            if f.get('confirmo') != '1':
+                raise ValueError('Marque “Confirmo a exclusão” para excluir a legislatura.')
+            with db.conn(b) as c:
+                c.execute('DELETE FROM mesas WHERE legislatura=%s', (leg,))
+                c.execute('DELETE FROM mesa_bienios WHERE legislatura=%s', (leg,))
+                c.execute('DELETE FROM legislaturas WHERE numero=%s', (leg,))
+            auditar(request, f'Legislaturas: excluir_leg ({leg})')
+            return ir('/admin/legislaturas', f'{leg}ª Legislatura excluída, com as Mesas dela.', request)
+        elif acao == 'excluir_vereador':
+            v = db.um(b, 'SELECT * FROM vereadores WHERE id=%s AND legislatura=%s', (int(f.get('vereador') or 0), leg))
+            if not v:
+                raise ValueError('Vereador não encontrado nesta legislatura.')
+            if f.get('confirmo') != '1':
+                raise ValueError(f'Marque “Confirmo a exclusão” para excluir {v["nome"]}.')
+            usos = [(nome, db.um(b, f'SELECT count(*) n FROM {tab} WHERE vereador_id=%s', (v['id'],))['n']) for tab, nome in
+                    (('presencas', 'presença(s) em sessão'), ('votos', 'voto(s)'), ('proposicao_autores', 'autoria(s) de proposição'),
+                     ('comissao_membros', 'participação(ões) em comissão'), ('sessao_eventos', 'registro(s) na linha do tempo das sessões'))]
+            usos = [f'{n} {nome}' for nome, n in usos if n]
+            if db.um(b, 'SELECT 1 FROM mesas WHERE legislatura=%s AND nome=%s', (leg, v['nome'])):
+                usos.append('cargo na Mesa Diretora (deixe o cargo “a eleger” antes)')
+            if usos:
+                raise ValueError(f'{v["nome"]} não pode ser excluído(a): tem ' + '; '.join(usos) + '. Esses registros fazem parte do histórico da Câmara.')
+            db.exe(b, 'DELETE FROM vereadores WHERE id=%s', (v['id'],))
+            msg = f'Vereador(a) {v["nome"]} excluído(a).'
         elif acao == 'mesa_layout':
             v = f.get('mesa_layout')
             if v not in ('lado', 'abaixo'):
@@ -747,12 +795,15 @@ def participacao(request: Request, aba: str = 'pagina'):
     for x in op:
         x['avisos'] = L.problemas_texto(x['texto'])
     trib = db.todos(b, 'SELECT t.*, s.nome sessao, s.data FROM tribuna_inscricoes t JOIN sessoes s ON s.id=t.sessao_id ORDER BY (t.situacao=%s) DESC, s.data DESC, t.id', ('pendente',)) if o['tipo'] == 'legislativo' else []
-    aval = db.todos(b, "SELECT pagina, count(*) n, count(*) FILTER (WHERE util) sim, count(*) FILTER (WHERE NOT util) nao, max(criado_em) ultima FROM avaliacoes GROUP BY pagina ORDER BY count(*) DESC LIMIT 100")
-    coment = db.todos(b, "SELECT id, pagina, util, comentario, moderacao, criado_em FROM avaliacoes WHERE comentario<>'' AND moderacao<>'removido' ORDER BY (moderacao='pendente') DESC, id DESC LIMIT 100")
-    mensal = db.todos(b, "SELECT to_char(criado_em AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM') mes, count(*) n, count(*) FILTER (WHERE util) sim FROM avaliacoes GROUP BY 1 ORDER BY 1 DESC LIMIT 24")
+    aval = db.todos(b, """SELECT pagina, count(*) n, count(util) n_util, count(*) FILTER (WHERE util) sim, count(*) FILTER (WHERE NOT util) nao, count(nota) n_nota, round(avg(nota), 1) media,
+                              count(nota) FILTER (WHERE publicado) n_pub, round(avg(nota) FILTER (WHERE publicado), 1) media_pub, max(criado_em) ultima FROM avaliacoes GROUP BY pagina ORDER BY count(*) DESC LIMIT 100""")
+    coment = db.todos(b, "SELECT id, pagina, util, nota, comentario, moderacao, publicado, criado_em FROM avaliacoes WHERE (comentario<>'' OR nota IS NOT NULL) AND moderacao<>'removido' ORDER BY (moderacao='pendente' AND NOT publicado) DESC, id DESC LIMIT 200")
+    for c in coment:
+        c['avisos'] = L.problemas_texto(c['comentario']) if c['comentario'] else []
+    mensal = db.todos(b, "SELECT to_char(criado_em AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM') mes, count(*) n, count(util) n_util, count(*) FILTER (WHERE util) sim, count(nota) n_nota, round(avg(nota), 1) media FROM avaliacoes GROUP BY 1 ORDER BY 1 DESC LIMIT 24")
     from . import avaliacao as AV
     return T('participacao', request, u, op=op, trib=trib, aval=aval, coment=coment, mensal=mensal, aba=aba if aba in ('pagina', 'mes', 'comentarios', 'regras') else 'pagina',
-             pend_coment=sum(1 for c in coment if c['moderacao'] == 'pendente'), prazo=AV.prazo(b))
+             pend_coment=sum(1 for c in coment if c['moderacao'] == 'pendente' and not c['publicado']), prazo=AV.prazo(b))
 
 @r.post('/participacao')
 async def participacao_post(request: Request):
@@ -765,11 +816,23 @@ async def participacao_post(request: Request):
             return ir('/admin/participacao?aba=regras', 'Informe um prazo entre 1 e 365 dias.', request)
         db.set_cfg(b, 'avaliacao', {'dias': int(d)}); auditar(request, f'Avaliação do portal: prazo para nova avaliação = {d} dias')
         return ir('/admin/participacao?aba=regras', 'Regra salva.', request)
+    if acao in ('aval_publicar', 'aval_ocultar'):
+        av = db.um(b, "SELECT * FROM avaliacoes WHERE id=%s AND moderacao<>'removido'", (i,))
+        if not av:
+            return ir('/admin/participacao?aba=comentarios#avaliacao', 'Avaliação não encontrada.', request)
+        if acao == 'aval_publicar':
+            if av['comentario'] and L.problemas_texto(av['comentario']):
+                return ir('/admin/participacao?aba=comentarios#avaliacao', 'Não publicado: o comentário tem dado pessoal ou possível ofensa. Remova o texto ou deixe sem publicar.', request)
+            db.exe(b, "UPDATE avaliacoes SET publicado=TRUE, publicado_em=now(), moderacao='lido' WHERE id=%s", (i,))
+        else:
+            db.exe(b, "UPDATE avaliacoes SET publicado=FALSE, publicado_em=NULL, moderacao='lido' WHERE id=%s", (i,))
+        auditar(request, f'Avaliação do portal: avaliação {i} ' + ('publicada' if acao == 'aval_publicar' else 'não publicada'))
+        return ir('/admin/participacao?aba=comentarios#avaliacao', 'Avaliação publicada na página.' if acao == 'aval_publicar' else 'Avaliação fora do portal (não publicada).', request)
     if acao in ('coment_lido', 'coment_remover'):
         if acao == 'coment_lido':
             db.exe(b, "UPDATE avaliacoes SET moderacao='lido' WHERE id=%s", (i,))
         else:
-            db.exe(b, "UPDATE avaliacoes SET moderacao='removido', comentario='[comentário removido pela moderação]' WHERE id=%s", (i,))
+            db.exe(b, "UPDATE avaliacoes SET moderacao='removido', publicado=FALSE, comentario='[comentário removido pela moderação]' WHERE id=%s", (i,))
         auditar(request, f'Avaliação do portal: comentário {i} ' + ('marcado como lido' if acao == 'coment_lido' else 'removido'))
         return ir('/admin/participacao?aba=comentarios', 'Comentário ' + ('marcado como lido.' if acao == 'coment_lido' else 'removido.'), request)
     if acao == 'publicar':

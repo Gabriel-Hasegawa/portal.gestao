@@ -12,6 +12,6 @@
 <section class="cx" id="comentarios"><h2>Comentários das avaliações (moderação)</h2><p class="legal">Vistos só pela equipe; nunca publicados.</p>
 <ul>{% for c in coment %}<li><strong>{{ c.nome }}</strong> · nota {{ c.nota }} · {{ c.comentario }} <form class="inline" method="post" action="/admin/carta-monitoramento"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ c.id }}"><button class="btn sec" name="acao" value="coment_lido">Lido</button> <button class="btn perigo" name="acao" value="coment_remover">Remover texto</button></form></li>{% else %}<li>Nenhum comentário aguardando.</li>{% endfor %}</ul></section>
 {% if pode('config') %}<section class="cx"><h2>Configuração</h2><form class="campos" method="post" action="/admin/carta-monitoramento"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="config">
-<label>Revisão das fichas a cada (meses)<input type="number" name="revisao_meses" min="1" max="36" value="{{ revisao }}" style="max-width:8em"></label>
+<label>Revisão das fichas a cada (meses)<input class="max-8em" type="number" name="revisao_meses" min="1" max="36" value="{{ revisao }}"></label>
 <label>Categorias (uma por linha)<textarea name="categorias" rows="8">{{ categorias|join('\n') }}</textarea></label><button class="btn">Salvar</button></form></section>{% endif %}
 <p class="legal"><strong>Base legal:</strong> {{ BASE_LEGAL.carta }}</p>{% endblock %}

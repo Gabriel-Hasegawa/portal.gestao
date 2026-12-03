@@ -106,6 +106,34 @@ checa(r.status_code == 200 and len(linhas) == 97 and linhas[0][0] == 'Critério'
 l27 = next(x for x in linhas if x[0] == '2.7')
 checa(l27[4] == 'Sim' and l27[5] == 'Não se aplica' and l27[11] == 'https://pmbora.localhost/teste-faq', f'CSV 2.7: {l27[4:12]}')
 
+# 4.3) checklist de evidências (30/11/2026): cada item com a página e a seção do portal onde atende
+r = post(adm, '/admin/pntp', {'criterio': '6.6', 'acao': 'marcar', 'item_disponibilidade': '1', 'item_serie': '1',
+                              'pagina_disponibilidade': '/teste-concursos', 'secao_disponibilidade': 'TESTE: lista de concursos',
+                              'pagina_serie': '/teste-concursos?ano=2025', 'secao_serie': 'TESTE: filtro por ano'})
+m = db.um(PM, "SELECT * FROM pntp_marcacoes WHERE criterio='6.6'")
+checa(m and m['itens'].get('disponibilidade') and m['itens'].get('serie') and m['link'] == '/teste-concursos', 'checklist: página da disponibilidade vira o link da evidência')
+checa(m and m['evidencias'] == {'disponibilidade': {'pagina': '/teste-concursos', 'secao': 'TESTE: lista de concursos'},
+                                'serie': {'pagina': '/teste-concursos?ano=2025', 'secao': 'TESTE: filtro por ano'}}, f'checklist gravado: {m and m["evidencias"]}')
+t = adm.get('/admin/pntp?dim=' + P.por_id('6.6')['dimensao']).text
+checa('class="pntp-check"' in t and 'TESTE: filtro por ano' in t and '<a href="/teste-concursos">/teste-concursos</a>' in t, 'checklist na tela')
+checa('name="pagina_atualidade"' in t and 'list="pntp-paginas"' in t and '<datalist id="pntp-paginas">' in t, 'campos de página com sugestões')
+checa('value="/transparencia/despesas"' in t and '/api/' not in t.split('<datalist')[1] and '/sessoes"' not in t.split('<datalist')[1].split('</datalist>')[0], 'sugestões: seções da Transparência, sem páginas só da Câmara')
+r = post(adm, '/admin/pntp', {'criterio': '6.6', 'acao': 'marcar', 'item_disponibilidade': '1', 'pagina_disponibilidade': 'javascript:alert(1)'})
+checa('não foi marcado' in msg(r), 'checklist: página inválida recusada')
+r = post(adm, '/admin/pntp', {'criterio': '6.6', 'acao': 'marcar', 'item_disponibilidade': '1', 'pagina_disponibilidade': '/teste-concursos', 'pagina_serie': 'abc'})
+checa('Série histórica' in msg(r), 'checklist: página inválida em outro item é recusada')
+# critério medido pelo portal: registra só os locais; a nota continua a da medição
+n133 = {l['c']['id']: l for l in P.avaliar(db.um('plataforma', "SELECT * FROM orgaos WHERE banco=%s", (PM,)) | {'dominio': 'x'})['linhas']}['13.3']['nota']
+r = post(adm, '/admin/pntp', {'criterio': '13.3', 'acao': 'locais', 'pagina_disponibilidade': '/acessibilidade', 'secao_disponibilidade': 'TESTE: rodapé, link Acessibilidade'})
+m = db.um(PM, "SELECT * FROM pntp_marcacoes WHERE criterio='13.3'")
+l133 = {l['c']['id']: l for l in P.avaliar(db.um('plataforma', "SELECT * FROM orgaos WHERE banco=%s", (PM,)) | {'dominio': 'x'})['linhas']}['13.3']
+checa(m and m['evidencias']['disponibilidade']['secao'] == 'TESTE: rodapé, link Acessibilidade' and l133['origem'] == 'auto' and l133['nota'] == n133, 'automático: locais gravados, nota inalterada')
+checa(aud('13.3 — locais da evidência') == 1, 'locais na auditoria')
+r = adm.get('/admin/pntp.csv')
+l66 = next(x for x in csv.reader(io.StringIO(r.content.decode('utf-8-sig')), delimiter=';') if x[0] == '6.6')
+checa('Série histórica: /teste-concursos?ano=2025 (TESTE: filtro por ano)' in l66[-1], f'CSV com a coluna do checklist: {l66[-1]}')
+post(adm, '/admin/pntp', {'criterio': '6.6', 'acao': 'apagar'}); db.exe(PM, "DELETE FROM pntp_marcacoes WHERE criterio='13.3'")
+
 # 5) perfis: editor não vê; procuradoria marca
 post(adm, '/admin/usuarios', {'acao': 'novo', 'nome': 'Editor PNTP Teste', 'email': 'edp@teste.localhost', 'perfil': 'editor', 'senha': 'provisoria123'})
 post(adm, '/admin/usuarios', {'acao': 'novo', 'nome': 'Controle Interno Teste', 'email': 'ci@teste.localhost', 'perfil': 'procuradoria', 'senha': 'provisoria123'})

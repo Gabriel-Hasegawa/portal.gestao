@@ -14,6 +14,31 @@ def _rotas(request):
     return {getattr(x, 'path', '') for x in request.app.routes}
 
 
+def _paginas(request, o):
+    """Sugestões do campo "Página" do checklist: menus do portal, seções da Transparência do órgão e demais páginas públicas sem parâmetro.
+    São só sugestões: qualquer caminho do portal (começando com "/") ou endereço completo é aceito."""
+    from . import db
+    from .transparencia import bases_do
+    sug = {}
+    for m in db.todos(o['banco'], 'SELECT rotulo, destino FROM menus WHERE ativo ORDER BY ordem'):
+        if (m['destino'] or '').startswith('/'):
+            sug.setdefault(m['destino'], m['rotulo'].replace(' {cidade}', '').replace('{cidade}', ''))
+    for k, b in bases_do(o).items():
+        sug.setdefault(f'/transparencia/{k}', 'Transparência — ' + b['titulo'])
+    so_leg = 'app.portal_leg'
+    for x in request.app.routes:
+        p = getattr(x, 'path', '')
+        if not p.startswith('/_p/') or '{' in p or 'GET' not in (getattr(x, 'methods', None) or ()):
+            continue
+        p = p[3:]
+        if p.startswith(('/_', '/acesso', '/api/')) or p.endswith(('.csv', '.json', '.xml', '.txt', '.zip', '.pdf', '.ics')):
+            continue
+        if o['tipo'] != 'legislativo' and getattr(getattr(x, 'endpoint', None), '__module__', '') == so_leg:
+            continue
+        sug.setdefault(p, '')
+    return sorted(sug.items())
+
+
 @r.get('/pntp')
 def pntp(request: Request, dim: str = '', sit: str = ''):
     u = exige(request, 'pntp_ver')
@@ -31,7 +56,7 @@ def pntp(request: Request, dim: str = '', sit: str = ''):
     grupos = {}
     for l in linhas:
         grupos.setdefault(l['c']['dimensao'], []).append(l)
-    return T('pntp', request, u, av=av, grupos=grupos, dims=[d for d in av['por_dim']], dim=dim, sit=sit, P=P)
+    return T('pntp', request, u, av=av, grupos=grupos, dims=[d for d in av['por_dim']], dim=dim, sit=sit, P=P, paginas=_paginas(request, o))
 
 
 @r.post('/pntp')
@@ -44,17 +69,25 @@ async def pntp_marcar(request: Request):
         raise HTTPException(404, 'Critério não encontrado.')
     volta = f"/admin/pntp?dim={c['dimensao']}#c-{c['id'].replace('.', '-')}"
     av = {l['c']['id']: l for l in P.avaliar(o, rotas=_rotas(request))['linhas']}
+    ev = P.ler_evidencias(c, f)
     if av[c['id']]['origem'] == 'auto':
-        return ir(volta, 'Este critério é medido automaticamente pelo portal; não há o que marcar.', request)
+        if f.get('acao') != 'locais':
+            return ir(volta, 'Este critério é medido automaticamente pelo portal; não há o que marcar.', request)
+        erros = P.validar_marcacao(c, {}, '', ev)
+        if erros:
+            return ir(volta, f"Critério {c['id']}: locais não foram salvos. " + ' '.join(erros), request)
+        P.gravar_locais(o['banco'], c['id'], ev, u['nome'])
+        auditar(request, f"PNTP {P.CICLO}: critério {c['id']} — locais da evidência registrados ({len(ev)} item(ns))")
+        return ir(volta, f"Locais da evidência do critério {c['id']} salvos.", request)
     if f.get('acao') == 'apagar':
         P.apagar_marcacao(o['banco'], c['id'])
         auditar(request, f"PNTP {P.CICLO}: marcação do critério {c['id']} apagada")
         return ir(volta, f"Marcação do critério {c['id']} apagada.", request)
     itens = {i: f.get(f'item_{i}') == '1' for i in P.ITENS if c['itens'][i]}
-    erros = P.validar_marcacao(c, itens, f.get('link'))
+    erros = P.validar_marcacao(c, itens, f.get('link'), ev)
     if erros:
         return ir(volta, f"Critério {c['id']} não foi marcado: " + ' '.join(erros), request)
-    P.gravar_marcacao(o['banco'], c['id'], itens, f.get('link'), f.get('obs'), u['nome'])
+    P.gravar_marcacao(o['banco'], c['id'], itens, f.get('link'), f.get('obs'), u['nome'], evidencias=ev)
     marcados = ', '.join(P.NOME_ITEM[i] for i, v in itens.items() if v) or 'não atende'
     auditar(request, f"PNTP {P.CICLO}: critério {c['id']} marcado ({marcados})")
     return ir(volta, f"Critério {c['id']} marcado.", request)
@@ -68,7 +101,7 @@ def pntp_csv(request: Request):
     av = P.avaliar(o, rotas=_rotas(request))
     out = io.StringIO()
     w = csv.writer(out, delimiter=';')
-    w.writerow(['Critério', 'Dimensão', 'Classificação', 'Pergunta'] + [P.NOME_ITEM[i] for i in P.ITENS] + ['Nota do critério (%)', 'Origem', 'Evidência', 'Detalhe'])
+    w.writerow(['Critério', 'Dimensão', 'Classificação', 'Pergunta'] + [P.NOME_ITEM[i] for i in P.ITENS] + ['Nota do critério (%)', 'Origem', 'Evidência', 'Detalhe', 'Onde no portal (checklist)'])
     for l in av['linhas']:
         c = l['c']
         vals = ['Não se aplica' if not c['itens'][i] else ('Sim' if l['itens'] and l['itens'].get(i) else 'Não') for i in P.ITENS]
@@ -76,6 +109,6 @@ def pntp_csv(request: Request):
         link = l['link'] or ''
         if link.startswith('/'):
             link = f"https://{o['dominio']}{link}"
-        w.writerow([c['id'], c['dimensao'], P.NOME_CLASSE[c['classe']], c['texto']] + vals + [f"{100 * l['nota']:.0f}", origem, link, l['det'] or l['dica']])
+        w.writerow([c['id'], c['dimensao'], P.NOME_CLASSE[c['classe']], c['texto']] + vals + [f"{100 * l['nota']:.0f}", origem, link, l['det'] or l['dica'], P.texto_locais(l)])
     nome = f"autoavaliacao-pntp-{P.CICLO}-{o['slug']}.csv"
     return Response('﻿' + out.getvalue(), media_type='text/csv; charset=utf-8', headers={'Content-Disposition': f'attachment; filename="{nome}"'})
