@@ -3252,3 +3252,17 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - **Conferência visual:** prévias do banco de teste com o `wkhtmltoimage` (Proposições, Nova proposição, Conteúdos). No motor antigo, os botões do cabeçalho de Proposições caem abaixo da descrição; não foi visto em navegador atual nem no celular.
 - **Implantado em 03/12/2026, ~12h50 (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `11a6cd2`; backup ok; `atualizar` "pronto." (sem migração nova).
 - **Conferido:** pmbora, cmbora e gestao 200; `/admin/proposicoes` redireciona para o login (303); `admin.css` novo (`v=a2f70acfae`) com `.tela-volta`; app saudável; sem erros nos logs.
+
+## 03/12/2026 — E-mail do portal (um SMTP para todos os serviços) e e-SIC/Ouvidoria identificados por cor (tag `email-portal`)
+- **Pedido do usuário:** o SMTP das configurações do e-SIC e da Ouvidoria deve ser o mesmo para todo o portal (criar um se o órgão não tiver), não exclusivo de um serviço; pedidos e manifestações bem identificados, talvez por cores, quando a mensagem parte da Ouvidoria ou do e-SIC.
+- **Feito:**
+  - `app/email_orgao.py`: um SMTP por órgão para todos os serviços; sem SMTP próprio, a instalação principal usa o e-mail da plataforma (com o nome do órgão e do serviço como remetente); num nó, a fila espera;
+  - Administração → **E-mail do portal** (`/admin/email-portal`, só administrador): situação, configurar, testar, remover; a configuração do atendimento só mostra o estado e o link (antes o perfil Ouvidoria/SIC também configurava o SMTP);
+  - migração `054_orgao_smtp_portal.sql`: `atendimento_smtp` → `smtp_portal` (em produção nenhum órgão tinha SMTP gravado; conferido só com contagem); a 041 deixa de criar a tabela antiga (as migrações rodam a cada `atualizar`);
+  - remetente "Órgão — e-SIC" / "Órgão — Ouvidoria" (mesmo endereço) e assunto começando por "e-SIC · " ou "Ouvidoria · ";
+  - cores: azul = e-SIC, roxo = Ouvidoria — faixa na linha e chip na lista (com legenda), borda na ficha, quadro colorido em "Resposta do e-SIC/da Ouvidoria" e no complemento pedido, no painel e no acompanhamento do cidadão.
+- **Testes:** `teste_atendimento` (só administrador configura, senha cifrada, tabela renomeada, mesmo endereço para os dois serviços, remetente e assunto com o serviço, linhas e ficha com a cor); 43 suítes sem falha sobre o código e sobre a imagem.
+- **Conferência visual:** prévias do banco de teste (registros EXEMPLO) com o `wkhtmltoimage`: lista, ficha da Ouvidoria e E-mail do portal. Celular e Chrome não vistos.
+- **Implantado em 03/12/2026, ~13h50 (Brasília)**, com aprovação do usuário ("Aprovo, há snapshot"): mescla `976a19c`; backup ok; `atualizar` "pronto." (054 aplicada nos dois órgãos).
+- **Conferido:** pmbora, cmbora e gestao 200; `/e-sic` 200; `/admin/email-portal` pede login (303); `smtp_portal` existe e `atendimento_smtp` não, nos dois órgãos; `portal.css` com as cores; sem erros nos logs.
+- **Para o usuário:** configurar o SMTP em Administração → E-mail do portal em cada órgão (Prefeitura e Câmara) e usar "Testar"; até lá os e-mails do atendimento saem pelo e-mail da plataforma, se ele estiver configurado no console.
