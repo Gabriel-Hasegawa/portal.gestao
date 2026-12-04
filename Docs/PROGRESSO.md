@@ -3373,3 +3373,10 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 04/12/2026 — Menu "Serviços" (Em destaque + Carta de Serviços em abas)
 - Pedido do usuário: juntar os serviços em destaque e a Carta num menu só, em abas. Atendimento → Serviços (/admin/servicos-destaque, perm. editar); abas da Carta só com o módulo e carta_ver; /admin/menus?aba=servicos redireciona. Testes: servicos_destaque, fase10, painel_admin, aprovacao, ajustes8 ok; fase8 igual ao main.
+
+## 04/12/2026 — Legislação: cadastro no painel, repositório dos documentos e nova página do ato
+- Pedido do usuário: com Diário Oficial de terceiros os atos não chegam à Legislação; cadastrar no admin, baixar os documentos (também na importação) para a VPS e usar o link do portal; melhorar a leitura do ato.
+- Publicar → Legislação (/admin/legislacao, Prefeitura, perm. editar): lista com filtros, cadastrar/editar/apagar (atos do Diário só leitura), envio de arquivo (PDF até 40 MB, DOCX/ODT/imagem) ou link https com "baixar e guardar no portal", texto integral no editor, relações (altera/revoga/regulamenta).
+- Repositório: DADOS_DIR/<órgão>/legislacao, servido em /legislacao/arquivo/<hex>.<ext> (só arquivo ligado a ato). pdf_url = link do portal; link_origem = de onde veio. Download só https, host público conferido a cada redirecionamento, limite de tamanho, tipo pelo conteúdo; fila no worker (a cada minuto, 30 s, até 3 tentativas) e botão "Baixar agora".
+- Importação (modelo legislacao): opção "baixar os documentos dos links para o portal" (marcada).
+- Página do ato redesenhada (cabeçalho, situação, ementa, caixa do documento, relações, texto). Migração 059. Testes: legislacao_cadastro, painel_admin, estrutura, ajustes8, servicos_destaque ok; fase8 igual ao main.
