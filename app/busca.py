@@ -170,12 +170,12 @@ def buscar(ctx, q):
             if not base.get('texto'):
                 continue
             try:
-                where, p, _ = TR.filtros(base, {'q': q.strip()})
+                where, p, _ = TR.filtros(base, {'q': q.strip(), 'situacao': 'todas'})
                 n = db.um(b, f"SELECT count(*) n FROM {base['tabela']}{where}", p)['n']
             except Exception:
                 continue
             if n:
-                out.append({'t': base['titulo'], 'd': f"{n} registro(s) com “{q.strip()[:60]}”", 'href': f'/transparencia/{nome}?q={qq}', 'meta': 'Transparência'})
+                out.append({'t': base['titulo'], 'd': f"{n} registro(s) com “{q.strip()[:60]}”", 'href': f'/transparencia/{nome}?q={qq}' + ('&situacao=todas' if base.get('situacao_filtro') else ''), 'meta': 'Transparência'})
         return _grupo('Transparência (registros)', out, '/transparencia')
     tenta(transparencia)
 

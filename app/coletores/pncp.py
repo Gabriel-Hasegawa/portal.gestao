@@ -3,10 +3,18 @@
 Parâmetros (fonte='pncp'): ibge (código do município), cnpj (opcional: só publicações deste órgão), paginas_max.
 Filtra por município porque o filtro por CNPJ do órgão não retorna resultados (FONTES-DADOS.md)."""
 import re
+from datetime import datetime
 from .comum import buscar, num, data_br, txt, chave, gravar
 
 FONTE = 'pncp'
 API = 'https://pncp.gov.br/api/search/'
+
+def _quando(v):
+    """'2026-10-30T09:00' → datetime (horário de Brasília, como o PNCP informa)."""
+    try:
+        return datetime.fromisoformat(str(v)[:16]) if v else None
+    except ValueError:
+        return None
 
 def coletar(orgao, p, hoje=None):
     cnpj = re.sub(r'\D', '', p.get('cnpj', ''))
@@ -27,8 +35,10 @@ def coletar(orgao, p, hoje=None):
             dt = data_br(i.get('data_publicacao_pncp'))
             L.append({'chave': chave('pncp', i.get('numero_controle_pncp') or i.get('id')), 'fonte': FONTE, 'ano': int(i.get('ano') or (dt.year if dt else 0)),
                       'numero': txt(i.get('numero_controle_pncp'), 60), 'modalidade': txt(i.get('modalidade_licitacao_nome'), 60),
-                      'objeto': txt(i.get('description') or i.get('title'), 800), 'situacao': txt(i.get('situacao_nome'), 60), 'data': dt,
-                      'valor': next((num(i.get(k)) for k in ('valor_global', 'valor_total_homologado', 'valor_total_estimado') if i.get(k) is not None), None),  # valor_global vem vazio na busca; usa o homologado ou o estimado 'unidade': txt(i.get('unidade_nome'), 200),
+                      'objeto': txt(i.get('description') or i.get('title'), 800), 'situacao': txt('Cancelada' if i.get('cancelado') else i.get('situacao_nome'), 60), 'data': dt,
+                      'abertura': _quando(i.get('data_inicio_vigencia')), 'encerramento': _quando(i.get('data_fim_vigencia')),
+                      'valor': next((num(i.get(k)) for k in ('valor_global', 'valor_total_homologado', 'valor_total_estimado') if i.get(k) is not None), None),  # valor_global vem vazio na busca: usa o homologado ou o estimado
+                      'unidade': txt(i.get('unidade_nome'), 200),
                       'link': ('https://pncp.gov.br/app' + i['item_url']) if i.get('item_url') else ''})
         if not itens or len(itens) < 50:
             break

@@ -4,6 +4,7 @@ Pedido do órgão: quando o Diário Oficial fica numa plataforma de terceiros, o
 isso o painel cadastra ato por ato. E o documento de cada ato fica guardado NA VPS (DADOS_DIR/<órgão>/legislacao), com o
 link do portal (/legislacao/arquivo/<32 hex>.<ext>); o endereço de onde veio (importação ou cadastro) fica só registrado
 em `link_origem`.
+O mesmo repositório guarda os editais das licitações cadastradas no painel (admin_licitacoes, 04/12/2026).
 
 Download de endereço externo (importação ou link informado no cadastro):
 - só https, só nome (sem IP, sem usuário/senha, sem porta especial) e só endereço público da internet, conferido em cada

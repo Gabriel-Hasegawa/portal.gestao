@@ -1,6 +1,6 @@
 {% extends 'portal/base.html' %}
 {% block titulo %}{{ b.titulo }} — Transparência — {{ ident.nome }}{% endblock %}
-{% macro celula(v, fmt, l) %}{% if v is none or v == '' %}—{% elif fmt == 'm' %}{{ v|moeda }}{% elif fmt == 'd' %}{{ v|br }}{% elif fmt == 'mes' %}{{ meses[v] if v is number and 0 <= v <= 12 else v }}{% elif fmt == 'link' %}<a href="{{ v }}" aria-label="Abrir no PNCP">PNCP ↗</a>{% elif fmt == 'fonte' %}{{ 'PNCP' if v == 'pncp' else 'TCESP' if v == 'tcesp' else 'Cadastro' if v in ('cadastro', 'importacao') else 'Prefeitura' }}{% elif fmt == 'n' and v is number %}{{ '{:,.2f}'.format(v).replace(',', 'X').replace('.', ',').replace('X', '.') if v != v|int else v|int }}{% else %}{{ v }}{% endif %}{% endmacro %}
+{% macro celula(v, fmt, l) %}{% if v is none or v == '' %}—{% elif fmt == 'm' %}{{ v|moeda }}{% elif fmt == 'd' %}{{ v|br }}{% elif fmt == 'mes' %}{{ meses[v] if v is number and 0 <= v <= 12 else v }}{% elif fmt == 'link' %}{% if l.fonte == 'pncp' %}<a href="{{ v }}" aria-label="Abrir no PNCP">PNCP ↗</a>{% else %}<a href="{{ v }}" target="_blank" rel="noopener">Edital ↗<span class="sr"> (abre em nova aba)</span></a>{% endif %}{% elif fmt == 'fonte' %}{{ 'PNCP' if v == 'pncp' else 'TCESP' if v == 'tcesp' else 'Cadastro' if v in ('cadastro', 'importacao') else 'Prefeitura' }}{% elif fmt == 'n' and v is number %}{{ '{:,.2f}'.format(v).replace(',', 'X').replace('.', ',').replace('X', '.') if v != v|int else v|int }}{% else %}{{ v }}{% endif %}{% endmacro %}
 {% block conteudo %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><span aria-current="page">{{ b.titulo }}</span></nav>
 <h1>{{ b.titulo }}</h1>
@@ -15,11 +15,12 @@
 {% if b.mes %}<label>Mês<select name="mes"><option value="">Todos</option>{% for i in range(0 if b.mes == 'mes' and nome == 'receitas' else 1, 13) %}<option value="{{ i }}" {{ 'selected' if f.mes == i }}>{{ meses[i] }}</option>{% endfor %}</select></label>{% endif %}
 {% if b.unidade %}<label>{{ b.unidade_rotulo or 'Unidade / órgão' }}<select name="unidade"><option value="">Todas</option>{% for u in uni %}<option {{ 'selected' if f.unidade == u }}>{{ u }}</option>{% endfor %}</select></label>{% endif %}
 {% if b.credor %}<label>{{ b.credor_rotulo or 'Fornecedor / credor' }}<input name="credor" value="{{ f.credor }}"></label>{% endif %}
+{% if b.situacao_filtro %}<label>Situação<select name="situacao">{% for k, n in sit_filtro.items() %}<option value="{{ k }}" {{ 'selected' if f.situacao == k }}>{{ n }}</option>{% endfor %}</select></label>{% if b.fontes|length > 1 %}<label>Fonte<select name="fonte"><option value="">Todas</option>{% for k, n in b.fontes.items() %}<option value="{{ k }}" {{ 'selected' if f.fonte == k }}>{{ n }}</option>{% endfor %}</select></label>{% endif %}{% endif %}
 <label>Texto<input name="q" type="search" value="{{ f.q }}" placeholder="Palavra-chave"></label>
 <span class="botoes"><button class="btn" type="submit">Filtrar</button><a class="btn sec" href="/transparencia/{{ nome }}">Limpar</a></span>
 </form>
 
-<div class="cab" style="margin:16px 0 10px"><p style="margin:0" role="status"><strong>{{ '{:,}'.format(n).replace(',', '.') }}</strong> registro(s){% for c in b.totais %}{% if tot[c] is not none %} · {{ (b.colunas|selectattr(0, 'equalto', c)|first)[1] }}: <strong>{{ tot[c]|moeda }}</strong>{% endif %}{% endfor %}</p>
+<div class="cab" style="margin:16px 0 10px"><p style="margin:0" role="status"><strong>{{ '{:,}'.format(n).replace(',', '.') }}</strong> {% if f.situacao == 'abertas' %}licitação(ões) em aberto{% elif f.situacao == 'encerradas' %}licitação(ões) encerrada(s) e demais{% else %}registro(s){% endif %}{% for c in b.totais %}{% if tot[c] is not none %} · {{ (b.colunas|selectattr(0, 'equalto', c)|first)[1] }}: <strong>{{ tot[c]|moeda }}</strong>{% endif %}{% endfor %}</p>
 <span class="botoes"><a class="btn sec" href="/transparencia/{{ nome }}.csv{{ '?' ~ qs if qs }}" download>Baixar CSV</a><a class="btn sec" href="/transparencia/{{ nome }}.json{{ '?' ~ qs if qs }}">Baixar JSON</a></span></div>
 
 {% if linhas %}
@@ -27,6 +28,7 @@
 <thead><tr>{% for c in b.colunas %}<th scope="col"{% if c[2] in ('m', 'n') %} class="num"{% endif %}>{{ c[1] }}</th>{% endfor %}</tr></thead>
 <tbody>{% for l in linhas %}<tr>{% for c in b.colunas %}<td{% if c[2] in ('m', 'n') %} class="num"{% endif %}>{{ celula(l[c[0]], c[2], l) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
 {% if paginas > 1 %}<nav class="paginacao" aria-label="Páginas">{% if pagina > 1 %}<a class="btn sec" href="?{{ qs ~ '&' if qs }}pagina={{ pagina - 1 }}" rel="prev">‹ Anterior</a>{% endif %}<span>Página {{ pagina }} de {{ paginas }}</span>{% if pagina < paginas %}<a class="btn sec" href="?{{ qs ~ '&' if qs }}pagina={{ pagina + 1 }}" rel="next">Próxima ›</a>{% endif %}</nav>{% endif %}
+{% elif f.situacao == 'abertas' %}<p class="vazio">Nenhuma licitação em aberto no momento{% if f.q or f.unidade or f.mes is not none or f.ano or f.fonte %} com esses filtros{% endif %}. <a href="?{{ qs_sit ~ '&' if qs_sit }}situacao=todas">Ver todas as licitações</a>.</p>
 {% else %}<p class="vazio">Nenhum registro{% if f.q or f.credor or f.unidade or f.mes is not none %} com esses filtros{% endif %}.{% if not st.atualizado %} A base ainda não foi coletada.{% endif %}</p>{% endif %}
 <p class="legal" style="margin-top:16px">Dados abertos: <a href="/dados/{{ nome }}.json{{ '?' ~ qs if qs }}">/dados/{{ nome }}.json</a> · documentação em <a href="/dados-abertos">Dados abertos</a>.</p>
 {% endblock %}

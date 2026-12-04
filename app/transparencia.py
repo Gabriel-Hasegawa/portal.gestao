@@ -6,7 +6,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import Response, JSONResponse
-from . import config, db
+from . import config, db, licitacoes as LIC
 from .web import templates, ctx_orgao, br
 
 r = APIRouter(prefix='/_p')
@@ -35,12 +35,14 @@ BASES = {
                                                      ('empenhado', 'Empenhado', 'm'), ('liquidado', 'Liquidado', 'm'), ('pago', 'Pago', 'm')],
         mes='data', unidade='unidade', credor='credor', texto=['credor', 'acao', 'programa', 'natureza', 'vinculo_nome', 'numero'], totais=['empenhado', 'liquidado', 'pago'],
         nota='Empenhado já líquido das anulações (linhas do tipo AN aparecem com valor negativo). Pessoa física aparece sem documento.'),
-    'licitacoes': dict(titulo='Licitações', icone='proposicoes', desc='Processos de compra do sistema da Prefeitura e publicações no PNCP.', tipos=('executivo',),
-        legal=f'{L14133}, arts. 54, 94 e 174; {LAI}, art. 8º, § 1º, IV.', fontes={'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema de compras da Prefeitura (Fiorilli)', 'pncp': 'Portal Nacional de Contratações Públicas (PNCP)'},
+    'licitacoes': dict(titulo='Licitações', icone='proposicoes', desc='Processos licitatórios da Prefeitura. A página abre nas licitações em aberto; as encerradas e as demais aparecem pelo filtro de situação.', tipos=('executivo',),
+        legal=f'{L14133}, arts. 54, 94 e 174; {LAI}, art. 8º, § 1º, IV.', fontes={'manual': 'Cadastro da Prefeitura', 'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema de compras da Prefeitura (Fiorilli)', 'pncp': 'Portal Nacional de Contratações Públicas (PNCP)'},
         coletas=['fiorilli:licitacoes', 'govbr:licitacoes', 'pncp:licitacoes_pncp'], ordem='data DESC NULLS LAST, id DESC',
-        colunas=[('data', 'Data', 'd'), ('numero', 'Processo / nº PNCP', 't'), ('modalidade', 'Modalidade', 't'), ('objeto', 'Objeto', 't'), ('situacao', 'Situação', 't'),
+        colunas=[('data', 'Data', 'd'), ('numero', 'Processo / nº PNCP', 't'), ('modalidade', 'Modalidade', 't'), ('objeto', 'Objeto', 't'), ('situacao', 'Situação', 't'), ('encerramento', 'Propostas até', 'd'),
                  ('valor', 'Valor', 'm'), ('fonte', 'Fonte', 'fonte'), ('link', 'Ver', 'link')],
-        mes='data', unidade='modalidade', unidade_rotulo='Modalidade', credor=None, texto=['objeto', 'numero', 'situacao'], totais=['valor']),
+        mes='data', unidade='modalidade', unidade_rotulo='Modalidade', credor=None, texto=['objeto', 'numero', 'situacao', 'unidade'], totais=['valor'],
+        situacao_filtro=True, ano_sql=LIC.ANO_SQL,
+        nota='Em aberto: licitações com prazo de propostas ainda não vencido ou em andamento. Valor: estimado ou homologado, conforme a fonte.'),
     'contratos': dict(titulo='Contratos', icone='diario', desc='Contratos publicados, com vigência, valor e execução.', tipos=('executivo',),
         legal=f'{L14133}, arts. 94 e 174; {LAI}, art. 8º, § 1º, IV.', fontes={'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema de compras da Prefeitura (Fiorilli)'}, coletas=['fiorilli:contratos', 'govbr:contratos'],
         ordem='assinatura DESC NULLS LAST, id DESC', colunas=[('assinatura', 'Assinatura', 'd'), ('numero', 'Contrato', 't'), ('fornecedor', 'Contratado', 't'), ('objeto', 'Objeto', 't'),
@@ -95,7 +97,19 @@ def _fontes_visiveis(fontes, do_orgao):
 
 def bases_do(o):
     do_orgao = {f['fonte'] for f in db.todos(db.LOCAL, 'SELECT fonte FROM fontes WHERE orgao_id=%s', (o['id'],))} if o.get('id') else set()
-    return {k: dict(v, fontes=_fontes_visiveis(v['fontes'], do_orgao)) for k, v in BASES.items() if o['tipo'] in v['tipos']}
+    out = {k: dict(v, fontes=_fontes_visiveis(v['fontes'], do_orgao)) for k, v in BASES.items() if o['tipo'] in v['tipos']}
+    if 'licitacoes' in out and o.get('banco'):
+        _licitacoes(o['banco'], out['licitacoes'])
+    return out
+
+def _licitacoes(banco, b):
+    """Licitações: só as fontes que o órgão escolheu publicar no painel; sem escolha, todas (e o cadastro só se houver)."""
+    pub = LIC.publicadas(banco)
+    if pub:
+        b['so_fontes'] = pub
+        b['fontes'] = {k: v for k, v in BASES['licitacoes']['fontes'].items() if k in pub}
+    elif not db.um(banco, "SELECT 1 x FROM licitacoes WHERE fonte='manual' LIMIT 1"):
+        b['fontes'] = {k: v for k, v in b['fontes'].items() if k != 'manual'}
 
 def _base(request, nome):
     o = request.state.orgao
@@ -112,7 +126,7 @@ def filtros(b, q):
     except ValueError:
         f['ano'] = None
     if f['ano']:
-        w.append('ano=%s'); p.append(f['ano'])
+        w.append(f"{b.get('ano_sql', 'ano')}=%s"); p.append(f['ano'])
     try:
         f['mes'] = int(q.get('mes')) if q.get('mes') not in (None, '') else None
     except ValueError:
@@ -128,6 +142,19 @@ def filtros(b, q):
         f[chave_] = v
         if v and col:
             w.append(f'{col} ILIKE %s'); p.append(f'%{v}%')
+    if b.get('so_fontes'):
+        w.append('fonte = ANY(%s)'); p.append(b['so_fontes'])
+    if b.get('situacao_filtro'):  # licitações: abre nas em aberto; as demais pelo filtro
+        s_ = q.get('situacao') or 'abertas'
+        f['situacao'] = s_ if s_ in LIC.SITUACAO_FILTRO else 'abertas'
+        if f['situacao'] == 'abertas':
+            w.append(LIC.ABERTA_SQL)
+        elif f['situacao'] == 'encerradas':
+            w.append(f'NOT coalesce({LIC.ABERTA_SQL}, false)')
+        fo = q.get('fonte') or ''
+        f['fonte'] = fo if fo in b['fontes'] else ''
+        if f['fonte']:
+            w.append('fonte=%s'); p.append(f['fonte'])
     t = (q.get('q') or '').strip()[:120]
     f['q'] = t
     if t and b['texto']:
@@ -154,8 +181,9 @@ def consulta(o, b, q, limite=POR_PAGINA, pagina=1):
     return linhas, n, tot, f
 
 def opcoes(o, b):
-    anos = [x['ano'] for x in db.todos(o['banco'], f"SELECT DISTINCT ano FROM {b['tabela']} ORDER BY ano DESC")]
-    uni = [x['v'] for x in db.todos(o['banco'], f"SELECT DISTINCT {b['unidade']} v FROM {b['tabela']} WHERE coalesce({b['unidade']},'')<>'' ORDER BY 1 LIMIT 200")] if b.get('unidade') else []
+    w, p = (' AND fonte = ANY(%s)', [b['so_fontes']]) if b.get('so_fontes') else ('', [])
+    anos = [x['ano'] for x in db.todos(o['banco'], f"SELECT DISTINCT {b.get('ano_sql', 'ano')} ano FROM {b['tabela']} WHERE TRUE{w} ORDER BY 1 DESC", p)]
+    uni = [x['v'] for x in db.todos(o['banco'], f"SELECT DISTINCT {b['unidade']} v FROM {b['tabela']} WHERE coalesce({b['unidade']},'')<>''{w} ORDER BY 1 LIMIT 200", p)] if b.get('unidade') else []
     return anos, uni
 
 # ---------- telas ----------
@@ -218,8 +246,9 @@ def pagina(request: Request, nome: str, pagina: int = 1):
     anos, uni = opcoes(o, b)
     from urllib.parse import urlencode
     qs = urlencode({k: v for k, v in request.query_params.items() if k != 'pagina' and v})
+    qs_sit = urlencode({k: v for k, v in request.query_params.items() if k not in ('pagina', 'situacao') and v})
     return templates.TemplateResponse(request, 'portal/base_dados.html', dict(ctx, nome=nome, b=b, linhas=linhas, n=n, tot=tot or {}, f=f, anos=anos, uni=uni,
-        pagina=pagina, paginas=max(1, -(-n // POR_PAGINA)), qs=qs, st=situacao(o, b), meses=MESES, legal_txt=b['legal']))
+        pagina=pagina, paginas=max(1, -(-n // POR_PAGINA)), qs=qs, qs_sit=qs_sit, sit_filtro=LIC.SITUACAO_FILTRO, st=situacao(o, b), meses=MESES, legal_txt=b['legal']))
 
 @r.get('/dados-abertos')
 def dados_abertos(request: Request):

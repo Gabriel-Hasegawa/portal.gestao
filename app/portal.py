@@ -141,9 +141,9 @@ def home(request: Request):
         dados['proxima_tv'] = db.um(b, 'SELECT * FROM transmissoes WHERE NOT ao_vivo AND previsto_para > now() ORDER BY previsto_para LIMIT 1')
     if o['tipo'] == 'executivo':
         F8.sincronizar(b)
+        from . import licitacoes as LIC
         dados['pub'] = {'comunicados': len(F8.comunicados(b, 500, ano=hoje.year, so_validos=False)), 'tipos_comunicado': F8.tipos_comunicado(b),  # 27/11/2026: no lugar do Diário
-                        'licitacoes': db.um(b, "SELECT count(*) n FROM licitacoes WHERE ano=%s", (hoje.year,))['n'],
-                        'modalidades': [r['m'] for r in db.todos(b, "SELECT DISTINCT modalidade m FROM licitacoes WHERE ano=%s AND modalidade<>'' ORDER BY 1", (hoje.year,))],
+                        **dict(zip(('licitacoes', 'modalidades'), LIC.resumo_home(b))),  # 04/12/2026: em aberto, das fontes publicadas
                         'legislacao': db.um(b, 'SELECT count(*) n FROM legislacao')['n']}
     if ctx['mods'].get('diario'):
         from .diario import exibicao_home  # 27/11/2026: cartões lado a lado ou linhas, e quantas (Diário → Exibição no portal)

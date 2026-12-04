@@ -153,11 +153,15 @@ def legislacao_arquivo(request: Request, nome: str, baixar: str = ''):
     o = request.state.orgao
     f = LA.caminho(o, nome)
     x = db.um(o['banco'], 'SELECT tipo, numero, ano FROM legislacao WHERE pdf_url=%s', (LA.PREFIXO + nome,)) if f else None
-    if not x:
+    rot = F.rotulo(x) if x else None
+    if f and not x and o['tipo'] == 'executivo':  # edital de licitação cadastrada no painel (04/12/2026), no mesmo repositório
+        e = db.um(o['banco'], "SELECT modalidade, numero FROM licitacoes WHERE fonte='manual' AND link=%s", (LA.PREFIXO + nome,))
+        rot = f"edital {e['modalidade']} {e['numero']}" if e else None
+    if not rot:
         raise HTTPException(404)
     ext = nome.rsplit('.', 1)[1]
     import unicodedata
-    base = unicodedata.normalize('NFKD', F.rotulo(x)).encode('ascii', 'ignore').decode()
+    base = unicodedata.normalize('NFKD', rot).encode('ascii', 'ignore').decode()
     base = re.sub(r'[^A-Za-z0-9]+', '-', base).strip('-') or 'ato'
     disp = 'attachment' if baixar else 'inline'
     return FileResponse(f, media_type=LA.TIPOS[ext], headers={'Content-Disposition': f'{disp}; filename="{base}.{ext}"', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff'})
