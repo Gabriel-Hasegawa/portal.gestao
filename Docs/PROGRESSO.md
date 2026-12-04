@@ -3335,3 +3335,8 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Nova Administração → Facebook e Instagram: token da Meta (com escolha de página), endereços do rodapé preenchidos pelo token, situação.
 - Identidade (redes) e Transmissões (canal) mostram os dados dessas telas em modo leitura; /admin/credenciais-api redireciona.
 - app/canais.py centraliza leitura/gravação; testes: teste_integracoes_simples, teste_fase9 e demais suítes ok.
+
+## 04/12/2026 — IBGE, CNPJ e Fiorilli informados num lugar só
+- consultas.herdados/efetivos: código IBGE de todas as fontes vem do cadastro do órgão; CNPJ do PNCP vem de Dados do órgão; base/empresa da série mensal (financas) vêm da fonte Fiorilli.
+- Integrações mostra esses campos só para leitura com a origem; teste (ensaiar) e coleta (worker.rodar) usam sempre o valor da origem. Origem vazia: o campo volta a ser editável.
+- Testes: teste_fase9 ampliado; fase10, painel_admin, legislativo, cadastro_orgao ok; painel/transparência/fase8 com as mesmas falhas de antes (iguais no main).
