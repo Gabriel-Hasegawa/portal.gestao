@@ -150,6 +150,17 @@ templates.env.filters['moeda'] = moeda
 templates.env.filters['iniciais'] = iniciais
 templates.env.globals.update(CLASSES=CLASSES, SITUACOES=SITUACOES, PERFIS=PERFIS, BASE_LEGAL=BASE_LEGAL, icone=icone, TEMAS=TEMAS)
 
+from jinja2 import pass_context as _pc
+@_pc
+def _estrutura_rotulo(ctx, leg=False):
+    """Botão da Estrutura no cartão da sede: Secretarias, Departamentos ou os dois, conforme as unidades cadastradas (04/12/2026)."""
+    from . import estrutura as E
+    try:
+        return E.rotulo_botao(ctx['request'].state.orgao['banco'], leg)
+    except Exception:
+        return 'Departamentos da Câmara' if leg else 'Secretarias e departamentos'
+templates.env.globals['estrutura_rotulo'] = _estrutura_rotulo
+
 from jinja2 import pass_context
 
 def _conf_diario(ctx):

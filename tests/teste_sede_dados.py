@@ -66,4 +66,18 @@ if u:
 r = pm.post('/admin/identidade', data={'csrf': tok(pm, U), 'bloco': 'sede', 'volta': U, 'sede_titulo': 'Paço Municipal', 'sede_inaugurada': '01/01/0101'}, follow_redirects=True)
 checa('data válida' in r.text, 'inauguração com ano impossível recusada')
 checa('class="paco-info"' in secao(anon.get('/').text), 'cartão com a lista de informações')
+from app import estrutura as E
+t0 = {r['tipo'] for r in db.todos(PM, 'SELECT DISTINCT tipo FROM secretarias WHERE ativa AND publicada')}
+h = secao(anon.get('/').text)
+checa('Sede da Prefeitura' not in h and E.rotulo_botao(PM) in h, 'cartão: sem rótulo extra; botão conforme a Estrutura (' + E.rotulo_botao(PM) + ')')
+if not db.um(PM, 'SELECT 1 FROM secretarias LIMIT 1'):
+    db.exe(PM, "INSERT INTO secretarias (nome, slug) VALUES ('Unidade A (teste)', 'unidade-a-teste'), ('Unidade B (teste)', 'unidade-b-teste')")
+n = db.um(PM, 'SELECT count(*) n FROM secretarias')['n']
+if n:
+    db.exe(PM, "UPDATE secretarias SET ativa=TRUE, publicada=TRUE, tipo='departamento'")
+    checa(E.rotulo_botao(PM) == 'Departamentos' and '>Departamentos</a>' in secao(anon.get('/').text), 'só departamentos')
+    db.exe(PM, "UPDATE secretarias SET tipo='secretaria' WHERE id=(SELECT min(id) FROM secretarias)")
+    checa(E.rotulo_botao(PM) == ('Secretarias e departamentos' if n > 1 else 'Secretarias'), 'secretarias e departamentos')
+else:
+    erros.append('sem unidades na base de teste para conferir o botão')
 print('ERROS:', len(erros), *erros, sep='\n' if erros else ' ')

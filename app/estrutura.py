@@ -390,3 +390,19 @@ def criar_modelo(b, tipo_orgao, quem):
                (nome, tipo, pai_id, (k + 1) * 10, novo_slug(b, nome)))
         n += 1
     return n
+
+def rotulo_botao(banco, leg=False):
+    """Nome do botão da Estrutura no cartão da sede (04/12/2026), conforme o tipo das unidades publicadas:
+    só secretarias → "Secretarias"; só departamentos/diretorias → "Departamentos"; os dois → "Secretarias e departamentos"."""
+    if leg:
+        return 'Departamentos da Câmara'
+    t = {r['tipo']: r['n'] for r in db.todos(banco, 'SELECT tipo, count(*) n FROM secretarias WHERE ativa AND publicada GROUP BY tipo')}
+    sec = t.get('secretaria', 0)
+    dep = t.get('departamento', 0) + t.get('diretoria', 0)
+    if sec and dep:
+        return 'Secretarias e departamentos'
+    if sec:
+        return 'Secretarias'
+    if dep:
+        return 'Departamentos'
+    return 'Estrutura administrativa' if t else 'Secretarias e departamentos'
