@@ -75,18 +75,21 @@ try:
     t = pm.get('/admin/youtube').text
     checa('1. Canal oficial' in t and 'não configurado' in t and 'YouTube Data API' in t, 'tela YouTube com canal e chave')
     h_ = pm.get('/admin/').text
-    checa('/admin/youtube' in h_ and '/admin/facebook-instagram' in h_ and '/admin/credenciais-api' not in h_, 'menu com YouTube e Facebook e Instagram')
+    checa('/admin/redes-sociais' in h_ and '/admin/youtube' not in h_ and '/admin/facebook-instagram' not in h_ and '/admin/credenciais-api' not in h_, 'menu com um item só: Redes sociais')
+    t_ = pm.get('/admin/redes-sociais').text
+    checa(all(x in t_ for x in ('aba=facebook', 'aba=youtube', 'aba=outras', 'Token da Meta')), 'Redes sociais com abas Facebook e Instagram, YouTube e Outras redes')
+    checa('aba=redes' not in pm.get('/admin/identidade?aba=dados').text, 'Dados do órgão sem a aba Redes sociais')
     r = pm.post('/admin/youtube', data={'csrf': tok(pm, '/admin/youtube'), 'acao': 'canal', 'canal_url': 'https://www.youtube.com/@prefeitura', 'canal': '', 'mostrar': '1'}, follow_redirects=True)
     checa(f'Canal salvo (ID {UC})' in r.text, f'canal salvo pela tela única: {r.status_code}')
     tr = db.cfg(PM, 'transmissao') or {}
     linha_yt = next((x for x in (db.cfg(PM, 'identidade') or {}).get('redes_v2', []) if x['tipo'] == 'youtube'), {})
     checa(tr.get('canal') == UC and tr.get('canal_url') == 'https://www.youtube.com/@prefeitura', f'replicado em Transmissões: {tr}')
     checa(linha_yt.get('conta') == UC and linha_yt.get('url') == 'https://www.youtube.com/@prefeitura', f'replicado em Redes sociais: {linha_yt}')
-    t = pm.get('/admin/identidade?aba=redes').text
-    checa('configurar em YouTube' in t and 'value="youtube"' not in t, 'aba Redes sociais só mostra o YouTube, com o link para a tela dele')
-    r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/identidade?aba=redes'), 'tipo': ['youtube'], 'url': ['https://www.youtube.com/@outro'], 'ordem': ['10'], 'conta': ['']}, follow_redirects=True)
-    checa('configure em Administração → YouTube' in r.text, 'YouTube recusado na aba Redes sociais')
-    r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/identidade?aba=redes'), 'tipo': ['x'], 'url': ['https://x.com/prefeitura'], 'ordem': ['50'], 'conta': ['']}, follow_redirects=True)
+    t = pm.get('/admin/identidade?aba=redes').text  # endereço antigo leva à aba Outras redes
+    checa('Outras redes (só o link no rodapé)' in t and 'value="youtube"' not in t and 'Já no rodapé, pelas outras abas' in t, 'aba Outras redes não edita o YouTube e diz que ele já está no rodapé')
+    r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/redes-sociais?aba=outras'), 'tipo': ['youtube'], 'url': ['https://www.youtube.com/@outro'], 'ordem': ['10'], 'conta': ['']}, follow_redirects=True)
+    checa('configure em Administração → Redes sociais → YouTube' in r.text, 'YouTube recusado na aba Redes sociais')
+    r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/redes-sociais?aba=outras'), 'tipo': ['x'], 'url': ['https://x.com/prefeitura'], 'ordem': ['50'], 'conta': ['']}, follow_redirects=True)
     checa('Redes sociais salvas' in r.text and [x['tipo'] for x in (db.cfg(PM, 'identidade') or {})['redes_v2']] == ['youtube', 'x'], 'salvar a aba Redes mantém o YouTube')
     r = pm.post('/admin/youtube', data={'csrf': tok(pm, '/admin/youtube'), 'acao': 'canal', 'canal_url': 'https://www.youtube.com/@naoexiste', 'canal': UC, 'mostrar': '1'}, follow_redirects=True)
     checa('Canal não salvo' in r.text and (db.cfg(PM, 'transmissao') or {}).get('canal') == UC, 'endereço novo inexistente não troca o canal salvo')

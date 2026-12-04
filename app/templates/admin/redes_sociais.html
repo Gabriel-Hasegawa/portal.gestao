@@ -1,0 +1,57 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela with context %}{% from 'partials/credencial.html' import credencial %}{% block h1 %}Redes sociais{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}{% set V = '/admin/redes-sociais?aba=' ~ aba %}
+{{ cab('Tudo das redes sociais do órgão numa tela só, uma aba por rede. O que é salvo aqui vale para o portal inteiro: ícones no rodapé, bloco “Nas redes” da página inicial e Transmissões.') }}
+{{ abas_tela('Redes sociais', [('/admin/redes-sociais?aba=facebook', 'Facebook e Instagram', aba == 'facebook'), ('/admin/redes-sociais?aba=youtube', 'YouTube', aba == 'youtube'), ('/admin/redes-sociais?aba=outras', 'Outras redes', aba == 'outras')]) }}
+{% if faltas %}<div class="msg alerta" role="status"><strong>Para funcionar por completo, falta:</strong><ul>{% for x in faltas %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+
+{% if aba == 'youtube' %}
+<section class="cx form-tela" aria-labelledby="h-canal"><h2 id="h-canal">1. Canal oficial</h2>
+{% if yt.canal %}<p><span class="chip ok">configurado</span> ID <code>{{ yt.canal }}</code>{% if yt.canal_url %} · <a href="{{ yt.canal_url }}" rel="noopener" target="_blank">{{ yt.canal_url }}</a>{% endif %}</p>{% else %}<p><span class="chip alerta">não configurado</span></p>{% endif %}
+<form class="campos" method="post" action="/admin/youtube"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="canal">
+<label>Endereço do canal (https) <small>ex.: https://www.youtube.com/@prefeitura — o ID é descoberto sozinho</small><input name="canal_url" value="{{ yt.canal_url }}" placeholder="https://www.youtube.com/@…"></label>
+<details><summary>Informar o ID do canal à mão (UC…)</summary><label>ID do canal <input name="canal" value="{{ yt.canal }}" placeholder="UC…"></label></details>
+<label class="opc"><input type="checkbox" name="mostrar" value="1" {{ 'checked' if yt.mostrar }}> Mostrar o YouTube no rodapé e os últimos vídeos no bloco “Nas redes”</label>
+<div class="acoes-form"><button class="btn">Salvar canal</button></div>
+<p class="legal">Para tirar o canal, apague o endereço e o ID e salve.</p></form></section>
+
+{{ credencial(x, C, chave_ok, V, titulo='2. Chave da YouTube Data API (só para o “ao vivo”)') }}
+
+<section class="cx" aria-labelledby="h-sit"><h2 id="h-sit">3. Situação</h2>
+<dl class="cons-ficha">
+<dt>Ao vivo (Transmissões)</dt><dd>{% if not transm %}módulo Transmissões não ativo para este órgão{% elif live %}{{ live.inicio|br }} — <span class="chip {{ 'ok' if live.ok else 'erro' }}">{{ 'ok' if live.ok else 'falhou' }}</span> {{ live.mensagem }}{% else %}nenhuma verificação ainda{% endif %}</dd>
+<dt>Últimos vídeos (Nas redes)</dt><dd>{% if feed %}{{ feed.inicio|br }} — <span class="chip {{ 'ok' if feed.ok else 'erro' }}">{{ 'ok' if feed.ok else 'falhou' }}</span> {{ feed.mensagem }}{% else %}nenhuma coleta ainda{% endif %}</dd>
+</dl>
+<div class="acoes linha-btns">
+<form class="inline" method="post" action="/admin/integracoes/redes"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="volta" value="{{ V }}"><button class="btn" name="acao" value="coletar" {{ 'disabled' if not yt.canal }}>Atualizar últimos vídeos agora</button></form>
+{% if transm %}<form class="inline" method="post" action="/admin/integracoes/youtube"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="volta" value="{{ V }}"><button class="btn sec" name="acao" value="coletar" {{ 'disabled' if pend_live }}>Verificar o ao vivo agora</button></form>{% endif %}
+</div>
+<p class="legal">Agendamento das transmissões em <a href="/admin/transmissoes">Transmissões</a>. Detalhes técnicos das consultas em <a href="/admin/integracoes?fonte=youtube">Integrações</a>.</p></section>
+
+{% elif aba == 'facebook' %}
+{{ credencial(x, C, chave_ok, V, meta=meta, escolha=escolha, titulo='1. Token da Meta') }}
+
+<section class="cx form-tela" aria-labelledby="h-links"><h2 id="h-links">2. Endereços públicos (rodapé)</h2>
+<p class="legal">Preenchidos sozinhos ao cadastrar o token (página e Instagram dele). Troque pelo endereço “bonito” da página, se quiser. Vazio = a rede não aparece.</p>
+<form class="campos" method="post" action="/admin/facebook-instagram"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="links">
+<label>Facebook <input name="facebook" value="{{ links.facebook }}" placeholder="https://www.facebook.com/…"></label>
+<label>Instagram <input name="instagram" value="{{ links.instagram }}" placeholder="https://www.instagram.com/…"></label>
+<div class="acoes-form"><button class="btn">Salvar endereços</button></div></form></section>
+
+<section class="cx" aria-labelledby="h-sit"><h2 id="h-sit">3. Situação</h2>
+<dl class="cons-ficha">{% for t, n in [('facebook', 'Facebook'), ('instagram', 'Instagram')] %}<dt>{{ n }}</dt><dd>{% if col.get(t) %}{{ col[t].inicio|br }} — <span class="chip {{ 'ok' if col[t].ok else 'erro' }}">{{ 'ok' if col[t].ok else 'falhou' }}</span> {{ col[t].mensagem }}{% else %}nenhuma coleta ainda{% endif %}</dd>{% endfor %}</dl>
+<form class="inline" method="post" action="/admin/integracoes/redes"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="volta" value="{{ V }}"><button class="btn" name="acao" value="coletar" {{ 'disabled' if not x.sit }}>Atualizar publicações agora</button></form>
+<p class="legal">Detalhes técnicos das consultas em <a href="/admin/integracoes?fonte=redes">Integrações</a>.</p></section>
+
+{% else %}
+<section class="cx" aria-labelledby="h-outras"><h2 id="h-outras">Outras redes (só o link no rodapé)</h2>
+<p class="legal">X, TikTok, LinkedIn, WhatsApp e outras aparecem como ícone no rodapé, na ordem escolhida. Facebook, Instagram e YouTube ficam nas abas deles.</p>
+{% if geridas_atuais %}<p>Já no rodapé, pelas outras abas: {% for x in geridas_atuais %}<a href="{{ x.url }}" rel="noopener" target="_blank">{{ tipos_rede[x.tipo] }}</a>{{ ', ' if not loop.last }}{% endfor %}.</p>{% endif %}
+<form method="post" action="/admin/identidade/redes"><input type="hidden" name="csrf" value="{{ C }}">
+<div class="tabela"><table><caption class="sr">Outras redes sociais</caption><thead><tr><th scope="col">Rede</th><th scope="col">Endereço (https)</th><th scope="col">Ordem</th></tr></thead><tbody>
+{% for x in outras + [{'tipo': 'x', 'url': '', 'ordem': 100}, {'tipo': 'tiktok', 'url': '', 'ordem': 110}] %}<tr>
+<td><label class="sr" for="rt{{ loop.index }}">Rede</label><select id="rt{{ loop.index }}" name="tipo">{% for k, n in tipos_rede.items() if k not in geridas %}<option value="{{ k }}" {{ 'selected' if x.tipo == k }}>{{ n }}</option>{% endfor %}</select></td>
+<td><label class="sr" for="ru{{ loop.index }}">Endereço</label><input id="ru{{ loop.index }}" name="url" value="{{ x.url }}" placeholder="https://"><input type="hidden" name="conta" value=""></td>
+<td><label class="sr" for="ro{{ loop.index }}">Ordem</label><input class="w-5em" id="ro{{ loop.index }}" name="ordem" type="number" value="{{ x.ordem }}"></td></tr>{% endfor %}
+</tbody></table></div><button class="btn">Salvar redes</button><p class="legal">Linha com endereço vazio é ignorada. Para remover uma rede, apague o endereço. Ordem: Facebook 10, Instagram 20, YouTube 30.</p></form></section>
+{% endif %}
+{% endblock %}

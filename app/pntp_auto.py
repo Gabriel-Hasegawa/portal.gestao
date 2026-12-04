@@ -102,7 +102,7 @@ def medir(orgao, hoje, rotas=()):
                     link='/legislacao')
     R['2.7'] = sim(f"{m['faq']} perguntas frequentes publicadas.", '/perguntas-frequentes') if m and m['faq'] else dica('Nenhuma pergunta frequente publicada (Estrutura organizacional → Perguntas frequentes).')
     redes = ident.get('redes_v2') or ident.get('redes')
-    R['2.8'] = sim('Links das redes sociais no rodapé.', '/') if redes else nao('Nenhuma rede social cadastrada.', '/admin/identidade?aba=redes')
+    R['2.8'] = sim('Links das redes sociais no rodapé.', '/') if redes else nao('Nenhuma rede social cadastrada.', '/admin/redes-sociais?aba=outras')
     R['2.9'] = sim('Botão “Radar da Transparência Pública” no rodapé de todas as páginas.', '/')
 
     # 3–4. Receita e despesa

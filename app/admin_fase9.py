@@ -303,7 +303,7 @@ async def ident_redes(request: Request):
             continue
         redes.append({'tipo': t, 'nome': REDES[t], 'url': url[:300], 'ordem': int(ords[k]) if k < len(ords) and str(ords[k]).isdigit() else 100, 'conta': conta})
     if erros:
-        return ir('/admin/identidade?aba=redes', 'Não salvo: ' + '; '.join(erros) + '.', request)
+        return ir('/admin/redes-sociais?aba=outras', 'Não salvo: ' + '; '.join(erros) + '.', request)
     redes += [x for x in CA.linhas(b) if x.get('tipo') in CA.GERIDAS]  # mantidas como estão
     redes.sort(key=lambda x: x['ordem'])
     ident = db.cfg(b, 'identidade', {}) or {}
@@ -311,7 +311,7 @@ async def ident_redes(request: Request):
     ident['redes'] = [[x['nome'], x['url']] for x in redes]  # compatibilidade com o rodapé antigo
     db.set_cfg(b, 'identidade', ident)
     auditar(request, f'Identidade: redes sociais ({len(redes)})')
-    return ir('/admin/identidade?aba=redes', 'Redes sociais salvas.', request)
+    return ir('/admin/redes-sociais?aba=outras', 'Redes sociais salvas.', request)
 
 @r.post('/identidade/municipio')
 async def ident_municipio(request: Request):
@@ -532,25 +532,45 @@ def credenciais_api(request: Request):
     """04/12/2026: cada credencial mora na tela do seu canal (YouTube; Facebook e Instagram)."""
     exige(request, 'config')
     from starlette.responses import RedirectResponse
-    return RedirectResponse('/admin/facebook-instagram' if request.query_params.get('f') == 'meta' else '/admin/youtube', status_code=303)
+    return RedirectResponse('/admin/redes-sociais?aba=facebook' if request.query_params.get('f') == 'meta' else '/admin/redes-sociais?aba=youtube', status_code=303)
 
 def _ultima(o, fonte):
     return db.um(db.LOCAL, 'SELECT inicio, ok, mensagem FROM coletas WHERE orgao_slug=%s AND fonte=%s ORDER BY id DESC LIMIT 1', (o['slug'], fonte))
 
-# ---------- Canais oficiais num lugar só (04/12/2026): YouTube; Facebook e Instagram ----------
-@r.get('/youtube')
-def youtube_tela(request: Request):
+# ---------- Redes sociais numa tela só, uma aba por rede (04/12/2026): Facebook e Instagram; YouTube; outras ----------
+ABAS_REDES = ('facebook', 'youtube', 'outras')
+
+@r.get('/redes-sociais')
+def redes_sociais(request: Request, aba: str = 'facebook'):
     u = exige(request, 'config'); o = request.state.orgao; b = o['banco']
     from . import credenciais as CR, canais as CA
     from .coletores import youtube as Y, redes as RS
-    from .web import modulos_do_orgao
-    mods = modulos_do_orgao(o)
-    transm = bool(mods.get('transm') or mods.get('audiencias'))
-    pend_live = Y.pendencias(o) if transm else []
-    pend = pend_live + [p for p in RS.pendencias(o) if p.startswith('YouTube')]
-    x = dict(CR.FONTES_ORGAO['youtube'], chave='youtube', sit=CR.situacao_orgao(b, 'youtube'))
-    return T('youtube', request, u, yt=CA.youtube(b), x=x, chave_ok=CR.chave_ok(), faltas=pend, pend_live=pend_live, transm=transm,
-             live=_ultima(o, 'youtube:canal'), feed=_ultima(o, 'redes:youtube'))
+    aba = aba if aba in ABAS_REDES else 'facebook'
+    ctx = dict(aba=aba, chave_ok=CR.chave_ok(), faltas=[])
+    if aba == 'youtube':
+        from .web import modulos_do_orgao
+        mods = modulos_do_orgao(o)
+        transm = bool(mods.get('transm') or mods.get('audiencias'))
+        pend_live = Y.pendencias(o) if transm else []
+        ctx.update(faltas=pend_live + [p for p in RS.pendencias(o) if p.startswith('YouTube')], pend_live=pend_live, transm=transm,
+                   yt=CA.youtube(b), x=dict(CR.FONTES_ORGAO['youtube'], chave='youtube', sit=CR.situacao_orgao(b, 'youtube')),
+                   live=_ultima(o, 'youtube:canal'), feed=_ultima(o, 'redes:youtube'))
+    elif aba == 'facebook':
+        ctx.update(faltas=[p for p in RS.pendencias(o) if p.startswith(('Facebook', 'Instagram'))],
+                   x=dict(CR.FONTES_ORGAO['meta'], chave='meta', sit=CR.situacao_orgao(b, 'meta')), meta=_meta_tela(b),
+                   escolha=CR.escolha_pendente(b), links=CA.meta_links(b), col={t: _ultima(o, f'redes:{t}') for t in ('facebook', 'instagram')})
+    else:
+        ident = db.cfg(b, 'identidade', {}) or {}
+        redes = ident.get('redes_v2') or [{'tipo': next((k for k, v in REDES.items() if v.lower() == n.lower()), 'outra'), 'url': url, 'ordem': (i + 1) * 10}
+                                          for i, (n, url) in enumerate(ident.get('redes') or [])]
+        ctx.update(outras=[x for x in redes if x.get('tipo') not in CA.GERIDAS], geridas_atuais=[x for x in redes if x.get('tipo') in CA.GERIDAS],
+                   tipos_rede=REDES, geridas=CA.GERIDAS)
+    return T('redes_sociais', request, u, **ctx)
+
+@r.get('/youtube')
+def youtube_tela(request: Request):
+    from starlette.responses import RedirectResponse
+    return RedirectResponse('/admin/redes-sociais?aba=youtube', status_code=303)
 
 @r.post('/youtube')
 async def youtube_post(request: Request):
@@ -559,7 +579,7 @@ async def youtube_post(request: Request):
     from . import canais as CA
     from .coletores.youtube import canal_id
     f = await ler_form(request)
-    volta = '/admin/youtube'
+    volta = '/admin/redes-sociais?aba=youtube'
     if f.get('acao') != 'canal':
         return ir(volta, '', request)
     atual = CA.youtube(b)
@@ -580,13 +600,8 @@ async def youtube_post(request: Request):
 
 @r.get('/facebook-instagram')
 def meta_tela(request: Request):
-    u = exige(request, 'config'); o = request.state.orgao; b = o['banco']
-    from . import credenciais as CR, canais as CA
-    from .coletores import redes as RS
-    x = dict(CR.FONTES_ORGAO['meta'], chave='meta', sit=CR.situacao_orgao(b, 'meta'))
-    pend = [p for p in RS.pendencias(o) if p.startswith(('Facebook', 'Instagram'))]
-    return T('facebook_instagram', request, u, x=x, chave_ok=CR.chave_ok(), meta=_meta_tela(b), escolha=CR.escolha_pendente(b),
-             links=CA.meta_links(b), faltas=pend, col={t: _ultima(o, f'redes:{t}') for t in ('facebook', 'instagram')})
+    from starlette.responses import RedirectResponse
+    return RedirectResponse('/admin/redes-sociais?aba=facebook', status_code=303)
 
 @r.post('/facebook-instagram')
 async def meta_post(request: Request):
@@ -594,7 +609,7 @@ async def meta_post(request: Request):
     from .web import ler_form
     from . import canais as CA
     f = await ler_form(request)
-    volta = '/admin/facebook-instagram'
+    volta = '/admin/redes-sociais?aba=facebook'
     if f.get('acao') != 'links':
         return ir(volta, '', request)
     fb, ig = (f.get('facebook') or '').strip(), (f.get('instagram') or '').strip()
@@ -628,7 +643,7 @@ async def credenciais_api_post(request: Request):
     b = request.state.orgao['banco']
     f = await ler_form(request)
     fonte, acao = f.get('fonte', ''), f.get('acao', '')
-    volta = f.get('volta') if (f.get('volta') or '').startswith('/admin/') else ('/admin/facebook-instagram' if fonte == 'meta' else '/admin/youtube')
+    volta = f.get('volta') if (f.get('volta') or '').startswith('/admin/') else ('/admin/redes-sociais?aba=facebook' if fonte == 'meta' else '/admin/redes-sociais?aba=youtube')
     if fonte not in CR.FONTES_ORGAO:
         return ir(volta, 'Fonte desconhecida.', request)
     nome = CR.FONTES_ORGAO[fonte]['nome']

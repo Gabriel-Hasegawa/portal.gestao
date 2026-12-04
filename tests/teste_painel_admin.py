@@ -72,7 +72,7 @@ sem_aninhado(pm.get('/admin/conteudos/novo').text, 'novo conteúdo')
 checa(not re.search(r'<form\s', Path(__file__).resolve().parent.parent.joinpath('app/templates/partials/editor.html').read_text()), 'editor sem <form> interno')
 
 # ---------- Identidade dividida e Conheça reunido ----------
-for aba, h1 in (('tema', 'Identidade visual'), ('imagens', 'Identidade visual'), ('favicon', 'Identidade visual'), ('dados', 'Dados do órgão'), ('redes', 'Dados do órgão'),
+for aba, h1 in (('tema', 'Identidade visual'), ('imagens', 'Identidade visual'), ('favicon', 'Identidade visual'), ('dados', 'Dados do órgão'), ('redes', 'Redes sociais'),
                 ('conheca', 'Conheça Borá'), ('municipio', 'Conheça Borá'), ('fotos', 'Fotos e álbuns')):
     t = pm.get(f'/admin/identidade?aba={aba}').text
     checa(re.search(r'<h1>\s*' + re.escape(h1), t), f'identidade aba {aba}: título "{h1}"')

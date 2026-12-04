@@ -1,14 +1,14 @@
 """Canais oficiais do órgão num lugar só (04/12/2026): YouTube e Facebook/Instagram.
 
-Cada coisa é configurada UMA vez (telas /admin/youtube e /admin/facebook-instagram) e daqui vai para onde é usada:
+Cada coisa é configurada UMA vez (tela /admin/redes-sociais, uma aba por rede) e daqui vai para onde é usada:
 - YouTube: canal em cfg "transmissao" (detecção do ao vivo, Transmissões) + linha "youtube" de Redes sociais
   (ícone no rodapé e últimos vídeos no bloco "Nas redes"); chave da API em credenciais_orgao.
 - Meta: token em credenciais_orgao + página/Instagram em cfg "meta_conta" + linhas "facebook"/"instagram" de Redes sociais.
 As linhas dessas três redes deixam de ser editadas na aba Redes sociais (lá ficam só para ver, com o link para a tela delas)."""
 from . import db
 
-GERIDAS = {'youtube': ('/admin/youtube', 'YouTube'), 'facebook': ('/admin/facebook-instagram', 'Facebook e Instagram'),
-           'instagram': ('/admin/facebook-instagram', 'Facebook e Instagram')}
+GERIDAS = {'youtube': ('/admin/redes-sociais?aba=youtube', 'Redes sociais → YouTube'), 'facebook': ('/admin/redes-sociais?aba=facebook', 'Redes sociais → Facebook e Instagram'),
+           'instagram': ('/admin/redes-sociais?aba=facebook', 'Redes sociais → Facebook e Instagram')}
 ORDEM = {'facebook': 10, 'instagram': 20, 'youtube': 30}
 NOMES = {'youtube': 'YouTube', 'facebook': 'Facebook', 'instagram': 'Instagram'}
 

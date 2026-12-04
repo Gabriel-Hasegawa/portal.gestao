@@ -124,23 +124,23 @@ def pendencias(o):
     ident = db.cfg(b, 'identidade', {}) or {}
     linhas = [r for r in ident.get('redes_v2', []) if r.get('tipo') in TIPOS]
     if not linhas:
-        return ['nenhum canal configurado: use Administração → YouTube e Administração → Facebook e Instagram']
+        return ['nenhum canal configurado: use Administração → Redes sociais → YouTube e Administração → Redes sociais → Facebook e Instagram']
     mc = db.cfg(b, 'meta_conta', {}) or {}
     tem_meta = bool(CR.obter_orgao(b, 'meta'))
     out = []
     for r in linhas:
         if (r.get('conta') or '').strip():
             if r['tipo'] != 'youtube' and not tem_meta:
-                out.append(f"{r['tipo'].capitalize()}: falta o token da Meta (Administração → Facebook e Instagram)")
+                out.append(f"{r['tipo'].capitalize()}: falta o token da Meta (Administração → Redes sociais → Facebook e Instagram)")
             continue
         if r['tipo'] == 'youtube':
-            out.append('YouTube: o ID do canal não foi descoberto; salve o canal de novo em Administração → YouTube')
+            out.append('YouTube: o ID do canal não foi descoberto; salve o canal de novo em Administração → Redes sociais → YouTube')
         elif not tem_meta:
-            out.append(f"{r['tipo'].capitalize()}: falta o token da Meta (Administração → Facebook e Instagram)")
+            out.append(f"{r['tipo'].capitalize()}: falta o token da Meta (Administração → Redes sociais → Facebook e Instagram)")
         elif r['tipo'] == 'facebook' and not mc.get('pagina_id'):
-            out.append('Facebook: não sei de qual página é o token da Meta; cadastre o token de novo em Administração → Facebook e Instagram')
+            out.append('Facebook: não sei de qual página é o token da Meta; cadastre o token de novo em Administração → Redes sociais → Facebook e Instagram')
         elif r['tipo'] == 'instagram' and not mc.get('instagram_id'):
-            out.append('Instagram: a página do token não tem Instagram vinculado (ou falta a permissão instagram_basic); gere o token de novo em Administração → Facebook e Instagram')
+            out.append('Instagram: a página do token não tem Instagram vinculado (ou falta a permissão instagram_basic); gere o token de novo em Administração → Redes sociais → Facebook e Instagram')
     return list(dict.fromkeys(out))
 
 def coletar(o, p, hoje=None):

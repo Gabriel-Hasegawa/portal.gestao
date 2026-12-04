@@ -605,6 +605,9 @@ def identidade(request: Request, aba: str = 'dados', album: int = 0):
     ident = db.cfg(b, 'identidade', {}) or {}
     cx = ident.get('conheca') or {}
     from . import admin_fase9 as F9, municipio
+    if aba == 'redes':  # 04/12/2026: redes sociais moram em Administração → Redes sociais
+        from starlette.responses import RedirectResponse
+        return RedirectResponse('/admin/redes-sociais?aba=outras', status_code=303)
     aba = aba if aba in dict(ABAS_ID) else 'dados'
     extra = {}
     if aba == 'tema':

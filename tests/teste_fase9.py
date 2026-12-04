@@ -238,14 +238,14 @@ checa('SVG recusado' in r.text, 'SVG com script é recusado')
 r = pm.post('/admin/identidade/favicon', data={'csrf': tok(pm, '/admin/identidade?aba=favicon'), 'acao': 'enviar'}, files={'png': ('f.png', png(300, 120), 'image/png')}, follow_redirects=True)
 checa('quadrada' in r.text, 'favicon não quadrado é recusado')
 # redes
-r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/identidade?aba=redes'), 'tipo': ['x'], 'url': ['https://exemplo.invalid/perfil'], 'ordem': ['10'], 'conta': ['']}, follow_redirects=True)
+r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/redes-sociais?aba=outras'), 'tipo': ['x'], 'url': ['https://exemplo.invalid/perfil'], 'ordem': ['10'], 'conta': ['']}, follow_redirects=True)
 checa('Não salvo' in r.text, 'endereço de outra rede é recusado')
-r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/identidade?aba=redes'), 'tipo': ['youtube'], 'url': ['https://www.youtube.com/@canalteste'], 'ordem': ['10'], 'conta': ['']}, follow_redirects=True)
-checa('configure em Administração → YouTube' in r.text, 'YouTube não se edita na aba Redes sociais (tela única, 04/12/2026)')
+r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/redes-sociais?aba=outras'), 'tipo': ['youtube'], 'url': ['https://www.youtube.com/@canalteste'], 'ordem': ['10'], 'conta': ['']}, follow_redirects=True)
+checa('configure em Administração → Redes sociais → YouTube' in r.text, 'YouTube não se edita na aba Redes sociais (tela única, 04/12/2026)')
 from app import canais as CA
 CA.salvar_youtube(PM, 'UC' + 'a' * 22, 'https://www.youtube.com/@canalteste', True)
 CA.gravar_linha(PM, 'instagram', 'https://www.instagram.com/perfilteste', '17841400000000000')
-r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/identidade?aba=redes'), 'tipo': ['x'], 'url': ['https://x.com/orgaoteste'], 'ordem': ['50'], 'conta': ['']}, follow_redirects=True)
+r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/redes-sociais?aba=outras'), 'tipo': ['x'], 'url': ['https://x.com/orgaoteste'], 'ordem': ['50'], 'conta': ['']}, follow_redirects=True)
 ok(r, txt='Redes sociais salvas', nome='redes salvas')
 h = pm.get('/').text
 checa('aria-label="Instagram"' in h and h.find('aria-label="Instagram"') < h.find('aria-label="YouTube"'), 'rodapé com ícones na ordem')
@@ -263,7 +263,7 @@ o_mc = CR.meta_conta  # 04/12/2026: o cadastro do token da Meta confere a págin
 CR.meta_conta = lambda tk: {'pagina_id': '1', 'pagina_nome': 'Página de teste', 'instagram_id': '', 'instagram_usuario': '', 'expira': 0, 'dados_expiram': None, 'escopos': []}
 t = ok(pm.get('/admin/youtube'), txt='não cadastrada', nome='tela YouTube'); t2 = ok(pm.get('/admin/facebook-instagram'), txt='não cadastrada', nome='tela Facebook e Instagram')
 checa('YouTube Data API' in t.text and 'Token da Meta' in t2.text and 'IEG-M' not in t.text + t2.text, 'telas do órgão só com YouTube e Meta')
-checa('/admin/youtube' in pm.get('/admin/').text, 'menu do admin com YouTube')
+checa('/admin/redes-sociais' in pm.get('/admin/').text, 'menu do admin com Redes sociais')
 r = pm.post('/admin/credenciais-api', data={'csrf': tok(pm, '/admin/credenciais-api'), 'fonte': 'youtube', 'acao': 'salvar', 'chave': 'com espaco'}, follow_redirects=True)
 checa('Não gravado' in r.text, 'chave com espaço recusada')
 r = pm.post('/admin/credenciais-api', data={'csrf': tok(pm, '/admin/credenciais-api'), 'fonte': 'iegm', 'acao': 'salvar', 'chave': 'x'}, follow_redirects=True)
