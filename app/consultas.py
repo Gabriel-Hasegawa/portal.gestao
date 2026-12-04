@@ -59,9 +59,9 @@ NOMES = {'financas_prefeitura': 'Finanças da Prefeitura (fonte pública)', 'fio
          'siconfi': 'Siconfi (Tesouro Nacional)', 'tcesp': 'TCESP — Transparência', 'ibge': 'IBGE', 'cnes': 'CNES (Ministério da Saúde)', 'inep': 'INEP',
          'iegm': 'TCESP — IEG-M', 'mds': 'MDS', 'pni': 'Ministério da Saúde (vacinação)', 'painel': 'Cálculo do painel (dados já coletados + Siconfi)',
          'youtube': 'YouTube (transmissões)', 'redes': 'Redes sociais (últimas publicações)', 'tempo': 'Previsão do tempo (Open-Meteo)', 'portal': 'Este portal (e-SIC e Ouvidoria)', 'manual': 'Lançamento manual'}
-FORMATO = {'govbr': 'XML dentro de ZIP (exportação do portal; sem login e sem captcha)', 'inep': 'planilha (ZIP com XLSX)', 'painel': 'cálculo interno + JSON', 'portal': 'banco do próprio portal', 'manual': '—'}
+FORMATO = {'redes': 'JSON (Meta) e XML/Atom (feed do YouTube)', 'govbr': 'XML dentro de ZIP (exportação do portal; sem login e sem captcha)', 'inep': 'planilha (ZIP com XLSX)', 'painel': 'cálculo interno + JSON', 'portal': 'banco do próprio portal', 'manual': '—'}
 CREDENCIAL = {'iegm': 'iegm'}                          # da plataforma (console)
-CREDENCIAL_ORGAO = {'youtube': ('youtube',), 'redes': ('youtube', 'meta')}  # do órgão (admin do portal)
+CREDENCIAL_ORGAO = {'youtube': ('youtube',), 'redes': ('meta',)}  # do órgão (admin do portal); o feed do YouTube nas redes não usa chave (04/12/2026)
 
 # Como a consulta é montada (endpoints), com o significado de cada parâmetro
 def endpoints(fonte, p):
@@ -130,7 +130,7 @@ def endpoints(fonte, p):
         return [('Vídeos recentes do canal', 'GET', 'https://www.googleapis.com/youtube/v3/playlistItems', {'part': 'contentDetails', 'playlistId': 'UU{canal sem UC}', 'maxResults': 10, 'key': '***'}, ''),
                 ('Detalhes dos vídeos', 'GET', 'https://www.googleapis.com/youtube/v3/videos', {'part': 'snippet,liveStreamingDetails,contentDetails', 'id': '{ids}', 'key': '***'}, '')]
     if fonte == 'redes':
-        return [('YouTube — últimos vídeos', 'GET', 'https://www.googleapis.com/youtube/v3/playlistItems', {'part': 'snippet', 'playlistId': 'UU{canal sem UC}', 'maxResults': 6, 'key': '***'}, ''),
+        return [('YouTube — últimos vídeos (feed público, sem chave)', 'GET', 'https://www.youtube.com/feeds/videos.xml', {'channel_id': '{canal UC…}'}, ''),
                 ('Instagram — últimas publicações', 'GET', 'https://graph.facebook.com/v21.0/{conta}/media', {'fields': 'caption,media_type,media_url,thumbnail_url,permalink,timestamp', 'limit': 6, 'access_token': '***'}, ''),
                 ('Facebook — últimas publicações', 'GET', 'https://graph.facebook.com/v21.0/{página}/posts', {'fields': 'message,permalink_url,created_time,full_picture', 'limit': 6, 'access_token': '***'}, '')]
     if fonte == 'tempo':
@@ -273,6 +273,8 @@ def ensaiar(o, fonte, params, base=None):
     from .worker import MODULOS
     from .coletores import comum
     p = dict(params)
+    if fonte == 'youtube':
+        p['_forcar'] = True  # o teste consulta o canal mesmo fora da janela das transmissões (04/12/2026)
     if fonte in ('fiorilli', 'govbr') and base:
         p['bases'] = [base]
     rel = {'fonte': fonte, 'params': p, 'inicio': datetime.now(timezone.utc).isoformat()}
@@ -289,8 +291,23 @@ def ensaiar(o, fonte, params, base=None):
         db.ENSAIO.reset(tok); comum.ORGAO.reset(tok2)
     rel['segundos'] = round((datetime.now() - t0).total_seconds(), 1)
     if not rel.get('requisicoes'):
-        rel['aviso'] = 'Nenhuma requisição foi feita (fonte desligada, sem credencial, sem módulo ou nada a consultar agora).'
+        pend = pendencias(o, fonte)
+        rel['aviso'] = ('Nenhuma requisição foi feita. Falta: ' + '; '.join(pend) + '.') if pend else \
+            'Nenhuma requisição foi feita (fonte desligada, sem credencial, sem módulo ou nada a consultar agora).'
     return rel
+
+def pendencias(o, fonte, f=None):
+    """O que falta para a fonte consultar algo, em frases curtas (04/12/2026). Vazio = nada a acertar."""
+    from .worker import MODULOS
+    f = f if f is not None else fonte_do(o, fonte)
+    out = ['a fonte está desligada para este órgão (console da gestão)'] if f and not f.get('ativo') else []
+    m = MODULOS.get(fonte)
+    if m is not None and hasattr(m, 'pendencias'):
+        try:
+            out += m.pendencias(o)
+        except Exception:
+            pass
+    return out
 
 def registrar_teste(o, fonte, params, rel, quem):
     db.exe(db.LOCAL, 'INSERT INTO consulta_testes (orgao_id, fonte, params_hash, ok, relatorio, quem) VALUES (%s,%s,%s,%s,%s,%s)',
@@ -323,7 +340,7 @@ def painel(o, fonte):
             'credencial': (('configurada no console' if CR.situacao(cred) else 'NÃO configurada no console') if cred else
                            ', '.join(f"{CR.FONTES_ORGAO[c]['nome']}: {'cadastrada' if CR.situacao_orgao(o['banco'], c) else 'NÃO cadastrada'} pelo órgão (Credenciais de API)" for c in CREDENCIAL_ORGAO[fonte])
                            if fonte in CREDENCIAL_ORGAO else 'não usa'),
-            'amostras': amostras, 'coletas': coletas, 'teste': ultimo_teste(o, fonte),
+            'amostras': amostras, 'coletas': coletas, 'teste': ultimo_teste(o, fonte), 'pendencias': pendencias(o, fonte, f) if f else [],
             'historico': db.todos(db.LOCAL, 'SELECT * FROM fontes_historico WHERE orgao_id=%s AND fonte=%s ORDER BY id DESC LIMIT 10', (o['id'], fonte)),
             'bases_opcoes': OPCOES_BASES.get(fonte, FIORILLI_BASES), 'escolhas': ESCOLHAS.get(fonte, {}),
             'telas': _govbr().telas(p) if fonte == 'govbr' else [], 'fora': _govbr().FORA if fonte == 'govbr' else [],

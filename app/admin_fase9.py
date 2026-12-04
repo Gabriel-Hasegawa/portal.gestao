@@ -85,6 +85,17 @@ async def integracao_post(request: Request, fonte: str):
     if erros:
         return ir(volta, 'Não testado: ' + ' '.join(erros), request)
     acao = form.get('acao')
+    if acao == 'coletar' and not CS.ESQUEMA[fonte]:  # fontes sem parâmetros (YouTube, redes): coleta manual (04/12/2026)
+        pend = CS.pendencias(o, fonte, f)
+        if pend:
+            return ir(volta, 'Coleta não iniciada. Falta: ' + '; '.join(pend) + '.', request)
+        from .worker import rodar
+        from . import orgaos
+        oo = dict(orgaos.por_id(o['id']) or o)
+        resp = ir(volta, 'A coleta começou agora; o resultado aparece em “Última execução” em alguns segundos (recarregue a página).', request)
+        resp.background = BackgroundTask(rodar, oo, fonte, dict(atual, _forcar=True))
+        auditar(request, f'Integrações: coleta manual da fonte {fonte} iniciada')
+        return resp
     if acao == 'testar':
         rel = await run_in_threadpool(CS.ensaiar, o, fonte, novo, form.get('base') or None)
         rel['params_form'] = novo
@@ -274,7 +285,8 @@ async def ident_redes(request: Request):
     if form.get('csrf') != request.session.get('csrf'):
         raise HTTPException(400, 'Formulário expirado. Volte e tente de novo.')
     tipos, urls, ords, contas = form.getlist('tipo'), form.getlist('url'), form.getlist('ordem'), form.getlist('conta')
-    redes, erros = [], []
+    redes, erros, avisos = [], [], []
+    from .coletores.youtube import canal_id
     for k, (t, url) in enumerate(zip(tipos, urls)):
         url = (url or '').strip()
         if not url:
@@ -282,7 +294,13 @@ async def ident_redes(request: Request):
         if not rede_valida(t, url):
             erros.append(f'linha {k + 1} ({REDES.get(t, t)}): endereço https:// da própria rede')
             continue
-        conta = (contas[k] if k < len(contas) else '').strip()[:60]
+        conta = (contas[k] if k < len(contas) else '').strip()[:300]
+        if t == 'youtube' and not re.fullmatch(r'UC[\w-]{22}', conta):  # ID do canal descoberto pelo endereço (04/12/2026)
+            try:
+                conta = await run_in_threadpool(canal_id, conta or url)
+            except ValueError as e:
+                avisos.append(f'YouTube: {e}'); conta = ''
+        conta = conta[:60]
         if conta and not re.fullmatch(r'[\w-]{3,60}', conta):
             erros.append(f'linha {k + 1}: identificador da conta só com letras, números, _ e -')
             continue
@@ -295,7 +313,7 @@ async def ident_redes(request: Request):
     ident['redes'] = [[x['nome'], x['url']] for x in redes]  # compatibilidade com o rodapé antigo
     db.set_cfg(b, 'identidade', ident)
     auditar(request, f'Identidade: redes sociais ({len(redes)})')
-    return ir('/admin/identidade?aba=redes', 'Redes sociais salvas.', request)
+    return ir('/admin/identidade?aba=redes', 'Redes sociais salvas.' + (' Atenção: ' + '; '.join(avisos) + '.' if avisos else ''), request)
 
 @r.post('/identidade/municipio')
 async def ident_municipio(request: Request):
@@ -517,7 +535,22 @@ def credenciais_api(request: Request):
     from . import credenciais as CR
     b = request.state.orgao['banco']
     itens = [dict(v, chave=k, sit=CR.situacao_orgao(b, k)) for k, v in CR.FONTES_ORGAO.items()]
-    return T('credenciais_api', request, u, itens=itens, chave_ok=CR.chave_ok())
+    return T('credenciais_api', request, u, itens=itens, chave_ok=CR.chave_ok(), meta=_meta_tela(b))
+
+def _meta_tela(b):
+    """Página, Instagram e validade do token da Meta para a tela (04/12/2026). Nunca o token."""
+    from datetime import datetime, timezone
+    m = db.cfg(b, 'meta_conta', {}) or {}
+    if not m.get('pagina_id'):
+        return None
+    agora = datetime.now(timezone.utc)
+    def quando(ts):
+        if not ts:
+            return None
+        d = datetime.fromtimestamp(int(ts), timezone.utc)
+        return {'data': d.astimezone().strftime('%d/%m/%Y'), 'dias': (d - agora).days}
+    return dict(m, expira_em=quando(m.get('expira')), nunca=m.get('expira') == 0, dados_em=quando(m.get('dados_expiram')),
+                sem_ig_perm='instagram_basic' not in (m.get('escopos') or []))
 
 @r.post('/credenciais-api')
 async def credenciais_api_post(request: Request):
@@ -532,21 +565,42 @@ async def credenciais_api_post(request: Request):
         return ir(volta, 'Fonte desconhecida.', request)
     nome = CR.FONTES_ORGAO[fonte]['nome']
     if acao == 'salvar':
+        info, aviso = None, ''
+        if fonte == 'meta' and (f.get('chave') or '').strip() and CR.chave_ok():  # confere de quem é o token ANTES de gravar (04/12/2026)
+            try:
+                info, aviso = await run_in_threadpool(CR.gravar_meta_conta, b, f.get('chave', '').strip())
+            except ValueError as e:
+                return ir(volta, f'Não gravado: {e}.', request)
         try:
             res = CR.salvar_orgao(b, fonte, f.get('chave', ''), u['nome'])
         except CR.SemChave:
             return ir(volta, 'Cadastro desligado: falta a chave de cifra no servidor. Fale com o suporte da plataforma.', request)
         except ValueError as e:
             return ir(volta, f'Não gravado: {e}.', request)
-        auditar(request, f'Credencial de API {nome}: {res}')
-        return ir(volta, f'Credencial {res}. O valor não é exibido nem registrado.', request)
+        quem = (f" — página “{info['pagina_nome']}” ({info['pagina_id']})" + (f", Instagram @{info['instagram_usuario']}" if info.get('instagram_usuario') else '')) if info else ''
+        auditar(request, f'Credencial de API {nome}: {res}{quem}')
+        msg = f'Credencial {res}{quem}. O valor não é exibido nem registrado.'
+        if info:
+            msg += ' Confira se é a página do órgão.'
+        if aviso:
+            msg += f' Atenção: {aviso}.'
+        return ir(volta, msg, request)
     if acao == 'apagar':
         if CR.apagar_orgao(b, fonte):
+            if fonte == 'meta':
+                db.set_cfg(b, 'meta_conta', {})
             auditar(request, f'Credencial de API {nome}: apagada')
             return ir(volta, 'Credencial apagada. A consulta a esta API fica desligada até cadastrar outra.', request)
         return ir(volta, 'Não havia credencial cadastrada.', request)
     if acao == 'testar':
         res = await run_in_threadpool(CR.testar_orgao, b, fonte, u['nome'])
+        extra = ''
+        if fonte == 'meta' and (cred := CR.obter_orgao(b, 'meta')):  # atualiza página, Instagram e validade
+            try:
+                info, aviso = await run_in_threadpool(CR.gravar_meta_conta, b, cred[1])
+                extra = f" Página: “{info['pagina_nome']}”." if info else (f' Atenção: {aviso}.' if aviso else '')
+            except ValueError as e:
+                extra = f' Atenção: {e}.'
         auditar(request, f'Credencial de API {nome}: testada ({res})')
-        return ir(volta, f'Teste de conexão: {res}.', request)
+        return ir(volta, f'Teste de conexão: {res}.{extra}', request)
     return ir(volta, '', request)

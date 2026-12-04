@@ -235,7 +235,9 @@ o_chave = CFG.CHAVE_CREDENCIAIS
 CFG.CHAVE_CREDENCIAIS = Fernet.generate_key().decode()   # chave de TESTE
 # credenciais de API são do ÓRGÃO (25/11/2026): cadastradas no admin do portal, cifradas no banco do órgão, só gravação
 YT, MT = 'TESTE-yt-' + 'k' * 20, 'TESTE-meta-' + 'm' * 20
-checa(CR.obter_orgao(PM, 'youtube') is None and RS.coletar(o, {}) == [], 'sem credencial do órgão: nada coletado')
+checa(CR.obter_orgao(PM, 'meta') is None and any('token da Meta' in x for x in RS.pendencias(o)), 'sem token da Meta: pendência explicada')
+o_mc = CR.meta_conta  # 04/12/2026: o cadastro do token da Meta confere a página (simulado aqui, sem rede)
+CR.meta_conta = lambda tk: {'pagina_id': '1', 'pagina_nome': 'Página de teste', 'instagram_id': '', 'instagram_usuario': '', 'expira': 0, 'dados_expiram': None, 'escopos': []}
 t = ok(pm.get('/admin/credenciais-api'), txt='não cadastrada', nome='tela de credenciais de API')
 checa('YouTube Data API' in t.text and 'Meta Graph API' in t.text and 'IEG-M' not in t.text, 'tela do órgão só com YouTube e Meta')
 checa('/admin/credenciais-api' in pm.get('/admin/').text, 'menu do admin com Credenciais de API')
@@ -261,7 +263,11 @@ usadas = []
 class _R2:
     def __init__(s, url, params): s.status_code = 200; s.url = url; s.p = params or {}
     @property
-    def content(s): return png(320, 180)
+    def content(s):
+        if 'feeds/videos.xml' in s.url:  # 04/12/2026: últimos vídeos pelo feed público do canal (sem chave)
+            return ('<?xml version="1.0"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom">'
+                    '<entry><yt:videoId>aqz-KE-bpKQ</yt:videoId><title>Vídeo de teste</title><published>2026-11-05T12:00:00+00:00</published></entry></feed>').encode()
+        return png(320, 180)
     def json(s):
         if 'googleapis' in s.url:
             return {'items': [{'snippet': {'title': 'Vídeo de teste', 'publishedAt': '2026-11-05T12:00:00Z', 'resourceId': {'videoId': 'aqz-KE-bpKQ'}, 'thumbnails': {'medium': {'url': 'https://i.ytimg.com/vi/x/mq.jpg'}}}}]}
@@ -277,14 +283,15 @@ try:
     res = RS.coletar(o, {})
 finally:
     RS.httpx.Client = o_cli
-checa(YT in usadas and MT in usadas and set(usadas) <= {YT, MT, None}, 'coleta usa as credenciais do órgão')
+checa(MT in usadas and YT not in usadas and set(usadas) <= {MT, None}, 'coleta usa o token do órgão; YouTube sem chave')
+CR.meta_conta = o_mc
 r = pm.post('/admin/credenciais-api', data={'csrf': tok(pm, '/admin/credenciais-api'), 'fonte': 'meta', 'acao': 'apagar'}, follow_redirects=True)
 checa('Credencial apagada' in r.text and CR.obter_orgao(PM, 'meta') is None and CR.obter_orgao(PM, 'youtube'), 'apagar só a credencial escolhida')
 CFG.CHAVE_CREDENCIAIS = o_chave
 feed = (db.cfg(PM, 'redes_feed') or {}).get('itens', [])
 checa(len(feed) == 2 and all(x['img'].startswith('/midia/') for x in feed), f'feed das redes com miniaturas servidas pelo portal: {res}')
 h = pm.get('/').text
-checa('Nas redes' in h and 'Publicação de teste' in h and 'cdninstagram' not in h and 'i.ytimg.com/vi/x' not in h, 'bloco "Nas redes" sem imagens de terceiros')
+checa('Nas redes' in h and 'Publicação de teste' in h and 'cdninstagram' not in h and 'i.ytimg.com' not in h, 'bloco "Nas redes" sem imagens de terceiros')
 # dados do município (IBGE) — API simulada
 from app.coletores import indicadores as IND
 o_b = IND.buscar

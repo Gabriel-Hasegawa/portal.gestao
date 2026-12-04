@@ -748,9 +748,17 @@ async def transmissoes_post(request: Request):
     b = o['banco']; acao = f.get('acao')
     try:
         if acao == 'config':
-            if f.get('canal') and not re.fullmatch(r'UC[\w-]{22}', f['canal']):
-                raise ValueError('O ID do canal começa com UC e tem 24 caracteres (YouTube Studio → Configurações → Canal → Configurações avançadas).')
-            db.set_cfg(b, 'transmissao', {'canal': f.get('canal', '')[:60], 'canal_url': f.get('canal_url', '')[:200] if f.get('canal_url', '').startswith('https://') else ''}); msg = 'Canal salvo.'
+            canal, url = (f.get('canal') or '').strip(), (f.get('canal_url') or '').strip()
+            if canal.startswith('https://') and not url:
+                url = canal
+            if (canal or url) and not re.fullmatch(r'UC[\w-]{22}', canal):  # ID descoberto pelo endereço do canal (04/12/2026)
+                from fastapi.concurrency import run_in_threadpool
+                from .coletores.youtube import canal_id
+                try:
+                    canal = await run_in_threadpool(canal_id, canal or url)
+                except ValueError as e:
+                    raise ValueError(f'Canal não salvo: {e}.') from None
+            db.set_cfg(b, 'transmissao', {'canal': canal[:60], 'canal_url': url[:200] if url.startswith('https://') else ''}); msg = f'Canal salvo (ID {canal}).' if canal else 'Canal removido.'
         elif acao == 'nova':
             if not f.get('titulo'):
                 raise ValueError('Informe o título.')

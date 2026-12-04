@@ -2,6 +2,7 @@
 {% macro consulta(cp, volta, C, pode_config) %}
 <section class="cx consulta" aria-labelledby="h-cons-{{ cp.fonte }}"><h2 id="h-cons-{{ cp.fonte }}">Como a consulta é montada — {{ cp.nome }}</h2>
 {% if not cp.cadastrada %}<p class="chip alerta">Fonte não cadastrada para este órgão.</p>{% else %}
+{% if cp.pendencias %}<div class="msg alerta" role="status"><strong>Para esta integração funcionar, falta:</strong><ul>{% for x in cp.pendencias %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
 <p><span class="chip {{ 'ok' if cp.ativa else 'alerta' }}">{{ 'ligada' if cp.ativa else 'desligada' }}</span> · Formato: {{ cp.formato }} · Periodicidade: {{ cp.periodicidade }} · Credencial: {{ cp.credencial }} · Cabeçalho <code>User-Agent: {{ USER_AGENT }}</code></p>
 <div class="cons-grade"><div>
 {% for nome, met, url, q, base in cp.endpoints %}<details{% if loop.first %} open{% endif %}><summary><strong>{{ nome }}</strong></summary>
@@ -22,8 +23,9 @@
 {% if pode_config %}<label class="opc"><input type="checkbox" name="confirmo" value="1"> Confirmo a mudança de endereço/parâmetros (fica registrada no histórico e na auditoria)</label>
 <div class="acoes"><button class="btn sec" name="acao" value="testar">Testar consulta (não grava)</button><button class="btn" name="acao" value="salvar"{% if not cp.pode_salvar %} disabled aria-describedby="nota-salvar-{{ cp.fonte }}"{% endif %}>Salvar e coletar agora</button></div>
 <p class="legal" id="nota-salvar-{{ cp.fonte }}">“Salvar e coletar agora” só é liberado depois de um teste bem-sucedido com exatamente estes parâmetros (válido por 30 minutos).</p>{% endif %}</form>
-{% else %}<p class="legal">Esta fonte não tem parâmetros editáveis aqui.{% if cp.fonte == 'youtube' %} O canal é informado em Transmissões.{% endif %}</p>
-{% if pode_config %}<form class="inline" method="post" action="/admin/integracoes/{{ cp.fonte }}"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="volta" value="{{ volta }}"><button class="btn sec" name="acao" value="testar">Testar consulta (não grava)</button></form>{% endif %}{% endif %}
+{% else %}<p class="legal">Esta fonte não tem parâmetros editáveis aqui.{% if cp.fonte == 'youtube' %} O canal é informado em Transmissões.{% elif cp.fonte == 'redes' %} As contas ficam em Dados do órgão → Redes sociais; o token da Meta, em Credenciais de API.{% endif %}</p>
+{% if pode_config %}<form class="inline" method="post" action="/admin/integracoes/{{ cp.fonte }}"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="volta" value="{{ volta }}"><button class="btn" name="acao" value="coletar"{% if cp.pendencias %} disabled aria-describedby="nota-col-{{ cp.fonte }}"{% endif %}>Coletar agora</button> <button class="btn sec" name="acao" value="testar">Testar consulta (não grava)</button></form>
+<p class="legal" id="nota-col-{{ cp.fonte }}">“Coletar agora” roda a coleta na hora, fora da agenda{% if cp.pendencias %} — liberado quando não faltar nada acima{% endif %}.</p>{% endif %}{% endif %}
 </div></div>
 
 {% if cp.telas %}<section class="cons-telas" aria-labelledby="h-telas-{{ cp.fonte }}"><h3 id="h-telas-{{ cp.fonte }}">Como cada tela do portal é montada</h3>

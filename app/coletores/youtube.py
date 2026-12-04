@@ -8,6 +8,7 @@
   (vídeos comuns do canal, como propaganda, não entram).
 - Custo: 2 unidades da cota por consulta (playlistItems + videos), bem abaixo da cota diária gratuita.
 - Erros registram só o código HTTP ou o tipo do erro: a URL leva a chave e nunca vai para o log."""
+import re
 from .. import config
 from datetime import datetime, timedelta, timezone
 from .. import db, credenciais as CR
@@ -19,6 +20,45 @@ VARREDURA = timedelta(hours=20)
 def chave(banco):
     c = CR.obter_orgao(banco, 'youtube')
     return c[1] if c else None
+
+URL_CANAL = re.compile(r'^https://(?:www\.|m\.)?youtube\.com/(@[\w.%-]+|c/[\w.%-]+|user/[\w.%-]+|channel/UC[\w-]{22})/?', re.I)
+
+def canal_id(texto):
+    """ID UC… a partir do próprio ID ou do endereço público do canal (04/12/2026): youtube.com/@nome, /channel/UC…, /c/… ou /user/….
+    Para @nome, /c/ e /user/ lê a página pública do canal (sem chave). Levanta ValueError com a explicação."""
+    t = (texto or '').strip()
+    if re.fullmatch(r'UC[\w-]{22}', t):
+        return t
+    m = URL_CANAL.match(t)
+    if not m:
+        raise ValueError('informe o endereço do canal (ex.: https://www.youtube.com/@prefeitura) ou o ID que começa com UC')
+    if m.group(1).lower().startswith('channel/'):
+        return m.group(1)[8:]
+    import httpx
+    try:  # cookie de consentimento: sem ele, servidores na Europa recebem a página de "aceitar cookies" do Google
+        with httpx.Client(timeout=15, follow_redirects=True, cookies={'SOCS': 'CAI'}, headers={'User-Agent': config.USER_AGENT, 'Accept-Language': 'pt-BR'}) as c:
+            r = c.get(m.group(0))
+    except Exception as e:
+        raise ValueError(f'não consegui abrir o endereço do canal ({type(e).__name__})') from None
+    if r.status_code == 404:
+        raise ValueError('o YouTube não encontrou esse canal: confira o endereço')
+    for p in (r'<link rel="canonical" href="https://www\.youtube\.com/channel/(UC[\w-]{22})"', r'<meta itemprop="identifier" content="(UC[\w-]{22})"', r'"externalId":"(UC[\w-]{22})"'):
+        a = re.search(p, r.text)
+        if a:
+            return a.group(1)
+    raise ValueError('não consegui descobrir o ID do canal por esse endereço; informe o ID UC… (YouTube Studio → Configurações → Canal → Configurações avançadas)')
+
+def pendencias(o):
+    """O que falta para a detecção do ao vivo funcionar (frases para a tela; 04/12/2026)."""
+    from ..web import modulos_do_orgao
+    mods, b, out = modulos_do_orgao(o), o['banco'], []
+    if not (mods.get('transm') or mods.get('audiencias')):
+        out.append('o módulo Transmissões não está ativo para este órgão')
+    if not ((db.cfg(b, 'transmissao', {}) or {}).get('canal') or '').strip():
+        out.append('falta o canal do YouTube em Transmissões → Canal do YouTube (endereço ou ID UC…)')
+    if not chave(b):
+        out.append('falta a chave da YouTube Data API em Credenciais de API (só ela detecta o “ao vivo”; os últimos vídeos nas redes não precisam dela)')
+    return out
 
 def _get(caminho, params, key):
     """GET na API. Devolve o JSON; em erro levanta RuntimeError só com o código HTTP ou o tipo do erro."""
@@ -114,7 +154,7 @@ def coletar(o, p, agora=None, buscar=None):
         return []
     est = db.cfg(b, 'youtube_estado', {}) or {}
     ult = _dt(est.get('varredura'))
-    varrer = not ult or agora - ult >= VARREDURA
+    varrer = bool((p or {}).get('_forcar')) or not ult or agora - ult >= VARREDURA  # _forcar: "Coletar agora" e teste (04/12/2026)
     if not varrer and not em_janela(b, agora):
         return []
     try:

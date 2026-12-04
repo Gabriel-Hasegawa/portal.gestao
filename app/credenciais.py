@@ -20,11 +20,13 @@ FONTES = {
 # Credenciais de cada ÓRGÃO (25/11/2026): cadastradas no admin do portal, gravadas no banco do órgão (credenciais_orgao).
 FONTES_ORGAO = {
     'youtube': {'nome': 'YouTube Data API v3 (transmissões)', 'so_chave': True,
-                'explica': 'Chave de API do Google Cloud do próprio órgão, com a YouTube Data API v3 ativada. Usada para detectar a transmissão ao vivo, listar as gravações '
-                           'do canal oficial (informado em Transmissões) e mostrar os últimos vídeos nas redes sociais. Restrinja a chave à YouTube Data API.'},
+                'explica': 'Chave de API do Google Cloud do próprio órgão, com a YouTube Data API v3 ativada. Usada só para detectar a transmissão ao vivo e listar as gravações '
+                           'do canal oficial (informado em Transmissões). Os últimos vídeos no bloco “Nas redes” NÃO precisam dela (vêm do feed público do canal). '
+                           'Restrinja a chave à YouTube Data API.'},
     'meta': {'nome': 'Meta Graph API (Instagram e Facebook)', 'so_chave': True,
-             'explica': 'Token de acesso de longa duração do app da Meta ligado às contas oficiais do órgão (conta comercial do Instagram / página do Facebook). '
-                        'Usado só para mostrar no portal as últimas publicações; as miniaturas ficam no próprio portal.'},
+             'explica': 'Token da PÁGINA do Facebook do órgão (de longa duração), gerado no app da Meta. Ao salvar, o portal confere de qual página ele é, descobre '
+                        'sozinho o ID da página e o do Instagram vinculado e mostra até quando a Meta libera o acesso. Usado só para mostrar no portal as últimas '
+                        'publicações; as miniaturas ficam no próprio portal.'},
 }
 
 class SemChave(Exception):
@@ -174,6 +176,58 @@ def obter_orgao(banco, fonte):
     except Exception:
         return None
     return decifrar(r['dados']) if r else None
+
+GRAPH = 'https://graph.facebook.com/v21.0'
+
+def meta_conta(token):
+    """De quem é o token da Meta (04/12/2026): página, Instagram vinculado e validade. Só metadados públicos da página,
+    nunca o token. Levanta ValueError com a explicação (token de usuário, inválido, recusado). Substituível nos testes."""
+    import httpx
+    with httpx.Client(timeout=20, headers={'User-Agent': config.USER_AGENT, 'Accept': 'application/json'}) as c:
+        r = c.get(f'{GRAPH}/me', params={'fields': 'id,name,category', 'access_token': token})
+        try:
+            d = r.json()
+        except ValueError:
+            d = {}
+        if r.status_code != 200 or 'id' not in d:
+            e = d.get('error') or {}
+            if e.get('code') == 100:  # "category" não existe em usuário: é token de usuário, não de página
+                u = c.get(f'{GRAPH}/me', params={'fields': 'name', 'access_token': token})
+                nome = (u.json() if u.status_code == 200 else {}).get('name', '')
+                raise ValueError(f'este é um token de USUÁRIO{" (" + nome + ")" if nome else ""}, não de página. No Explorador da Graph API, consulte '
+                                 'me/accounts com ele e copie o access_token do bloco da página do órgão')
+            if e.get('code') == 190:
+                raise ValueError('a Meta diz que o token é inválido ou expirou: gere outro')
+            raise ValueError(f'a Meta recusou o token (HTTP {r.status_code}{", código " + str(e.get("code")) if e.get("code") else ""})')
+        out = {'pagina_id': str(d['id']), 'pagina_nome': (d.get('name') or '')[:120], 'instagram_id': '', 'instagram_usuario': '',
+               'expira': None, 'dados_expiram': None, 'escopos': []}
+        try:  # Instagram vinculado (pede a permissão instagram_basic; sem ela, fica vazio)
+            ig = c.get(f'{GRAPH}/me', params={'fields': 'instagram_business_account{id,username}', 'access_token': token})
+            a = (ig.json() if ig.status_code == 200 else {}).get('instagram_business_account') or {}
+            out['instagram_id'], out['instagram_usuario'] = str(a.get('id') or ''), (a.get('username') or '')[:60]
+        except Exception:
+            pass
+        try:  # validade: o próprio token pode consultar os dados dele
+            dbg = c.get(f'{GRAPH}/debug_token', params={'input_token': token, 'access_token': token})
+            x = (dbg.json() if dbg.status_code == 200 else {}).get('data') or {}
+            out['expira'] = x.get('expires_at')            # 0 = nunca
+            out['dados_expiram'] = x.get('data_access_expires_at')
+            out['escopos'] = [s for s in (x.get('scopes') or []) if isinstance(s, str)][:20]
+        except Exception:
+            pass
+    return out
+
+def gravar_meta_conta(banco, token):
+    """Confere o token e guarda os metadados (cfg meta_conta). Devolve (info, aviso). Falha de conexão não impede o cadastro."""
+    try:
+        info = meta_conta(token)
+    except ValueError:
+        raise
+    except Exception as e:
+        return None, f'não consegui falar com a Meta para conferir a página ({type(e).__name__})'
+    from datetime import datetime, timezone
+    db.set_cfg(banco, 'meta_conta', dict(info, conferido_em=datetime.now(timezone.utc).isoformat()))
+    return info, ''
 
 def testar_orgao(banco, fonte, quem):
     _fonte_orgao(fonte)

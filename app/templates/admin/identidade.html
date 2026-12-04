@@ -86,13 +86,13 @@
 
 {% elif aba == 'redes' %}
 <section class="cx">
-<p>O ícone de cada rede aparece sozinho no rodapé. <strong>Sincronizar</strong> mostra as últimas publicações no portal só quando a rede oferece API oficial e há credencial no console: YouTube (chave da YouTube Data API) e Instagram/Facebook (token da Meta). Sem credencial, fica só o link. No período eleitoral o feed é suspenso.</p>
+<p>O ícone de cada rede aparece sozinho no rodapé. <strong>Sincronizar</strong> mostra as últimas publicações no portal: <strong>YouTube</strong> sem chave (basta o endereço do canal; o ID é descoberto ao salvar) e <strong>Facebook/Instagram</strong> com o token da página em Credenciais de API (a coluna “Conta” pode ficar vazia: o portal usa a página e o Instagram do token). Outras redes ficam só com o link. No período eleitoral o feed é suspenso.</p>
 <form method="post" action="/admin/identidade/redes"><input type="hidden" name="csrf" value="{{ C }}">
 <div class="tabela"><table><caption class="sr">Redes sociais</caption><thead><tr><th scope="col">Rede</th><th scope="col">Endereço (https)</th><th scope="col">Conta para sincronizar (opcional)</th><th scope="col">Ordem</th></tr></thead><tbody>
 {% for x in redes + [{'tipo': 'instagram', 'url': '', 'ordem': 100, 'conta': ''}, {'tipo': 'facebook', 'url': '', 'ordem': 110, 'conta': ''}] %}<tr>
 <td><label class="sr" for="rt{{ loop.index }}">Rede</label><select id="rt{{ loop.index }}" name="tipo" {{ 'disabled' if not pode_cfg }}>{% for k, n in tipos_rede.items() %}<option value="{{ k }}" {{ 'selected' if x.tipo == k }}>{{ n }}</option>{% endfor %}</select></td>
 <td><label class="sr" for="ru{{ loop.index }}">Endereço</label><input id="ru{{ loop.index }}" name="url" value="{{ x.url }}" placeholder="https://" {{ 'disabled' if not pode_cfg }}></td>
-<td><label class="sr" for="rc{{ loop.index }}">Conta</label><input id="rc{{ loop.index }}" name="conta" value="{{ x.conta or '' }}" placeholder="YouTube: ID do canal (UC…) · Instagram: ID da conta comercial" {{ 'disabled' if not pode_cfg }}></td>
+<td><label class="sr" for="rc{{ loop.index }}">Conta</label><input id="rc{{ loop.index }}" name="conta" value="{{ x.conta or '' }}" placeholder="vazio = automático" {{ 'disabled' if not pode_cfg }}></td>
 <td><label class="sr" for="ro{{ loop.index }}">Ordem</label><input class="w-5em" id="ro{{ loop.index }}" name="ordem" type="number" value="{{ x.ordem }}" {{ 'disabled' if not pode_cfg }}></td></tr>{% endfor %}
 </tbody></table></div>{% if pode_cfg %}<button class="btn">Salvar redes</button>{% endif %}<p class="legal">Linha com endereço vazio é ignorada. Para remover uma rede, apague o endereço.</p></form></section>
 

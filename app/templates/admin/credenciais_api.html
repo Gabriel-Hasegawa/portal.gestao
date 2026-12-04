@@ -5,6 +5,12 @@
 {% for x in itens %}
 <section class="cx" aria-labelledby="h-{{ x.chave }}"><h2 id="h-{{ x.chave }}">{{ x.nome }}</h2>
 <p class="legal">{{ x.explica }}</p>
+{% if x.chave == 'meta' and x.sit and meta %}<dl class="cons-ficha">
+<dt>Página do token</dt><dd><strong>{{ meta.pagina_nome }}</strong> (ID {{ meta.pagina_id }})</dd>
+<dt>Instagram vinculado</dt><dd>{% if meta.instagram_id %}@{{ meta.instagram_usuario or meta.instagram_id }} (ID {{ meta.instagram_id }}){% elif meta.sem_ig_perm %}não informado: o token não tem a permissão <code>instagram_basic</code>{% else %}nenhum vinculado à página{% endif %}</dd>
+<dt>Token expira</dt><dd>{% if meta.nunca %}nunca{% elif meta.expira_em %}{{ meta.expira_em.data }}{% else %}não informado pela Meta{% endif %}</dd>
+<dt>Acesso aos dados vence</dt><dd>{% if meta.dados_em %}{{ meta.dados_em.data }}{% if meta.dados_em.dias < 0 %} <span class="chip erro">vencido: gere outro token</span>{% elif meta.dados_em.dias < 15 %} <span class="chip alerta">vence em {{ meta.dados_em.dias }} dia(s): gere outro token</span>{% endif %}{% else %}não informado pela Meta{% endif %}</dd>
+</dl><p class="legal">Os IDs acima são usados sozinhos nas linhas do Facebook e do Instagram em Dados do órgão → Redes sociais (coluna “Conta” vazia).</p>{% endif %}
 {% if x.sit %}
 <p><span class="chip {{ 'ok' if x.sit.legivel else 'erro' }}">{{ 'cadastrada' if x.sit.legivel else 'ilegível: cadastre de novo' }}</span> em {{ x.sit.configurada_em|br }} por {{ x.sit.configurada_por }}</p>
 {% if x.sit.testada_em %}<p>Último teste: {{ x.sit.testada_em|br }} por {{ x.sit.testada_por }} — {{ x.sit.teste_resultado }}</p>{% endif %}
@@ -14,11 +20,11 @@
 </div>
 <details class="mt-12"><summary>Trocar</summary>
 {% else %}
-<p><span class="chip alerta">não cadastrada</span> — sem ela, {% if x.chave == 'youtube' %}o “ao vivo” das transmissões só funciona pelo botão manual e os vídeos do canal não aparecem nas redes sociais{% else %}as últimas publicações do Instagram e do Facebook não aparecem; ficam só os links das redes{% endif %}.</p>
+<p><span class="chip alerta">não cadastrada</span> — sem ela, {% if x.chave == 'youtube' %}o “ao vivo” das transmissões só funciona pelo botão manual (os últimos vídeos nas redes sociais aparecem mesmo sem ela){% else %}as últimas publicações do Instagram e do Facebook não aparecem; ficam só os links das redes{% endif %}.</p>
 <details open><summary>Cadastrar</summary>
 {% endif %}
 <form class="campos" method="post" action="/admin/credenciais-api" autocomplete="off"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="fonte" value="{{ x.chave }}"><input type="hidden" name="acao" value="salvar">
-<label>{{ 'Chave da API' if x.chave == 'youtube' else 'Token de acesso' }}<input name="chave" type="password" autocomplete="new-password" spellcheck="false" maxlength="1000" required></label>
+<label>{{ 'Chave da API' if x.chave == 'youtube' else 'Token de acesso da página' }}<input name="chave" type="password" autocomplete="new-password" spellcheck="false" maxlength="1000" required></label>
 <p class="legal">Só gravação: depois de salvar, o valor não volta para a tela.</p>
 <button class="btn" {{ 'disabled' if not chave_ok }}>Salvar</button></form></details>
 </section>
