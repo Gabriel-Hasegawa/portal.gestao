@@ -595,7 +595,7 @@ async def salvar_midia(request, u, arquivo, uso, alt, credito):
     db.exe(o['banco'], 'INSERT INTO midias (arquivo, uso, alt, credito, bytes, enviado_por) VALUES (%s,%s,%s,%s,%s,%s)', (nome, uso, alt[:300], credito[:300], len(dados), u['nome']))
     return f'/midia/{nome}'
 
-ABAS_ID = [('dados', 'Dados e textos'), ('tema', 'Tema e cores'), ('imagens', 'Brasão, mascote e fundos'), ('favicon', 'Favicon'), ('redes', 'Redes sociais'),
+ABAS_ID = [('dados', 'Dados e textos'), ('sede', 'Sede'), ('tema', 'Tema e cores'), ('imagens', 'Brasão, mascote e fundos'), ('favicon', 'Favicon'), ('redes', 'Redes sociais'),
            ('municipio', 'Números do município'), ('fotos', 'Fotos e álbuns'), ('conheca', 'Bloco da página inicial')]
 
 @r.get('/identidade')
@@ -629,6 +629,9 @@ def identidade(request: Request, aba: str = 'dados', album: int = 0):
     elif aba == 'favicon':
         from . import imagens as IMG
         extra = dict(fav_anterior=IMG.tem_anterior(ident, 'favicon'))
+    if aba == 'sede':
+        from . import imagens as IMG
+        extra = dict(extra, anteriores={'sede': IMG.tem_anterior(ident, 'sede')})
     if aba == 'conheca':
         from . import imagens as IMG
         extra = dict(extra, anteriores={'conheca': IMG.tem_anterior(ident, 'conheca')})
@@ -682,6 +685,16 @@ async def identidade_post(request: Request):
         ident['conheca'] = cx
     if 'sede_titulo' in f:
         ident.setdefault('sede', {})['titulo'] = f['sede_titulo'][:120]
+    if f.get('bloco') == 'sede':  # 04/12/2026: aba Sede, com os dados do prédio que completam o cartão da página inicial
+        sd = ident.setdefault('sede', {})
+        inaug = ' '.join(str(f.get('sede_inaugurada') or '').split())
+        if inaug and not re.fullmatch(r'(\d{2}/\d{2}/)?\d{4}', inaug):
+            return ir('/admin/identidade?aba=sede', 'Inauguração: use dd/mm/aaaa ou só o ano (aaaa).', request)
+        mapa = str(f.get('sede_mapa') or '').strip()
+        if mapa and not mapa.startswith('https://'):
+            return ir('/admin/identidade?aba=sede', 'O link do mapa deve começar com https://.', request)
+        sd.update(predio=str(f.get('sede_predio') or '')[:160], inaugurada=inaug, descricao=str(f.get('sede_descricao') or '').strip()[:900],
+                  endereco=str(f.get('sede_endereco') or '')[:300], acessibilidade=str(f.get('sede_acessibilidade') or '')[:300], mapa=mapa[:600])
     ident['revisado_em'] = config.hoje().isoformat()
     db.set_cfg(b, 'identidade', ident)
     auditar(request, 'Atualizou a identidade do órgão')

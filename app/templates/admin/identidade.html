@@ -27,7 +27,7 @@
 {{ abas_tela('Identidade visual', [('/admin/identidade?aba=tema', 'Tema e cores', aba == 'tema'), ('/admin/identidade?aba=imagens', 'Brasão, mascote e fundos', aba == 'imagens'), ('/admin/identidade?aba=favicon', 'Favicon', aba == 'favicon')]) }}
 {% elif grupo == 'orgao' %}
 {{ cab('Nome, contatos, encarregado de dados e textos fixos do portal' ~ (' e números do município. Redes sociais ficam em Administração → Redes sociais.' if not exe else '. Redes sociais ficam em Administração → Redes sociais.')) }}
-{{ abas_tela('Dados do órgão', [('/admin/identidade?aba=dados', 'Dados e textos', aba == 'dados')] + ([] if exe else [('/admin/identidade?aba=municipio', 'Números do município', aba == 'municipio')])) }}
+{{ abas_tela('Dados do órgão', [('/admin/identidade?aba=dados', 'Dados e textos', aba == 'dados'), ('/admin/identidade?aba=sede', 'Sede', aba == 'sede')] + ([] if exe else [('/admin/identidade?aba=municipio', 'Números do município', aba == 'municipio')])) }}
 {% elif grupo == 'conheca' %}
 {{ cab('Tudo o que aparece no “Conheça” do portal: perfis, o bloco da página inicial (título, texto e fotos) e os números do município.', '/admin/conheca?novo=1', 'Novo perfil') }}
 {{ abas_tela('Conheça', [('/admin/conheca', 'Perfis', False), ('/admin/identidade?aba=conheca', 'Bloco da página inicial', aba == 'conheca'), ('/admin/identidade?aba=municipio', 'Números do município', aba == 'municipio')]) }}
@@ -38,9 +38,23 @@
 {% set rot = dict(campos) %}
 <section class="cx form-tela"><form class="campos" method="post" action="/admin/identidade"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="volta" value="/admin/identidade?aba=dados">
 {% for g, ks in GR %}<fieldset><legend>{{ g }}</legend><div class="grade2">{% for k in ks %}<label>{{ rot[k] }}{% if k in ('hero_texto', 'creditos') %}<textarea name="{{ k }}" rows="2" {{ 'disabled' if not pode_cfg }}>{{ ident.get(k, '') }}</textarea>{% else %}<input name="{{ k }}" value="{{ ident.get(k, '') }}" {{ 'disabled' if not pode_cfg }}>{% endif %}</label>{% endfor %}
-{% if g == 'Textos do portal' %}<label>Título do bloco da sede<input name="sede_titulo" value="{{ (ident.sede or {}).titulo or '' }}" {{ 'disabled' if not pode_cfg }}></label>{% endif %}</div></fieldset>{% endfor %}
+</div></fieldset>{% endfor %}
 {% if pode_cfg %}{{ acoes('Salvar dados e textos') }}{% endif %}
 </form></section>
+
+{% elif aba == 'sede' %}{% set sd = ident.sede or {} %}{% set dis = 'disabled' if not pode_cfg %}
+<section class="cx form-tela"><p>Informações do prédio da {{ 'Câmara' if not exe else 'Prefeitura' }} que completam o cartão “{{ sd.titulo or 'Sede e atendimento' }}” da página inicial. Horário, endereço e telefone vêm de <a href="/admin/identidade?aba=dados">Dados e textos</a>; campo vazio não aparece no portal.</p>
+<form class="campos" method="post" action="/admin/identidade"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="bloco" value="sede"><input type="hidden" name="volta" value="/admin/identidade?aba=sede">
+<div class="grade2"><label>Título do bloco<input name="sede_titulo" value="{{ sd.titulo or '' }}" maxlength="120" placeholder="Sede e atendimento" {{ dis }}></label>
+<label>Nome do prédio (se houver)<input name="sede_predio" value="{{ sd.predio or '' }}" maxlength="160" placeholder="Ex.: Paço Municipal Prefeito Fulano de Tal" {{ dis }}></label>
+<label>Inauguração (dd/mm/aaaa ou só o ano)<input name="sede_inaugurada" value="{{ sd.inaugurada or '' }}" maxlength="10" pattern="(\d{2}/\d{2}/)?\d{4}" placeholder="Ex.: 15/03/1985" {{ dis }}></label>
+<label>Endereço da sede (se for diferente do endereço de atendimento)<input name="sede_endereco" value="{{ sd.endereco or '' }}" maxlength="300" {{ dis }}></label></div>
+<label>Descrição (história, o que funciona no prédio…)<textarea name="sede_descricao" rows="4" maxlength="900" {{ dis }}>{{ sd.descricao or '' }}</textarea></label>
+<div class="grade2"><label>Acessibilidade do prédio<input name="sede_acessibilidade" value="{{ sd.acessibilidade or '' }}" maxlength="300" placeholder="Ex.: rampa de acesso, elevador e banheiro adaptado" {{ dis }}></label>
+<label>Link do mapa (https://, opcional)<input name="sede_mapa" value="{{ sd.mapa or '' }}" inputmode="url" maxlength="600" placeholder="https://www.google.com/maps/…" {{ dis }}></label></div>
+{% if pode_cfg %}{{ acoes('Salvar dados da sede') }}{% endif %}</form></section>
+<section class="cx form-tela"><h2>Foto da sede</h2><p class="legal">PNG, JPG ou WEBP, até 3 MB. O ponto focal define o recorte em cada formato de tela.</p>
+{{ form_midia('sede', 'Foto da sede', sd.foto, volta='/admin/identidade?aba=sede') }}</section>
 
 {% elif aba == 'tema' %}
 <section class="cx">

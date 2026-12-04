@@ -1060,3 +1060,7 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .ato-rel a{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;color:var(--tx);text-decoration:none}.ato-rel a strong{color:var(--cor);text-decoration:underline}.ato-rel small{color:var(--sub)}
 .ato-texto .texto-rico{max-width:72ch;line-height:1.75}.ato-texto .texto-rico p{margin:0 0 12px}.ato-texto .ato-art{margin-top:18px}
 @media print{.ato-doc-acoes,.ato-leg>.acoes,.migalha{display:none}.ato-cab{background:none}}
+/* cartão da sede: dados do prédio (04/12/2026) */
+.paco .paco-predio{font-weight:600;color:var(--tx)}.paco .paco-desc{line-height:1.55}
+.paco-fatos{display:flex;flex-wrap:wrap;gap:8px 24px;margin:4px 0 0}.paco-fatos div{min-width:0}.paco-fatos dt{font-size:.8125rem;color:var(--sub);font-weight:600;text-transform:uppercase;letter-spacing:.04em}.paco-fatos dd{margin:2px 0 0}
+.paco .acoes{flex-wrap:wrap}.paco .acoes .btn{flex:0 0 auto}
