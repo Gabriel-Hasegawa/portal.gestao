@@ -1094,3 +1094,8 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
    o trilho continua rolando por toque, roda do mouse e teclado. Sem JavaScript as setas não aparecem e a barra fica. */
 .fileira:has(>.fil-nav:not([hidden]))>.fil-trilho{scrollbar-width:none}
 .fileira:has(>.fil-nav:not([hidden]))>.fil-trilho::-webkit-scrollbar{display:none}
+/* escala do projeto (04/12/2026): textos do cartão da sede e do bloco Conheça seguem "descrição de cartão = 15 px" (--fs-desc);
+   antes herdavam o texto base (17 px) e a chamada das câmeras usava 14 px. Títulos, rótulos (13/12 px) e números ficam como estão. */
+.paco .paco-predio,.paco .paco-desc,.paco-info dd{font-size:var(--fs-desc)}
+.conheca9 .c-txt>p:not(.legal){font-size:var(--fs-desc)}
+.c-vivo-txt>p:not(.c-vivo-selo){font-size:var(--fs-desc)}
