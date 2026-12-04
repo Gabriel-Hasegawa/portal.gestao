@@ -3360,3 +3360,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 04/12/2026 — Facebook: HTTP 400 no pmbora corrigido
 - Causa: linha facebook com conta 4762673447301131 (ID antigo, não é página); coleta preferia esse ID ao pagina_id do token (104322921618544, que responde 200 — conferido no nó só com leitura). redes.contas passa a usar o ID do token; sync_meta limpa o antigo; erro da Graph mostra o motivo.
 - Testes: integracoes_simples (novo caso), fase9, rodape ok.
+
+## 04/12/2026 — Painel: admin.js quebrado desde a mescla de 03/12 (editor sem formatação)
+- Causa: a mescla 26f2860 perdeu o fechamento do bloco de fotos em lote do Conheça; o admin.js parava com erro de sintaxe e nenhum script do painel rodava (editor de texto em todas as telas, envio em lote, abas da sessão, envio de vídeos). Corrigido e conferido no navegador numa instância de teste (justificar, centralizar e à direita gravam al-just/al-centro/al-dir). Editor também guarda o cursor no input/selectionchange.
+- Lição: depois de mesclar, rodar node --check nos .js de app/static.
