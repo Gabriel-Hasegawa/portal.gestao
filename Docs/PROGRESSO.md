@@ -3398,3 +3398,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 04/12/2026 — Serviços em destaque, menus e atalhos aceitam http://
 - Pedido do usuário: não cadastrava Holerite Online (http://borasp.dcfiorilli.com.br:8081/sipweb/) porque só aceitava https://. menus.destino_valido aceita http(s)://; serviço http abre em nova aba. Testes servicos_destaque, ajustes8 ok.
+
+## 04/12/2026 — Serviços em destaque: ícones e largura total
+- Pedido do usuário: escolher ícone de uma biblioteca no cadastro; fundo do item na largura do quadro; serviços da Carta com ícone do assunto. menus.ICONES_SERVICO + icone_palpite; migração 060. Testes servicos_destaque, ajustes8, painel_admin, fase10 ok. Não conferido no navegador (limite de uso).
