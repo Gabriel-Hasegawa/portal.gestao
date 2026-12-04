@@ -688,8 +688,9 @@ async def identidade_post(request: Request):
     if f.get('bloco') == 'sede':  # 04/12/2026: aba Sede, com os dados do prédio que completam o cartão da página inicial
         sd = ident.setdefault('sede', {})
         inaug = ' '.join(str(f.get('sede_inaugurada') or '').split())
-        if inaug and not re.fullmatch(r'(\d{2}/\d{2}/)?\d{4}', inaug):
-            return ir('/admin/identidade?aba=sede', 'Inauguração: use dd/mm/aaaa ou só o ano (aaaa).', request)
+        if inaug and (not re.fullmatch(r'(\d{2}/\d{2}/)?\d{4}', inaug) or not 1700 <= int(inaug[-4:]) <= config.hoje().year
+                      or (len(inaug) == 10 and not (1 <= int(inaug[:2]) <= 31 and 1 <= int(inaug[3:5]) <= 12))):
+            return ir('/admin/identidade?aba=sede', 'Inauguração: use dd/mm/aaaa ou só o ano (aaaa), com data válida.', request)
         from . import estrutura as EST
         try:
             lat, lon = EST.ler_posicao(str(f.get('sede_posicao') or '')[:60])

@@ -63,4 +63,7 @@ if u:
     hu = anon.get(f"/estrutura/{u['slug']}").text
     checa('openstreetmap.org/directions?route=%3B-22.200000%2C-50.600000' in hu and 'Como chegar' in hu and 'Ver no mapa' in hu, 'unidade: Ver no mapa e Como chegar')
     checa('ver no mapa' in anon.get('/estrutura').text, 'lista da estrutura: ver no mapa')
+r = pm.post('/admin/identidade', data={'csrf': tok(pm, U), 'bloco': 'sede', 'volta': U, 'sede_titulo': 'Paço Municipal', 'sede_inaugurada': '01/01/0101'}, follow_redirects=True)
+checa('data válida' in r.text, 'inauguração com ano impossível recusada')
+checa('class="paco-info"' in secao(anon.get('/').text), 'cartão com a lista de informações')
 print('ERROS:', len(erros), *erros, sep='\n' if erros else ' ')

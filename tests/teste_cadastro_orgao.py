@@ -96,7 +96,7 @@ checa('Borá' not in pt.get('/transparencia').text and pt.get('/transparencia').
 for u in ('/', '/diario', '/transparencia', '/comunicados', '/fale-conosco'):
     t = pt.get(u).text
     checa('910' not in t and 'Borá' not in t, f'{u} do órgão novo sem a lei nem o nome do piloto')
-checa('<p class="sub"> · ' not in h.text and '>· ' not in h.text and 'Rua de Teste, 1 · (00) 0000-0000' in h.text, 'contato da sede montado sem separador sobrando')
+checa('<p class="sub"> · ' not in h.text and '>· ' not in h.text and 'Rua de Teste, 1</dd>' in h.text and '(00) 0000-0000</a>' in h.text, 'contato da sede montado sem separador sobrando')
 adm = TestClient(app, base_url='http://pmteste.localhost')
 r = primeiro_acesso(adm, 'admin@pmteste.localhost', 'senhaNovaTeste123')
 checa(r is not None and r.status_code == 200 and 'Visão geral' in r.text, 'administrador abre o convite, cria a senha e cadastra o 2º fator')

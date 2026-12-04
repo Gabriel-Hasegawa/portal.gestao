@@ -4,13 +4,20 @@
 {% macro cartao_paco(lado=False) %}{% set sd = ident.sede or {} %}
 <section class="paco{{ ' paco-lado' if lado }}" aria-labelledby="h-sede">
 {% if sd.foto and sd.foto.url %}<img src="{{ sd.foto.url }}" alt="{{ sd.foto.alt }}" loading="lazy" style="object-position:{{ sd.foto.foco_x|default(50) }}% {{ sd.foto.foco_y|default(50) }}%">{% endif %}
-<div class="txt"><h2 id="h-sede">{{ sd.titulo or 'Sede e atendimento' }}</h2>
-{% if sd.predio %}<p class="paco-predio">{{ sd.predio }}</p>{% endif %}
+<div class="txt"><p class="paco-rot">{{ 'Sede da Câmara' if leg else 'Sede da Prefeitura' }}</p><h2 id="h-sede">{{ sd.titulo or 'Sede e atendimento' }}</h2>
+{% if sd.predio %}<p class="paco-predio">{{ icone('predio', 18) }}<span>{{ sd.predio }}</span></p>{% endif %}
 {% if sd.descricao %}<p class="paco-desc">{{ sd.descricao }}</p>{% endif %}
-{% if ident.horario %}<p>Atendimento ao público: {{ ident.horario }}.</p>{% endif %}
-{% set contato = [sd.endereco or ident.endereco, ident.telefone]|select|join(' · ') %}{% if contato %}<p class="sub">{{ contato }}</p>{% endif %}
-{% if sd.inaugurada or sd.acessibilidade %}<dl class="paco-fatos">{% if sd.inaugurada %}<div><dt>Inauguração</dt><dd>{{ sd.inaugurada }}</dd></div>{% endif %}{% if sd.acessibilidade %}<div><dt>Acessibilidade</dt><dd>{{ sd.acessibilidade }}</dd></div>{% endif %}</dl>{% endif %}
-<div class="acoes"><a class="btn" href="/estrutura">{{ icone('estrutura', 18) }}{{ 'Departamentos da Câmara' if leg else 'Secretarias e departamentos' }}</a><a class="btn sec" href="/fale-conosco">Fale conosco</a>{% set rota = sd.mapa or (('https://www.openstreetmap.org/directions?route=%3B' ~ sd.lat ~ '%2C' ~ sd.lon) if sd.lat is not none and sd.lat is defined and sd.lon is not none else '') %}{% if rota %}<a class="btn sec" href="{{ rota }}" target="_blank" rel="noopener">{{ icone('local', 18) }}Como chegar<span class="sr"> (mapa, abre outro site em nova aba)</span></a>{% endif %}</div></div>
+{% set tel = ident.telefone %}{% set ender = sd.endereco or ident.endereco %}
+{% if ident.horario or ender or tel or sd.inaugurada or sd.acessibilidade %}<dl class="paco-info">
+{% if ident.horario %}<div><dt>{{ icone('relogio', 18) }}<span>Atendimento</span></dt><dd>{{ ident.horario }}</dd></div>{% endif %}
+{% if ender %}<div><dt>{{ icone('local', 18) }}<span>Endereço</span></dt><dd>{{ ender }}</dd></div>{% endif %}
+{% if tel %}<div><dt>{{ icone('telefone', 18) }}<span>Telefone</span></dt><dd><a href="tel:+55{{ tel|replace('(', '')|replace(')', '')|replace(' ', '')|replace('-', '') }}">{{ tel }}</a></dd></div>{% endif %}
+{% if sd.inaugurada %}<div><dt>{{ icone('calendario', 18) }}<span>Inauguração</span></dt><dd>{{ sd.inaugurada }}</dd></div>{% endif %}
+{% if sd.acessibilidade %}<div><dt>{{ icone('acess', 18) }}<span>Acessibilidade</span></dt><dd>{{ sd.acessibilidade }}</dd></div>{% endif %}
+</dl>{% endif %}
+{% set rota = sd.mapa or (('https://www.openstreetmap.org/directions?route=%3B' ~ sd.lat ~ '%2C' ~ sd.lon) if sd.lat is not none and sd.lat is defined and sd.lon is not none else '') %}
+<div class="paco-acoes"><a class="btn" href="/estrutura">{{ icone('estrutura', 18) }}{{ 'Departamentos da Câmara' if leg else 'Secretarias e departamentos' }}</a>
+<a class="btn sec" href="/fale-conosco">{{ icone('email', 18) }}Fale conosco</a>{% if rota %}<a class="btn sec" href="{{ rota }}" target="_blank" rel="noopener">{{ icone('local', 18) }}Como chegar<span class="sr"> (mapa, abre outro site em nova aba)</span></a>{% endif %}</div></div>
 </section>{% endmacro %}
 {% block classe_main %}home{% endblock %}
 {% from 'partials/cartoes.html' import cartao %}
