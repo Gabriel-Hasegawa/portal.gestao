@@ -3407,3 +3407,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 04/12/2026 — Cartão da sede: título e botão da Estrutura
 - Pedido do usuário: tirar o rótulo Sede da Prefeitura; botão segue o tipo das unidades da Estrutura (secretaria/departamento/diretoria, só ativas e publicadas). Sem unidades: Secretarias e departamentos. Testes sede_dados, estrutura ok.
+
+## 04/12/2026 — Licitações: cadastro manual, fontes publicadas e em aberto
+- Pedido do usuário: valor de R$ 140 mi fora da realidade (sistema de compras com registro de preços de R$ 100 mi + PNCP repetindo os mesmos processos). Painel Licitações com cadastro manual e escolha das fontes; página abre nas em aberto; PNCP grava prazo de propostas; ano real do sistema de compras. Migração 061. Testes licitacoes_manual, legislacao_cadastro, fase9 ok; painel igual ao main.
