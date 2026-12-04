@@ -788,6 +788,8 @@ nav.menu a{font-size:var(--fs-menu)}
 .vg.pagina{grid-template-columns:minmax(0,1fr)}
 .vg-frame{aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0B1620}
 .vg-frame iframe{width:100%;height:100%;border:0;display:block}
+.vg-frame video{width:100%;height:100%;display:block;background:#000}
+.vg-sem{display:block;width:100%;height:100%;background:linear-gradient(135deg,#22384F,#0E1C2B)}
 .vg-frame.vg-ex{display:grid;place-items:center;padding:24px;text-align:center;color:#fff;font-size:var(--fs-desc);background:linear-gradient(135deg,#22384F,#0E1C2B)}
 .vg-agora{margin:8px 0 0;font-weight:700;font-size:var(--fs-h3-p)}
 

@@ -80,48 +80,75 @@ async def selos_post(request: Request):
     return ir('/admin/selos', 'Selo cadastrado.' + ('' if d['visivel'] else ' Está oculto: marque “Mostrar no portal” para publicar.'), request)
 
 # ---------------- vídeos ----------------
+# 04/12/2026: a galeria é só de vídeos ENVIADOS ao portal (arquivo próprio). Os do YouTube aparecem em "Nas redes".
 @r.get('/videos')
 def videos(request: Request):
     u = exige(request, 'editar'); b = request.state.orgao['banco']
-    lista = db.todos(b, 'SELECT * FROM videos ORDER BY exemplo DESC, publicado_em DESC NULLS LAST, id DESC')
-    from .web import ctx_orgao
-    mods = ctx_orgao(request)['mods']
-    n_tv = len([v for v in VT.galeria(b, mods, limite=0) if v['origem'] == 'transmissao'])
-    return T('vitrine_videos', request, u, videos=lista, n_transmissoes=n_tv, com_transm=bool(mods.get('transm') or mods.get('audiencias')))
+    todos = db.todos(b, 'SELECT * FROM videos ORDER BY exemplo DESC, publicado_em DESC NULLS LAST, id DESC')
+    lista = [dict(v, tamanho_txt=VT.tamanho_txt(v['tamanho'])) for v in todos if v['arquivo'] or v['exemplo']]
+    antigos = [v for v in todos if not v['arquivo'] and not v['exemplo']]
+    return T('vitrine_videos', request, u, videos=lista, antigos=antigos, max_mb=VT.VIDEO_MAX // 1048576, hoje=date.today().isoformat())
+
+@r.post('/videos/pedaco')
+async def videos_pedaco(request: Request):
+    """Um pedaço (até 8 MB) do vídeo em envio; o proxy limita cada requisição a 25 MB."""
+    exige(request, 'editar'); o = request.state.orgao
+    from fastapi.responses import JSONResponse
+    from .web import ler_form
+    f = await ler_form(request)
+    a = _arquivo(f, 'pedaco')
+    try:
+        if a is None:
+            raise ValueError('Pedaço não recebido.')
+        dados = await a.read(VT.PEDACO_MAX + 1)
+        n = int(f.get('n') or -1) if str(f.get('n') or '').isdigit() else -1
+        await run_in_threadpool(VT.receber_pedaco, o, str(f.get('envio') or ''), n, dados)
+    except ValueError as e:
+        return JSONResponse({'ok': False, 'erro': str(e)}, status_code=400)
+    return JSONResponse({'ok': True})
 
 @r.post('/videos')
 async def videos_post(request: Request):
-    u = exige(request, 'editar'); b = request.state.orgao['banco']
+    u = exige(request, 'editar'); o = request.state.orgao; b = o['banco']
     from .web import ler_form
     f = await ler_form(request)
     acao, vid = f.get('acao', ''), int(f.get('id') or 0) if str(f.get('id') or '0').isdigit() else 0
     v = db.um(b, 'SELECT * FROM videos WHERE id=%s', (vid,)) if vid else None
     if acao == 'apagar' and v:
         db.exe(b, 'DELETE FROM videos WHERE id=%s', (vid,))
+        for k in ('arquivo', 'capa'):
+            VT.apagar_arquivo(o, v[k])
         auditar(request, f"Vídeo apagado da galeria: {v['titulo']}")
-        return ir('/admin/videos', 'Vídeo apagado da galeria (no YouTube ele continua).', request)
+        return ir('/admin/videos', 'Vídeo apagado do portal.' if v['arquivo'] else 'Vídeo apagado da galeria (no YouTube ele continua).', request)
     if acao == 'visivel' and v:
         db.exe(b, 'UPDATE videos SET visivel = NOT visivel WHERE id=%s', (vid,))
         auditar(request, f"Vídeo {'ocultado' if v['visivel'] else 'mostrado'}: {v['titulo']}")
         return ir('/admin/videos', 'Vídeo ' + ('ocultado.' if v['visivel'] else 'mostrado no portal.'), request)
-    if acao != 'adicionar':
+    if acao != 'enviar':
         return ir('/admin/videos', '', request)
-    yid = VT.youtube_id(f.get('link', ''))
     titulo = ' '.join(str(f.get('titulo') or '').split())
-    if not yid:
-        return ir('/admin/videos', 'Não salvo: cole o link do vídeo no YouTube (youtube.com/watch?v=…, youtu.be/…, /shorts/… ou /live/…).', request)
+    envio, partes = str(f.get('envio') or ''), int(f.get('partes') or 0) if str(f.get('partes') or '').isdigit() else 0
     if not 3 <= len(titulo) <= 160:
         return ir('/admin/videos', 'Não salvo: o título deve ter de 3 a 160 caracteres.', request)
-    if db.um(b, 'SELECT 1 FROM videos WHERE youtube_id=%s', (yid,)):
-        return ir('/admin/videos', 'Este vídeo já está na galeria.', request)
     try:
-        quando = date.fromisoformat(f['publicado_em']) if f.get('publicado_em') else None
+        quando = date.fromisoformat(f['publicado_em']) if f.get('publicado_em') else date.today()
     except ValueError:
         return ir('/admin/videos', 'Não salvo: data inválida.', request)
-    db.exe(b, 'INSERT INTO videos (titulo, youtube_id, descricao, publicado_em, criado_por) VALUES (%s,%s,%s,%s,%s)',
-           (titulo, yid, str(f.get('descricao') or '').strip()[:500], quando, u['nome']))
-    auditar(request, f'Vídeo acrescentado à galeria: {titulo}')
-    return ir('/admin/videos', 'Vídeo acrescentado à galeria.', request)
+    capa = ''
+    try:
+        url, tam = await run_in_threadpool(VT.concluir_envio, o, envio, partes)
+    except ValueError as e:
+        return ir('/admin/videos', f'Não salvo: {e}', request)
+    c = _arquivo(f, 'capa')
+    if c:
+        try:
+            capa = VT.guardar_imagem(o, await c.read(3 * 1024 * 1024 + 1), largura_max=960)
+        except ValueError:
+            capa = ''  # sem capa o vídeo entra assim mesmo (fundo escuro com o botão de tocar)
+    db.exe(b, 'INSERT INTO videos (titulo, arquivo, capa, tamanho, descricao, publicado_em, criado_por) VALUES (%s,%s,%s,%s,%s,%s,%s)',
+           (titulo, url, capa, tam, str(f.get('descricao') or '').strip()[:500], quando, u['nome']))
+    auditar(request, f'Vídeo enviado à galeria: {titulo} ({VT.tamanho_txt(tam)})')
+    return ir('/admin/videos', 'Vídeo enviado e publicado na galeria.', request)
 
 # ---------------- câmeras ----------------
 @r.get('/cameras')

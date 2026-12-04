@@ -56,7 +56,7 @@ def guardar_documento(o, dados: bytes) -> str:
     return f'/midia/{nome}'
 
 def apagar_arquivo(o, url):
-    m = re.match(r'^/midia/([0-9a-f]{32}\.(?:webp|png|jpg|pdf))$', url or '')
+    m = re.match(r'^/midia/([0-9a-f]{32}\.(?:webp|png|jpg|pdf|mp4|webm))$', url or '')
     if m:
         (pasta_midia(o) / m.group(1)).unlink(missing_ok=True)
 
@@ -117,17 +117,81 @@ def youtube_id(texto):
     return m.group(1) if m else ''
 
 def galeria(b, mods, limite=7):
-    """Vídeos da galeria + gravações de transmissões (YouTube), do mais recente para o mais antigo. Exemplos por último."""
-    itens = [dict(v, origem='galeria', quando=v['publicado_em']) for v in db.todos(b, 'SELECT * FROM videos WHERE visivel ORDER BY exemplo, publicado_em DESC NULLS LAST, id DESC')]
-    if mods.get('transm') or mods.get('audiencias'):
-        ja = {v['youtube_id'] for v in itens}
-        for t in db.todos(b, "SELECT * FROM transmissoes WHERE NOT ao_vivo AND length(video)=11 AND (encerrada_em IS NOT NULL OR previsto_para < now()) ORDER BY coalesce(encerrada_em, previsto_para) DESC NULLS LAST LIMIT 30"):
-            if t['video'] not in ja:
-                q = t['encerrada_em'] or t['previsto_para']
-                itens.append({'id': t['id'], 'titulo': t['titulo'], 'youtube_id': t['video'], 'descricao': t['tipo'], 'exemplo': False, 'origem': 'transmissao',
-                              'quando': q.date() if q else None})
+    """Galeria de vídeos (04/12/2026): só os vídeos ENVIADOS ao portal pelo painel (arquivo próprio), do mais recente
+    para o mais antigo; exemplos por último. Os vídeos do YouTube aparecem no bloco "Nas redes" (feed do canal) e a
+    transmissão só aparece enquanto está ao vivo, por isso nenhum dos dois entra aqui."""
+    itens = [dict(v, origem='galeria', quando=v['publicado_em'] or v['criado_em'].date())
+             for v in db.todos(b, "SELECT * FROM videos WHERE visivel AND (arquivo <> '' OR exemplo) ORDER BY exemplo, publicado_em DESC NULLS LAST, id DESC")]
     itens.sort(key=lambda v: (v['exemplo'], -(v['quando'].toordinal() if v['quando'] else 0)))
     return itens[:limite] if limite else itens
+
+# ---------------- envio de vídeo em pedaços (04/12/2026) ----------------
+# O proxy aceita no máximo 25 MB por requisição: o navegador manda o arquivo em pedaços de 8 MB e o portal junta.
+VIDEO_MAX = 300 * 1024 * 1024
+PEDACO_MAX = 10 * 1024 * 1024
+MAX_PEDACOS = VIDEO_MAX // (8 * 1024 * 1024) + 2
+ENVIO_ID = re.compile(r'^[0-9a-f]{32}$')
+
+def _pasta_envios(o):
+    p = Path(config.DADOS_DIR) / o['slug'] / 'envios'
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+def _limpar_envios(o, horas=24):
+    import time
+    lim = time.time() - horas * 3600
+    for f in _pasta_envios(o).glob('*'):
+        try:
+            if f.stat().st_mtime < lim:
+                f.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+def tipo_video(cab: bytes) -> str:
+    """mp4 (ISO BMFF: 'ftyp' no byte 4) ou webm (EBML); '' se não for vídeo aceito. Conferido pelo conteúdo."""
+    if len(cab) >= 12 and cab[4:8] == b'ftyp' and cab[8:12] not in (b'heic', b'heix', b'avif', b'mif1', b'msf1'):
+        return 'mp4'
+    if cab[:4] == b'\x1a\x45\xdf\xa3':
+        return 'webm'
+    return ''
+
+def receber_pedaco(o, envio: str, n: int, dados: bytes):
+    if not ENVIO_ID.match(envio or '') or not 0 <= n < MAX_PEDACOS:
+        raise ValueError('Envio inválido.')
+    if not dados or len(dados) > PEDACO_MAX:
+        raise ValueError('Pedaço vazio ou grande demais.')
+    if n == 0:
+        _limpar_envios(o)
+        if not tipo_video(dados[:32]):
+            raise ValueError('Envie o vídeo em MP4 (H.264, o formato do celular e da maioria das câmeras) ou WEBM.')
+    (_pasta_envios(o) / f'{envio}.{n}').write_bytes(dados)
+
+def concluir_envio(o, envio: str, partes: int):
+    """Junta os pedaços, confere tipo e tamanho e grava em /midia. Devolve (url, tamanho em bytes)."""
+    if not ENVIO_ID.match(envio or '') or not 1 <= partes <= MAX_PEDACOS:
+        raise ValueError('Envio inválido.')
+    pasta = _pasta_envios(o)
+    arqs = [pasta / f'{envio}.{i}' for i in range(partes)]
+    try:
+        if not all(a.is_file() for a in arqs):
+            raise ValueError('O envio não chegou inteiro. Tente de novo.')
+        total = sum(a.stat().st_size for a in arqs)
+        if total > VIDEO_MAX:
+            raise ValueError(f'Vídeo maior que {VIDEO_MAX // 1048576} MB.')
+        ext = tipo_video(arqs[0].read_bytes()[:32])
+        if not ext:
+            raise ValueError('Envie o vídeo em MP4 ou WEBM.')
+        nome = f'{secrets.token_hex(16)}.{ext}'
+        with open(pasta_midia(o) / nome, 'wb') as dst:
+            for a in arqs:
+                dst.write(a.read_bytes())
+        return f'/midia/{nome}', total
+    finally:
+        for a in arqs:
+            a.unlink(missing_ok=True)
+
+def tamanho_txt(n):
+    return f'{(n or 0) / 1048576:.1f} MB'.replace('.', ',')
 
 MAX_CAMERAS_GALERIA = 2
 
@@ -138,7 +202,7 @@ def sortear_cameras(cams, n=MAX_CAMERAS_GALERIA):
     return escolha + random.sample(ex, min(n - len(escolha), len(ex)))
 
 def galeria_unica(b, mods, defeso, limite_videos=7, fotos=None):
-    """Seção única (26/11/2026) em 2 colunas: à esquerda (mais larga) os vídeos do YouTube, em destaque + lista;
+    """Seção única (26/11/2026) em 2 colunas: à esquerda (mais larga) os vídeos da galeria (desde 04/12/2026, os enviados ao portal), em destaque + lista;
     à direita as câmeras ao vivo, no máximo 2, sorteadas a cada carregamento; todas ficam em /cameras-ao-vivo (mapa).
     No período eleitoral os vídeos saem e as câmeras ficam.
     fotos (home): quando as câmeras já aparecem no "Conheça" e há álbuns, a 2ª coluna vira a galeria de fotos
@@ -372,7 +436,7 @@ def semear_exemplos(o, cameras_tambem=False):
                    (nome, inst, como, nota, date(hoje.year, 1, 1), f'/static/img/{img}', i, 'exemplo do piloto')); n += 1
     if not db.um(b, 'SELECT 1 FROM videos LIMIT 1'):
         for i, t in enumerate(VIDEOS_EXEMPLO):
-            db.exe(b, "INSERT INTO videos (titulo, descricao, publicado_em, exemplo, criado_por) VALUES (%s,'Ilustração: aqui aparece o vídeo do canal oficial no YouTube.',%s,TRUE,'exemplo do piloto')",
+            db.exe(b, "INSERT INTO videos (titulo, descricao, publicado_em, exemplo, criado_por) VALUES (%s,'Ilustração: aqui aparece o vídeo enviado pelo órgão.',%s,TRUE,'exemplo do piloto')",
                    (t, date.fromordinal(hoje.toordinal() - i * 7))); n += 1
     if cameras_tambem and not db.um(b, 'SELECT 1 FROM cameras LIMIT 1'):
         for i, (nome, local) in enumerate(CAMERAS_EXEMPLO):

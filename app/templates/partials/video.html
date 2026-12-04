@@ -1,16 +1,16 @@
-{# seção de vídeos e câmeras (home e /videos), 26/11/2026: 2 colunas — vídeos do YouTube (mais larga) e câmeras ao vivo
+{# seção de vídeos e câmeras (home e /videos), 26/11/2026: 2 colunas — galeria de vídeos (desde 04/12/2026 os enviados ao portal; mais larga) e câmeras ao vivo
    (no máximo 2, sorteadas; "Mais câmeras" leva a /cameras-ao-vivo, com o mapa).
-   Cada capa é um botão: o player do YouTube ou o vídeo da câmera só carregam no clique. #}
-{% macro capa_video(v, palco=False) %}{% set img = ('https://i.ytimg.com/vi/' ~ v.youtube_id ~ ('/hqdefault.jpg' if palco else '/mqdefault.jpg')) if v.youtube_id else '/static/img/exemplo-video.svg' %}
-<button type="button" class="vg-capa{{ ' palco' if palco }}" data-yt="{{ v.youtube_id }}" data-titulo="{{ v.titulo }}" aria-label="{{ ('Assistir: ' ~ v.titulo) if v.youtube_id else (v.titulo ~ ' (exemplo, sem vídeo)') }}"><span class="vg-img"><img src="{{ img }}" alt="" loading="lazy"><span class="vg-play" aria-hidden="true">{{ icone('play', 26 if palco else 18) }}</span></span>
-<span class="vg-txt"><strong>{{ v.titulo }}</strong><small>{% if v.quando %}{{ v.quando|br }}{% endif %}{% if v.origem == 'transmissao' %} · {{ v.descricao }}{% endif %}{% if v.exemplo %} <span class="exemplo">exemplo</span>{% endif %}</small></span></button>{% endmacro %}
+   Cada capa é um botão: o vídeo ou a câmera só carregam no clique. #}
+{% macro capa_video(v, palco=False) %}{# 04/12/2026: vídeos enviados ao portal (arquivo próprio, tocam no player do navegador); o YouTube fica no bloco "Nas redes" #}{% set img = v.capa or (('https://i.ytimg.com/vi/' ~ v.youtube_id ~ ('/hqdefault.jpg' if palco else '/mqdefault.jpg')) if (v.youtube_id and not v.arquivo) else ('' if v.arquivo else '/static/img/exemplo-video.svg')) %}
+<button type="button" class="vg-capa{{ ' palco' if palco }}" data-yt="{{ v.youtube_id if not v.arquivo }}" data-arq="{{ v.arquivo }}" data-titulo="{{ v.titulo }}" aria-label="{{ ('Assistir: ' ~ v.titulo) if (v.arquivo or v.youtube_id) else (v.titulo ~ ' (exemplo, sem vídeo)') }}"><span class="vg-img">{% if img %}<img src="{{ img }}" alt="" loading="lazy">{% else %}<span class="vg-sem" aria-hidden="true"></span>{% endif %}<span class="vg-play" aria-hidden="true">{{ icone('play', 26 if palco else 18) }}</span></span>
+<span class="vg-txt"><strong>{{ v.titulo }}</strong><small>{% if v.quando %}{{ v.quando|br }}{% endif %}{% if v.exemplo %} <span class="exemplo">exemplo</span>{% endif %}</small></span></button>{% endmacro %}
 
 {% macro camera(c) %}<div class="cam{{ ' exemplo-cam' if c.exemplo }}"{% if not c.exemplo %} data-cam="/cameras/{{ c.id }}/" data-titulo="Câmera ao vivo: {{ c.nome }}"{% endif %}>
 {% if c.exemplo %}<img src="/static/img/exemplo-camera.svg" alt="" loading="lazy"><span class="cam-aviso">Ilustração: aqui aparece a imagem ao vivo</span>{% else %}{% if c.miniatura %}<img class="cam-mini" src="{{ c.miniatura }}" alt="" loading="lazy">{% else %}<span class="cam-fundo" aria-hidden="true">{{ icone('camera', 44) }}</span>{% endif %}<button type="button" class="cam-play">{{ icone('play', 18) }}Assistir ao vivo<span class="sr">: {{ c.nome }}</span></button><span class="cam-vivo" aria-hidden="true">AO VIVO</span>{% endif %}</div>
 <p class="cam-nome"><strong>{{ c.nome }}</strong>{% if c.local %}<small>{{ c.local }}</small>{% endif %}{% if c.exemplo %}<span class="exemplo">exemplo</span>{% endif %}</p>{% endmacro %}
 
 {% macro galeria(g, pagina=False) %}<div class="vc{{ ' dois' if g.videos and (g.cameras or g.fotos) }}{{ ' pagina' if pagina }}">
-{% if g.videos %}<div class="vc-videos"><h3 class="vc-tit">{{ icone('play', 20) }}Vídeos do YouTube</h3>
+{% if g.videos %}<div class="vc-videos"><h3 class="vc-tit">{{ icone('play', 20) }}Galeria de vídeos</h3>
 <div class="vg{{ ' pagina' if pagina }}" data-galeria><div class="vg-palco">{{ capa_video(g.videos.palco, True) }}</div>
 {% if g.videos.lista %}<ul class="vg-lista" aria-label="Outros vídeos">{% for v in g.videos.lista %}<li>{{ capa_video(v) }}</li>{% endfor %}</ul>{% endif %}</div></div>{% endif %}
 {% if g.cameras %}<div class="vc-cams"><h3 class="vc-tit"><span class="vc-vivo" aria-hidden="true"></span>Câmeras ao vivo</h3>

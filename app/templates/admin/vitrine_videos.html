@@ -1,14 +1,25 @@
 {% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, vazio with context %}{% from 'admin/_midia.html' import abas_midia with context %}
 {% block h1 %}Fotos e vídeos{% endblock %}
 {% block conteudo %}{% set C = csrf_token(request) %}{{ abas_midia('videos') }}
-{{ cab('Vídeos do canal oficial no YouTube que aparecem na página inicial (bloco “Vídeos e câmeras ao vivo”, coluna dos vídeos) e em /videos. O portal guarda só o código do vídeo e só carrega o player do YouTube (modo de privacidade) quando a pessoa clica. No período eleitoral os vídeos saem do ar (as câmeras continuam).') }}
-{% if com_transm %}<p class="legal">As gravações de <a href="/admin/transmissoes">Transmissões</a> com vídeo do YouTube entram na galeria automaticamente ({{ n_transmissoes }} hoje).</p>{% endif %}
-<section class="cx form-tela"><h2>Acrescentar vídeo</h2><form class="campos" method="post" action="/admin/videos"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="adicionar">
-<div class="grade2"><label>Link do vídeo no YouTube<input name="link" required maxlength="300" placeholder="https://www.youtube.com/watch?v=…"></label><label>Título<input name="titulo" required maxlength="160"></label>
-<label>Data de publicação<input name="publicado_em" type="date"></label><label>Descrição curta (opcional)<input name="descricao" maxlength="500"></label></div>
-<div class="acoes-form"><button class="btn">Acrescentar</button></div></form></section>
-{% if videos %}<div class="tabela"><table><caption class="sr">Vídeos da galeria</caption><thead><tr><th scope="col">Vídeo</th><th scope="col">Data</th><th scope="col">Portal</th><th scope="col">Ações</th></tr></thead><tbody>
-{% for v in videos %}<tr><td>{% if v.youtube_id %}<img src="https://i.ytimg.com/vi/{{ v.youtube_id }}/default.jpg" alt="" width="64" height="48" style="vertical-align:middle;border-radius:4px;margin-right:8px">{% endif %}{{ v.titulo }}{% if v.exemplo %} <span class="chip alerta">exemplo</span>{% endif %}</td><td>{{ v.publicado_em|br if v.publicado_em else '—' }}</td><td><span class="chip {{ 'ok' if v.visivel }}">{{ 'visível' if v.visivel else 'oculto' }}</span></td>
+{{ cab('Vídeos enviados pelo próprio órgão, guardados no portal. Aparecem na página inicial (bloco “Vídeos e câmeras ao vivo”) e em /videos, e só começam a carregar quando a pessoa clica. Os vídeos do canal no YouTube (inclusive as gravações das transmissões) aparecem sozinhos no bloco “Nas redes”; a transmissão aparece na página inicial só enquanto está ao vivo. No período eleitoral os vídeos saem do ar (as câmeras continuam).') }}
+<section class="cx form-tela"><h2>Enviar vídeo</h2>
+<form class="campos" method="post" action="/admin/videos" data-envio-video data-max="{{ max_mb }}"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="enviar">
+<label>Arquivo do vídeo <small>(MP4 ou WEBM, até {{ max_mb }} MB; o MP4 do celular serve)</small><input name="video" type="file" accept="video/mp4,video/webm,.mp4,.m4v,.webm" required></label>
+<div class="grade2"><label>Título<input name="titulo" required minlength="3" maxlength="160"></label>
+<label>Data de publicação<input name="publicado_em" type="date" value="{{ hoje }}"></label></div>
+<label>Descrição curta (opcional)<input name="descricao" maxlength="500"></label>
+<p class="legal">A capa é tirada sozinha de um quadro do começo do vídeo. Vídeos longos demoram para enviar: deixe a página aberta até terminar.</p>
+<div data-progresso hidden><progress max="100" value="0" style="width:100%"></progress><p class="legal" role="status" aria-live="polite" data-situacao></p></div>
+<div class="acoes-form"><button class="btn">Enviar vídeo</button></div></form>
+<noscript><p class="msg alerta">Para enviar vídeos, o JavaScript do navegador precisa estar ligado.</p></noscript></section>
+{% if videos %}<div class="tabela"><table><caption class="sr">Vídeos da galeria</caption><thead><tr><th scope="col">Vídeo</th><th scope="col">Data</th><th scope="col">Tamanho</th><th scope="col">Portal</th><th scope="col">Ações</th></tr></thead><tbody>
+{% for v in videos %}<tr><td>{% if v.capa %}<img src="{{ v.capa }}" alt="" width="85" height="48" style="vertical-align:middle;border-radius:4px;margin-right:8px;object-fit:cover">{% endif %}{% if v.arquivo %}<a href="{{ v.arquivo }}" target="_blank" rel="noopener">{{ v.titulo }}</a>{% else %}{{ v.titulo }}{% endif %}{% if v.exemplo %} <span class="chip alerta">exemplo</span>{% endif %}</td><td>{{ v.publicado_em|br if v.publicado_em else '—' }}</td><td>{{ v.tamanho_txt if v.arquivo else '—' }}</td><td><span class="chip {{ 'ok' if v.visivel }}">{{ 'visível' if v.visivel else 'oculto' }}</span></td>
 <td><form class="inline" method="post" action="/admin/videos"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ v.id }}"><button class="btn sec" name="acao" value="visivel">{{ 'Ocultar' if v.visivel else 'Mostrar' }}</button> <button class="btn perigo" name="acao" value="apagar">Apagar</button></form></td></tr>{% endfor %}
-</tbody></table></div>{% else %}{{ vazio('Nenhum vídeo na galeria.') }}{% endif %}
+</tbody></table></div>{% else %}{{ vazio('Nenhum vídeo enviado ainda.') }}{% endif %}
+{% if antigos %}<section class="cx"><h2>Links do YouTube cadastrados antes</h2>
+<p>Até 04/12/2026 a galeria guardava links do YouTube. Eles <strong>não aparecem mais</strong> na galeria: os vídeos do canal já aparecem no bloco “Nas redes” da página inicial. Pode apagá-los daqui (no YouTube eles continuam).</p>
+<div class="tabela"><table><caption class="sr">Links antigos do YouTube</caption><thead><tr><th scope="col">Vídeo</th><th scope="col">Data</th><th scope="col">Ações</th></tr></thead><tbody>
+{% for v in antigos %}<tr><td><img src="https://i.ytimg.com/vi/{{ v.youtube_id }}/default.jpg" alt="" width="64" height="48" style="vertical-align:middle;border-radius:4px;margin-right:8px">{{ v.titulo }}</td><td>{{ v.publicado_em|br if v.publicado_em else '—' }}</td>
+<td><form class="inline" method="post" action="/admin/videos"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ v.id }}"><button class="btn perigo" name="acao" value="apagar">Apagar</button></form></td></tr>{% endfor %}
+</tbody></table></div></section>{% endif %}
 {% endblock %}

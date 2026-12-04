@@ -541,3 +541,75 @@
   window.addEventListener('hashchange', function () { pelaHash(true); });
   pelaHash(!!location.hash);
 })();
+
+/* Envio de vídeo para a galeria (04/12/2026): o arquivo vai em pedaços de 8 MB (o proxy aceita até 25 MB por
+   requisição) e a capa é tirada de um quadro do começo do vídeo, no próprio navegador. */
+(function () {
+  var form = document.querySelector('form[data-envio-video]');
+  if (!form || !window.fetch || !window.FormData) return;
+  var PEDACO = 8 * 1024 * 1024, MAX = (parseInt(form.getAttribute('data-max'), 10) || 300) * 1024 * 1024;
+  var caixa = form.querySelector('[data-progresso]'), barra = caixa.querySelector('progress'), sit = caixa.querySelector('[data-situacao]');
+  var botao = form.querySelector('button');
+  function dizer(t, pct) { caixa.hidden = false; sit.textContent = t; if (pct != null) barra.value = pct; }
+  function idEnvio() { var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  function capa(arq) {  // devolve um Blob JPEG ou null; recusa se o navegador não consegue tocar o vídeo
+    return new Promise(function (ok, falha) {
+      var v = document.createElement('video'), u = URL.createObjectURL(arq), feito = false;
+      function fim(b, erro) { if (feito) return; feito = true; URL.revokeObjectURL(u); erro ? falha(erro) : ok(b); }
+      v.muted = true; v.preload = 'auto'; v.playsInline = true;
+      v.addEventListener('error', function () { fim(null, 'Este navegador não consegue tocar o vídeo, então os visitantes também não conseguiriam. Grave ou converta em MP4 (H.264).'); });
+      v.addEventListener('loadedmetadata', function () { v.currentTime = Math.min(1, (v.duration || 2) / 2); });
+      v.addEventListener('seeked', function () {
+        try {
+          var w = Math.min(960, v.videoWidth || 960), h = Math.round(w * (v.videoHeight || 540) / (v.videoWidth || 960));
+          var c = document.createElement('canvas'); c.width = w; c.height = h;
+          c.getContext('2d').drawImage(v, 0, 0, w, h);
+          c.toBlob(function (b) { fim(b); }, 'image/jpeg', 0.82);
+        } catch (e) { fim(null); }
+      });
+      setTimeout(function () { fim(null); }, 15000);  // sem capa depois de 15 s: segue sem ela
+      v.src = u;
+    });
+  }
+  function enviar(url, dados) {
+    return fetch(url, { method: 'POST', body: dados, credentials: 'same-origin' }).then(function (r) {
+      if (r.ok) return r;
+      return r.json().then(function (j) { throw (j && j.erro) || 'Falha no envio.'; }, function () { throw 'Falha no envio (HTTP ' + r.status + ').'; });
+    });
+  }
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var arq = form.video.files[0];
+    if (!arq) return;
+    if (arq.size > MAX) { dizer('O vídeo tem ' + (arq.size / 1048576).toFixed(0) + ' MB; o limite é ' + (MAX / 1048576) + ' MB.'); return; }
+    var csrf = form.csrf.value, envio = idEnvio(), partes = Math.ceil(arq.size / PEDACO), imagem = null;
+    botao.disabled = true;
+    dizer('Preparando o vídeo…', 0);
+    capa(arq).then(function (b) {
+      imagem = b;
+      var i = 0;
+      function proximo() {
+        if (i >= partes) return Promise.resolve();
+        var d = new FormData();
+        d.append('csrf', csrf); d.append('envio', envio); d.append('n', String(i));
+        d.append('pedaco', arq.slice(i * PEDACO, (i + 1) * PEDACO), 'pedaco');
+        return enviar('/admin/videos/pedaco', d).then(function () {
+          i++; dizer('Enviando… ' + Math.round(100 * i / partes) + '%', Math.round(98 * i / partes)); return proximo();
+        });
+      }
+      return proximo();
+    }).then(function () {
+      dizer('Publicando…', 99);
+      var d = new FormData();
+      ['csrf', 'acao', 'titulo', 'publicado_em', 'descricao'].forEach(function (k) { d.append(k, form[k].value); });
+      d.append('envio', envio); d.append('partes', String(partes));
+      if (imagem) d.append('capa', imagem, 'capa.jpg');
+      return enviar('/admin/videos', d);
+    }).then(function () {
+      dizer('Pronto.', 100); location.assign('/admin/videos');
+    }).catch(function (e) {
+      botao.disabled = false;
+      dizer('Não enviado: ' + (typeof e === 'string' ? e : 'falha de conexão. Tente de novo.'));
+    });
+  });
+})();

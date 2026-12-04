@@ -45,7 +45,7 @@ hv = secao(h, 'h-videos'); hk = secao(h, 'h-conheca')
 checa('class="c-vivo"' in hk and 'exemplo-camera.svg' in hk and 'data-cam=' not in hk and 'href="/cameras-ao-vivo"' in hk and len(re.findall(r'<div class="cam(?: exemplo-cam)?"', hk)) == 2, 'Conheça com a faixa "ao vivo" (as 2 câmeras de exemplo, pequenas)')
 checa('id="h-cams"' not in h and 'Vídeos e câmeras ao vivo</h2>' in hv and 'exemplo-camera.svg' in h and 'data-cam=' not in h, 'mesma seção: câmeras de exemplo, sem endereço')
 g_ = h[h.index('id="h-videos"'):]
-checa('<div class="vc dois">' in g_ and g_.index('class="vc-videos"') < g_.index('class="vc-cams"') and 'Vídeos do YouTube</h3>' in g_ and 'Câmeras ao vivo</h3>' in g_, 'vídeos e câmeras em colunas separadas, vídeos primeiro')
+checa('<div class="vc dois">' in g_ and g_.index('class="vc-videos"') < g_.index('class="vc-cams"') and 'Galeria de vídeos</h3>' in g_ and 'Câmeras ao vivo</h3>' in g_, 'vídeos e câmeras em colunas separadas, vídeos primeiro')
 checa('id="aviso-cookies"' in h and 'Privacidade e cookies (LGPD)' in h and '/privacidade#cookies' in h, 'aviso de privacidade e cookies')
 hc = anon_cm.get('/').text
 checa('id="h-selos"' in hc and re.search(r'<div class="b ">\s*<section class="selos-b"', hc), 'Câmara: selos em faixa de largura total')
@@ -81,18 +81,57 @@ r = pm.post('/admin/selos', data={'csrf': tok(pm, f"/admin/selos?ed={s['id']}"),
 checa('Selo apagado' in r.text and anon.get('/midia/' + arq).status_code == 404, 'apagar selo apaga os arquivos')
 checa(db.um(PM, "SELECT 1 FROM auditoria WHERE acao LIKE 'Selo cadastrado:%%'") and db.um(PM, "SELECT 1 FROM auditoria WHERE acao LIKE 'Selo apagado:%%'"), 'auditoria dos selos')
 
-# ---------- 3) vídeos ----------
+# ---------- 3) vídeos (04/12/2026: enviados ao portal em pedaços; o YouTube fica em "Nas redes") ----------
 UV = '/admin/videos'
-r = pm.post(UV, data={'csrf': tok(pm, UV), 'acao': 'adicionar', 'link': 'https://exemplo.test/v', 'titulo': 'Vídeo de teste'}, follow_redirects=True)
-checa('cole o link do vídeo no YouTube' in r.text, 'link fora do YouTube recusado')
 checa(VT.youtube_id('https://youtu.be/aqz-KE-bpKQ?t=3') == VT.youtube_id('https://www.youtube.com/watch?v=aqz-KE-bpKQ&x=1') == VT.youtube_id('https://www.youtube.com/shorts/aqz-KE-bpKQ') == 'aqz-KE-bpKQ', 'formatos de link do YouTube')
-r = pm.post(UV, data={'csrf': tok(pm, UV), 'acao': 'adicionar', 'link': 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', 'titulo': 'Vídeo de teste da galeria', 'publicado_em': '2026-11-20'}, follow_redirects=True)
-checa('acrescentado' in r.text, 'acrescentar vídeo')
-r = pm.post(UV, data={'csrf': tok(pm, UV), 'acao': 'adicionar', 'link': 'https://youtu.be/aqz-KE-bpKQ', 'titulo': 'Repetido'}, follow_redirects=True)
-checa('já está na galeria' in r.text, 'vídeo repetido recusado')
+MP4 = b'\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom' + bytes(range(256)) * 400  # ~100 KB fictícios
+ENV = 'a' * 32
+def pedaco(envio, n, dados):
+    return pm.post(UV + '/pedaco', data={'csrf': tok(pm, UV), 'envio': envio, 'n': str(n)}, files={'pedaco': ('pedaco', dados, 'application/octet-stream')})
+r = pedaco('b' * 32, 0, b'\x89PNG\r\n\x1a\n' + b'0' * 100)
+checa(r.status_code == 400 and 'MP4' in r.json()['erro'], 'pedaço que não é vídeo recusado já no primeiro')
+checa(pedaco('../x', 0, MP4[:100]).status_code == 400, 'identificador de envio inválido recusado')
+checa(pm.post(UV + '/pedaco', data={'csrf': 'errado', 'envio': ENV, 'n': '0'}, files={'pedaco': ('p', MP4, 'application/octet-stream')}).status_code == 400, 'pedaço sem csrf recusado')
+meio = len(MP4) // 2
+checa(pedaco(ENV, 0, MP4[:meio]).json().get('ok') and pedaco(ENV, 1, MP4[meio:]).json().get('ok'), 'dois pedaços recebidos')
+r = pm.post(UV, data={'csrf': tok(pm, UV), 'acao': 'enviar', 'envio': ENV, 'partes': '3', 'titulo': 'Vídeo faltando pedaço'}, follow_redirects=True)
+checa('não chegou inteiro' in r.text and not db.um(PM, "SELECT 1 FROM videos WHERE titulo='Vídeo faltando pedaço'"), 'envio incompleto recusado')
+checa(pedaco(ENV, 0, MP4[:meio]).json().get('ok') and pedaco(ENV, 1, MP4[meio:]).json().get('ok'), 'reenvio dos pedaços')
+r = pm.post(UV, data={'csrf': tok(pm, UV), 'acao': 'enviar', 'envio': ENV, 'partes': '2', 'titulo': 'Vídeo de teste da galeria', 'publicado_em': '2026-11-20'},
+            files={'capa': ('capa.jpg', png(320, 180), 'image/png')}, follow_redirects=True)
+checa('enviado e publicado' in r.text, 'enviar vídeo')
+vv = db.um(PM, "SELECT * FROM videos WHERE titulo='Vídeo de teste da galeria'")
+checa(vv and re.match(r'^/midia/[0-9a-f]{32}\.mp4$', vv['arquivo']) and vv['tamanho'] == len(MP4) and vv['capa'].endswith('.webp') and vv['youtube_id'] == '', f'vídeo gravado com arquivo, capa e tamanho ({vv and vv["arquivo"]})')
+rv = anon.get(vv['arquivo'])
+checa(rv.status_code == 200 and rv.headers['content-type'] == 'video/mp4' and rv.content == MP4, 'arquivo servido em /midia como video/mp4, inteiro (pedaços juntados na ordem)')
+rr = anon.get(vv['arquivo'], headers={'Range': 'bytes=0-99'})
+checa(rr.status_code == 206 and rr.content == MP4[:100], 'aceita Range (o player pula no vídeo)')
 h = anon.get('/').text
-checa('data-yt="aqz-KE-bpKQ"' in h and 'i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg' in h and h.index('Vídeo de teste da galeria') < h.index('Vídeo de exemplo'), 'vídeo real em destaque, antes dos exemplos')
+checa(f'data-arq="{vv["arquivo"]}"' in h and vv['capa'] in h and h.index('Vídeo de teste da galeria') < h.index('Vídeo de exemplo') and 'Galeria de vídeos</h3>' in h, 'vídeo enviado em destaque, com a capa, antes dos exemplos')
 checa('Vídeo de teste da galeria' in anon.get('/videos').text, 'página /videos')
+# links antigos do YouTube: não aparecem mais na galeria, só no painel para apagar
+db.exe(PM, "INSERT INTO videos (titulo, youtube_id, publicado_em, criado_por) VALUES ('Link antigo do YouTube','aqz-KE-bpKQ','2026-11-30','teste')")
+checa('Link antigo do YouTube' not in anon.get('/').text and 'data-yt="aqz-KE-bpKQ"' not in anon.get('/videos').text, 'link antigo do YouTube fora da galeria')
+_v = pm.get(UV).text
+checa('Links do YouTube cadastrados antes' in _v and 'Link antigo do YouTube' in _v and 'data-envio-video' in _v, 'painel: envio e links antigos à parte')
+checa(pm.post(UV, data={'csrf': tok(pm, UV), 'acao': 'adicionar', 'link': 'https://youtu.be/M7lc1UVf-VE', 'titulo': 'Novo link'}, follow_redirects=True).status_code == 200
+      and not db.um(PM, "SELECT 1 FROM videos WHERE titulo='Novo link'"), 'não cadastra mais link do YouTube na galeria')
+ant = db.um(PM, "SELECT id FROM videos WHERE titulo='Link antigo do YouTube'")['id']
+pm.post(UV, data={'csrf': tok(pm, UV), 'acao': 'apagar', 'id': str(ant)})
+checa(not db.um(PM, 'SELECT 1 FROM videos WHERE id=%s', (ant,)), 'apagar link antigo')
+# gravações de transmissões não entram mais na galeria
+checa(all(v['origem'] == 'galeria' for v in VT.galeria(PM, {'transm': True, 'audiencias': True}, limite=0)), 'galeria sem gravações de transmissões')
+# apagar um vídeo enviado apaga o arquivo e a capa
+ENV2 = 'c' * 32
+pedaco(ENV2, 0, MP4)
+pm.post(UV, data={'csrf': tok(pm, UV), 'acao': 'enviar', 'envio': ENV2, 'partes': '1', 'titulo': 'Vídeo para apagar'})
+va = db.um(PM, "SELECT * FROM videos WHERE titulo='Vídeo para apagar'")
+o_pm = {'slug': 'pm-bora'}
+f_va = VT.pasta_midia(o_pm) / va['arquivo'].rsplit('/', 1)[1]
+checa(va and va['capa'] == '' and f_va.is_file(), 'vídeo sem capa aceito')
+checa(f'data-arq="{va["arquivo"]}"' in anon.get('/videos').text and 'vg-sem' in anon.get('/videos').text, 'sem capa: fundo escuro com o botão de tocar')
+pm.post(UV, data={'csrf': tok(pm, UV), 'acao': 'apagar', 'id': str(va['id'])})
+checa(not f_va.exists() and anon.get(va['arquivo']).status_code == 404, 'apagar vídeo apaga o arquivo')
 
 # ---------- 4) câmeras: endereço cifrado, só gravação; conversor ----------
 CFG.CHAVE_CREDENCIAIS, o_chave = 'Wt1PlqXUjmWtBbBQW3uI0SeS7ksW2yXlxkX7KzQd9mM=', CFG.CHAVE_CREDENCIAIS

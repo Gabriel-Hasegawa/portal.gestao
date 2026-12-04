@@ -57,10 +57,10 @@
 <form action="/legislacao" class="pub-c"><h3>Legislação</h3><p>{{ d.pub.legislacao }} ato(s) no acervo</p><label class="sr" for="pub-leg">Tipo de ato</label><select id="pub-leg" name="tipo"><option value="">Todos os tipos</option><option>Lei</option><option>Lei Complementar</option><option>Decreto</option><option>Portaria</option><option>Resolução</option></select><button class="btn sec" type="submit">Ver legislação {{ icone('seta', 18, 'seta') }}</button></form>
 {% endcall %}</section>
 
-{% elif b.chave == 'transmissoes' and (mods.transm or mods.audiencias) and d.gravacoes %}
-<section aria-labelledby="h-tv"><div class="cab"><h2 id="h-tv">Transmissões</h2><a class="btn sec" href="/transmissoes">Todas as transmissões {{ icone('seta', 18, 'seta') }}</a></div>
-{% if d.proxima_tv %}<p class="sub">Próxima: {{ d.proxima_tv.titulo }} · {{ d.proxima_tv.previsto_para|br }}</p>{% endif %}
-{% call fileira_cartoes(d.gravacoes|length, 'Últimas transmissões', 'fil-tv', tag='ul', classe='tv-ultimas') %}{% for v in d.gravacoes %}<li><a href="/transmissoes?v={{ v.id }}">{% if v.video|length == 11 %}<img src="https://i.ytimg.com/vi/{{ v.video }}/mqdefault.jpg" alt="" loading="lazy">{% else %}<span class="th" aria-hidden="true">{{ icone('play', 32) }}</span>{% endif %}<small>{{ v.tipo }}</small><strong>{{ v.titulo }}</strong><small>{{ (v.encerrada_em or v.previsto_para)|br }}</small></a></li>{% endfor %}{% endcall %}</section>
+{% elif b.chave == 'transmissoes' and (mods.transm or mods.audiencias) and ao_vivo %}
+{# 04/12/2026: só enquanto há transmissão ao vivo; depois a gravação aparece no feed do YouTube (bloco "Nas redes") #}
+<section class="tv-agora" aria-labelledby="h-tv"><div class="cab"><h2 id="h-tv"><span class="vc-vivo" aria-hidden="true"></span>Ao vivo agora</h2><a class="btn sec" href="/transmissoes">Todas as transmissões {{ icone('seta', 18, 'seta') }}</a></div>
+<p class="sub">{{ ao_vivo.titulo }}{% if ao_vivo.tipo %} · {{ ao_vivo.tipo }}{% endif %}</p><p><a class="btn" href="/transmissoes">{{ icone('play', 18) }} Assistir agora</a></p></section>
 
 {% elif b.chave == 'servicos' %}
 <section aria-labelledby="h-serv">

@@ -355,8 +355,8 @@ def diario_verificar(request: Request, codigo: str = '', c: str = ''):
     return templates.TemplateResponse(request, 'portal/diario_verificar.html', dict(ctx, e=e, codigo=codigo, sigs=sigs, etapas=A.ETAPAS, legal='diario'))
 
 # ---------- Páginas institucionais e mídia ----------
-MIDIA_OK = re.compile(r'^([0-9a-f]{32}|favicon-[0-9a-f]{16}(-\d{2,3})?)\.(png|jpg|webp|svg|pdf)$')
-TIPOS = {'png': 'image/png', 'jpg': 'image/jpeg', 'webp': 'image/webp', 'svg': 'image/svg+xml', 'pdf': 'application/pdf'}
+MIDIA_OK = re.compile(r'^([0-9a-f]{32}|favicon-[0-9a-f]{16}(-\d{2,3})?)\.(png|jpg|webp|svg|pdf|mp4|webm)$')
+TIPOS = {'png': 'image/png', 'jpg': 'image/jpeg', 'webp': 'image/webp', 'svg': 'image/svg+xml', 'pdf': 'application/pdf', 'mp4': 'video/mp4', 'webm': 'video/webm'}
 
 @r.get('/midia/{arquivo}')
 def midia(request: Request, arquivo: str):

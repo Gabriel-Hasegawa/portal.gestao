@@ -189,18 +189,20 @@
     var palco=g.querySelector('.vg-palco');
     g.addEventListener('click', function(ev){
       var b=ev.target.closest('.vg-capa'); if(!b||!g.contains(b)) return;
-      var id=b.getAttribute('data-yt')||'', tit=b.getAttribute('data-titulo')||'';
+      var id=b.getAttribute('data-yt')||'', arq=b.getAttribute('data-arq')||'', tit=b.getAttribute('data-titulo')||'';
       var moldura=el('div', {'class':'vg-frame'});
-      if(/^[A-Za-z0-9_-]{11}$/.test(id)){
+      if(/^\/midia\/[0-9a-f]{32}\.(mp4|webm)$/.test(arq)){
+        var vd=el('video', {src:arq, controls:'', autoplay:'', playsinline:'', preload:'metadata', title:'Vídeo: '+tit}); moldura.appendChild(vd);
+      } else if(/^[A-Za-z0-9_-]{11}$/.test(id)){
         moldura.appendChild(el('iframe', {src:'https://www.youtube-nocookie.com/embed/'+id+'?rel=0&autoplay=1', title:'Vídeo: '+tit, allow:'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen:'', referrerpolicy:'strict-origin-when-cross-origin'}));
       } else {
-        moldura.classList.add('vg-ex'); moldura.appendChild(el('span', {}, 'Vídeo de exemplo: quando os vídeos do canal oficial forem cadastrados no painel, eles tocam aqui.'));
+        moldura.classList.add('vg-ex'); moldura.appendChild(el('span', {}, 'Vídeo de exemplo: quando o órgão enviar vídeos pelo painel, eles tocam aqui.'));
       }
       palco.innerHTML=''; palco.appendChild(moldura); palco.appendChild(el('p', {'class':'vg-agora'}, tit));
       g.querySelectorAll('.vg-lista .vg-capa').forEach(function(x){x.removeAttribute('aria-current')});
       if(b.closest('.vg-lista')){b.setAttribute('aria-current','true')}
       var r=palco.getBoundingClientRect(); if(r.top<0||r.top>window.innerHeight*0.6){palco.scrollIntoView({behavior:'smooth', block:'start'})}
-      var f=palco.querySelector('iframe'); if(f){f.focus()}
+      var f=palco.querySelector('iframe, video'); if(f){f.focus()}
     });
   });
   document.addEventListener('click', function(ev){

@@ -5,7 +5,7 @@
 {% block conteudo %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><span aria-current="page">Vídeos e câmeras ao vivo</span></nav>
 <h1>Vídeos e câmeras ao vivo</h1>
-<p class="intro">Vídeos do canal oficial {{ 'da Câmara' if leg else 'da Prefeitura' }} no YouTube e câmeras ao vivo de pontos públicos, lado a lado. Clique para assistir.</p>
+<p class="intro">Vídeos {{ 'da Câmara' if leg else 'da Prefeitura' }} e câmeras ao vivo de pontos públicos, lado a lado. Clique para assistir.</p>
 {% if defeso %}<p class="legal">Durante o período eleitoral os vídeos ficam suspensos (Lei 9.504/1997, art. 73, VI, b); as câmeras continuam.</p>{% endif %}
 {% if not g %}<p class="vazio">Nenhum vídeo ou câmera publicado ainda.</p>
 {% else %}{{ galeria(g, True) }}{% endif %}

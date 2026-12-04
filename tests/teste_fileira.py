@@ -32,9 +32,9 @@ for n in NS:
         checa(nav and (('data-carrossel' in nav.group(0)) == (n > 5)), f'{n}: carrossel só com 6+')
         checa(b.count(f'aria-controls="fil-t{n}"') == 2 and 'aria-label="Anteriores: Teste com' in b and 'aria-label="Próximos: Teste com' in b, f'{n}: setas com aria-label e aria-controls')
         checa(f'1–{min(n, 5)} de {n}' in b, f'{n}: contagem "1–{min(n, 5)} de {n}"')
-# o componente é o único jeito de montar as fileiras da página inicial e das páginas internas
+# o componente é o único jeito de montar as fileiras da página inicial e das páginas internas (home: 6 desde 04/12/2026, sem a fileira de gravações)
 usos = {p.name: p.read_text().count('fileira_cartoes(') for p in (RAIZ / 'app' / 'templates' / 'portal').glob('*.html')}
-for t, minimo in (('home.html', 7), ('governo.html', 1), ('transparencia.html', 1), ('painel.html', 1)):
+for t, minimo in (('home.html', 6), ('governo.html', 1), ('transparencia.html', 1), ('painel.html', 1)):
     checa(usos.get(t, 0) >= minimo, f'{t}: usa fileira_cartoes ({usos.get(t, 0)})')
 css = (RAIZ / 'app' / 'static' / 'portal.css').read_text()
 home = (RAIZ / 'app' / 'templates' / 'portal' / 'home.html').read_text()
