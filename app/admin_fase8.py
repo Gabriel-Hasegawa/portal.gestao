@@ -30,7 +30,7 @@ async def menus_post(request: Request):
         barra, rotulo, destino = f.get('barra', ''), f.get('rotulo', '').strip()[:60], f.get('destino', '').strip()
         mid = int(f['id']) if f.get('id') else None
         if barra not in MN.BARRAS or not rotulo or not MN.destino_valido(destino):
-            return ir('/admin/menus', 'Preencha a barra, o rótulo e um destino válido (caminho do portal, como /legislacao, ou endereço https://).', request)
+            return ir('/admin/menus', 'Preencha a barra, o rótulo e um destino válido (caminho do portal, como /legislacao, ou endereço https:// ou http://).', request)
         outro = MN.conflito(b, destino, barra, mid)
         if outro:
             return ir('/admin/menus', f"Recusado: o destino {destino} já está na barra “{MN.BARRAS[outro['barra']]}” (item “{outro['rotulo']}”). Cada destino aparece em uma única barra.", request)
@@ -108,7 +108,7 @@ async def servicos_destaque_post(request: Request):
         sid = int(f['id']) if str(f.get('id') or '').isdigit() else None
         t, dest = ' '.join(f.get('titulo', '').split())[:80], f.get('destino', '').strip()
         if len(t) < 2 or not MN.destino_valido(dest):
-            return ir('/admin/servicos-destaque', 'Informe o nome do serviço e o endereço (https://… ou um caminho do portal, como /servicos).', request)
+            return ir('/admin/servicos-destaque', 'Informe o nome do serviço e o endereço (https://…, http://… ou um caminho do portal, como /servicos).', request)
         if not sid and db.um(b, 'SELECT count(*) n FROM servicos_destaque')['n'] >= MN.SERVICOS_FIXOS_MAX:
             return ir('/admin/servicos-destaque', f'O quadro aceita até {MN.SERVICOS_FIXOS_MAX} serviços fixos.', request)
         vals = (t, dest, int(f.get('ordem') or 100) if str(f.get('ordem') or '').lstrip('-').isdigit() else 100, f.get('ativo') == '1')

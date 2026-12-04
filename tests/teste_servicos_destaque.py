@@ -42,4 +42,6 @@ pm.post(U, data={'csrf': tok(pm, U), 'acao': 'servico', 'id': str(sid), 'titulo'
 checa('Portal do Servidor' not in secao(anon.get('/').text, 'h-serv'), 'desmarcar ativo tira do quadro')
 pm.post(U, data={'csrf': tok(pm, U), 'acao': 'excluir_servico', 'id': str(sid)})
 checa(not db.um(PM, 'SELECT 1 FROM servicos_destaque WHERE id=%s', (sid,)), 'excluir')
+r = pm.post(U, data={'csrf': tok(pm, U), 'acao': 'servico', 'titulo': 'Holerite Online', 'destino': 'http://borasp.dcfiorilli.com.br:8081/sipweb/', 'ordem': '5', 'ativo': '1'}, follow_redirects=True)
+checa('Serviço salvo' in r.text and 'href="http://borasp.dcfiorilli.com.br:8081/sipweb/"' in secao(anon.get('/').text, 'h-serv'), 'endereço http:// com porta aceito e aberto em nova aba')
 print('ERROS:', len(erros), *erros, sep='\n' if erros else ' ')
