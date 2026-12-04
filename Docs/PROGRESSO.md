@@ -3404,3 +3404,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 04/12/2026 — Cartão da sede redesenhado
 - Pedido do usuário (print do card): informações em lista com ícones (atendimento, endereço, telefone, inauguração, acessibilidade), botões sem quebra, sem espaço vazio; inauguração valida o ano (o nó tinha 01/01/0101). Testes sede_dados, cadastro_orgao, ajustes8, estrutura ok; conferido no navegador.
+
+## 04/12/2026 — Cartão da sede: título e botão da Estrutura
+- Pedido do usuário: tirar o rótulo Sede da Prefeitura; botão segue o tipo das unidades da Estrutura (secretaria/departamento/diretoria, só ativas e publicadas). Sem unidades: Secretarias e departamentos. Testes sede_dados, estrutura ok.
