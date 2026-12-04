@@ -194,10 +194,44 @@ def origem(ind):
     return c
 
 # ---------- parâmetros ----------
-def validar(fonte, form, atual):
-    """Lê do formulário os campos do esquema. Devolve (novo_params, erros). Campos fora do esquema são preservados."""
+# 04/12/2026: um dado do órgão é informado num lugar só e as fontes o herdam (código IBGE do cadastro do órgão,
+# CNPJ de Dados do órgão, endereço/entidade da Fiorilli na série mensal). Vazio na origem = o campo volta a ser editável na fonte.
+def herdados(o, fonte):
+    """{campo: (valor, de onde vem)} dos parâmetros desta fonte que vêm de outro cadastro."""
+    nomes = {n for n, *_ in ESQUEMA.get(fonte, [])}
+    h = {}
+    if 'ibge' in nomes and re.fullmatch(r'\d{7}', str(o.get('ibge') or '')):
+        h['ibge'] = (str(o['ibge']), 'cadastro do órgão na plataforma (fale com o suporte para corrigir)')
+    if 'cnpj' in nomes and o.get('banco'):
+        cnpj = str((db.cfg(o['banco'], 'identidade', {}) or {}).get('cnpj') or '').strip()
+        if cnpj:
+            h['cnpj'] = (cnpj, 'Administração → Dados do órgão')
+    if fonte == 'financas':
+        fp = (fonte_do(o, 'fiorilli') or {}).get('params') or {}
+        for k in ('base', 'empresa'):
+            if fp.get(k):
+                h[k] = (str(fp[k]), 'fonte “Sistema contábil (Fiorilli)” nesta mesma tela')
+    return h
+
+def efetivos(o, fonte, p):
+    """Parâmetros com os valores herdados por cima (o que a coleta usa de fato)."""
+    p = dict(p or {})
+    try:
+        for k, (v, _) in herdados(o, fonte).items():
+            p[k] = v
+    except Exception:
+        pass
+    return p
+
+def validar(fonte, form, atual, herd=None):
+    """Lê do formulário os campos do esquema. Devolve (novo_params, erros). Campos fora do esquema são preservados.
+    `herd` (de herdados()): esses campos não vêm do formulário, valem os da origem."""
     novo, erros = dict(atual or {}), []
+    herd = herd or {}
     for nome, rot, tipo, _ in ESQUEMA.get(fonte, []):
+        if nome in herd:
+            novo[nome] = herd[nome][0]
+            continue
         v = (form.get(f'p_{nome}') or '').strip() if tipo not in ('bases', 'sn', 'modos') else None
         if tipo == 'url_opc':
             if v and not re.match(r'^https://[\w.-]+(:\d+)?(/[\w./%-]*)?$', v):
@@ -272,7 +306,7 @@ def ensaiar(o, fonte, params, base=None):
     """Roda o coletor sem gravar. `base` (Fiorilli): testa só essa base. Devolve o relatório."""
     from .worker import MODULOS
     from .coletores import comum
-    p = dict(params)
+    p = efetivos(o, fonte, params)
     if fonte == 'youtube':
         p['_forcar'] = True  # o teste consulta o canal mesmo fora da janela das transmissões (04/12/2026)
     if fonte in ('fiorilli', 'govbr') and base:
@@ -339,12 +373,14 @@ def painel(o, fonte):
     from . import credenciais as CR
     f = fonte_do(o, fonte)
     p = (f or {}).get('params') or {}
+    herd = herdados(o, fonte)
+    pe = efetivos(o, fonte, p)
     amostras = db.todos(db.LOCAL, "SELECT * FROM consulta_amostras WHERE fonte=%s AND orgao_slug=%s ORDER BY em DESC LIMIT 15",
                         ('fiorilli' if fonte == 'financas' else fonte, o['slug']))
     coletas = db.todos(db.LOCAL, "SELECT * FROM coletas WHERE orgao_slug=%s AND split_part(fonte, ':', 1)=%s ORDER BY id DESC LIMIT 8", (o['slug'], fonte))
     cred = CREDENCIAL.get(fonte)
     return {'fonte': fonte, 'nome': NOMES.get(fonte, fonte), 'cadastrada': bool(f), 'ativa': bool(f and f['ativo']), 'params': p,
-            'esquema': [(n, r, t, de, p.get(n)) for n, r, t, de in ESQUEMA.get(fonte, [])], 'endpoints': endpoints(fonte, p),
+            'esquema': [(n, r, t, de, pe.get(n)) for n, r, t, de in ESQUEMA.get(fonte, [])], 'endpoints': endpoints(fonte, pe), 'herdados': herd,
             'mapeamento': MAPEAMENTO.get(fonte, []), 'formato': FORMATO.get(fonte, 'JSON'), 'periodicidade': periodicidade(fonte, f),
             'credencial': (('configurada no console' if CR.situacao(cred) else 'NÃO configurada no console') if cred else
                            ', '.join(f"{CR.FONTES_ORGAO[c]['nome']}: {'cadastrada' if CR.situacao_orgao(o['banco'], c) else 'NÃO cadastrada'} pelo órgão (Credenciais de API)" for c in CREDENCIAL_ORGAO[fonte])

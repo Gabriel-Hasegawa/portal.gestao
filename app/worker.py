@@ -60,6 +60,8 @@ def bi_ligado(o):
 def rodar(o, fonte, p):
     inicio = datetime.now()
     comum.ORGAO.set(o['slug'])  # a amostra da última resposta de cada consulta fica associada ao órgão
+    from . import consultas
+    p = consultas.efetivos(o, fonte, p)  # IBGE, CNPJ e Fiorilli vêm do lugar único (04/12/2026)
     try:
         res = MODULOS[fonte].coletar(o, p)
     except Exception as e:

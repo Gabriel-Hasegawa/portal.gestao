@@ -81,7 +81,7 @@ async def integracao_post(request: Request, fonte: str):
     if not f or fonte not in CS.ESQUEMA:
         raise HTTPException(404)
     atual = f['params'] or {}
-    novo, erros = CS.validar(fonte, form, atual) if CS.ESQUEMA[fonte] else (dict(atual), [])
+    novo, erros = CS.validar(fonte, form, atual, CS.herdados(o, fonte)) if CS.ESQUEMA[fonte] else (dict(atual), [])
     if erros:
         return ir(volta, 'Não testado: ' + ' '.join(erros), request)
     acao = form.get('acao')

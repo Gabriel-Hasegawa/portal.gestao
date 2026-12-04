@@ -151,10 +151,11 @@ try:
     checa(not db.um(PM, "SELECT 1 FROM foto_categorias WHERE nome='nao-deveria'"), 'escrita bloqueada no ensaio')
     ok(pm.get('/admin/integracoes?fonte=pncp'), txt='Como a consulta é montada', nome='tela de integrações')
     u = '/admin/integracoes?fonte=pncp'
+    db.exe(db.PLATAFORMA, "UPDATE fontes SET params = params || '{\"cnpj\": \"antigo\"}'::jsonb WHERE orgao_id=%s AND fonte='pncp'", (o['id'],))  # algo a mudar
     r = pm.post('/admin/integracoes/pncp', data={'csrf': tok(pm, u), 'volta': u, 'acao': 'salvar', 'p_ibge': '3507209', 'p_cnpj': '11.111.111/0001-11', 'confirmo': '1'}, follow_redirects=True)
     checa('teste a consulta' in r.text, 'salvar sem testar é recusado')
     r = pm.post('/admin/integracoes/pncp', data={'csrf': tok(pm, u), 'volta': u, 'acao': 'testar', 'p_ibge': '35072', 'p_cnpj': 'x'}, follow_redirects=True)
-    checa('7 dígitos' in r.text, 'parâmetro inválido é recusado antes do teste')
+    checa('7 dígitos' not in r.text and 'nada foi gravado' in r.text, 'IBGE vem do cadastro do órgão: o valor digitado no formulário é ignorado')
     r = pm.post('/admin/integracoes/pncp', data={'csrf': tok(pm, u), 'volta': u, 'acao': 'testar', 'p_ibge': '3507209', 'p_cnpj': '11.111.111/0001-11'}, follow_redirects=True)
     ok(r, txt='nada foi gravado', nome='testar consulta pelo painel')
     checa('valores do último teste, ainda não salvos' in r.text and 'HTTP 200' in r.text, 'tela mostra o resultado do teste e os parâmetros em teste')
@@ -162,7 +163,24 @@ try:
     checa('Marque a confirmação' in r.text, 'mudança de parâmetro exige confirmação')
     r = pm.post('/admin/integracoes/pncp', data={'csrf': tok(pm, u), 'volta': u, 'acao': 'salvar', 'p_ibge': '3507209', 'p_cnpj': '11.111.111/0001-11', 'confirmo': '1'}, follow_redirects=True)
     ok(r, txt='Parâmetros salvos', nome='salvar e coletar depois do teste')
-    checa(db.um(db.PLATAFORMA, "SELECT params FROM fontes WHERE orgao_id=%s AND fonte='pncp'", (o['id'],))['params']['cnpj'] == '11.111.111/0001-11', 'parâmetro salvo')
+    _pp = db.um(db.PLATAFORMA, "SELECT params FROM fontes WHERE orgao_id=%s AND fonte='pncp'", (o['id'],))['params']
+    checa(_pp['cnpj'] == CS.herdados(o, 'pncp').get('cnpj', ('11.111.111/0001-11',))[0], f'parâmetro salvo: {_pp}')
+    checa(_pp['ibge'] == str(o['ibge']), f'IBGE salvo é o do cadastro: {_pp}')
+    # 04/12/2026: CNPJ e Fiorilli informados num lugar só
+    _id = db.cfg(PM, 'identidade', {}) or {}
+    db.set_cfg(PM, 'identidade', dict(_id, cnpj='22.222.222/0001-22'))
+    checa(CS.herdados(o, 'pncp').get('cnpj', ('',))[0] == '22.222.222/0001-22', 'PNCP herda o CNPJ de Dados do órgão')
+    checa(CS.efetivos(o, 'pncp', {'cnpj': 'velho'})['cnpj'] == '22.222.222/0001-22', 'a coleta usa o CNPJ de Dados do órgão')
+    r = ok(pm.get('/admin/integracoes?fonte=pncp'), nome='pncp com herdados')
+    checa('Administração → Dados do órgão' in r.text and 'name="p_cnpj"' not in r.text and 'name="p_ibge"' not in r.text, 'IBGE e CNPJ aparecem só para leitura na fonte')
+    db.set_cfg(PM, 'identidade', _id)
+    _fi = db.um(db.PLATAFORMA, "SELECT params FROM fontes WHERE orgao_id=%s AND fonte='fiorilli'", (o['id'],))
+    if _fi and (_fi['params'] or {}).get('base'):
+        h = CS.herdados(o, 'financas')
+        checa(h.get('base', ('',))[0] == str(_fi['params']['base']) and 'empresa' in h, f'série mensal herda base/empresa da Fiorilli: {h}')
+        checa(CS.efetivos(o, 'financas', {'base': 'https://outro/', 'empresa': '9'})['base'] == str(_fi['params']['base']), 'a coleta da série mensal usa a Fiorilli')
+    else:
+        print('aviso: fonte fiorilli sem base no banco de teste; herança da série mensal não verificada')
     checa(db.um(db.PLATAFORMA, "SELECT 1 FROM fontes_historico WHERE orgao_id=%s AND fonte='pncp'", (o['id'],)), 'mudança no histórico')
     checa(db.um(PM, "SELECT 1 FROM auditoria WHERE acao LIKE 'Integrações: parâmetros da fonte pncp alterados%%'"), 'mudança na auditoria')
     # Fiorilli: todos os endpoints aparecem com o GET montado
