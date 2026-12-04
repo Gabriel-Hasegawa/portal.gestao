@@ -202,7 +202,9 @@
     });
     area.addEventListener('keyup', function () { guardar(); estado(); });
     area.addEventListener('mouseup', function () { guardar(); estado(); });
-    area.addEventListener('input', contar);
+    area.addEventListener('input', function () { guardar(); contar(); });
+    // 04/12/2026: guarda o cursor a cada mudança de seleção (digitação sem keyup, corretor do celular, colar), para os botões da barra agirem onde o cursor está
+    document.addEventListener('selectionchange', function () { if (document.activeElement === area) guardar(); });
     area.addEventListener('blur', guardar);
     ed.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && ed.classList.contains('ed-cheio') && !ed.querySelector('dialog[open]')) { e.preventDefault(); telaCheia(false); }
@@ -465,6 +467,8 @@
         .then(proxima);
     })();
   });
+})();
+
 /* Sessão da Câmara (02/12/2026): etapas em abas. Sem JS continua a lista com âncoras.
    Os formulários enviam para "#etapa", e o navegador mantém o # depois do redirecionamento: ao salvar, volta à mesma aba. */
 (function () {
