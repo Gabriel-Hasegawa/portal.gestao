@@ -105,9 +105,10 @@ def bases_do(o):
 def _licitacoes(banco, b):
     """Licitações: só as fontes que o órgão escolheu publicar no painel; sem escolha, todas (e o cadastro só se houver)."""
     pub = LIC.publicadas(banco)
-    if pub:
-        b['so_fontes'] = pub
-        b['fontes'] = {k: v for k, v in BASES['licitacoes']['fontes'].items() if k in pub}
+    if pub:  # fontes escolhidas por modalidade: (sql, params)
+        b['so_fontes'] = LIC.onde(banco, pub)
+        usadas = LIC.fontes_usadas(pub)
+        b['fontes'] = {k: v for k, v in BASES['licitacoes']['fontes'].items() if k in usadas}
     elif not db.um(banco, "SELECT 1 x FROM licitacoes WHERE fonte='manual' LIMIT 1"):
         b['fontes'] = {k: v for k, v in b['fontes'].items() if k != 'manual'}
 
@@ -143,7 +144,7 @@ def filtros(b, q):
         if v and col:
             w.append(f'{col} ILIKE %s'); p.append(f'%{v}%')
     if b.get('so_fontes'):
-        w.append('fonte = ANY(%s)'); p.append(b['so_fontes'])
+        w.append(b['so_fontes'][0]); p += b['so_fontes'][1]
     if b.get('situacao_filtro'):  # licitações: abre nas em aberto; as demais pelo filtro
         s_ = q.get('situacao') or 'abertas'
         f['situacao'] = s_ if s_ in LIC.SITUACAO_FILTRO else 'abertas'
@@ -177,11 +178,11 @@ def consulta(o, b, q, limite=POR_PAGINA, pagina=1):
     if b['totais']:
         cond = where + ((' AND ' if where else ' WHERE ') + b['total_onde'] if b.get('total_onde') else '')
         tot = db.um(o['banco'], f"SELECT {', '.join(f'sum({c}) {c}' for c in b['totais'])} FROM {tab}{cond}", p)
-    linhas = db.todos(o['banco'], f"SELECT {', '.join(dict.fromkeys(cols))}, coletado_em FROM {tab}{where} ORDER BY {b['ordem']} LIMIT %s OFFSET %s", p + [limite, (pagina - 1) * limite])
+    linhas = db.todos(o['banco'], f"SELECT {', '.join(dict.fromkeys(cols + (['id'] if b.get('situacao_filtro') else [])))}, coletado_em FROM {tab}{where} ORDER BY {b['ordem']} LIMIT %s OFFSET %s", p + [limite, (pagina - 1) * limite])
     return linhas, n, tot, f
 
 def opcoes(o, b):
-    w, p = (' AND fonte = ANY(%s)', [b['so_fontes']]) if b.get('so_fontes') else ('', [])
+    w, p = (' AND ' + b['so_fontes'][0], list(b['so_fontes'][1])) if b.get('so_fontes') else ('', [])
     anos = [x['ano'] for x in db.todos(o['banco'], f"SELECT DISTINCT {b.get('ano_sql', 'ano')} ano FROM {b['tabela']} WHERE TRUE{w} ORDER BY 1 DESC", p)]
     uni = [x['v'] for x in db.todos(o['banco'], f"SELECT DISTINCT {b['unidade']} v FROM {b['tabela']} WHERE coalesce({b['unidade']},'')<>''{w} ORDER BY 1 LIMIT 200", p)] if b.get('unidade') else []
     return anos, uni

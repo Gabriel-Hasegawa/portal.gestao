@@ -9,7 +9,7 @@ Parâmetros por órgão (tabela `fontes`, fonte='fiorilli'):
 A Câmara usa a mesma API pública da Prefeitura (nunca o banco da Prefeitura).
 """
 import re, unicodedata
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from psycopg.types.json import Jsonb
 from .. import config, db
 from .comum import buscar, num, data_br, txt, sem_cpf, doc_pj, eh_pessoa_fisica, chave, gravar
@@ -99,11 +99,33 @@ def ordem_cronologica(b, p, ano, hoje):
                       'justificativa': txt(r.get('JUSTIFICATIVA_TEXTO') or r.get('JUSTIFICATIVA'), 600)})
     return gravar(b, 'ordem_cronologica', L, {'ano': ano}, FONTE)
 
+def _dh(d, h=''):
+    dt = data_br(d)
+    if not dt:
+        return None
+    m = re.match(r'(\d{1,2}):(\d{2})', str(h or '').strip())
+    return datetime(dt.year, dt.month, dt.day, int(m.group(1)), int(m.group(2))) if m and int(m.group(1)) < 24 and int(m.group(2)) < 60 else datetime(dt.year, dt.month, dt.day)
+
+def prazo_licitacao(r):
+    """(abertura, fim das propostas): sessão em DTENV + HORENV; propostas até DTPROPOSTAFIM (no dia da sessão, até a hora dela)."""
+    ab = _dh(r.get('DTENV'), r.get('HORENV'))
+    fim = data_br(r.get('DTPROPOSTAFIM'))
+    if fim and ab and fim == ab.date():
+        return ab, ab
+    return ab, (datetime(fim.year, fim.month, fim.day, 23, 59) if fim else None)
+
+def consulta_licitacoes(p):
+    """Página pública de licitações do sistema (os documentos ficam lá; a API não os entrega)."""
+    base = str(p.get('base') or '')
+    return re.sub(r'/VersaoJson/?.*$', '/InformacoesLicitacoes.aspx', base) if '/VersaoJson' in base and base.startswith('https://') else ''
+
 def licitacoes(b, p, ano, hoje):
     rows = _get(p, 'LicitacoesEContratos/', {'Listagem': 'Licitacoes', 'Ano': str(ano), 'Empresa': p['empresa'], 'MostraDadosConsolidado': 'False', 'ConectarExercicio': str(ano)})
+    link = consulta_licitacoes(p)
     L = [{'chave': chave('lic', ano, r.get('NLICITACAO'), r.get('PROCLIC')), 'fonte': FONTE, 'ano': ano, 'numero': txt(r.get('PROCLIC'), 30),
           'modalidade': txt(r.get('LICIT'), 60).title(), 'objeto': txt(r.get('DISCR'), 800), 'situacao': txt(r.get('SITUACAO'), 60),
-          'data': data_br(r.get('DATAE')), 'valor': num(r.get('VALOR')), 'unidade': txt(r.get('NOMEEMPRESA'), 120), 'link': ''} for r in rows]
+          'data': data_br(r.get('DATAE')), 'valor': num(r.get('VALOR')), 'unidade': txt(r.get('NOMEEMPRESA'), 120), 'link': link,
+          'abertura': prazo_licitacao(r)[0], 'encerramento': prazo_licitacao(r)[1]} for r in rows]
     return gravar(b, 'licitacoes', L, {'ano': ano}, FONTE)
 
 def contratos(b, p, ano, hoje):

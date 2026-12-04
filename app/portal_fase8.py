@@ -154,9 +154,9 @@ def legislacao_arquivo(request: Request, nome: str, baixar: str = ''):
     f = LA.caminho(o, nome)
     x = db.um(o['banco'], 'SELECT tipo, numero, ano FROM legislacao WHERE pdf_url=%s', (LA.PREFIXO + nome,)) if f else None
     rot = F.rotulo(x) if x else None
-    if f and not x and o['tipo'] == 'executivo':  # edital de licitação cadastrada no painel (04/12/2026), no mesmo repositório
-        e = db.um(o['banco'], "SELECT modalidade, numero FROM licitacoes WHERE fonte='manual' AND link=%s", (LA.PREFIXO + nome,))
-        rot = f"edital {e['modalidade']} {e['numero']}" if e else None
+    if f and not x and o['tipo'] == 'executivo':  # documento de licitação cadastrada no painel (04/12/2026), no mesmo repositório
+        e = db.um(o['banco'], "SELECT a.tipo, l.modalidade, l.numero FROM licitacao_anexos a JOIN licitacoes l ON l.id=a.licitacao_id WHERE a.url=%s", (LA.PREFIXO + nome,))
+        rot = f"{e['tipo']} {e['modalidade']} {e['numero']}" if e else None
     if not rot:
         raise HTTPException(404)
     ext = nome.rsplit('.', 1)[1]

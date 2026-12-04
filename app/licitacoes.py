@@ -1,47 +1,93 @@
-"""Licitações (04/12/2026): quais fontes o portal publica (cadastro no painel, PNCP, sistema de compras), o que conta
-como "em aberto" e o ano do processo.
+"""Licitações (04/12/2026): de onde vêm as licitações que o portal publica, por modalidade (cadastro no painel, PNCP ou
+sistema terceiro de compras), o que conta como "em aberto", o ano do processo e os documentos de cada fase.
 
 Pedido do órgão: o total de R$ 140 mi da página não condizia com a realidade. Causas: o sistema de compras (Fiorilli)
 traz todos os processos (inclusive um registro de preços de R$ 100 mi) e o PNCP repete boa parte deles com outro
-número, então a soma das duas fontes conta o mesmo processo duas vezes. Agora o órgão escolhe no painel o que publica
-(só o cadastro manual, só o PNCP, os dois, e se quiser o sistema de compras) e a página abre nas licitações em aberto;
-as demais aparecem pelo filtro de situação."""
+número, então a soma das duas fontes conta o mesmo processo duas vezes. Agora o órgão escolhe no painel, modalidade
+por modalidade, de onde a página busca os registros, e a página abre nas licitações em aberto (demais pelo filtro).
+Os documentos do sistema Fiorilli não saem pela API pública (ficam numa tela interna); por isso cada processo do
+sistema leva o link para a consulta de licitações dele."""
 from . import db
 
-FONTES = {'manual': 'Cadastro no painel', 'pncp': 'PNCP', 'fiorilli': 'Sistema de compras (Fiorilli)', 'govbr': 'Sistema de compras (GOVBR)'}
+FONTES = {'manual': 'Cadastro no painel', 'pncp': 'PNCP', 'fiorilli': 'Sistema terceiro (Fiorilli)', 'govbr': 'Sistema terceiro (GOVBR)'}
 SITUACOES = ['Aberta', 'Em andamento', 'Suspensa', 'Homologada', 'Deserta', 'Fracassada', 'Revogada', 'Anulada', 'Encerrada']
 ABERTAS = ('Aberta', 'Em andamento')
 MODALIDADES = ['Pregão Eletrônico', 'Pregão Presencial', 'Concorrência Eletrônica', 'Concorrência Presencial', 'Concurso', 'Leilão',
                'Diálogo Competitivo', 'Dispensa Eletrônica', 'Dispensa', 'Inexigibilidade', 'Chamamento Público', 'Credenciamento']
+# Documentos de cada fase do processo, na ordem em que costumam sair.
+TIPOS_ANEXO = ['Aviso de licitação', 'Edital', 'Anexo do edital', 'Retificação / errata', 'Esclarecimento / impugnação', 'Ata da sessão',
+               'Adjudicação', 'Homologação', 'Ratificação', 'Ata de registro de preços', 'Contrato', 'Extrato do contrato', 'Aditivo',
+               'Revogação / anulação', 'Outros']
 CHAVE = 'licitacoes_publicar'
 SITUACAO_FILTRO = {'abertas': 'Em aberto', 'encerradas': 'Encerradas e demais', 'todas': 'Todas'}
+
+# Grupos de modalidade: as fontes escrevem o nome de jeitos diferentes ("Pregão - Eletrônico", "PREGÃO ELETRÔNICO").
+GRUPOS = {'pregao': 'Pregão', 'concorrencia': 'Concorrência', 'dispensa': 'Dispensa', 'inexigibilidade': 'Inexigibilidade',
+          'convite': 'Convite e tomada de preços (lei antiga)', 'leilao': 'Leilão, concurso e diálogo competitivo',
+          'chamamento': 'Chamamento público e credenciamento', 'outras': 'Outras ou não informada'}
+GRUPO_SQL = ("(CASE WHEN modalidade ~* 'preg' THEN 'pregao' WHEN modalidade ~* 'concorr' THEN 'concorrencia' "
+             "WHEN modalidade ~* 'dispensa' THEN 'dispensa' WHEN modalidade ~* 'inexig' THEN 'inexigibilidade' "
+             "WHEN modalidade ~* 'convite|tomada' THEN 'convite' WHEN modalidade ~* 'leil|concurso|di.logo' THEN 'leilao' "
+             "WHEN modalidade ~* 'chamamento|credenc' THEN 'chamamento' ELSE 'outras' END)")
 
 # Em aberto: cadastro manual pela situação escolhida; PNCP pelo prazo de propostas ainda não vencido (e não cancelada);
 # sistema de compras pela situação que ele informa ("Em Andamento").
 ABERTA_SQL = ("(CASE WHEN fonte='manual' THEN situacao IN ('Aberta','Em andamento') "
               "WHEN fonte='pncp' THEN situacao !~* 'anulad|revogad|cancelad|suspens' AND encerramento >= (now() AT TIME ZONE 'America/Sao_Paulo') "
               "ELSE situacao ~* 'andamento|abert' END)")
-# O sistema de compras grava o ano da coleta em todos os processos: o ano real vem da data ou do número (000407/25).
-ANO_SQL = ("(CASE WHEN fonte='fiorilli' THEN coalesce(extract(year from data)::int, 2000 + nullif(substring(numero from '/([0-9]{2})$'), '')::int, ano) "
+# O sistema de compras grava o ano da coleta em todos os processos: o ano real vem do número (000407/25) ou da data.
+ANO_SQL = ("(CASE WHEN fonte='fiorilli' THEN coalesce(2000 + nullif(substring(numero from '/([0-9]{2})$'), '')::int, extract(year from data)::int, ano) "
            "ELSE ano END)")
 
-def publicadas(banco):
-    """Fontes que o órgão escolheu publicar; None = ainda não escolheu (publica todas, como antes)."""
-    v = db.cfg(banco, CHAVE)
-    v = [x for x in v if x in FONTES] if isinstance(v, list) else []
-    return v or None
+def grupo(modalidade):
+    import re
+    m = modalidade or ''
+    for g, rx in (('pregao', 'preg'), ('concorrencia', 'concorr'), ('dispensa', 'dispensa'), ('inexigibilidade', 'inexig'), ('convite', 'convite|tomada'),
+                  ('leilao', 'leil|concurso|di.logo'), ('chamamento', 'chamamento|credenc')):
+        if re.search(rx, m, re.I):
+            return g
+    return 'outras'
 
-def onde(banco, prefixo=' AND '):
-    pub = publicadas(banco)
-    return (prefixo + 'fonte = ANY(%s)', [pub]) if pub else ('', [])
+def publicadas(banco):
+    """Fontes por grupo de modalidade ({grupo: [fontes]}); None = ainda não escolheu (publica todas, como antes).
+    Aceita a escolha antiga (lista única de fontes), que vale para todas as modalidades."""
+    v = db.cfg(banco, CHAVE)
+    if isinstance(v, list):
+        v = {g: v for g in GRUPOS}
+    if not isinstance(v, dict):
+        return None
+    out = {g: [f for f in (v.get(g) or []) if f in FONTES] for g in GRUPOS}
+    return out if any(out.values()) else None
+
+def fontes_usadas(pub):
+    return [f for f in FONTES if any(f in v for v in pub.values())] if pub else None
+
+def onde(banco, pub='?'):
+    """(sql, params) que restringe às fontes publicadas de cada modalidade; ('', []) sem escolha."""
+    pub = publicadas(banco) if pub == '?' else pub
+    if not pub:
+        return '', []
+    partes, p = [], []
+    for g, fs in pub.items():
+        if fs:
+            partes.append(f'({GRUPO_SQL}=%s AND fonte = ANY(%s))'); p += [g, fs]
+    return ('(' + ' OR '.join(partes) + ')' if partes else 'FALSE'), p
 
 def resumo(banco):
-    """Por fonte: registros, em aberto e soma dos valores (para a tela do painel)."""
-    return db.todos(banco, f"SELECT fonte, count(*) n, count(*) FILTER (WHERE {ABERTA_SQL}) abertas, sum(valor) valor, "
-                           f"sum(valor) FILTER (WHERE {ABERTA_SQL}) valor_abertas FROM licitacoes GROUP BY fonte ORDER BY fonte")
+    """Por modalidade e fonte: registros, em aberto e valores (para a tela do painel)."""
+    return db.todos(banco, f"SELECT {GRUPO_SQL} grupo, fonte, count(*) n, count(*) FILTER (WHERE {ABERTA_SQL}) abertas, sum(valor) valor "
+                           f"FROM licitacoes GROUP BY 1, 2")
 
 def resumo_home(banco):
     w, p = onde(banco)
+    w = f' AND {w}' if w else ''
     n = db.um(banco, f'SELECT count(*) n FROM licitacoes WHERE {ABERTA_SQL}{w}', p)['n']
     mods = [r['m'] for r in db.todos(banco, f"SELECT DISTINCT modalidade m FROM licitacoes WHERE modalidade<>''{w} ORDER BY 1 LIMIT 40", p)]
     return n, mods
+
+def anexos(banco, lid):
+    """Documentos do processo na ordem das fases (edital antes da homologação...), e por data dentro da mesma fase."""
+    from datetime import date
+    ordem = {t: i for i, t in enumerate(TIPOS_ANEXO)}
+    xs = db.todos(banco, 'SELECT * FROM licitacao_anexos WHERE licitacao_id=%s', (lid,))
+    return sorted(xs, key=lambda x: (ordem.get(x['tipo'], 99), x['data'] or date.min, x['id']))

@@ -1,0 +1,31 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}{{ x.modalidade }} {{ x.numero }} — Licitações — {{ ident.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><a href="/transparencia/licitacoes">Licitações</a><span aria-hidden="true">›</span><span aria-current="page">{{ x.modalidade }} {{ x.numero }}</span></nav>
+<article class="ato-leg">
+<header class="ato-cab"><p class="ato-tipo">{{ x.modalidade or 'Licitação' }}</p><h1>{{ x.modalidade }} nº {{ x.numero }}</h1>
+<p class="ato-sit"><span class="chip {{ 'ok' if x.aberta }}">{{ 'Em aberto' if x.aberta else (x.situacao or 'Situação não informada') }}</span>{% if x.aberta and x.situacao %} <small>{{ x.situacao }}</small>{% endif %}</p>
+<dl class="ato-meta">
+<div><dt>Ano do processo</dt><dd>{{ x.ano_proc }}</dd></div>
+{% if x.data %}<div><dt>Publicação</dt><dd>{{ x.data|br }}</dd></div>{% endif %}
+{% if x.encerramento %}<div><dt>Propostas até</dt><dd>{{ x.encerramento|br }}</dd></div>{% endif %}
+{% if x.abertura %}<div><dt>Sessão pública</dt><dd>{{ x.abertura|br }}</dd></div>{% endif %}
+{% if x.valor is not none %}<div><dt>Valor {{ 'estimado' if x.fonte == 'manual' else '' }}</dt><dd>{{ x.valor|moeda }}</dd></div>{% endif %}
+{% if x.unidade %}<div><dt>Unidade</dt><dd>{{ x.unidade }}</dd></div>{% endif %}
+</dl></header>
+<div class="ato-corpo"><div class="ato-princ">
+<section class="ato-ementa" aria-labelledby="h-obj"><h2 id="h-obj">Objeto</h2><p>{{ x.objeto }}</p></section>
+</div>
+<aside class="ato-lado">
+<section class="ato-rel lic-docs" aria-labelledby="h-docs"><h2 id="h-docs">Documentos do processo</h2>
+{% if anexos %}<ul>{% for a in anexos %}<li><span class="ato-rel-tipo">{{ a.tipo }}{% if a.data %} · {{ a.data|br }}{% endif %}</span>
+<a href="{{ a.url }}"{% if not local(a.url) %} target="_blank" rel="noopener"{% endif %}><strong>{{ a.titulo or a.tipo }}</strong><small>{% if local(a.url) %}{{ ext(a.url)|upper }}{% if a.tamanho %}, {{ tam(a.tamanho) }}{% endif %}{% else %}em outro site (abre em nova aba){% endif %}</small></a></li>{% endfor %}</ul>
+{% elif x.link %}<p><a class="btn" href="{{ x.link }}" target="_blank" rel="noopener">{{ 'Ver no PNCP' if x.fonte == 'pncp' else 'Ver no sistema de compras' }}<span class="sr"> (abre outro site em nova aba)</span></a></p>
+<p class="legal">Os documentos deste processo (edital, atas, homologação, contrato) estão {{ 'no PNCP' if x.fonte == 'pncp' else 'na consulta de licitações do sistema de compras da Prefeitura' }}.</p>
+{% else %}<p class="legal">Nenhum documento publicado ainda.</p>{% endif %}
+</section>
+<p class="legal">Fonte: {{ fonte_nome }}.</p>
+</aside></div>
+<p class="legal"><strong>Base legal:</strong> {{ legal_txt }} · <a href="/transparencia/licitacoes?situacao=todas">Todas as licitações</a></p>
+</article>
+{% endblock %}
