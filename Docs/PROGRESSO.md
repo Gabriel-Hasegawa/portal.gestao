@@ -3367,3 +3367,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 04/12/2026 — Selos: imagem maior
 - Pedido do usuário: home 56→72 px (celular) e 96→128 px (tela larga, cartão mínimo 190 px); página /selos 140→180 px.
+
+## 04/12/2026 — Serviços em destaque (quadro "Serviços mais acessados")
+- Menus e atalhos → aba "Serviços em destaque": links fixos (até 12) que aparecem primeiro no quadro, com ou sem Carta de Serviços (a Carta completa até 6). Migração 058; teste novo tests/teste_servicos_destaque.py; fase8/fileira iguais ao main.
