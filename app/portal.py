@@ -401,7 +401,9 @@ def acessibilidade(request: Request):
 
 @r.get('/mapa-do-site')
 def mapa(request: Request):
-    return templates.TemplateResponse(request, 'portal/pagina.html', dict(ctx_orgao(request), pagina='mapa', titulo='Mapa do site'))
+    from . import mapa_site as MS  # 04/12/2026: montado do tipo do órgão, dos módulos e do menu
+    ctx = ctx_orgao(request)
+    return templates.TemplateResponse(request, 'portal/pagina.html', dict(ctx, pagina='mapa', titulo='Mapa do site', secoes=MS.secoes(ctx)))
 
 # ---------- Acesso à informação: e-SIC e Ouvidoria em app/portal_atendimento.py (23/11/2026) ----------
 

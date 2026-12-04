@@ -43,15 +43,10 @@
 <section class="caixa"><h2>Encontrou uma barreira?</h2><p>Conte para nós pela <a href="/ouvidoria">Ouvidoria</a>, informando a página e o que aconteceu.</p></section>
 {% else %}
 <p class="intro">Todas as páginas do portal, organizadas por assunto.</p>
-<div class="duas-col">
-<section class="caixa"><h2>Portal</h2><ul>
-<li><a href="/">Início</a></li>
-{% if leg %}<li><a href="/vereadores">Vereadores e Mesa Diretora</a></li><li><a href="/sessoes">Sessões</a></li><li><a href="/proposicoes">Projetos e proposições</a></li>{% if mods.emend %}<li><a href="/emendas">Emendas impositivas</a></li>{% endif %}
-{% else %}<li><a href="/servicos">Serviços</a></li>{% if mods.diario %}<li><a href="/diario">Diário Oficial</a></li><li><a href="/diario/verificar">Verificar autenticidade do Diário</a></li>{% endif %}{% endif %}
-{% if mods.noticias %}<li><a href="/noticias">Notícias e avisos</a></li>{% endif %}</ul></section>
-<section class="caixa"><h2>Transparência e atendimento</h2><ul>
-<li><a href="/transparencia">Portal da Transparência</a></li><li><a href="/dados-abertos">Dados abertos</a></li><li><a href="/e-sic">e-SIC (pedido de informação)</a></li><li><a href="/ouvidoria">Ouvidoria</a></li><li><a href="/fale-conosco">Fale conosco</a></li>
-<li><a href="/privacidade">Política de privacidade</a></li><li><a href="/acessibilidade">Acessibilidade</a></li></ul></section>
-</div>
+<div class="duas-col mapa-site">
+{% for s in secoes %}<section class="caixa"><h2>{{ s.titulo }}</h2><ul>
+{% for i in s.itens %}<li><a href="{{ i.url }}">{{ i.rotulo }}</a></li>
+{% endfor %}</ul></section>
+{% endfor %}</div>
 {% endif %}
 {% endblock %}
