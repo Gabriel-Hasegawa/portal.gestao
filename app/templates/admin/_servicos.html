@@ -1,0 +1,5 @@
+{# Serviços (04/12/2026): "Em destaque" (atalhos do quadro "Serviços mais acessados") e a Carta de Serviços numa entrada só do menu.
+   Sem o módulo da Carta (ou sem permissão para vê-la), fica só a aba "Em destaque". #}
+{% from 'admin/_tela.html' import abas_tela with context %}
+{% macro abas_servicos(atual) %}{{ abas_tela('Serviços', [('/admin/servicos-destaque', 'Em destaque', atual == 'destaque')]
+  + ([('/admin/carta', 'Carta: fichas dos serviços', atual == 'fichas'), ('/admin/carta-secretarias', 'Carta: secretarias e responsáveis', atual == 'secretarias'), ('/admin/carta-monitoramento', 'Carta: monitoramento', atual == 'monitor')] if (mods.carta and pode('carta_ver')) else [])) }}{% endmacro %}

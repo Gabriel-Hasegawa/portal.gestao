@@ -20,9 +20,12 @@ PM = 'bd_pm_bora'
 pm = TestClient(app, base_url='http://pmbora.localhost')
 anon = TestClient(app, base_url='http://pmbora.localhost')
 entrar(pm, 'admin@pmbora.localhost', 'admin123', 'senhaforte123')
-U = '/admin/menus'
-t = pm.get(U + '?aba=servicos').text
-checa('Serviços em destaque' in t and 'st-novo' in t, 'aba Serviços em destaque no painel')
+U = '/admin/servicos-destaque'
+t = pm.get(U).text
+checa('Em destaque' in t and 'st-novo' in t and 'Carta: fichas' in t, 'menu Serviços: abas Em destaque e Carta')
+checa(pm.get('/admin/menus?aba=servicos', follow_redirects=False).headers.get('location') == '/admin/servicos-destaque', 'endereço antigo leva ao menu Serviços')
+checa('href="/admin/servicos-destaque"' in pm.get('/admin/').text and 'Carta de Serviços</span>' not in pm.get('/admin/').text, 'menu lateral: uma entrada Serviços')
+checa('Em destaque' in pm.get('/admin/carta').text, 'Carta com as abas do menu Serviços')
 r = pm.post(U, data={'csrf': tok(pm, U), 'acao': 'servico', 'titulo': 'Portal do Cidadão', 'destino': 'javascript:alert(1)', 'ativo': '1'}, follow_redirects=True)
 checa('Informe o nome' in r.text and not db.um(PM, 'SELECT 1 FROM servicos_destaque'), 'endereço inválido recusado')
 for n, (tit, dest) in enumerate([('Portal do Cidadão', 'https://cidadao.exemplo.test/'), ('Portal do Servidor', 'https://servidor.exemplo.test/'), ('Ouvidoria', '/ouvidoria')]):

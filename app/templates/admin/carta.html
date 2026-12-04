@@ -1,6 +1,6 @@
-{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, voltar, acoes, vazio with context %}{% block h1 %}Carta de Serviços{% endblock %}
+{% extends 'admin/base.html' %}{% from 'admin/_servicos.html' import abas_servicos with context %}{% from 'admin/_tela.html' import cab, abas_tela, voltar, acoes, vazio with context %}{% block h1 %}Carta de Serviços{% endblock %}
 {% block conteudo %}
-{{ abas_tela('Carta de Serviços', [('/admin/carta', 'Fichas dos serviços', True), ('/admin/carta-secretarias', 'Secretarias e responsáveis', False), ('/admin/carta-monitoramento', 'Monitoramento', False)]) }}
+{{ abas_servicos('fichas') }}
 <p class="tela-cab">Cada secretaria cadastra seus serviços na ficha padronizada (Lei 13.460/2017, art. 7º). O responsável pela secretaria — ou o servidor designado por ato — <strong>autoriza</strong> ou devolve; o DTIC organiza e publica. Sem autorização, a publicação é bloqueada.</p>
 {% if not tem_secretarias %}<p class="msg alerta" role="status">Nenhuma secretaria cadastrada ainda. O administrador cadastra em <a href="/admin/carta-secretarias">Secretarias e responsáveis</a> (nome oficial, sigla e responsável).</p>{% endif %}
 {% if sem_sec %}<p class="msg erro" role="alert">Seu usuário ainda não está vinculado a uma secretaria. Peça ao administrador do painel.</p>{% endif %}
