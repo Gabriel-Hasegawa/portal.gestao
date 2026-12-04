@@ -3401,3 +3401,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 04/12/2026 — Serviços em destaque: ícones e largura total
 - Pedido do usuário: escolher ícone de uma biblioteca no cadastro; fundo do item na largura do quadro; serviços da Carta com ícone do assunto. menus.ICONES_SERVICO + icone_palpite; migração 060. Testes servicos_destaque, ajustes8, painel_admin, fase10 ok. Não conferido no navegador (limite de uso).
+
+## 04/12/2026 — Cartão da sede redesenhado
+- Pedido do usuário (print do card): informações em lista com ícones (atendimento, endereço, telefone, inauguração, acessibilidade), botões sem quebra, sem espaço vazio; inauguração valida o ano (o nó tinha 01/01/0101). Testes sede_dados, cadastro_orgao, ajustes8, estrutura ok; conferido no navegador.
