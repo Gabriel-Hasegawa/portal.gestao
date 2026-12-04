@@ -3356,3 +3356,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 04/12/2026 — Vídeos da página inicial: galeria com envio ao portal, Transmissões só ao vivo
 - Pedido: três seções mostravam vídeo do YouTube (Nas redes, Transmissões, Galeria). Agora: Nas redes = feed do YouTube; Transmissões = só enquanto ao vivo; Galeria = vídeos enviados pelo painel (MP4/WEBM ≤300 MB, pedaços de 8 MB, capa de um quadro, /midia com Range). Migração 057. Links antigos do YouTube listados à parte no painel para apagar.
 - Testes: vitrine (seção de vídeos reescrita), legislativo (bloco ao vivo), vitrine_tempo, fase9, painel_admin ok; demais suítes iguais ao main.
+
+## 04/12/2026 — Facebook: HTTP 400 no pmbora corrigido
+- Causa: linha facebook com conta 4762673447301131 (ID antigo, não é página); coleta preferia esse ID ao pagina_id do token (104322921618544, que responde 200 — conferido no nó só com leitura). redes.contas passa a usar o ID do token; sync_meta limpa o antigo; erro da Graph mostra o motivo.
+- Testes: integracoes_simples (novo caso), fase9, rodape ok.
