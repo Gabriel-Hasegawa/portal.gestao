@@ -3422,3 +3422,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 04/12/2026 — Serviços mais acessados: perfis com cor e filtro
 - Pedido do usuário: escolher se o serviço é para cidadão, servidor ou empresa; quadro com todos na ordem e botões de filtro por perfil; cor do perfil nos botões, ícones e barra. Migração 063. Testes servicos_perfis, servicos_destaque ok; conferido no navegador.
+
+## 04/12/2026 — Mapa do site completo e automático
+- Pedido do usuário: o mapa do site deve refletir o projeto. Antes listava 13 páginas; agora é montado (app/mapa_site.py) pelo tipo do órgão, módulos ligados, bases da transparência, câmeras e selos cadastrados, menu do painel e portais vizinhos. Teste mapa_site (todo link abre), fase8 e ajustes8 ok; conferido no navegador.
