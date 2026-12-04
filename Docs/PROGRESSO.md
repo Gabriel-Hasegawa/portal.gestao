@@ -3370,3 +3370,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 04/12/2026 — Serviços em destaque (quadro "Serviços mais acessados")
 - Menus e atalhos → aba "Serviços em destaque": links fixos (até 12) que aparecem primeiro no quadro, com ou sem Carta de Serviços (a Carta completa até 6). Migração 058; teste novo tests/teste_servicos_destaque.py; fase8/fileira iguais ao main.
+
+## 04/12/2026 — Menu "Serviços" (Em destaque + Carta de Serviços em abas)
+- Pedido do usuário: juntar os serviços em destaque e a Carta num menu só, em abas. Atendimento → Serviços (/admin/servicos-destaque, perm. editar); abas da Carta só com o módulo e carta_ver; /admin/menus?aba=servicos redireciona. Testes: servicos_destaque, fase10, painel_admin, aprovacao, ajustes8 ok; fase8 igual ao main.
