@@ -1,5 +1,6 @@
 {% extends 'admin/base.html' %}{% from 'admin/_servicos.html' import abas_servicos with context %}{% block h1 %}Serviços{% endblock %}
 {% block conteudo %}{% set C = csrf_token(request) %}{{ abas_servicos('destaque') }}
+{% macro perfil_sel(sel) %}<label class="campo-curto">Para quem<select name="perfil_id"><option value="">Todos (sem perfil)</option>{% for p in perfis %}<option value="{{ p.id }}" {{ 'selected' if sel == p.id }}>{{ p.nome }}</option>{% endfor %}</select></label>{% endmacro %}
 {% macro escolha(sel, sfx) %}{% set nomes = dict(icones) %}<details class="ico-det"><summary><span class="ico-atual">{{ icone(sel or 'lista', 22) }}</span> Ícone: <strong>{{ nomes.get(sel, 'automático (pelo nome do serviço)') }}</strong> <span class="legal">— trocar</span></summary>
 <fieldset class="ico-esc"><legend class="sr">Ícone do serviço</legend><div class="ico-grade">
 <label><input type="radio" name="icone" value="" {{ 'checked' if not sel }}><span class="ico-op">{{ icone('estrela', 22) }}<span>Automático</span></span></label>
@@ -10,12 +11,21 @@
 {% for s in servicos %}<li class="serv-adm-item"><form class="campos" method="post" action="/admin/servicos-destaque"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="servico"><input type="hidden" name="id" value="{{ s.id }}">
 <div class="grade2"><label>Nome do serviço<input name="titulo" value="{{ s.titulo }}" maxlength="80" required></label><label>Endereço<input name="destino" value="{{ s.destino }}" required></label></div>
 {{ escolha(s.icone, s.id) }}
-<div class="linha-menu"><label class="campo-curto">Ordem<input class="w-5em" name="ordem" type="number" value="{{ s.ordem }}"></label><label class="opc-4"><input type="checkbox" name="ativo" value="1" {{ 'checked' if s.ativo }}> ativo</label>
+<div class="linha-menu">{{ perfil_sel(s.perfil_id) }}<label class="campo-curto">Ordem<input class="w-5em" name="ordem" type="number" value="{{ s.ordem }}"></label><label class="opc-4"><input type="checkbox" name="ativo" value="1" {{ 'checked' if s.ativo }}> ativo</label>
 <button class="btn sec">Salvar</button><button class="btn sec" name="acao" value="excluir_servico">Excluir</button></div></form></li>{% endfor %}
 <li class="serv-adm-item serv-adm-novo"><form class="campos" method="post" action="/admin/servicos-destaque"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="servico"><input type="hidden" name="ativo" value="1">
 <h3>Incluir serviço</h3>
 <div class="grade2"><label>Nome do novo serviço<input id="st-novo" name="titulo" placeholder="Ex.: Holerite Online" maxlength="80" required></label><label>Endereço<input id="se-novo" name="destino" placeholder="https://… ou http://…" required></label></div>
 {{ escolha('', 'novo') }}
-<div class="linha-menu"><label class="campo-curto">Ordem<input class="w-5em" name="ordem" type="number" value="{{ (servicos|length + 1) * 10 }}"></label><button class="btn">Incluir serviço</button></div></form></li>
+<div class="linha-menu">{{ perfil_sel(none) }}<label class="campo-curto">Ordem<input class="w-5em" name="ordem" type="number" value="{{ (servicos|length + 1) * 10 }}"></label><button class="btn">Incluir serviço</button></div></form></li>
 </ul><p class="legal">Até 12 serviços. Para tirar do quadro sem apagar, desmarque “ativo”.</p></section>
+<section class="cx" id="perfis"><h2>Perfis: para quem é o serviço</h2>
+<p>Os perfis viram botões de filtro no alto do quadro “Serviços mais acessados” (Todos, Cidadão, Servidor, Empresa…). A cor de cada perfil pinta o botão dele e o ícone e a barra de fundo dos seus serviços. Sem perfil, o serviço aparece só em “Todos”. Os botões só aparecem quando algum serviço ativo tem perfil.</p>
+<ul class="serv-adm">{% for p in perfis %}<li class="serv-adm-item"><form class="campos" method="post" action="/admin/servicos-destaque"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="perfil"><input type="hidden" name="id" value="{{ p.id }}">
+<div class="linha-menu"><label>Nome do perfil<input name="nome" value="{{ p.nome }}" maxlength="40" required></label><label class="campo-curto">Cor<input type="color" name="cor" value="{{ p.cor }}"></label><label class="campo-curto">Ordem<input class="w-5em" name="ordem" type="number" value="{{ p.ordem }}"></label>
+<span class="perfil-amostra" style="--pc:{{ p.cor }};--pt:{{ p.texto }}" aria-hidden="true">{{ p.nome }}</span>
+<button class="btn sec">Salvar</button><button class="btn sec" name="acao" value="excluir_perfil">Excluir</button></div></form></li>{% endfor %}
+{% if perfis|length < 8 %}<li class="serv-adm-item serv-adm-novo"><form class="campos" method="post" action="/admin/servicos-destaque"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="perfil">
+<h3>Incluir perfil</h3><div class="linha-menu"><label>Nome do perfil<input name="nome" maxlength="40" placeholder="Ex.: Estudante" required></label><label class="campo-curto">Cor<input type="color" name="cor" value="#1D5FA8"></label><label class="campo-curto">Ordem<input class="w-5em" name="ordem" type="number" value="{{ (perfis|length + 1) * 10 }}"></label><button class="btn">Incluir perfil</button></div></form></li>{% endif %}
+</ul><p class="legal">Até 8 perfis. Se a cor for clara, o texto do botão fica escuro automaticamente, para continuar legível.</p></section>
 {% endblock %}

@@ -522,3 +522,5 @@ pre.trecho{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;overflow-x
 .lic-fontes td{vertical-align:top}.lic-fontes td .marca{display:flex;gap:8px;align-items:flex-start;font-size:.92em}.lic-fontes th[scope=row]{font-weight:600;text-align:left}
 .lic-docs-adm{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.lic-docs-adm li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border:1px solid #D0D7DE;border-radius:10px;padding:8px 12px}
 .lic-novos{border:1px dashed #D0D7DE;border-radius:12px;padding:10px 14px}.lic-novo{padding:8px 0;border-bottom:1px solid #EAEEF2}.lic-novo:last-of-type{border-bottom:0}
+/* perfis do quadro de serviços (04/12/2026): amostra do botão na cor escolhida */
+.perfil-amostra{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:var(--pc);color:var(--pt);font-weight:600;align-self:flex-end}

@@ -98,7 +98,7 @@ async def menus_post(request: Request):
 def servicos_destaque(request: Request):
     u = exige(request, 'editar'); b = request.state.orgao['banco']
     from .web import ctx_orgao
-    return T('servicos_destaque', request, u, servicos=db.todos(b, 'SELECT * FROM servicos_destaque ORDER BY ordem, id'), carta=bool(ctx_orgao(request)['mods'].get('carta')), icones=MN.ICONES_SERVICO)
+    return T('servicos_destaque', request, u, servicos=db.todos(b, 'SELECT * FROM servicos_destaque ORDER BY ordem, id'), carta=bool(ctx_orgao(request)['mods'].get('carta')), icones=MN.ICONES_SERVICO, perfis=MN.perfis(b))
 
 @r.post('/servicos-destaque')
 async def servicos_destaque_post(request: Request):
@@ -112,11 +112,12 @@ async def servicos_destaque_post(request: Request):
         if not sid and db.um(b, 'SELECT count(*) n FROM servicos_destaque')['n'] >= MN.SERVICOS_FIXOS_MAX:
             return ir('/admin/servicos-destaque', f'O quadro aceita até {MN.SERVICOS_FIXOS_MAX} serviços fixos.', request)
         ic = f.get('icone', '') if f.get('icone', '') in dict(MN.ICONES_SERVICO) else ''  # vazio = automático pelo nome
-        vals = (t, dest, int(f.get('ordem') or 100) if str(f.get('ordem') or '').lstrip('-').isdigit() else 100, f.get('ativo') == '1', ic)
+        pf = int(f['perfil_id']) if str(f.get('perfil_id') or '').isdigit() and db.um(b, 'SELECT 1 x FROM servicos_perfis WHERE id=%s', (int(f['perfil_id']),)) else None
+        vals = (t, dest, int(f.get('ordem') or 100) if str(f.get('ordem') or '').lstrip('-').isdigit() else 100, f.get('ativo') == '1', ic, pf)
         if sid:
-            db.exe(b, 'UPDATE servicos_destaque SET titulo=%s, destino=%s, ordem=%s, ativo=%s, icone=%s WHERE id=%s', vals + (sid,))
+            db.exe(b, 'UPDATE servicos_destaque SET titulo=%s, destino=%s, ordem=%s, ativo=%s, icone=%s, perfil_id=%s WHERE id=%s', vals + (sid,))
         else:
-            db.exe(b, 'INSERT INTO servicos_destaque (titulo, destino, ordem, ativo, icone) VALUES (%s,%s,%s,%s,%s)', vals)
+            db.exe(b, 'INSERT INTO servicos_destaque (titulo, destino, ordem, ativo, icone, perfil_id) VALUES (%s,%s,%s,%s,%s,%s)', vals)
         auditar(request, f'Página inicial: serviço em destaque “{t}” ({dest}) salvo')
         return ir('/admin/servicos-destaque', 'Serviço salvo.', request)
     if acao == 'excluir_servico':
@@ -124,6 +125,26 @@ async def servicos_destaque_post(request: Request):
         if s:
             db.exe(b, 'DELETE FROM servicos_destaque WHERE id=%s', (s['id'],)); auditar(request, f"Página inicial: serviço em destaque “{s['titulo']}” excluído")
         return ir('/admin/servicos-destaque', 'Serviço excluído.', request)
+    if acao == 'perfil':  # 04/12/2026: perfis (cidadão, servidor, empresa…) com a cor dos botões de filtro, ícones e barras
+        pid = int(f['id']) if str(f.get('id') or '').isdigit() else None
+        nome, cor = ' '.join(f.get('nome', '').split())[:40], (f.get('cor') or '').strip().upper()
+        if len(nome) < 2 or not MN.COR_OK.match(cor):
+            return ir('/admin/servicos-destaque#perfis', 'Informe o nome do perfil (2 a 40 letras) e escolha a cor.', request)
+        if not pid and db.um(b, 'SELECT count(*) n FROM servicos_perfis')['n'] >= MN.PERFIS_MAX:
+            return ir('/admin/servicos-destaque#perfis', f'O quadro aceita até {MN.PERFIS_MAX} perfis.', request)
+        ordem = int(f.get('ordem') or 100) if str(f.get('ordem') or '').lstrip('-').isdigit() else 100
+        if pid:
+            db.exe(b, 'UPDATE servicos_perfis SET nome=%s, cor=%s, ordem=%s WHERE id=%s', (nome, cor, ordem, pid))
+        else:
+            db.exe(b, 'INSERT INTO servicos_perfis (nome, cor, ordem) VALUES (%s,%s,%s)', (nome, cor, ordem))
+        auditar(request, f'Página inicial: perfil de serviços “{nome}” ({cor}) salvo')
+        aviso = '' if MN.cores_perfil(cor)['texto'] == '#FFFFFF' else ' A cor é clara: o texto dos botões fica escuro para continuar legível.'
+        return ir('/admin/servicos-destaque#perfis', 'Perfil salvo.' + aviso, request)
+    if acao == 'excluir_perfil':
+        p = db.um(b, 'SELECT * FROM servicos_perfis WHERE id=%s', (int(f.get('id') or 0) if str(f.get('id') or '').isdigit() else 0,))
+        if p:
+            db.exe(b, 'DELETE FROM servicos_perfis WHERE id=%s', (p['id'],)); auditar(request, f"Página inicial: perfil de serviços “{p['nome']}” excluído")
+        return ir('/admin/servicos-destaque#perfis', 'Perfil excluído; os serviços dele ficam sem perfil (aparecem em “Todos”).', request)
     return ir('/admin/servicos-destaque', '', request)
 
 def _rico(f, campo):

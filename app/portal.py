@@ -104,6 +104,7 @@ def home(request: Request):
     dados['comunicados'] = F8.comunicados(b, 5)
     from . import carta as CT
     dados['servicos_fixos'] = MN.servicos_destaque(b)  # 04/12/2026: fixos do painel primeiro; a Carta completa até 6
+    dados['servicos_perfis'] = MN.perfis_em_uso(b, dados['servicos_fixos'])  # botões de filtro por perfil
     dados['servicos_top'] = CT.mais_acessados(b, max(0, 6 - len(dados['servicos_fixos']))) if ctx['mods'].get('carta') else []
     for c in dados['servicos_top']:  # 04/12/2026: ícone do assunto do serviço da Carta (categoria, depois o nome)
         c['icone'] = MN.icone_palpite(c.get('categoria')) if MN.icone_palpite(c.get('categoria')) != 'lista' else MN.icone_palpite(c.get('nome'))

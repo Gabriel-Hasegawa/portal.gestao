@@ -1099,3 +1099,14 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .paco .paco-predio,.paco .paco-desc,.paco-info dd{font-size:var(--fs-desc)}
 .conheca9 .c-txt>p:not(.legal){font-size:var(--fs-desc)}
 .c-vivo-txt>p:not(.c-vivo-selo){font-size:var(--fs-desc)}
+/* Serviços mais acessados por perfil (04/12/2026): botões de filtro e serviços na cor do perfil (cidadão, servidor, empresa…).
+   --pc = cor escolhida (barra e fundo); --pk = tinta legível de texto/ícone; --pt = texto sobre o botão preenchido. */
+.serv-filtro{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.serv-filtro[hidden]{display:none}
+.serv-filtro button{--pc:var(--cor);--pt:#fff;--pk:var(--cor);min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--pc);background:#fff;color:var(--pk);font:inherit;font-size:var(--fs-desc);font-weight:600;cursor:pointer}
+.serv-filtro button:hover{background:color-mix(in srgb,var(--pc) 12%,#fff)}
+.serv-filtro button[aria-pressed="true"]{background:var(--pc);color:var(--pt)}
+.serv-filtro button:focus-visible{outline:3px solid var(--foco,#1d4ed8);outline-offset:2px}
+.serv-top li[hidden]{display:none}
+.serv-top li.com-perfil a{background:color-mix(in srgb,var(--pc) 10%,#fff);box-shadow:inset 5px 0 0 var(--pc)}
+.serv-top li.com-perfil a:hover{background:color-mix(in srgb,var(--pc) 18%,#fff)}
+.serv-top li.com-perfil .ico,.serv-top li.com-perfil .seta{color:var(--pk)}

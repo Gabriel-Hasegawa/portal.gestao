@@ -217,3 +217,16 @@
     if(!visto){a.hidden=false}
     var ok=a.querySelector('[data-ok]'); if(ok){ok.addEventListener('click', function(){try{localStorage.setItem('aviso_cookies','1')}catch(e){}a.hidden=true})}}
 })();
+/* Serviços mais acessados (04/12/2026): botões de filtro por perfil; sem JS, os botões ficam ocultos e aparecem todos */
+(function(){
+  document.querySelectorAll('[data-serv-filtro]').forEach(function(g){
+    var lista = g.parentNode.querySelector('.serv-top'); if (!lista) return;
+    g.hidden = false;
+    g.addEventListener('click', function(e){
+      var b = e.target.closest('button'); if (!b) return;
+      g.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      var p = b.getAttribute('data-p');
+      Array.prototype.forEach.call(lista.children, function(li){ li.hidden = !!p && li.getAttribute('data-perfil') !== p; });
+    });
+  });
+})();

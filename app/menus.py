@@ -162,10 +162,36 @@ def icone_palpite(*textos):
             return ic
     return 'lista'
 
+COR_OK = re.compile(r'^#[0-9A-Fa-f]{6}$')
+PERFIS_MAX = 8
+
+def _lum(c):
+    def f(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = (int(c[i:i + 2], 16) for i in (1, 3, 5))
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+
+def cores_perfil(cor):
+    """Cor escolhida para o perfil → texto do botão preenchido e tinta de texto/ícone sobre fundo claro, sempre legíveis
+    (contraste ≥ 4,5:1): cor clara demais leva texto escuro."""
+    ok = 1.05 / (_lum(cor) + 0.05) >= 4.5
+    return {'texto': '#FFFFFF' if ok else '#111827', 'tinta': cor if ok else '#1F2937'}
+
+def perfis(banco):
+    """Perfis do quadro "Serviços mais acessados" (04/12/2026): cidadão, servidor, empresa…, com a cor de cada um."""
+    return [dict(p, **cores_perfil(p['cor'])) for p in db.todos(banco, 'SELECT * FROM servicos_perfis ORDER BY ordem, id')]
+
+def perfis_em_uso(banco, fixos):
+    usados = {x['perfil_id'] for x in fixos if x.get('perfil_id')}
+    return [p for p in perfis(banco) if p['id'] in usados]
+
 def servicos_destaque(banco):
     """Serviços fixos do quadro \"Serviços mais acessados\" (04/12/2026), na ordem do painel; endereço https:// abre em nova aba."""
-    return [dict(s, externo=s['destino'].startswith(('https://', 'http://')), icone=s.get('icone') or icone_palpite(s['titulo'])) for s in
-            db.todos(banco, 'SELECT * FROM servicos_destaque WHERE ativo ORDER BY ordem, id LIMIT %s', (SERVICOS_FIXOS_MAX,))]
+    return [dict(s, externo=s['destino'].startswith(('https://', 'http://')), icone=s.get('icone') or icone_palpite(s['titulo']),
+                 tinta=cores_perfil(s['perfil_cor'])['tinta'] if s.get('perfil_cor') else '') for s in
+            db.todos(banco, 'SELECT s.*, p.nome perfil, p.cor perfil_cor FROM servicos_destaque s LEFT JOIN servicos_perfis p ON p.id=s.perfil_id '
+                            'WHERE s.ativo ORDER BY s.ordem, s.id LIMIT %s', (SERVICOS_FIXOS_MAX,))]
 
 def atalhos(banco, externos=None):
     from .sistemas import trocar_destino
