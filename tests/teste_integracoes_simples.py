@@ -231,6 +231,31 @@ try:
     checa(any('chave da YouTube Data API' in x for x in pd), f'YouTube: falta a chave ({pd})')
     t = pm.get('/admin/integracoes?fonte=youtube').text
     checa('value="coletar"' in t and 'disabled aria-describedby="nota-col-youtube"' in t, 'YouTube: Coletar agora travado com pendência')
+    # 04/12/2026: ID antigo digitado na linha do Facebook não vale mais; vale a página do token (era o HTTP 400 do pmbora)
+    from app import canais as CA
+    _mc0 = db.cfg(PM, 'meta_conta', {}) or {}
+    db.set_cfg(PM, 'meta_conta', dict(_mc0, pagina_id='104322921618544', instagram_id='17841400000000001'))
+    CA.gravar_linha(PM, 'facebook', 'https://www.facebook.com/prefeitura', '4762673447301131')
+    checa(('facebook', '104322921618544') in RS.contas(o) and ('facebook', '4762673447301131') not in RS.contas(o), f'Facebook usa a página do token: {RS.contas(o)}')
+    CA.sync_meta(PM, {'pagina_id': '104322921618544'})
+    checa(CA.linha(PM, 'facebook').get('conta') == '' and CA.linha(PM, 'facebook').get('url') == 'https://www.facebook.com/prefeitura', 'recadastrar o token limpa o ID antigo e mantém o endereço')
+    class _R400:
+        status_code = 400
+        def json(self): return {'error': {'message': "Unsupported get request. Object with ID '1' does not exist", 'code': 100}}
+    class _C400:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def get(self, *a, **k): return _R400()
+    _cli_atual = RS.httpx.Client; RS.httpx.Client = _C400
+    try:
+        RS._get('redes', 'https://graph.facebook.com/v21.0/1/posts', {'access_token': 'EAAxxxxxxxx'})
+        checa(False, 'HTTP 400 deveria falhar')
+    except RuntimeError as e:
+        checa('does not exist' in str(e) and 'código 100' in str(e) and 'EAA' not in str(e), f'erro da Meta mostra o motivo: {e}')
+    finally:
+        RS.httpx.Client = _cli_atual
+    db.set_cfg(PM, 'meta_conta', _mc0)
     CR.meta_conta = o_mc; CR.meta_preparar = o_mp0
 finally:
     httpx.Client = o_cli; RS.httpx.Client = o_cli

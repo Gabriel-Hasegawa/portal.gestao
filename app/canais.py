@@ -60,6 +60,10 @@ def sync_meta(b, info):
     Endereços já escolhidos pelo órgão são mantidos."""
     if not info:
         return
+    for tipo, chave in (('facebook', 'pagina_id'), ('instagram', 'instagram_id')):  # ID digitado antes deixa de valer quando o token informa o dele
+        x = linha(b, tipo)
+        if x and x.get('conta') and info.get(chave):
+            gravar_linha(b, tipo, x['url'], '')
     if not linha(b, 'facebook') and info.get('pagina_id'):
         gravar_linha(b, 'facebook', f"https://www.facebook.com/{info['pagina_id']}")
     if not linha(b, 'instagram') and info.get('instagram_usuario'):
@@ -69,4 +73,4 @@ def salvar_links_meta(b, fb_url, ig_url):
     """Endereços públicos do Facebook e do Instagram (ícones do rodapé). Vazio = sem a rede. A conta de cada um vem do token."""
     for tipo, url in (('facebook', fb_url), ('instagram', ig_url)):
         atual = linha(b, tipo)
-        gravar_linha(b, tipo, url, (atual or {}).get('conta', ''))
+        gravar_linha(b, tipo, url, '')

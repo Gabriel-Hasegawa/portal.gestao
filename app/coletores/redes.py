@@ -10,6 +10,7 @@
 import secrets
 from datetime import datetime, timezone
 from pathlib import Path
+import re
 import httpx
 from .. import config, db, credenciais as CR
 from .comum import anotar
@@ -30,8 +31,16 @@ def _get(fonte, url, params):
         raise RuntimeError(f'falha de conexão ({type(e).__name__})') from None
     ms = int((time.monotonic() - t0) * 1000)
     if r.status_code != 200:
-        anotar(fonte, url, params, r.status_code, ms, erro=f'HTTP {r.status_code}')
-        raise RuntimeError(f'HTTP {r.status_code}')
+        motivo = ''
+        try:  # a Graph API diz o motivo (sem o token); 04/12/2026
+            e = (r.json() or {}).get('error') or {}
+            motivo = re.sub(r'EAA[A-Za-z0-9]+', '***', str(e.get('message') or ''))[:200]
+            if e.get('code'):
+                motivo += f" (código {e['code']})"
+        except Exception:
+            pass
+        anotar(fonte, url, params, r.status_code, ms, erro=f'HTTP {r.status_code}' + (f': {motivo}' if motivo else ''))
+        raise RuntimeError(f'HTTP {r.status_code}' + (f': {motivo}' if motivo else ''))
     d = r.json()
     anotar(fonte, url, params, 200, ms, d)
     return d
@@ -108,7 +117,8 @@ def contas(o):
     out = []
     for r in ident.get('redes_v2', []):
         if r.get('tipo') in TIPOS:
-            c = (r.get('conta') or '').strip() or auto.get(r['tipo'], '')
+            # Facebook/Instagram: vale a página/Instagram do token (um ID digitado antes não funciona com outro token)
+            c = (auto.get(r['tipo']) or (r.get('conta') or '').strip()) if r['tipo'] in auto else (r.get('conta') or '').strip()
             if c:
                 out.append((r['tipo'], c))
     return out
