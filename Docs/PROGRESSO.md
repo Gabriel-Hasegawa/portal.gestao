@@ -3329,3 +3329,9 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Testes: novo tests/teste_integracoes_simples.py (rede simulada) + teste_fase9 ajustado; teste_fase9, teste_painel_admin e teste_legislativo ok; teste_fase8 com as mesmas 8 falhas de legislação já existentes no main.
 - Implantação: backup.sh, build app/worker, provision atualizar, up -d app worker. Nós recebem com "Atualizar este nó" no console.
 - 04/12/2026 (commit facebook-facil): Credenciais de API → Meta aceita o token do Explorador direto; com ID + chave secreta do app (não gravada) vira longa duração e o portal lista as páginas para escolher (cfg meta_escolha cifrada, 15 min). Testes: teste_integracoes_simples (seção 2b) e teste_fase9 ok.
+
+## 04/12/2026 — Telas únicas por rede (YouTube; Facebook e Instagram)
+- Nova Administração → YouTube: canal oficial (URL → ID), chave da API, exibir no rodapé/"Nas redes", situação e botões de coleta.
+- Nova Administração → Facebook e Instagram: token da Meta (com escolha de página), endereços do rodapé preenchidos pelo token, situação.
+- Identidade (redes) e Transmissões (canal) mostram os dados dessas telas em modo leitura; /admin/credenciais-api redireciona.
+- app/canais.py centraliza leitura/gravação; testes: teste_integracoes_simples, teste_fase9 e demais suítes ok.
