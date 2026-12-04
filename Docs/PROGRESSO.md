@@ -3364,3 +3364,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 04/12/2026 — Painel: admin.js quebrado desde a mescla de 03/12 (editor sem formatação)
 - Causa: a mescla 26f2860 perdeu o fechamento do bloco de fotos em lote do Conheça; o admin.js parava com erro de sintaxe e nenhum script do painel rodava (editor de texto em todas as telas, envio em lote, abas da sessão, envio de vídeos). Corrigido e conferido no navegador numa instância de teste (justificar, centralizar e à direita gravam al-just/al-centro/al-dir). Editor também guarda o cursor no input/selectionchange.
 - Lição: depois de mesclar, rodar node --check nos .js de app/static.
+
+## 04/12/2026 — Selos: imagem maior
+- Pedido do usuário: home 56→72 px (celular) e 96→128 px (tela larga, cartão mínimo 190 px); página /selos 140→180 px.
