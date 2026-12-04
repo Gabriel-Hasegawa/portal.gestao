@@ -163,6 +163,26 @@ t = con.get('/nos').text
 checa('pasta na VPS: <code>/opt/portal_web</code>' in t and 'o cadastro indica /opt/portal_web-cmx' in t, 'Nós e licenças: pasta do relatório e alerta quando difere do cadastro')
 from app import relatorio as RL
 checa('pasta' in RL.montar() and 'instancia' in RL.montar(), 'relatório do nó leva a pasta e a instância')
+# ---------- atualização de nó já instalado: só o código, uma linha, sem perguntas (04/12/2026) ----------
+import re as _re
+db.exe(db.PLATAFORMA, 'UPDATE nos SET ultimo_contato=NULL WHERE id=%s', (n['id'],))
+t = con.get(U).text
+checa('Atualizar este nó' in t and 'ainda não foi instalado: use a instalação abaixo' in t and f'action="/nos/{n["id"]}/atualizar"' not in t, 'nó nunca instalado: sem botão de atualização')
+r = con.post(f"/nos/{n['id']}/atualizar", data={'csrf': tok(con, U)}, follow_redirects=True)
+checa('ainda não foi instalado' in r.text, 'nó nunca instalado: atualização recusada')
+db.exe(db.PLATAFORMA, "UPDATE nos SET ultimo_contato=now(), versao='versao-antiga' WHERE id=%s", (n['id'],))
+t = con.get(U).text
+checa('atualização disponível' in t and 'Gerar comando de atualização' in t, 'versão do nó diferente: atualização disponível')
+r = con.post(f"/nos/{n['id']}/atualizar", data={'csrf': tok(con, U)}, follow_redirects=True)
+m_ = _re.search(r'curl -fsS -o /root/portal-codigo\.tar\.gz "https://gestao\.localhost/instalar/([A-Za-z0-9_-]+)" &amp;&amp; tar -xzf /root/portal-codigo\.tar\.gz -C /opt/portal_web --strip-components=1 &amp;&amp; rm -f /root/portal-codigo\.tar\.gz &amp;&amp; bash /opt/portal_web/deploy/no/atualizar\.sh', r.text)
+checa(m_ and 'Comando de atualização gerado' in r.text and 'Pacotes preparados' not in r.text and 'senha do pacote</strong>):' not in r.text, 'linha única de atualização, sem pacote de segredos')
+checa(not db.um(db.PLATAFORMA, "SELECT 1 x FROM instalacao_links WHERE no_id=%s AND tipo='segredos' AND cancelado_em IS NULL AND expira_em > now()", (n['id'],)), 'atualização não gera pacote de segredos')
+if m_:
+    d1 = con.get('/instalar/' + m_.group(1))
+    checa(d1.status_code == 200 and d1.content[:2] == b'\x1f\x8b', 'link baixa o pacote de código (tar.gz)')
+    checa(con.get('/instalar/' + m_.group(1)).status_code != 200, 'link de atualização vale uma vez só')
+    checa('baixado' in con.get(U).text and 'Gerar outro comando' in con.get(U).text, 'tela mostra que o pacote foi baixado')
+checa('comando de atualização gerado' in ' '.join(x['acao'] for x in db.todos(db.PLATAFORMA, 'SELECT acao FROM log_console')), 'registro no log do console')
 IN.FONTE = Path('/nao/existe')
 checa('gere a imagem de novo' in con.get(U).text, 'sem as fontes na imagem: avisa e não gera')
 shutil.rmtree(F)

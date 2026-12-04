@@ -652,12 +652,15 @@ def instalar(request: Request, nid: int):
         raise HTTPException(404)
     IN.limpar()
     res = IN.preparados(nid, f'https://{config.DOMINIO_GESTAO}/instalar/')
+    atualiza = None
+    if res and res.get('codigo') and not res.get('segredos'):  # lote só de código = comando de atualização (04/12/2026)
+        atualiza, res = res, None
     # outros nós que usam a MESMA pasta: se ficarem na mesma VPS, um substituiria o outro (o instalador recusa; aqui o aviso vem antes)
     mesma_pasta = db.todos(db.PLATAFORMA, "SELECT nome, ultimo_ip, relatorio->>'pasta' pasta FROM nos WHERE id<>%s AND instancia=%s AND ativo ORDER BY nome", (nid, n['instancia']))
     from . import mudancas as MU
     hosts = [x for x in db.todos(db.PLATAFORMA, 'SELECT * FROM nos WHERE ativo AND id<>%s AND instancia<>%s ORDER BY nome', (nid, n['instancia'])) if MU.suporta_tarefas(x)]
     auto = db.todos(db.PLATAFORMA, "SELECT t.*, h.nome host FROM tarefas t JOIN nos h ON h.id=t.no_id WHERE t.tipo='instalar_instancia' AND t.params->>'nome'=%s ORDER BY t.id DESC LIMIT 3", (n['nome'],))
-    r = T('instalar', request, n=n, versao=IN.versao(), codigo_ok=IN.codigo_disponivel(), validade=IN.VALIDADE_MIN, res=res, mesma_pasta=mesma_pasta, hosts=hosts, auto=auto)
+    r = T('instalar', request, n=n, versao=IN.versao(), codigo_ok=IN.codigo_disponivel(), validade=IN.VALIDADE_MIN, res=res, atualiza=atualiza, mesma_pasta=mesma_pasta, hosts=hosts, auto=auto)
     r.headers['Cache-Control'] = 'no-store'; r.headers['Referrer-Policy'] = 'no-referrer'
     return r
 
@@ -695,6 +698,26 @@ async def instalar_auto(request: Request, nid: int):
     credenciais_que_faltam(n, g['nome'], forcar=True)
     log(g, f"Nó {n['nome']}: instalação pedida ao ativador do nó {host['nome']} (mesma VPS, pasta /opt/portal_web-{n['instancia']}; token novo; tarefa {tid})")
     return ir(volta, f"Pedido enviado ao nó {host['nome']}: em até 5 minutos o nó {n['nome']} aparece instalado (acompanhe abaixo).", request)
+
+@r.post('/nos/{nid}/atualizar')
+async def atualizar_no(request: Request, nid: int):
+    """Atualização de um nó JÁ instalado (04/12/2026): gera só o link de uso único do pacote de CÓDIGO (sem segredos) e a
+    tela mostra uma linha para colar na VPS do nó, que baixa, extrai e roda deploy/no/atualizar.sh (não pergunta nada)."""
+    g = gestor(request); await ler_form(request)
+    from . import instalacao as IN
+    n = db.um(db.PLATAFORMA, 'SELECT * FROM nos WHERE id=%s', (nid,))
+    if not n:
+        raise HTTPException(404)
+    volta = f'/nos/{nid}/instalar#atualizar'
+    if not IN.codigo_disponivel():
+        return ir(volta, 'O código de implantação não está na imagem desta VPS: gere a imagem de novo antes.', request)
+    if not n.get('ultimo_contato'):
+        return ir(volta, 'Este nó ainda não foi instalado (nunca falou com a gestão): use a instalação completa.', request)
+    antigos = IN.cancelar(n['id'])
+    IN.novo_link(n, 'codigo', g['nome'], lote=IN.novo_lote())
+    log(g, f"Nó {n['nome']}: comando de atualização gerado (código {IN.versao()}); link de uso único por {IN.VALIDADE_MIN} min"
+           + (f'; {antigos} link(s) anterior(es) cancelado(s)' if antigos else ''))
+    return ir(volta, 'Comando de atualização gerado: cole a linha na VPS do nó.' + (' Os links anteriores foram cancelados.' if antigos else ''), request)
 
 @r.post('/nos/{nid}/instalar/cancelar')
 async def instalar_cancelar(request: Request, nid: int):

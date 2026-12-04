@@ -10,6 +10,16 @@
 <div class="grade2"><label>Sua senha do console<input type="password" name="minha_senha" required autocomplete="current-password"></label><label>Código do autenticador<input name="codigo" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label></div>
 <div class="acoes"><button class="btn">Instalar pela VPS do nó escolhido</button></div></form>
 {% else %}<p class="legal">Nenhum outro nó na versão nova para fazer isso. Use os comandos abaixo na VPS, ou atualize antes o nó que já roda lá.</p>{% endif %}</section>{% endif %}
+{% set marca_a = ('@' ~ n.instancia) if n.instancia else '' %}{% set pac_a = '/root/portal-codigo' ~ marca_a ~ '.tar.gz' %}
+<section class="cx" id="atualizar" aria-labelledby="h-atu"><h2 id="h-atu">Atualizar este nó (já instalado)</h2>
+<p>Versão do nó: <code>{{ n.versao or 'desconhecida' }}</code> · versão nesta gestão: <code>{{ versao }}</code>{% if n.versao and n.versao == versao %} <span class="chip ok">em dia</span>{% elif n.versao %} <span class="chip azul">atualização disponível</span>{% endif %}</p>
+{% if atualiza and atualiza.codigo %}{% if atualiza.codigo.link %}<p>Cole esta linha na VPS do nó <strong>{{ n.nome }}</strong>{% if n.ultimo_ip %} (IP {{ n.ultimo_ip }}){% endif %}, como root. Ela não pergunta nada: baixa o código, faz backup dos bancos, atualiza banco, app, worker e ativador e avisa a gestão. Segredos, token, proxy, certificados e firewall ficam como estão.</p>
+<pre class="trecho">curl -fsS -o {{ pac_a }} "{{ atualiza.codigo.link }}" &amp;&amp; tar -xzf {{ pac_a }} -C {{ pasta_no }} --strip-components=1 &amp;&amp; rm -f {{ pac_a }} &amp;&amp; bash {{ pasta_no }}/deploy/no/atualizar.sh</pre>
+<p class="legal">Link de uso único, vale até {{ atualiza.expira_em|br }}. Leva de 1 a 3 minutos; o portal fica fora do ar por alguns segundos quando o app reinicia.</p>
+{% else %}<p><span class="chip ok">baixado</span> em {{ atualiza.codigo.baixado_em|br }}{% if atualiza.codigo.baixado_ip %} (IP {{ atualiza.codigo.baixado_ip }}){% endif %}. A versão do nó muda aqui quando a atualização termina (relatório do nó).</p>{% endif %}{% endif %}
+{% if n.ultimo_contato %}<form class="inline" method="post" action="/nos/{{ n.id }}/atualizar"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn{{ ' sec' if atualiza }}" {{ '' if codigo_ok else 'disabled' }}>{{ 'Gerar outro comando' if atualiza else 'Gerar comando de atualização' }}</button></form>
+<p class="legal">Para trocar segredos, token, proxy ou firewall, use a instalação completa abaixo (o instalador também atualiza).</p>
+{% else %}<p class="legal">Este nó ainda não foi instalado: use a instalação abaixo.</p>{% endif %}</section>
 {% if res %}
 <section class="cx" aria-labelledby="h-prep"><h2 id="h-prep">Pacotes preparados</h2>
 <p>Gerados em {{ res.criado_em|br }} por {{ res.criado_por }}. Os links valem <strong>uma vez só</strong>, até {{ res.expira_em|br }}. Esta tela pode ser aberta de novo enquanto eles valerem (Nós e licenças → Preparar instalação).</p>
