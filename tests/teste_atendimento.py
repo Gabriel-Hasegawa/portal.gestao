@@ -243,10 +243,10 @@ checa(_c1['unidade_ouvidoria'] == 'Ouvidoria Geral (exemplo)' and _c1.get('unida
       'salvar a configuração da Ouvidoria não apaga a do e-SIC')
 checa('Categoria' not in ouv.get('/admin/atendimento/novo?s=esic').text and 'Categoria' in ouv.get('/admin/atendimento/novo?s=ouvidoria').text, 'registro presencial de cada serviço')
 from app import menus as MN
-db.exe(B, 'DELETE FROM atalhos'); db.exe(B, "INSERT INTO atalhos (titulo, descricao, destino, icone, ordem) VALUES ('Ouvidoria e e-SIC', 'x', '/ouvidoria', 'participacao', 40)")
-db.set_cfg(B, 'atalho_esic_separado', False); MN.semear(B, 'executivo')
+db.exe(B, 'DELETE FROM atalhos'); db.exe(B, "INSERT INTO atalhos (titulo, descricao, destino, icone, ordem) VALUES ('Ouvidoria', 'Reclame, sugira, elogie ou denuncie', '/ouvidoria', 'participacao', 40), ('e-SIC', 'Peça informações públicas (LAI)', '/e-sic', 'esic', 41)")
+db.set_cfg(B, 'atalho_atendimento', False); MN.semear(B, 'executivo')
 _at = [(a['titulo'], a['destino']) for a in db.todos(B, 'SELECT * FROM atalhos ORDER BY ordem')]
-checa(_at == [('Ouvidoria', '/ouvidoria'), ('e-SIC', '/e-sic')], f'atalho único do portal vira dois: {_at}')
+checa(_at == [('Ouvidoria e e-SIC', '/fale-conosco')], f'um card só no portal, que abre a página com os dois serviços: {_at}')
 checa('class="cx svc-borda svc-ouv"' in adm.get(f"/admin/atendimento/{po['id']}").text, 'ficha da Ouvidoria com a cor do serviço')
 A.smtp_remover(B); db.exe(db.PLATAFORMA, 'DELETE FROM email_saida')
 r = adm.get('/admin/email-portal')

@@ -53,8 +53,7 @@ ATALHOS_PADRAO = {
     'executivo': [('Serviços online', 'Peça e acompanhe sem sair de casa', '/servicos', 'atendimento'),
                   ('Portal da Transparência', 'Receitas, despesas, contratos e obras', '/transparencia', 'grafico'),
                   ('Diário Oficial', 'Edições e busca no acervo', '/diario', 'diario'),
-                  ('Ouvidoria', 'Reclame, sugira, elogie ou denuncie', '/ouvidoria', 'participacao'),
-                  ('e-SIC', 'Peça informações públicas (LAI)', '/e-sic', 'esic')],
+                  ('Ouvidoria e e-SIC', 'Reclame, sugira ou peça informação', '/fale-conosco', 'participacao')],
     'legislativo': [('Sessões e votações', 'Pauta, ata e presença', '/sessoes', 'sessoes'),
                     ('Projetos', 'Indicações, requerimentos e moções', '/proposicoes', 'proposicoes'),
                     ('Gastos da Câmara', 'Duodécimo, pessoal e relatórios fiscais', '/transparencia', 'grafico'),
@@ -95,14 +94,13 @@ def semear(banco, tipo, cidade=''):
     if not db.cfg(banco, 'menu_conheca_cidade'):
         db.exe(banco, "UPDATE menus SET rotulo='Conheça {cidade}' WHERE destino='/conheca' AND rotulo LIKE 'Conheça %%' AND rotulo NOT LIKE '%%{cidade}%%'")
         db.set_cfg(banco, 'menu_conheca_cidade', True)
-    if not db.cfg(banco, 'atalho_esic_separado'):  # 04/12/2026: e-SIC e Ouvidoria são serviços distintos, cada um com o seu atalho
-        a = db.um(banco, "SELECT * FROM atalhos WHERE titulo='Ouvidoria e e-SIC' AND destino='/ouvidoria'")
-        if a:
-            db.exe(banco, "UPDATE atalhos SET titulo='Ouvidoria', descricao='Reclame, sugira, elogie ou denuncie' WHERE id=%s", (a['id'],))
-            if not db.um(banco, "SELECT 1 FROM atalhos WHERE destino='/e-sic'"):
-                db.exe(banco, 'INSERT INTO atalhos (titulo, descricao, destino, icone, ordem) VALUES (%s,%s,%s,%s,%s)',
-                       ('e-SIC', 'Peça informações públicas (LAI)', '/e-sic', 'esic', (a['ordem'] or 0) + 1))
-        db.set_cfg(banco, 'atalho_esic_separado', True)
+    if not db.cfg(banco, 'atalho_atendimento'):  # 04/12/2026: um card só ("Ouvidoria e e-SIC") que abre a página com os dois serviços separados
+        sep = db.um(banco, "SELECT id FROM atalhos WHERE titulo='e-SIC' AND destino='/e-sic' AND descricao='Peça informações públicas (LAI)'")
+        if sep:  # desfaz a divisão em dois cards feita mais cedo no mesmo dia
+            db.exe(banco, 'DELETE FROM atalhos WHERE id=%s', (sep['id'],))
+            db.exe(banco, "UPDATE atalhos SET titulo='Ouvidoria e e-SIC', descricao='Reclame, sugira ou peça informação' WHERE titulo='Ouvidoria' AND destino='/ouvidoria' AND descricao='Reclame, sugira, elogie ou denuncie'")
+        db.exe(banco, "UPDATE atalhos SET destino='/fale-conosco' WHERE titulo='Ouvidoria e e-SIC' AND destino='/ouvidoria'")
+        db.set_cfg(banco, 'atalho_atendimento', True)
     if not db.um(banco, 'SELECT 1 FROM atalhos LIMIT 1'):
         for i, (t, d, dest, ic) in enumerate(ATALHOS_PADRAO.get(tipo, [])):
             db.exe(banco, 'INSERT INTO atalhos (titulo, descricao, destino, icone, ordem) VALUES (%s,%s,%s,%s,%s)', (t, d, dest, ic, (i + 1) * 10))
