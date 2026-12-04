@@ -37,10 +37,10 @@
 {% if d.comunicados %}<ul class="com-lista">{% for c in d.comunicados %}<li><a href="/comunicados/{{ c.id }}"><span class="cl-tipo"><span class="etq">{{ c.tipo }}</span></span><span class="cl-txt"><span class="cl-tit">{{ c.titulo }}</span><span class="cl-meta"><time>{{ d.quando(c) }}</time>{% if c.valido_ate %}<span>· válido até {{ c.valido_ate|br }}</span>{% endif %}{% if c.exemplo %}<span class="exemplo">exemplo</span>{% endif %}</span></span></a></li>{% endfor %}</ul>
 {% else %}<p class="vazio">Nenhum comunicado em vigor.</p>{% endif %}
 <div class="acoes"><a class="btn sec" href="/comunicados">Todos os comunicados {{ icone('seta', 18, 'seta') }}</a></div></section>
-{% if mods.carta %}<section class="caixa" aria-labelledby="h-serv"><h2 id="h-serv">Serviços mais acessados</h2><p class="sub">Os serviços mais consultados no portal neste mês.</p>
-{% if d.servicos_top %}<ul class="serv-top">{% for c in d.servicos_top %}<li><a href="/servicos/{{ c.slug }}"><span class="ico">{{ icone('lista', 22) }}</span><span>{{ c.nome }}{% if c.exemplo %} <span class="exemplo">exemplo</span>{% endif %}</span></a></li>{% endfor %}</ul>
+{% if mods.carta or d.servicos_fixos %}<section class="caixa" aria-labelledby="h-serv"><h2 id="h-serv">Serviços mais acessados</h2><p class="sub">{{ 'Acesso rápido aos serviços mais usados.' if d.servicos_fixos else 'Os serviços mais consultados no portal neste mês.' }}</p>
+{% if d.servicos_fixos or d.servicos_top %}<ul class="serv-top">{% for s in d.servicos_fixos %}<li><a href="{{ s.destino }}"{% if s.externo %}{{ ext_abre(True) }}{% endif %}><span class="ico">{{ icone('lista', 22) }}</span><span>{{ s.titulo }}{% if s.externo %}{{ ext_aviso(True) }}{% endif %}</span></a></li>{% endfor %}{% for c in d.servicos_top %}<li><a href="/servicos/{{ c.slug }}"><span class="ico">{{ icone('lista', 22) }}</span><span>{{ c.nome }}{% if c.exemplo %} <span class="exemplo">exemplo</span>{% endif %}</span></a></li>{% endfor %}</ul>
 {% else %}<p class="vazio">Nenhum serviço publicado na Carta de Serviços ainda.</p>{% endif %}
-<div class="acoes"><a class="btn sec" href="/servicos">Todos os serviços {{ icone('seta', 18, 'seta') }}</a></div></section>{% endif %}
+{% if mods.carta %}<div class="acoes"><a class="btn sec" href="/servicos">Todos os serviços {{ icone('seta', 18, 'seta') }}</a></div>{% endif %}</section>{% endif %}
 </div>
 
 {% elif b.chave == 'protocolo' %}

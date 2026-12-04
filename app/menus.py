@@ -132,6 +132,13 @@ def barras(banco, mods, defeso, ao_vivo=False, externos=None):
         out[m['barra']].append(item)
     return out
 
+SERVICOS_FIXOS_MAX = 12
+
+def servicos_destaque(banco):
+    """Serviços fixos do quadro \"Serviços mais acessados\" (04/12/2026), na ordem do painel; endereço https:// abre em nova aba."""
+    return [dict(s, externo=s['destino'].startswith('https://')) for s in
+            db.todos(banco, 'SELECT * FROM servicos_destaque WHERE ativo ORDER BY ordem, id LIMIT %s', (SERVICOS_FIXOS_MAX,))]
+
 def atalhos(banco, externos=None):
     from .sistemas import trocar_destino
     out = []

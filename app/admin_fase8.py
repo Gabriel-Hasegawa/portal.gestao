@@ -16,7 +16,8 @@ LOTE_FOTOS = 30  # fotos por envio no Conheça (sem JavaScript, todas no mesmo f
 @r.get('/menus')
 def menus(request: Request):
     u = exige(request, 'config'); b = request.state.orgao['banco']
-    return T('menus', request, u, itens=db.todos(b, 'SELECT * FROM menus ORDER BY barra, ordem, id'), barras=MN.BARRAS, atalhos=db.todos(b, 'SELECT * FROM atalhos ORDER BY ordem, id'),
+    from .web import ctx_orgao
+    return T('menus', request, u, carta=bool(ctx_orgao(request)['mods'].get('carta')), itens=db.todos(b, 'SELECT * FROM menus ORDER BY barra, ordem, id'), barras=MN.BARRAS, atalhos=db.todos(b, 'SELECT * FROM atalhos ORDER BY ordem, id'), servicos=db.todos(b, 'SELECT * FROM servicos_destaque ORDER BY ordem, id'),
              links=db.cfg(b, 'links_uteis', []) or [], aviso=db.cfg(b, 'aviso_faixa', {}) or {}, acervo=(db.cfg(b, 'legislacao_acervo') or {}).get('url', ''),
              vlibras=(db.cfg(b, 'acessibilidade', {}) or {}).get('vlibras', True), classes=CLASSES)
 
@@ -59,6 +60,25 @@ async def menus_post(request: Request):
     if acao == 'excluir_atalho':
         db.exe(b, 'DELETE FROM atalhos WHERE id=%s', (int(f.get('id') or 0),)); auditar(request, 'Página inicial: botão de acesso direto excluído')
         return ir('/admin/menus?aba=atalhos', 'Botão excluído.', request)
+    if acao == 'servico':  # 04/12/2026: serviços fixos do quadro "Serviços mais acessados"
+        sid = int(f['id']) if str(f.get('id') or '').isdigit() else None
+        t, dest = ' '.join(f.get('titulo', '').split())[:80], f.get('destino', '').strip()
+        if len(t) < 2 or not MN.destino_valido(dest):
+            return ir('/admin/menus?aba=servicos', 'Informe o nome do serviço e o endereço (https://… ou um caminho do portal, como /servicos).', request)
+        if not sid and db.um(b, 'SELECT count(*) n FROM servicos_destaque')['n'] >= MN.SERVICOS_FIXOS_MAX:
+            return ir('/admin/menus?aba=servicos', f'O quadro aceita até {MN.SERVICOS_FIXOS_MAX} serviços fixos.', request)
+        vals = (t, dest, int(f.get('ordem') or 100) if str(f.get('ordem') or '').lstrip('-').isdigit() else 100, f.get('ativo') == '1')
+        if sid:
+            db.exe(b, 'UPDATE servicos_destaque SET titulo=%s, destino=%s, ordem=%s, ativo=%s WHERE id=%s', vals + (sid,))
+        else:
+            db.exe(b, 'INSERT INTO servicos_destaque (titulo, destino, ordem, ativo) VALUES (%s,%s,%s,%s)', vals)
+        auditar(request, f'Página inicial: serviço em destaque “{t}” ({dest}) salvo')
+        return ir('/admin/menus?aba=servicos', 'Serviço salvo.', request)
+    if acao == 'excluir_servico':
+        s = db.um(b, 'SELECT * FROM servicos_destaque WHERE id=%s', (int(f.get('id') or 0) if str(f.get('id') or '').isdigit() else 0,))
+        if s:
+            db.exe(b, 'DELETE FROM servicos_destaque WHERE id=%s', (s['id'],)); auditar(request, f"Página inicial: serviço em destaque “{s['titulo']}” excluído")
+        return ir('/admin/menus?aba=servicos', 'Serviço excluído.', request)
     if acao == 'links':
         links, erros = [], []
         for n, linha in enumerate((f.get('links') or '').splitlines(), 1):

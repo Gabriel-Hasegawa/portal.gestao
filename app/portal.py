@@ -103,7 +103,8 @@ def home(request: Request):
     dados['atalhos'] = MN.atalhos(b, ctx['externos'])
     dados['comunicados'] = F8.comunicados(b, 5)
     from . import carta as CT
-    dados['servicos_top'] = CT.mais_acessados(b, 6) if ctx['mods'].get('carta') else []
+    dados['servicos_fixos'] = MN.servicos_destaque(b)  # 04/12/2026: fixos do painel primeiro; a Carta completa até 6
+    dados['servicos_top'] = CT.mais_acessados(b, max(0, 6 - len(dados['servicos_fixos']))) if ctx['mods'].get('carta') else []
     dados['noticias8'] = F8.noticias_home(b) if ctx['mods'].get('noticias') else None
     # Conheça na página inicial (02/12/2026): até 5 perfis em destaque; com mais de 5, um sorteio novo a cada visita
     dest = F8.perfis(b, destaque=True)
