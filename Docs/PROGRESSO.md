@@ -3413,3 +3413,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 04/12/2026 — Licitações: documentos por fase e fonte por modalidade
 - Pedido do usuário: anexos de todas as fases no cadastro (edital até extrato do contrato) e escolher, por modalidade, se busca do cadastro, do PNCP ou do sistema terceiro. Fiorilli: documentos não saem pela API (tela interna DevExpress); cada processo leva link para a consulta do sistema, com prazo de propostas. Migração 062. Testes licitacoes_manual, legislacao_cadastro, fase9 ok.
+
+## 04/12/2026 — Página inicial: legenda das redes e setas dos carrosséis
+- Pedido do usuário: tirar a legenda das redes sociais; setas dos carrosséis ficavam sobre a barra de rolagem (todas as fileiras). Barra oculta quando as setas aparecem.
