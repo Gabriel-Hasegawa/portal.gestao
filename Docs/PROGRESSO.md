@@ -3320,3 +3320,11 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Mesclado 3c6cdb1 (portal das secretarias/departamentos, /estrutura, /admin/estrutura, migração 055) e acrescentada a miniatura (thumbnail) do cartão de cada unidade: campo na aba Dados, migração 056; sem miniatura usa a foto da unidade, sem as duas mostra a sigla.
 - Testes em banco descartável: estrutura, ajustes8, fase10, pntp, painel_admin, fase9, conheca_lote, menu_cidade, ativacao, usuarios_dados — ok. Implantado na gestão; nós (ex.: pmbora) recebem com o pacote novo + instalar.sh.
 - 04/12/2026: atualização de nó já instalado em uma linha — deploy/no/atualizar.sh (sem perguntas: backup, imagem, banco/app/migrações, worker, ativador, aviso à gestão) e quadro "Atualizar este nó" no console (link de uso único só do código, sem segredos). Testes: teste_instalacao, teste_atualizar_no.sh.
+
+## 04/12/2026 — Integrações de redes mais simples (commit f488075)
+- YouTube: últimos vídeos do bloco "Nas redes" pelo feed público do canal (youtube.com/feeds/videos.xml), sem chave e sem cota. A chave da YouTube Data API fica só para o "ao vivo" das transmissões.
+- ID do canal (UC…) descoberto sozinho pelo endereço (@nome, /c/, /user/, /channel/) ao salvar a aba Redes sociais e em Transmissões → Canal (cookie SOCS=CAI: o servidor na Europa recebia a página de consentimento do Google).
+- Meta: ao cadastrar o token em Credenciais de API, o portal consulta /me e debug_token, recusa token de usuário com explicação, guarda (cfg meta_conta) página, Instagram vinculado e validade, e mostra tudo na tela (alerta quando o acesso aos dados vence em menos de 15 dias). Linhas Facebook/Instagram com a coluna Conta vazia usam esses IDs.
+- Integrações: botão "Coletar agora" para YouTube e Redes sociais; lista "Para esta integração funcionar, falta…" (consultas.pendencias + pendencias() dos coletores youtube e redes); o teste sem requisição diz o motivo.
+- Testes: novo tests/teste_integracoes_simples.py (rede simulada) + teste_fase9 ajustado; teste_fase9, teste_painel_admin e teste_legislativo ok; teste_fase8 com as mesmas 8 falhas de legislação já existentes no main.
+- Implantação: backup.sh, build app/worker, provision atualizar, up -d app worker. Nós recebem com "Atualizar este nó" no console.
