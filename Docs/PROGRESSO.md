@@ -3328,3 +3328,4 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Integrações: botão "Coletar agora" para YouTube e Redes sociais; lista "Para esta integração funcionar, falta…" (consultas.pendencias + pendencias() dos coletores youtube e redes); o teste sem requisição diz o motivo.
 - Testes: novo tests/teste_integracoes_simples.py (rede simulada) + teste_fase9 ajustado; teste_fase9, teste_painel_admin e teste_legislativo ok; teste_fase8 com as mesmas 8 falhas de legislação já existentes no main.
 - Implantação: backup.sh, build app/worker, provision atualizar, up -d app worker. Nós recebem com "Atualizar este nó" no console.
+- 04/12/2026 (commit facebook-facil): Credenciais de API → Meta aceita o token do Explorador direto; com ID + chave secreta do app (não gravada) vira longa duração e o portal lista as páginas para escolher (cfg meta_escolha cifrada, 15 min). Testes: teste_integracoes_simples (seção 2b) e teste_fase9 ok.
