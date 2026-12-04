@@ -132,6 +132,9 @@ PODE = {
     # Autoavaliação PNTP (18/11/2026): o controle interno (perfil Procuradoria / Controle) marca; DTIC e administrador consultam
     'pntp_ver': {'admin', 'publicador', 'procuradoria'},
     'pntp_marcar': {'admin', 'procuradoria'},
+    # Estrutura organizacional (04/12/2026): admin e DTIC gerem as unidades; editor edita o conteúdo de todas; o
+    # responsável/validador da Carta edita o da própria unidade e das vinculadas (regra fina em admin_estrutura.pode_unidade)
+    'estrutura_ver': {'admin', 'publicador', 'editor', 'validador'},
 }
 
 BASE_LEGAL = {
@@ -154,5 +157,7 @@ BASE_LEGAL = {
     'carta': 'Lei 13.460/2017 (Código de Defesa do Usuário do Serviço Público), arts. 7º, 23 e 24; LAI (Lei 12.527/2011), art. 8º.',
     'comunicados': 'Constituição, art. 37, caput e § 1º (publicidade de caráter informativo); Lei 9.504/1997, art. 73, VI, b (período eleitoral).',
     'aprovacao': 'Constituição, art. 37, caput (legalidade, impessoalidade, publicidade e eficiência) e § 1º (publicidade de caráter informativo); LAI (Lei 12.527/2011), art. 8º; Lei 9.504/1997, art. 73, VI, b (período eleitoral).',
+    'estrutura': 'LAI (Lei 12.527/2011), art. 8º, § 1º, I (registro das competências e da estrutura organizacional, endereços e telefones das unidades e horários de atendimento); Decreto 7.724/2012, art. 7º, § 3º, I (por analogia); PNTP 2026, critérios 2.1 a 2.5 e 2.8.',
+    'perguntas': 'LAI (Lei 12.527/2011), art. 8º, § 1º, VI (respostas a perguntas mais frequentes da sociedade); PNTP 2026, critério 2.7.',
     'conheca': 'Constituição, art. 37, § 1º; Código Civil, art. 20, e LGPD (Lei 13.709/2018), art. 7º (uso de imagem só com autorização); Lei 9.610/1998, art. 24 (crédito do autor).',
 }

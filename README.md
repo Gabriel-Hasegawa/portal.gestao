@@ -140,6 +140,44 @@ Senha + **segundo fator (aplicativo autenticador)** obrigatório nos painéis e 
   - O `deploy/backup.sh` guarda uma cópia do `.env`, com a chave, em `backups/env-AAAA-MM-DD` (permissão 600, 14 dias). Copie também o `.env` para fora da VPS, em local protegido, junto com os backups dos bancos.
 - Ligar o MDS quando a fonte voltar: confirme os nomes dos campos (parâmetro `campos` da fonte `mds`) e ative a fonte no console.
 
+## Estrutura organizacional (04/12/2026)
+Portal das Unidades/Secretarias/Departamentos, gerenciado no painel. Atende os critérios 2.1 a 2.5, 2.7 e 2.8 do PNTP 2026.
+- **Uma lista só de unidades:** a tabela `secretarias` (Carta de Serviços, editorias das notícias e Diário já a usavam) virou uma
+  árvore (`pai_id`) com o perfil público completo. Migração `055_orgao_estrutura.sql`, idempotente. A unidade antiga vira
+  secretaria de primeiro nível, publicada. `responsavel_id` continua sendo o usuário que autoriza as fichas da Carta; o
+  dirigente público fica em `unidade_dirigentes`.
+- **Portal:**
+  - `/estrutura`: norma que institui a estrutura, data de atualização, busca e filtro por tipo, cartões das unidades de 1º
+    nível com o responsável, telefones, e-mail, horário e as vinculadas. `?ver=organograma` desenha o organograma a partir
+    do cadastro. O organograma em arquivo (PDF ou imagem) vira botão.
+  - `/estrutura/<unidade>`: responsável atual (foto, cargo, ato de nomeação, contatos, biografia), competências, norma,
+    história, unidades vinculadas, serviços da Carta, notícias, fotos, vídeos (clique para carregar) e álbuns. Também mostra
+    os responsáveis anteriores e as perguntas frequentes. Na lateral: endereço, mapa (link do OpenStreetMap), telefones,
+    WhatsApp, e-mail, site, horários com “Aberto agora” e redes sociais.
+  - `/estrutura.csv` e `/estrutura.json`: dados abertos. `/perguntas-frequentes`: as perguntas do órgão e as de cada
+    unidade, com busca.
+  - `/governo` leva para `/estrutura` (302). O cartão do Paço na página inicial ganhou o botão “Secretarias e departamentos”
+    (Câmara: “Departamentos da Câmara”). O Fale conosco lista os contatos das unidades; a busca geral encontra unidades e
+    perguntas; o menu ganhou “Secretarias” (Câmara: “Estrutura”).
+- **Painel** (`/admin/estrutura`, grupo Transparência):
+  - lista em árvore com o que falta em cada unidade e o quadro PNTP;
+  - abas por unidade: Dados, Competências e norma, História, Responsável, Contatos e horários, Redes sociais, Fotos e
+    vídeos, Perguntas frequentes;
+  - Norma e organograma; perguntas gerais do órgão;
+  - “Criar estrutura-modelo”: cria unidades típicas como **exemplo**. A unidade deixa de ser exemplo ao ser salva.
+- **Quem faz o quê:** administrador e DTIC criam, movem, publicam e apagam unidades. O editor edita o conteúdo de todas. O
+  responsável/validador da Carta edita a própria unidade e as vinculadas a ela.
+- **Regras:**
+  - foto com pessoas exige a autorização de uso de imagem;
+  - contatos só institucionais;
+  - HTML limpo no servidor;
+  - não se apaga unidade que tenha vinculadas.
+  - No **período eleitoral** saem a foto e a biografia dos dirigentes, a galeria, os álbuns e as notícias. Ficam nome,
+    cargo, ato, competências e contatos (informação obrigatória).
+- **PNTP automático:** 2.1 (com a norma), 2.2, 2.3 e 2.7 passam a “atendido” quando todas as unidades reais estão completas.
+  Antes disso, ficam como dica para marcação.
+- Teste: `tests/teste_estrutura.py`.
+
 ## Testes (só em banco de teste)
 `tests/teste_fluxos.py` (fluxos e identidade visual), `tests/teste_diario_seguranca.py` (Diário assinado em modo teste, remessa, 2º fator, bloqueio, gov.br simulado; `DATA_SIMULADA=2026-11-06T10:00`, `SEGREDOS_DIR` temporário), `tests/teste_legislativo.py` (processo legislativo com legislatura e pessoas fictícias, `DATA_SIMULADA=2029-03-10`) , `tests/teste_transparencia.py` (coletores com as amostras, sem internet; LGPD; filtros; CSV/JSON; falha de fonte) `tests/teste_painel.py` (painel de indicadores com respostas gravadas das fontes; `DATA_SIMULADA=2026-11-06T10:00`) e `tests/teste_painel_fontes.py` (INEP, IEG-M e credenciais de fontes com respostas gravadas) recusam rodar sem `TESTE=1` e com `PG_HOST=db`. Rode num PostgreSQL descartável (comando completo em `Docs/PROGRESSO.md`, Fase 3).
 

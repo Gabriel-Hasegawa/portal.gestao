@@ -7,7 +7,7 @@
 <div class="txt"><h2 id="h-sede">{{ sd.titulo or 'Sede e atendimento' }}</h2>
 {% if ident.horario %}<p>Atendimento ao público: {{ ident.horario }}.</p>{% endif %}
 {% set contato = [ident.endereco, ident.telefone]|select|join(' · ') %}{% if contato %}<p class="sub">{{ contato }}</p>{% endif %}
-<div class="acoes"><a class="btn sec" href="/fale-conosco#unidades">Unidades e horários {{ icone('seta', 18, 'seta') }}</a><a class="btn sec" href="/fale-conosco">Fale conosco</a></div></div>
+<div class="acoes"><a class="btn" href="/estrutura">{{ icone('estrutura', 18) }}{{ 'Departamentos da Câmara' if leg else 'Secretarias e departamentos' }}</a><a class="btn sec" href="/fale-conosco">Fale conosco</a></div></div>
 </section>{% endmacro %}
 {% block classe_main %}home{% endblock %}
 {% from 'partials/cartoes.html' import cartao %}

@@ -2,7 +2,7 @@
 
 Fontes (só o que já é público, pelas mesmas regras das páginas de cada seção, inclusive o período eleitoral):
 páginas do portal (menus e atalhos), serviços da Carta, notícias e páginas, comunicados, legislação, atos do Diário
-Oficial publicados, Conheça a cidade, proposições, sessões e vereadores (Câmara), indicadores do painel e as bases da
+Oficial publicados, estrutura organizacional e perguntas frequentes, Conheça a cidade, proposições, sessões e vereadores (Câmara), indicadores do painel e as bases da
 transparência (contagem de registros, com o link para a consulta já filtrada).
 
 O texto é comparado sem acentos e sem diferença de maiúsculas. Nenhum dado pessoal novo é exposto: só títulos, ementas e
@@ -85,6 +85,16 @@ def buscar(ctx, q):
                                                          ' '.join(x['sinonimos']) if isinstance(x.get('sinonimos'), list) else x.get('sinonimos'))]
             return _grupo('Serviços', [{'t': x['nome'], 'd': _trecho(x.get('descricao')), 'href': f"/servicos/{x['slug']}", 'exemplo': x.get('exemplo')} for x in its], f'/servicos?q={qq}')
         tenta(servicos)
+
+    def estrutura():  # 04/12/2026: secretarias, departamentos e demais unidades, com o responsável e as perguntas frequentes
+        from . import estrutura as E
+        its = [x for x in E.unidades(b, defeso=ctx.get('defeso')) if _casa(termos, x['nome'], x['sigla'], x['resumo'], x['competencias'], x['dir_nome'], x['dir_cargo'])]
+        g = [{'t': x['nome'], 'd': _trecho(x['resumo'] or x['competencias']), 'href': x['url'], 'exemplo': x['exemplo'],
+              'meta': x['tipo_nome'] + (f" · {x['dir_nome']}" if x['dir_nome'] else '')} for x in its]
+        g += [{'t': p['pergunta'], 'd': _trecho(p['resposta']), 'href': '/perguntas-frequentes', 'meta': 'Pergunta frequente'}
+              for p in E.perguntas(b, todas=True) if _casa(termos, p['pergunta'], p['resposta'])]
+        return _grupo('Estrutura e perguntas frequentes', g, f'/estrutura?q={qq}')
+    tenta(estrutura)
 
     def conteudos():
         from .portal import conteudos_publicos

@@ -1,0 +1,139 @@
+{% extends 'admin/base.html' %}{% from 'partials/editor.html' import editor %}{% from 'admin/_tela.html' import abas_tela, voltar, acoes with context %}
+{% block h1 %}{% if x %}{{ x.nome }}{% else %}Nova unidade{% endif %}{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}{% set A = ('/admin/estrutura/' ~ x.id) if x else '/admin/estrutura/nova' %}
+{% macro csrf_acao(a) %}<input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="{{ a }}">{% endmacro %}
+{{ voltar('/admin/estrutura', 'Voltar à estrutura') }}
+{% if x %}
+{% if x.exemplo %}<p class="msg alerta">Esta unidade é um <strong>exemplo</strong> da estrutura-modelo (aparece assim no portal). Ao salvar qualquer aba com os dados reais, deixa de ser exemplo; se o órgão não tem esta unidade, apague-a.</p>{% endif %}
+{% if not x.publicada %}<p class="msg alerta">Unidade <strong>oculta</strong>: não aparece no portal.</p>{% endif %}
+<p class="legal">Página no portal: <a href="/estrutura/{{ x.slug }}">/estrutura/{{ x.slug }}</a>{% if x.horario_linhas %} · {{ x.horario_linhas|join('; ') }}{% endif %}</p>
+<nav class="abas" aria-label="Partes da unidade">{% for k, n in abas %}<a href="{{ A }}?aba={{ k }}"{% if aba == k %} aria-current="page"{% endif %}>{{ n }}</a>{% endfor %}</nav>
+{% endif %}
+
+{# ================= DADOS ================= #}
+{% if aba == 'dados' %}{% set s = x or {} %}
+<section class="cx form-tela"><h2>Dados da unidade</h2>
+<form class="campos" method="post" action="{{ A }}" enctype="multipart/form-data">{{ csrf_acao('dados') }}
+<div class="grade2"><label>Nome oficial<input name="nome" value="{{ s.nome or '' }}" maxlength="120" required {{ 'readonly' if x and not gere }} placeholder="ex.: Secretaria Municipal de Saúde"></label>
+<label>Sigla (opcional)<input name="sigla" value="{{ s.sigla or '' }}" maxlength="20"></label>
+<label>Tipo<select name="tipo" {{ 'disabled' if x and not gere }}>{% for k, n in tipos.items() %}<option value="{{ k }}"{{ ' selected' if (s.tipo or 'secretaria') == k }}>{{ n }}</option>{% endfor %}</select></label>
+<label>Vinculada a (unidade superior)<select name="pai_id" {{ 'disabled' if x and not gere }}><option value="">— nenhuma (primeiro nível) —</option>{% for p in pais %}<option value="{{ p.id }}"{{ ' selected' if (s.pai_id or pai_sel) == p.id }}>{{ '— ' * p.nivel }}{{ p.nome }}</option>{% endfor %}</select></label>
+<label class="campo-curto">Ordem (menor aparece antes)<input name="ordem" type="number" min="0" max="999" value="{{ s.ordem if s.ordem is not none else 100 }}" {{ 'readonly' if x and not gere }}></label>
+<label>Ícone (imagem neutra das notícias)<select name="icone">{% for i in icones %}<option{{ ' selected' if s.icone == i }}>{{ i }}</option>{% endfor %}</select></label></div>
+<label>Resumo (uma ou duas frases: o que a unidade faz; aparece na lista do portal)<textarea name="resumo" rows="2" maxlength="400">{{ s.resumo or '' }}</textarea></label>
+<label>Unidades orçamentárias (opcional, códigos da contabilidade)<input name="unidades" value="{{ s.unidades or '' }}" maxlength="300"></label>
+{% if x %}<fieldset><legend>Foto da unidade (fachada ou ambiente)</legend>{% if x.foto %}<p><img src="{{ x.foto }}" alt="" width="200" style="border-radius:8px;vertical-align:middle"> foto atual</p>{% endif %}
+<label>{{ 'Trocar a foto' if x.foto else 'Enviar a foto' }} (PNG, JPG ou WEBP, até 3 MB)<input type="file" name="foto" accept="image/png,image/jpeg,image/webp"></label>
+<label>Texto alternativo (o que a foto mostra)<input name="foto_alt" value="{{ x.foto_alt }}" maxlength="300"></label>
+<p class="legal">Sem pessoas identificáveis. Para fotos com pessoas, use a galeria (exige a autorização de uso de imagem).</p></fieldset>{% endif %}
+<label class="check"><input type="checkbox" name="publicada" value="1" {{ 'checked' if (not x) or s.publicada }} {{ 'disabled' if x and not gere }}> Publicada no portal</label>
+{% if x and not gere %}<p class="legal">Nome, tipo, vínculo, ordem e publicação são definidos pelo administrador ou pela DTIC.</p>{% endif %}
+{{ acoes('Salvar' if x else 'Criar unidade', '/admin/estrutura') }}</form></section>
+{% if x and gere %}<section class="cx"><h2>Outras ações</h2><div class="acoes linha-btns">
+<form class="inline" method="post" action="{{ A }}">{{ csrf_acao('publicar') }}<button class="btn sec">{{ 'Ocultar do portal' if x.publicada else 'Publicar no portal' }}</button></form>
+{% if x.foto %}<form class="inline" method="post" action="{{ A }}">{{ csrf_acao('sem_foto') }}<button class="btn sec">Remover a foto</button></form>{% endif %}
+<form class="inline" method="post" action="{{ A }}">{{ csrf_acao('apagar') }}<label class="check"><input type="checkbox" name="confirmar" value="1"> confirmo apagar (serviços e usuários ficam sem unidade)</label> <button class="btn perigo">Apagar a unidade</button></form></div>
+{% if filhos %}<p class="legal">Unidades vinculadas: {% for f in filhos %}<a href="/admin/estrutura/{{ f.id }}">{{ f.nome }}</a>{{ ', ' if not loop.last }}{% endfor %}. Para apagar esta, mova ou apague antes as vinculadas.</p>{% endif %}</section>{% endif %}
+
+{# ================= COMPETÊNCIAS ================= #}
+{% elif aba == 'competencias' %}
+<section class="cx form-tela"><h2>Competências e atribuições (PNTP 2.2)</h2>
+<form class="campos" method="post" action="{{ A }}">{{ csrf_acao('competencias') }}
+{{ editor('O que compete a esta unidade (copie da lei ou do decreto de estrutura; listas ajudam a leitura)', x.competencias_html, x.competencias, 'competencias', 12) }}
+<fieldset><legend>Norma que cria a unidade ou define as competências</legend>
+{% if atos %}<label>Ato da Legislação do portal<select name="legislacao_id"><option value="">—</option>{% for a in atos %}<option value="{{ a.id }}"{{ ' selected' if x.legislacao_id == a.id }}>{{ a.tipo }}{% if a.numero %} nº {{ a.numero }}{% endif %}{% if a.ano %}/{{ a.ano }}{% endif %} — {{ a.ementa|truncate(90) }}</option>{% endfor %}</select></label>{% endif %}
+<div class="grade2"><label>Ou descreva a norma<input name="norma" value="{{ x.norma }}" maxlength="200" placeholder="ex.: Lei Complementar nº 10/2021, art. 15"></label>
+<label>Link da norma (opcional)<input name="norma_url" value="{{ x.norma_url }}" maxlength="300" placeholder="https://… ou /legislacao/…"></label></div></fieldset>
+{{ acoes('Salvar') }}</form></section>
+
+{# ================= HISTÓRIA ================= #}
+{% elif aba == 'historia' %}
+<section class="cx form-tela"><h2>História da unidade</h2>
+<form class="campos" method="post" action="{{ A }}">{{ csrf_acao('historia') }}
+{{ editor('Quando foi criada, mudanças de nome e de estrutura, marcos importantes', x.historia_html, x.historia, 'historia', 12) }}
+<p class="legal">Texto institucional. Evite promoção pessoal de agentes públicos (Constituição, art. 37, § 1º).</p>
+{{ acoes('Salvar') }}</form></section>
+
+{# ================= RESPONSÁVEL ================= #}
+{% elif aba == 'responsavel' %}{% set d = ed or {} %}
+<section class="cx"><h2>Responsável atual (PNTP 2.3)</h2>
+{% for p in atuais %}<div class="linha-resp"><p>{% if p.foto %}<img class="dir-foto" src="{{ p.foto }}" alt=""> {% endif %}<strong>{{ p.nome }}</strong> — {{ p.cargo }}{% if p.ato %} · {{ p.ato }}{% endif %}{% if p.inicio %} · desde {{ p.inicio|br }}{% endif %}{% if p.exemplo %} <span class="chip alerta">exemplo</span>{% endif %}</p>
+<div class="acoes linha-btns"><a class="btn sec" href="{{ A }}?aba=responsavel&ed={{ p.id }}">Editar</a>
+<form class="inline" method="post" action="{{ A }}">{{ csrf_acao('dir_encerrar') }}<input type="hidden" name="dirigente_id" value="{{ p.id }}"><label>Saiu em <input type="date" name="fim" value="{{ hoje }}"></label> <button class="btn sec">Passar para anteriores</button></form></div></div>
+{% else %}<p class="vazio">Nenhum responsável cadastrado: o portal mostra “Responsável a informar”.</p>{% endfor %}</section>
+<section class="cx form-tela" id="form-dir"><h2>{% if ed %}Editar: {{ ed.nome }}{% else %}Cadastrar responsável{% endif %}</h2>
+<form class="campos" method="post" action="{{ A }}" enctype="multipart/form-data">{{ csrf_acao('dir_salvar') }}{% if ed %}<input type="hidden" name="dirigente_id" value="{{ ed.id }}">{% endif %}
+<div class="grade2"><label>Nome<input name="nome" value="{{ d.nome or '' }}" maxlength="120" required></label>
+<label>Cargo<input name="cargo" value="{{ d.cargo or '' }}" maxlength="120" required placeholder="ex.: Secretário(a) Municipal de Saúde"></label>
+<label>Ato de nomeação<input name="ato" value="{{ d.ato or '' }}" maxlength="200" placeholder="ex.: Portaria nº 12/2025"></label>
+<label>Link do ato (opcional)<input name="ato_url" value="{{ d.ato_url or '' }}" maxlength="300" placeholder="https://… ou /legislacao/…"></label>
+<label>E-mail institucional<input name="email" type="email" value="{{ d.email or '' }}" maxlength="200"></label>
+<label>Telefone institucional<input name="telefone" value="{{ d.telefone or '' }}" maxlength="40"></label>
+<label>Início no cargo<input name="inicio" type="date" value="{{ d.inicio or '' }}"></label>
+<label>Saída (vazio = atual)<input name="fim" type="date" value="{{ d.fim or '' }}"></label>
+<label class="campo-curto">Ordem<input name="ordem" type="number" min="0" max="999" value="{{ d.ordem if d.ordem is not none else 100 }}"></label></div>
+<fieldset><legend>Foto</legend>{% if d.foto %}<p><img class="dir-foto" src="{{ d.foto }}" alt=""> foto atual</p>{% endif %}
+<label>{{ 'Trocar a foto' if d.foto else 'Enviar a foto' }} (PNG, JPG ou WEBP, até 3 MB; formato retrato)<input type="file" name="foto" accept="image/png,image/jpeg,image/webp"></label>
+<label>Texto alternativo<input name="foto_alt" value="{{ d.foto_alt or '' }}" maxlength="300" placeholder="ex.: Foto de Maria da Silva"></label></fieldset>
+{{ editor('Biografia (formação e trajetória profissional)', d.bio_html or '', d.bio or '', 'bio', 6) }}
+<p class="legal">Use só contatos institucionais (nunca telefone ou e-mail pessoal) e não publique CPF, endereço residencial ou dados de família (LGPD). No período eleitoral, a foto e a biografia saem do portal sozinhas; nome, cargo, ato e contatos continuam.</p>
+{{ acoes('Salvar', (A ~ '?aba=responsavel') if ed else None) }}</form>
+{% if ed %}<div class="acoes linha-btns">{% if ed.foto %}<form class="inline" method="post" action="{{ A }}">{{ csrf_acao('dir_sem_foto') }}<input type="hidden" name="dirigente_id" value="{{ ed.id }}"><button class="btn sec">Remover a foto</button></form>{% endif %}
+<form class="inline" method="post" action="{{ A }}">{{ csrf_acao('dir_apagar') }}<input type="hidden" name="dirigente_id" value="{{ ed.id }}"><button class="btn perigo">Apagar este registro</button></form></div>{% endif %}</section>
+{% if anteriores %}<section class="cx"><h2>Responsáveis anteriores</h2><ul>{% for p in anteriores %}<li><a href="{{ A }}?aba=responsavel&ed={{ p.id }}">{{ p.nome }}</a> — {{ p.cargo }}{% if p.inicio %} · {{ p.inicio|br }}{% endif %} a {{ p.fim|br }}</li>{% endfor %}</ul></section>{% endif %}
+
+{# ================= CONTATOS E HORÁRIOS ================= #}
+{% elif aba == 'atendimento' %}
+<section class="cx form-tela"><h2>Contatos e horários (PNTP 2.4 e 2.5)</h2>
+<form class="campos" method="post" action="{{ A }}">{{ csrf_acao('atendimento') }}
+<div class="grade2"><label>Endereço<input name="endereco" value="{{ x.endereco }}" maxlength="300" placeholder="Rua, número, bairro"></label>
+<label class="campo-curto">CEP<input name="cep" value="{{ x.cep }}" maxlength="9" inputmode="numeric"></label>
+<label>Telefone(s) — separe vários com “/”<input name="telefone" value="{{ x.telefone }}" maxlength="80" placeholder="(14) 3333-0000 / (14) 3333-0001"></label>
+<label>WhatsApp (opcional)<input name="whatsapp" value="{{ x.whatsapp }}" maxlength="40" placeholder="(14) 99999-0000"></label>
+<label>E-mail institucional<input name="email" type="email" value="{{ x.email }}" maxlength="200"></label>
+<label>Site próprio (opcional)<input name="site" value="{{ x.site }}" maxlength="300" placeholder="https://…"></label>
+<label>Localização no mapa (opcional: latitude, longitude)<input name="posicao" value="{{ (x.lat ~ ', ' ~ x.lon) if x.lat is not none else '' }}" maxlength="60" placeholder="-22.1101, -50.5401"><small>No celular, toque e segure o local no mapa para copiar as coordenadas.</small></label></div>
+<fieldset><legend>Horário de atendimento</legend><div class="linhas-rep">
+{% set hs = x.horarios or [] %}{% for i in range([4, hs|length + 1]|max) %}{% set h = hs[i] if i < hs|length else {} %}<div class="linha-rep">
+<label>Dias{% if i %}<span class="sr"> (linha {{ i + 1 }})</span>{% endif %}<select name="_dias"><option value="">—</option>{% for k, v in dias.items() %}<option value="{{ k }}"{{ ' selected' if h.dias == k }}>{{ v[0] }}</option>{% endfor %}</select></label>
+<label>Início<input name="_inicio" type="time" value="{{ h.inicio or '' }}"></label><label>Fim<input name="_fim" type="time" value="{{ h.fim or '' }}"></label></div>{% endfor %}</div>
+<p class="legal">Para horário partido (ex.: 8h às 11h e 13h às 17h), use duas linhas com os mesmos dias. O portal mostra “Aberto agora” pelo horário; feriados não entram na conta.</p>
+<label>Observação (opcional)<input name="horario_obs" value="{{ x.horario_obs }}" maxlength="300" placeholder="ex.: plantão aos sábados das 8h às 12h; atendimento com agendamento"></label></fieldset>
+{{ acoes('Salvar') }}</form></section>
+
+{# ================= REDES ================= #}
+{% elif aba == 'redes' %}
+<section class="cx form-tela"><h2>Redes sociais da unidade (PNTP 2.8)</h2><p>Só perfis oficiais da própria unidade (ex.: o Instagram da Secretaria de Saúde). As redes do órgão ficam em <a href="/admin/identidade?aba=redes">Dados do órgão → Redes</a>.</p>
+<form class="campos" method="post" action="{{ A }}">{{ csrf_acao('redes') }}<div class="linhas-rep">
+{% set rs = x.redes or [] %}{% for i in range(6) %}{% set rr = rs[i] if i < rs|length else {} %}<div class="linha-rep redes">
+<label>Rede{% if i %}<span class="sr"> (linha {{ i + 1 }})</span>{% endif %}<select name="_tipo">{% for k, n in redes_tipos.items() %}<option value="{{ k }}"{{ ' selected' if rr.tipo == k }}>{{ n }}</option>{% endfor %}</select></label>
+<label>Endereço do perfil<input name="_url" value="{{ rr.url or '' }}" maxlength="300" placeholder="https://www.instagram.com/…"></label></div>{% endfor %}</div>
+<p class="legal">Linhas sem endereço são ignoradas. Os links aparecem na página da unidade e não carregam nada das redes até a pessoa clicar.</p>
+{{ acoes('Salvar') }}</form></section>
+
+{# ================= GALERIA ================= #}
+{% elif aba == 'galeria' %}
+<section class="cx"><h2>Fotos e vídeos da unidade</h2>
+{% if midias %}<ul class="galeria-adm">{% for m in midias %}<li>{% if m.tipo == 'foto' %}<img src="{{ m.url }}" alt="{{ m.alt }}">{% else %}<img src="https://i.ytimg.com/vi/{{ m.youtube_id }}/mqdefault.jpg" alt="">{% endif %}
+<span><strong>{{ m.titulo or ('Foto' if m.tipo == 'foto' else 'Vídeo') }}</strong>{% if m.tipo == 'video' %} <small>(YouTube)</small>{% endif %}{% if m.tem_pessoas %} <small>· com autorização de imagem</small>{% endif %}</span>
+<form method="post" action="{{ A }}">{{ csrf_acao('midia_apagar') }}<input type="hidden" name="midia_id" value="{{ m.id }}"><button class="btn sec">Retirar<span class="sr"> {{ m.titulo }}</span></button></form></li>{% endfor %}</ul>
+{% else %}<p class="vazio">Nenhuma foto ou vídeo ainda.</p>{% endif %}
+<p class="legal">No período eleitoral, a galeria sai do portal sozinha (Lei 9.504/1997, art. 73, VI, b).</p></section>
+<section class="cx form-tela"><h2>Acrescentar foto</h2><form class="campos" method="post" action="{{ A }}" enctype="multipart/form-data">{{ csrf_acao('midia_foto') }}
+<div class="grade2"><label>Arquivo (PNG, JPG ou WEBP, até 3 MB)<input type="file" name="arquivo" accept="image/png,image/jpeg,image/webp" required></label>
+<label>Legenda<input name="titulo" maxlength="160"></label><label>Texto alternativo (o que a foto mostra)<input name="alt" maxlength="300"></label><label>Crédito (autor da foto)<input name="credito" maxlength="120"></label></div>
+<label class="check"><input type="checkbox" name="tem_pessoas" value="1"> A foto mostra pessoas identificáveis</label>
+<label class="check"><input type="checkbox" name="autorizacao_imagem" value="1"> Tenho a autorização de uso de imagem dessas pessoas (Código Civil, art. 20; LGPD)</label>
+{{ acoes('Acrescentar foto') }}</form></section>
+<section class="cx form-tela"><h2>Acrescentar vídeo do YouTube</h2><form class="campos" method="post" action="{{ A }}">{{ csrf_acao('midia_video') }}
+<div class="grade2"><label>Link do vídeo<input name="link" required placeholder="https://www.youtube.com/watch?v=…"></label><label>Título<input name="titulo" maxlength="160" required></label></div>
+<p class="legal">No portal o vídeo só carrega quando a pessoa clica (modo de privacidade do YouTube).</p>{{ acoes('Acrescentar vídeo') }}</form></section>
+{% if albuns %}<section class="cx form-tela"><h2>Álbuns de fotos desta unidade</h2><p>Os álbuns marcados aparecem na página da unidade (só os publicados). Os álbuns são feitos em <a href="/admin/identidade?aba=fotos">Fotos e álbuns</a>.</p>
+<form class="campos" method="post" action="{{ A }}">{{ csrf_acao('albuns') }}<fieldset><legend class="sr">Álbuns</legend>{% for a in albuns %}<label class="check"><input type="checkbox" name="_albuns" value="{{ a.id }}"{{ ' checked' if a.secretaria_id == x.id }}> {{ a.titulo }}{% if not a.publicado %} <small>(não publicado)</small>{% endif %}{% if a.secretaria_id and a.secretaria_id != x.id %} <small>(ligado a outra unidade)</small>{% endif %}</label>{% endfor %}</fieldset>
+{{ acoes('Salvar álbuns') }}</form></section>{% endif %}
+
+{# ================= PERGUNTAS ================= #}
+{% elif aba == 'perguntas' %}
+{% include 'admin/_estrutura_faq.html' %}
+{% endif %}
+{% endblock %}

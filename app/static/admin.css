@@ -483,3 +483,11 @@ label.opc{flex-direction:row!important;gap:6px!important;font-weight:400!importa
 .msg-svc h3{margin-top:0}
 tr.svc-esic td:first-child{box-shadow:inset 5px 0 #2F6FB5}tr.svc-ouv td:first-child{box-shadow:inset 5px 0 #7B3FB0}
 .svc-legenda{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px;color:var(--sub)}
+/* Estrutura organizacional (04/12/2026) */
+.pntp-mini{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}.pntp-mini li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.linhas-rep{display:flex;flex-direction:column;gap:8px}.linha-rep{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.linha-rep.redes{grid-template-columns:minmax(0,1fr) minmax(0,3fr)}@media (max-width:640px){.linha-rep,.linha-rep.redes{grid-template-columns:minmax(0,1fr)}}
+.galeria-adm{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.galeria-adm li{border:1px solid var(--bd);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;background:#fff}.galeria-adm img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}
+.dir-foto{width:96px;height:120px;object-fit:cover;border-radius:10px;vertical-align:middle}
+.chip.ok{background:#E3F4EA;color:#0F5132}

@@ -1,0 +1,91 @@
+{% extends 'portal/base.html' %}
+{% from 'partials/video.html' import galeria with context %}
+{# Página da unidade (04/12/2026): perfil, responsável, competências, história, contatos, horários, redes, galeria,
+   serviços, notícias, unidades vinculadas e perguntas frequentes. No período eleitoral saem fotos, biografias e galeria. #}
+{% block titulo %}{{ x.nome }} — {{ ident.nome }}{% endblock %}
+{% macro texto(html, txt) %}{% if html %}<div class="texto-rico">{{ html|rico }}</div>{% else %}{% for p in txt.split('\n\n') if p.strip() %}<p>{{ p }}</p>{% endfor %}{% endif %}{% endmacro %}
+{% macro periodo(d) %}{% if d.inicio and d.fim %}de {{ d.inicio|br }} a {{ d.fim|br }}{% elif d.inicio %}desde {{ d.inicio|br }}{% elif d.fim %}até {{ d.fim|br }}{% endif %}{% endmacro %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/estrutura">Estrutura organizacional</a>{% for p in x.caminho %}<span aria-hidden="true">›</span><a href="{{ p.url }}">{{ p.nome }}</a>{% endfor %}<span aria-hidden="true">›</span><span aria-current="page">{{ x.nome }}</span></nav>
+
+<section class="un-topo{{ ' com-foto' if x.foto }}" aria-labelledby="h-un">
+{% if x.foto %}<img class="un-capa" src="{{ x.foto }}" alt="{{ x.foto_alt }}">{% endif %}
+<div class="un-topo-txt">
+<p class="un-tipo">{{ x.tipo_nome }}{% if x.sigla %} · {{ x.sigla }}{% endif %}{% if x.exemplo %} <span class="exemplo">exemplo</span>{% endif %}</p>
+<h1 id="h-un">{{ x.nome }}</h1>
+{% if x.resumo %}<p class="intro">{{ x.resumo }}</p>{% endif %}{{ legal_topo(legal) }}
+<div class="un-atalhos">
+{% if x.tel_link %}<a class="btn" href="{{ x.tel_link }}">{{ icone('telefone', 18) }}Ligar</a>{% endif %}
+{% if x.wa_link %}<a class="btn sec" href="{{ x.wa_link }}" rel="noopener">{{ icone('whatsapp', 18) }}WhatsApp</a>{% endif %}
+{% if x.email %}<a class="btn sec" href="mailto:{{ x.email }}">{{ icone('email', 18) }}E-mail</a>{% endif %}
+{% if x.mapa %}<a class="btn sec" href="{{ x.mapa }}" rel="noopener">{{ icone('local', 18) }}Como chegar</a>{% endif %}
+{% if x.aberto is not none %}<span class="un-aberto {{ 'sim' if x.aberto else 'nao' }}" title="Pelo horário cadastrado; não considera feriados nem pontos facultativos.">{{ 'Aberto agora' if x.aberto else 'Fechado agora' }}</span>{% endif %}
+</div></div></section>
+{% if defeso %}<p class="vazio est-aviso">Período eleitoral: fotos e biografias dos responsáveis, a galeria e as notícias ficam fora do ar (Lei 9.504/1997, art. 73, VI, b). Competências, responsáveis e contatos continuam aqui.</p>{% endif %}
+
+<div class="un-corpo">
+<div class="un-principal">
+{# ---- responsável (PNTP 2.3) ---- #}
+<section class="un-sec" aria-labelledby="h-resp"><h2 id="h-resp">{{ 'Responsáveis' if x.atuais|length > 1 else 'Responsável' }}</h2>
+{% for d in x.atuais %}<article class="un-dir">
+<span class="retrato">{% if d.foto %}<img src="{{ d.foto }}" alt="{{ d.foto_alt or ('Foto de ' ~ d.nome) }}">{% else %}<span class="ini" aria-hidden="true">{{ d.nome|iniciais }}</span>{% endif %}</span>
+<div><h3>{{ d.nome }}{% if d.exemplo %} <span class="exemplo">exemplo</span>{% endif %}</h3><p class="un-cargo">{{ d.cargo }}</p>
+<dl class="un-dl">{% if d.ato %}<div><dt>Ato de nomeação</dt><dd>{% if d.ato_url %}<a href="{{ d.ato_url }}">{{ d.ato }}</a>{% else %}{{ d.ato }}{% endif %}</dd></div>{% endif %}
+{% if d.inicio %}<div><dt>No cargo</dt><dd>{{ periodo(d) }}</dd></div>{% endif %}
+{% if d.email %}<div><dt>E-mail</dt><dd><a href="mailto:{{ d.email }}">{{ d.email }}</a></dd></div>{% endif %}
+{% if d.telefone %}<div><dt>Telefone</dt><dd>{{ d.telefone }}</dd></div>{% endif %}</dl>
+{% if d.bio_html or d.bio %}<details class="un-bio"><summary>Biografia</summary>{{ texto(d.bio_html, d.bio) }}</details>{% endif %}
+</div></article>
+{% else %}<p class="vazio">Responsável a informar.</p>{% endfor %}
+</section>
+
+{# ---- competências (PNTP 2.2) ---- #}
+<section class="un-sec" aria-labelledby="h-comp"><h2 id="h-comp">Competências e atribuições</h2>
+{% if x.competencias_html or x.competencias %}{{ texto(x.competencias_html, x.competencias) }}{% else %}<p class="vazio">As competências desta unidade ainda não foram publicadas.</p>{% endif %}
+{% if x.norma or x.norma_ato %}<p class="un-norma"><strong>Norma:</strong> {% if x.norma_ato %}<a href="/legislacao/{{ x.norma_ato.id }}">{{ x.norma_ato.tipo }}{% if x.norma_ato.numero %} nº {{ x.norma_ato.numero }}{% endif %}{% if x.norma_ato.ano %}/{{ x.norma_ato.ano }}{% endif %}</a>{% if x.norma %} · {{ x.norma }}{% endif %}{% elif x.norma_url %}<a href="{{ x.norma_url }}">{{ x.norma }}</a>{% else %}{{ x.norma }}{% endif %}</p>{% endif %}
+</section>
+
+{% if x.historia_html or x.historia %}<section class="un-sec" aria-labelledby="h-hist"><h2 id="h-hist">História</h2>{{ texto(x.historia_html, x.historia) }}</section>{% endif %}
+
+{% if x.vinculadas %}<section class="un-sec" aria-labelledby="h-vinc"><h2 id="h-vinc">Unidades vinculadas</h2>
+<ul class="un-vinculadas">{% for v in x.vinculadas %}<li><a href="{{ v.url }}"><span class="un-tipo">{{ v.tipo_nome }}</span><strong>{{ v.nome }}</strong>{% if v.telefone %}<small>{{ v.telefone }}</small>{% endif %}</a></li>{% endfor %}</ul></section>{% endif %}
+
+{% if x.servicos %}<section class="un-sec" aria-labelledby="h-serv"><h2 id="h-serv">Serviços desta unidade</h2>
+<ul class="carta-lista">{% for s in x.servicos[:8] %}<li><a href="/servicos/{{ s.slug }}">{{ s.nome }}</a>{% if s.descricao %}<small>{{ s.descricao|truncate(140) }}</small>{% endif %}</li>{% endfor %}</ul>
+{% if x.servicos|length > 8 %}<a class="btn sec" href="/servicos?secretaria={{ x.id }}">Todos os {{ x.servicos|length }} serviços {{ icone('seta', 18, 'seta') }}</a>{% endif %}</section>{% endif %}
+
+{% if x.noticias %}<section class="un-sec" aria-labelledby="h-not"><h2 id="h-not">Notícias</h2>
+<ul class="un-noticias">{% for n in x.noticias %}<li><a href="/conteudo/{{ n.id }}"><span class="q">{{ quando(n) }}</span><strong>{{ n.titulo }}</strong>{% if n.exemplo %} <span class="exemplo">exemplo</span>{% endif %}</a></li>{% endfor %}</ul>
+<a class="btn sec" href="/noticias?secretaria={{ x.id }}">Mais notícias {{ icone('seta', 18, 'seta') }}</a></section>{% endif %}
+
+{% if x.fotos or x.videos or x.albuns %}<section class="un-sec" aria-labelledby="h-gal"><h2 id="h-gal">Fotos e vídeos</h2>
+{% if x.fotos %}<ul class="un-fotos">{% for m in x.fotos %}<li><figure><a href="{{ m.url }}"><img src="{{ m.url }}" alt="{{ m.alt }}" loading="lazy"></a>{% if m.titulo or m.credito %}<figcaption>{{ m.titulo }}{% if m.credito %} <small>Foto: {{ m.credito }}</small>{% endif %}</figcaption>{% endif %}</figure></li>{% endfor %}</ul>{% endif %}
+{% if x.videos or x.albuns %}{{ galeria(x.galeria, pagina=True) }}{% endif %}
+</section>{% endif %}
+
+{% if x.anteriores %}<section class="un-sec" aria-labelledby="h-ant"><h2 id="h-ant">Responsáveis anteriores</h2>
+<ul class="un-anteriores">{% for d in x.anteriores %}<li>{% if d.foto %}<img src="{{ d.foto }}" alt="" width="56" height="56" loading="lazy">{% else %}<span class="ini" aria-hidden="true">{{ d.nome|iniciais }}</span>{% endif %}<span><strong>{{ d.nome }}</strong><small>{{ d.cargo }} · {{ periodo(d) }}</small></span></li>{% endfor %}</ul></section>{% endif %}
+
+{% if x.faq %}<section class="un-sec" aria-labelledby="h-faq"><h2 id="h-faq">Perguntas frequentes</h2>
+<div class="faq">{% for p in x.faq %}<details><summary>{{ p.pergunta }}</summary>{{ texto(p.resposta_html, p.resposta) }}</details>{% endfor %}</div></section>{% endif %}
+</div>
+
+<aside class="un-lado" aria-label="Atendimento">
+<section aria-labelledby="h-atd"><h2 id="h-atd">Atendimento</h2>
+<dl class="un-dl">
+{% if x.endereco %}<div><dt>{{ icone('local', 18) }}Endereço</dt><dd>{{ x.endereco }}{% if x.cep %} · CEP {{ x.cep }}{% endif %}{% if x.mapa %}<br><a href="{{ x.mapa }}" rel="noopener">Ver no mapa (OpenStreetMap)</a>{% endif %}</dd></div>{% endif %}
+{% if x.telefones %}<div><dt>{{ icone('telefone', 18) }}{{ 'Telefones' if x.telefones|length > 1 else 'Telefone' }}</dt><dd>{% for t, l in x.telefones %}{% if l %}<a href="{{ l }}">{{ t }}</a>{% else %}{{ t }}{% endif %}{{ '<br>'|safe if not loop.last }}{% endfor %}</dd></div>{% endif %}
+{% if x.whatsapp %}<div><dt>{{ icone('whatsapp', 18) }}WhatsApp</dt><dd>{% if x.wa_link %}<a href="{{ x.wa_link }}" rel="noopener">{{ x.whatsapp }}</a>{% else %}{{ x.whatsapp }}{% endif %}</dd></div>{% endif %}
+{% if x.email %}<div><dt>{{ icone('email', 18) }}E-mail</dt><dd><a href="mailto:{{ x.email }}">{{ x.email }}</a></dd></div>{% endif %}
+{% if x.site %}<div><dt>Site</dt><dd><a href="{{ x.site }}" rel="noopener">{{ x.site|replace('https://', '') }}</a></dd></div>{% endif %}
+<div><dt>{{ icone('relogio', 18) }}Horário de atendimento</dt><dd>{% if x.horario_linhas %}<ul class="un-horas">{% for h in x.horario_linhas %}<li>{{ h }}</li>{% endfor %}</ul>{% else %}{{ ident.horario or 'a informar' }}{% if ident.horario %} <small>(horário geral do órgão)</small>{% endif %}{% endif %}
+{% if x.horario_obs %}<p class="sub">{{ x.horario_obs }}</p>{% endif %}</dd></div>
+</dl>
+{% if x.redes %}<h3>Redes sociais</h3><ul class="un-redes">{% for r in x.redes %}<li><a href="{{ r.url }}" rel="noopener">{{ icone('rede_' ~ r.tipo, 20) }}{{ r.nome }}</a></li>{% endfor %}</ul>{% endif %}
+</section>
+<section aria-labelledby="h-fale"><h2 id="h-fale">Fale com o órgão</h2>
+<ul class="un-links">{% if mods.ouv %}<li><a href="/ouvidoria">Ouvidoria: reclamação, sugestão, elogio ou denúncia</a></li>{% endif %}{% if mods.sic %}<li><a href="/e-sic">Pedido de acesso à informação (e-SIC)</a></li>{% endif %}<li><a href="/fale-conosco">Fale conosco</a></li></ul></section>
+<p class="sub un-atual">Página atualizada em {{ x.atualizado_em.strftime('%d/%m/%Y') }}.</p>
+</aside>
+</div>
+{% endblock %}

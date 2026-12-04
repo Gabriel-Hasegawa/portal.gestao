@@ -73,11 +73,25 @@ def medir(orgao, hoje, rotas=()):
         'A busca do topo procura só na ' + ('Carta de Serviços' if exe else 'lista de proposições') + '; o PNTP exige busca no sítio e no portal da transparência.', '/')
 
     # 2. Informações institucionais
-    sec = um('SELECT count(*) n, count(*) FILTER (WHERE resumo<>%s) resumo, count(*) FILTER (WHERE responsavel_id IS NOT NULL) resp FROM secretarias WHERE ativa', '')
+    # Estrutura organizacional (04/12/2026): automático quando o portal comprova o critério inteiro; senão, dica para marcação
+    from . import estrutura as E
+    try:
+        m = E.medida(b)
+    except Exception:  # banco ainda sem a migração 055
+        m = None
     org = (ident.get('organograma') or {}).get('url')
-    R['2.1'] = dica(f"{sec['n']} unidades ativas em “Governo”; organograma {'publicado' if org else 'não publicado'}. Exige também a norma que institui a estrutura e a data de atualização.")
-    R['2.2'] = dica(f"{sec['resumo']} de {sec['n']} unidades com descrição das competências.")
-    R['2.3'] = dica(f"{sec['resp']} de {sec['n']} unidades com responsável indicado.")
+    if m and m['n']:
+        n = m['n']
+        R['2.1'] = sim(f"{n} unidades na Estrutura organizacional, com a norma que institui a estrutura e organograma{' (também em arquivo)' if org else ''}.", '/estrutura') if m['norma'] else \
+            dica(f"{n} unidades publicadas em /estrutura; falta informar a norma que institui a estrutura (Estrutura organizacional → Norma e organograma).")
+        R['2.2'] = sim(f'Competências de todas as {n} unidades.', '/estrutura') if m['competencias'] == n else \
+            dica(f"{m['competencias']} de {n} unidades com as competências publicadas.")
+        R['2.3'] = sim(f'Responsável atual de todas as {n} unidades, com nome e cargo.', '/estrutura') if m['responsavel'] == n else \
+            dica(f"{m['responsavel']} de {n} unidades com o responsável indicado.")
+    else:
+        R['2.1'] = dica(f"Nenhuma unidade publicada em /estrutura; organograma {'publicado' if org else 'não publicado'}. Exige também a norma que institui a estrutura.")
+        R['2.2'] = dica('Sem unidades com competências publicadas em /estrutura.')
+        R['2.3'] = dica('Sem responsáveis indicados em /estrutura.')
     falta = [n for k, n in (('endereco', 'endereço'), ('telefone', 'telefone'), ('email', 'e-mail')) if _vazio(ident.get(k))]
     R['2.4'] = nao('Falta no cadastro do órgão: ' + ', '.join(falta) + '.', '/admin/identidade') if falta else sim('Endereço, telefone e e-mail no rodapé de todas as páginas.', '/')
     R['2.5'] = nao('Horário de atendimento não cadastrado.', '/admin/identidade') if _vazio(ident.get('horario')) else sim(f"Horário no rodapé: {ident['horario']}.", '/')
@@ -86,7 +100,7 @@ def medir(orgao, hoje, rotas=()):
     R['2.6'] = dict(itens=dict(disponibilidade=bool(lg['n']), atualidade=bool(lg['d']) and lg['d'] >= hoje - timedelta(days=30), serie=not falta_ano, filtro=True),
                     det=f"{lg['n']} atos próprios (decretos, portarias, resoluções) de {hoje.year} na Legislação" + (f"; sem {', '.join(map(str, falta_ano))}" if falta_ano else '') + '.',
                     link='/legislacao')
-    R['2.7'] = dica('O portal não tem seção de perguntas frequentes.')
+    R['2.7'] = sim(f"{m['faq']} perguntas frequentes publicadas.", '/perguntas-frequentes') if m and m['faq'] else dica('Nenhuma pergunta frequente publicada (Estrutura organizacional → Perguntas frequentes).')
     redes = ident.get('redes_v2') or ident.get('redes')
     R['2.8'] = sim('Links das redes sociais no rodapé.', '/') if redes else nao('Nenhuma rede social cadastrada.', '/admin/identidade?aba=redes')
     R['2.9'] = sim('Botão “Radar da Transparência Pública” no rodapé de todas as páginas.', '/')
