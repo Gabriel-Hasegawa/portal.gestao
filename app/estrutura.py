@@ -89,6 +89,25 @@ def whatsapp_link(t):
         d = '55' + d
     return f'https://wa.me/{d}' if 12 <= len(d) <= 13 else ''
 
+def ler_posicao(txt):
+    """'-22.1101, -50.5401' → (lat, lon); vazio → (None, None); inválido ou fora do Brasil → ValueError (04/12/2026)."""
+    txt = (txt or '').strip()
+    if not txt:
+        return None, None
+    m = re.fullmatch(r'(-?\d{1,2}(?:[.,]\d+)?)\s*[,;]\s*(-?\d{1,3}(?:[.,]\d+)?)', txt)
+    if not m:
+        raise ValueError('localização no mapa: use “latitude, longitude” (ex.: -22.1101, -50.5401).')
+    lat, lon = float(m.group(1).replace(',', '.')), float(m.group(2).replace(',', '.'))
+    if not (-34 <= lat <= 6 and -75 <= lon <= -28):
+        raise ValueError('localização fora do Brasil: confira a ordem (latitude, longitude).')
+    return lat, lon
+
+def rota_link(x):
+    """Como chegar (OpenStreetMap): o visitante informa o ponto de partida no próprio mapa."""
+    if x.get('lat') is None or x.get('lon') is None:
+        return ''
+    return f"https://www.openstreetmap.org/directions?route=%3B{x['lat']:.6f}%2C{x['lon']:.6f}"
+
 def mapa_link(x):
     if x.get('lat') is None or x.get('lon') is None:
         return ''
@@ -137,6 +156,7 @@ def _completar(b, x, defeso=False):
     x['telefones'] = telefones(x.get('telefone'))
     x['wa_link'] = whatsapp_link(x.get('whatsapp'))
     x['mapa'] = mapa_link(x)
+    x['rota'] = rota_link(x)
     x['url'] = f"/estrutura/{x['slug']}"
     return x
 

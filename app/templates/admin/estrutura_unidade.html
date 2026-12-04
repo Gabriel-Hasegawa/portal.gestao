@@ -96,7 +96,7 @@
 <label>WhatsApp (opcional)<input name="whatsapp" value="{{ x.whatsapp }}" maxlength="40" placeholder="(14) 99999-0000"></label>
 <label>E-mail institucional<input name="email" type="email" value="{{ x.email }}" maxlength="200"></label>
 <label>Site próprio (opcional)<input name="site" value="{{ x.site }}" maxlength="300" placeholder="https://…"></label>
-<label>Localização no mapa (opcional: latitude, longitude)<input name="posicao" value="{{ (x.lat ~ ', ' ~ x.lon) if x.lat is not none else '' }}" maxlength="60" placeholder="-22.1101, -50.5401"><small>No celular, toque e segure o local no mapa para copiar as coordenadas.</small></label></div>
+<label>Localização no mapa (opcional: latitude, longitude)<input name="posicao" value="{{ (x.lat ~ ', ' ~ x.lon) if x.lat is not none else '' }}" maxlength="60" placeholder="-22.1101, -50.5401"><small>No celular, toque e segure o local no mapa para copiar as coordenadas; no computador, clique com o botão direito no local (Google Maps ou OpenStreetMap). Com a localização, a página da unidade ganha “Ver no mapa” e “Como chegar”.</small></label></div>
 <fieldset><legend>Horário de atendimento</legend><div class="linhas-rep">
 {% set hs = x.horarios or [] %}{% for i in range([4, hs|length + 1]|max) %}{% set h = hs[i] if i < hs|length else {} %}<div class="linha-rep">
 <label>Dias{% if i %}<span class="sr"> (linha {{ i + 1 }})</span>{% endif %}<select name="_dias"><option value="">—</option>{% for k, v in dias.items() %}<option value="{{ k }}"{{ ' selected' if h.dias == k }}>{{ v[0] }}</option>{% endfor %}</select></label>

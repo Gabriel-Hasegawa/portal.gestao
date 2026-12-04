@@ -51,7 +51,7 @@
 {% if x.telefones %}<li>{{ icone('telefone', 18) }}<span class="sr">Telefone: </span><span>{% for t, l in x.telefones %}{% if l %}<a href="{{ l }}">{{ t }}</a>{% else %}{{ t }}{% endif %}{{ ' · ' if not loop.last }}{% endfor %}</span></li>{% endif %}
 {% if x.email %}<li>{{ icone('email', 18) }}<span class="sr">E-mail: </span><a href="mailto:{{ x.email }}">{{ x.email }}</a></li>{% endif %}
 {% if x.horario_linhas %}<li>{{ icone('relogio', 18) }}<span class="sr">Horário: </span>{{ x.horario_linhas|join('; ') }}</li>{% endif %}
-{% if x.endereco %}<li>{{ icone('local', 18) }}<span class="sr">Endereço: </span>{{ x.endereco }}</li>{% endif %}
+{% if x.endereco %}<li>{{ icone('local', 18) }}<span class="sr">Endereço: </span><span>{{ x.endereco }}{% if x.mapa %} · <a href="{{ x.mapa }}" target="_blank" rel="noopener">ver no mapa<span class="sr">: {{ x.nome }} (abre em nova aba)</span></a>{% endif %}</span></li>{% endif %}
 </ul>
 {% if not filtrando %}{% set filhos = itens|selectattr('pai_id', 'equalto', x.id)|list %}{% if filhos %}<div class="un-filhos"><p>Unidades vinculadas ({{ filhos|length }})</p><ul>{% for f in filhos %}<li><a href="{{ f.url }}">{{ f.nome }}</a>{% if f.n_filhos %} <small>+{{ f.n_filhos }}</small>{% endif %}{% if f.exemplo %} <span class="exemplo">exemplo</span>{% endif %}</li>{% endfor %}</ul></div>{% endif %}{% endif %}
 <a class="un-mais" href="{{ x.url }}">Ver a página da unidade<span class="sr">: {{ x.nome }}</span> {{ icone('seta', 18, 'seta') }}</a>

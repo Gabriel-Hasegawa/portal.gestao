@@ -46,4 +46,21 @@ checa((db.cfg(PM, 'identidade', {}).get('sede') or {}).get('predio') == 'Edifíc
 pm.post('/admin/identidade', data={'csrf': tok(pm, U), 'bloco': 'sede', 'volta': U, 'sede_titulo': 'Paço Municipal', 'sede_endereco': 'Praça da Matriz, 10'})
 h = secao(anon.get('/').text)
 checa('Praça da Matriz, 10' in h and 'Como chegar' not in h and 'paco-fatos' not in h, 'campos vazios somem; endereço da sede')
+# localização da sede e das unidades (04/12/2026)
+r = pm.post('/admin/identidade', data={'csrf': tok(pm, U), 'bloco': 'sede', 'volta': U, 'sede_titulo': 'Paço Municipal', 'sede_posicao': '-50.5, -22.1'}, follow_redirects=True)
+checa('fora do Brasil' in r.text, 'sede: coordenadas invertidas recusadas')
+pm.post('/admin/identidade', data={'csrf': tok(pm, U), 'bloco': 'sede', 'volta': U, 'sede_titulo': 'Paço Municipal', 'sede_posicao': '-22,1101; -50,5401'})
+sd = db.cfg(PM, 'identidade', {}).get('sede') or {}
+checa(sd.get('lat') == -22.1101 and sd.get('lon') == -50.5401, 'sede: latitude e longitude salvas')
+h = secao(anon.get('/').text)
+checa('openstreetmap.org/directions?route=%3B-22.1101%2C-50.5401' in h and 'Como chegar' in h, 'sede: Como chegar pela localização')
+checa('value="-22.1101, -50.5401"' in pm.get(U).text, 'sede: localização volta no formulário')
+from app import estrutura as E
+checa(E.rota_link({'lat': -22.1, 'lon': -50.5}).endswith('%3B-22.100000%2C-50.500000') and E.rota_link({'lat': None, 'lon': None}) == '', 'rota das unidades')
+u = db.um(PM, "SELECT slug, nome FROM secretarias WHERE ativo ORDER BY id LIMIT 1") if db.um(PM, "SELECT 1 FROM information_schema.columns WHERE table_name='secretarias' AND column_name='ativo'") else db.um(PM, 'SELECT slug, nome FROM secretarias ORDER BY id LIMIT 1')
+if u:
+    db.exe(PM, "UPDATE secretarias SET lat=-22.2, lon=-50.6, endereco=COALESCE(NULLIF(endereco,''),'Rua A, 1') WHERE slug=%s", (u['slug'],))
+    hu = anon.get(f"/estrutura/{u['slug']}").text
+    checa('openstreetmap.org/directions?route=%3B-22.200000%2C-50.600000' in hu and 'Como chegar' in hu and 'Ver no mapa' in hu, 'unidade: Ver no mapa e Como chegar')
+    checa('ver no mapa' in anon.get('/estrutura').text, 'lista da estrutura: ver no mapa')
 print('ERROS:', len(erros), *erros, sep='\n' if erros else ' ')

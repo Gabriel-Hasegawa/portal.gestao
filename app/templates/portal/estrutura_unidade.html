@@ -73,7 +73,7 @@
 <aside class="un-lado" aria-label="Atendimento">
 <section aria-labelledby="h-atd"><h2 id="h-atd">Atendimento</h2>
 <dl class="un-dl">
-{% if x.endereco %}<div><dt>{{ icone('local', 18) }}Endereço</dt><dd>{{ x.endereco }}{% if x.cep %} · CEP {{ x.cep }}{% endif %}{% if x.mapa %}<br><a href="{{ x.mapa }}" rel="noopener">Ver no mapa (OpenStreetMap)</a>{% endif %}</dd></div>{% endif %}
+{% if x.endereco %}<div><dt>{{ icone('local', 18) }}Endereço</dt><dd>{{ x.endereco }}{% if x.cep %} · CEP {{ x.cep }}{% endif %}{% if x.mapa %}<br><span class="un-mapa"><a href="{{ x.mapa }}" target="_blank" rel="noopener">Ver no mapa<span class="sr"> (OpenStreetMap, abre em nova aba)</span></a> · <a href="{{ x.rota }}" target="_blank" rel="noopener">Como chegar<span class="sr"> (rota no OpenStreetMap, abre em nova aba)</span></a></span>{% endif %}</dd></div>{% endif %}
 {% if x.telefones %}<div><dt>{{ icone('telefone', 18) }}{{ 'Telefones' if x.telefones|length > 1 else 'Telefone' }}</dt><dd>{% for t, l in x.telefones %}{% if l %}<a href="{{ l }}">{{ t }}</a>{% else %}{{ t }}{% endif %}{{ '<br>'|safe if not loop.last }}{% endfor %}</dd></div>{% endif %}
 {% if x.whatsapp %}<div><dt>{{ icone('whatsapp', 18) }}WhatsApp</dt><dd>{% if x.wa_link %}<a href="{{ x.wa_link }}" rel="noopener">{{ x.whatsapp }}</a>{% else %}{{ x.whatsapp }}{% endif %}</dd></div>{% endif %}
 {% if x.email %}<div><dt>{{ icone('email', 18) }}E-mail</dt><dd><a href="mailto:{{ x.email }}">{{ x.email }}</a></dd></div>{% endif %}

@@ -690,11 +690,16 @@ async def identidade_post(request: Request):
         inaug = ' '.join(str(f.get('sede_inaugurada') or '').split())
         if inaug and not re.fullmatch(r'(\d{2}/\d{2}/)?\d{4}', inaug):
             return ir('/admin/identidade?aba=sede', 'Inauguração: use dd/mm/aaaa ou só o ano (aaaa).', request)
+        from . import estrutura as EST
+        try:
+            lat, lon = EST.ler_posicao(str(f.get('sede_posicao') or '')[:60])
+        except ValueError as e:
+            return ir('/admin/identidade?aba=sede', str(e)[0].upper() + str(e)[1:], request)
         mapa = str(f.get('sede_mapa') or '').strip()
         if mapa and not mapa.startswith('https://'):
             return ir('/admin/identidade?aba=sede', 'O link do mapa deve começar com https://.', request)
         sd.update(predio=str(f.get('sede_predio') or '')[:160], inaugurada=inaug, descricao=str(f.get('sede_descricao') or '').strip()[:900],
-                  endereco=str(f.get('sede_endereco') or '')[:300], acessibilidade=str(f.get('sede_acessibilidade') or '')[:300], mapa=mapa[:600])
+                  endereco=str(f.get('sede_endereco') or '')[:300], acessibilidade=str(f.get('sede_acessibilidade') or '')[:300], mapa=mapa[:600], lat=lat, lon=lon)
     ident['revisado_em'] = config.hoje().isoformat()
     db.set_cfg(b, 'identidade', ident)
     auditar(request, 'Atualizou a identidade do órgão')

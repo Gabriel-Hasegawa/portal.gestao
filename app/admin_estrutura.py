@@ -362,15 +362,7 @@ def _atendimento(b, sid, f):
         raise ValueError('e-mail inválido.')
     if site and not E.URL.match(site):
         raise ValueError('o site deve começar com https://.')
-    lat = lon = None
-    pos = _txt(f, 'posicao', 60)
-    if pos:
-        m = re.fullmatch(r'(-?\d{1,2}(?:[.,]\d+)?)\s*[,;]\s*(-?\d{1,3}(?:[.,]\d+)?)', pos)
-        if not m:
-            raise ValueError('localização no mapa: use “latitude, longitude” (ex.: -22.1101, -50.5401).')
-        lat, lon = float(m.group(1).replace(',', '.')), float(m.group(2).replace(',', '.'))
-        if not (-34 <= lat <= 6 and -75 <= lon <= -28):
-            raise ValueError('localização fora do Brasil: confira a ordem (latitude, longitude).')
+    lat, lon = E.ler_posicao(_txt(f, 'posicao', 60))
     horarios = E.ler_horarios(f.get('_dias', []), f.get('_inicio', []), f.get('_fim', []))
     from psycopg.types.json import Jsonb
     db.exe(b, """UPDATE secretarias SET endereco=%s, cep=%s, telefone=%s, whatsapp=%s, email=%s, site=%s, lat=%s, lon=%s, horarios=%s, horario_obs=%s,

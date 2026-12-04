@@ -51,7 +51,8 @@
 <label>Endereço da sede (se for diferente do endereço de atendimento)<input name="sede_endereco" value="{{ sd.endereco or '' }}" maxlength="300" {{ dis }}></label></div>
 <label>Descrição (história, o que funciona no prédio…)<textarea name="sede_descricao" rows="4" maxlength="900" {{ dis }}>{{ sd.descricao or '' }}</textarea></label>
 <div class="grade2"><label>Acessibilidade do prédio<input name="sede_acessibilidade" value="{{ sd.acessibilidade or '' }}" maxlength="300" placeholder="Ex.: rampa de acesso, elevador e banheiro adaptado" {{ dis }}></label>
-<label>Link do mapa (https://, opcional)<input name="sede_mapa" value="{{ sd.mapa or '' }}" inputmode="url" maxlength="600" placeholder="https://www.google.com/maps/…" {{ dis }}></label></div>
+<label>Localização no mapa (opcional: latitude, longitude)<input name="sede_posicao" value="{{ (sd.lat ~ ', ' ~ sd.lon) if sd.lat is not none and sd.lat is defined else '' }}" maxlength="60" placeholder="-22.1101, -50.5401" {{ dis }}><small>No celular, toque e segure o local no mapa para copiar; no computador, clique com o botão direito no local.</small></label></div>
+<label>Ou o link de um mapa (https://, opcional; usado no lugar da localização)<input name="sede_mapa" value="{{ sd.mapa or '' }}" inputmode="url" maxlength="600" placeholder="https://www.google.com/maps/…" {{ dis }}></label>
 {% if pode_cfg %}{{ acoes('Salvar dados da sede') }}{% endif %}</form></section>
 <section class="cx form-tela"><h2>Foto da sede</h2><p class="legal">PNG, JPG ou WEBP, até 3 MB. O ponto focal define o recorte em cada formato de tela.</p>
 {{ form_midia('sede', 'Foto da sede', sd.foto, volta='/admin/identidade?aba=sede') }}</section>
