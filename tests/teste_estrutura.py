@@ -79,6 +79,24 @@ arv = E.arvore(E.unidades(B))
 pos = {x['id']: i for i, x in enumerate(arv)}
 checa(pos[SAU['id']] < pos[DEP['id']] and next(x for x in arv if x['id'] == DEP['id'])['nivel'] == 1, 'árvore: pai antes do filho, nível 1')
 
+# ---------- 2b. miniatura (thumbnail) do cartão em /estrutura (04/12/2026) ----------
+def DADOS_SAU():
+    s = db.um(B, 'SELECT * FROM secretarias WHERE id=%s', (SAU['id'],))
+    return {'acao': 'dados', 'nome': s['nome'], 'tipo': s['tipo'], 'pai_id': str(s['pai_id'] or ''), 'ordem': str(s['ordem']), 'sigla': s['sigla'] or '',
+            'resumo': s['resumo'] or '', 'unidades': s['unidades'] or '', 'icone': s['icone'] or '', 'publicada': '1' if s['publicada'] else ''}
+r = post(adm, U, {**DADOS_SAU()}, files={'miniatura': ('m.png', png(320, 180), 'image/png')}, form_url=U)
+mini = db.um(B, 'SELECT miniatura FROM secretarias WHERE id=%s', (SAU['id'],))['miniatura']
+checa(mini.startswith('/midia/') and mini.endswith('.webp'), 'miniatura gravada (WEBP)')
+checa('Miniatura do cartão' in adm.get(U).text and f'src="{mini}"' in adm.get(U).text, 'painel mostra a miniatura atual')
+t = pub.get('/estrutura').text
+checa(re.search(r'<a class="un-thumb" href="/estrutura/' + re.escape(SAU['slug']) + r'"[^>]*aria-hidden="true"><img src="' + re.escape(mini), t), 'cartão da unidade com a miniatura')
+checa('class="un-thumb vazio"' in t, 'unidade sem imagem: cartão com a sigla/iniciais')
+r = post(adm, U, {**DADOS_SAU()}, files={'miniatura': ('x.png', b'nao e imagem', 'image/png')}, form_url=U)
+checa(db.um(B, 'SELECT miniatura FROM secretarias WHERE id=%s', (SAU['id'],))['miniatura'] == mini, 'arquivo inválido não troca a miniatura')
+post(adm, U, {**DADOS_SAU(), 'sem_miniatura': '1'}, form_url=U)
+checa(db.um(B, 'SELECT miniatura FROM secretarias WHERE id=%s', (SAU['id'],))['miniatura'] == '', 'miniatura removida')
+post(adm, U, {**DADOS_SAU()}, files={'miniatura': ('m.png', png(320, 180), 'image/png')}, form_url=U)
+
 # ---------- 3. competências (HTML limpo), norma, história ----------
 r = post(adm, U, {'acao': 'competencias', 'competencias': '', 'html': '<h1>Compete</h1><ul><li>Planejar a atenção básica</li><li>Vigilância em saúde</li></ul><script>alert(1)</script>',
                   'norma': 'Lei Complementar de exemplo nº 1/2026', 'norma_url': 'javascript:alert(1)'}, form_url=U + '?aba=competencias')

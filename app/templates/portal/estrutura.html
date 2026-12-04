@@ -41,6 +41,7 @@
 {% set mostrar = itens if filtrando else itens|selectattr('nivel', 'equalto', 0)|list %}
 {% if mostrar %}<ul class="est-lista">
 {% for x in mostrar %}<li class="un-card">
+{% set capa = x.miniatura or x.foto %}<a class="un-thumb{{ ' vazio' if not capa }}" href="{{ x.url }}" tabindex="-1" aria-hidden="true">{% if capa %}<img src="{{ capa }}" alt="" loading="lazy" width="640" height="360">{% else %}<span>{{ x.sigla or x.nome|iniciais }}</span>{% endif %}</a>
 <div class="un-cab"><span class="un-tipo">{{ x.tipo_nome }}{% if x.sigla %} · {{ x.sigla }}{% endif %}</span>{% if x.exemplo %}<span class="exemplo">exemplo</span>{% endif %}</div>
 <h2><a href="{{ x.url }}">{{ x.nome }}</a></h2>
 {% if x.pai_nome %}<p class="un-vinc">Vinculada a {{ x.pai_nome }}</p>{% endif %}

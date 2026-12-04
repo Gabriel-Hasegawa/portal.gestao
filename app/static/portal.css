@@ -1033,3 +1033,9 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .faq details{border-bottom:1px solid #EEF1F4;padding:4px 0}.faq details:first-child{border-top:1px solid #EEF1F4}.faq details>:not(summary){margin:0 0 12px}.faq-bloco{margin-bottom:16px}
 .un-horas{margin:0;padding-left:18px}.un-redes,.un-links{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .un-redes a{display:inline-flex;align-items:center;gap:8px;min-height:40px}.un-atual{margin:0;font-size:var(--fs-etq)}
+
+/* 04/12/2026: miniatura (thumbnail) no topo do cartão de cada unidade em /estrutura */
+.un-card{overflow:hidden}.un-thumb{display:block;margin:-18px -20px 6px;aspect-ratio:16/9;background:var(--cor-clara);overflow:hidden}
+.un-thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}.un-card:hover .un-thumb img{transform:scale(1.03)}
+.un-thumb.vazio{display:flex;align-items:center;justify-content:center;aspect-ratio:16/7;color:var(--cor);font-weight:800;font-size:2rem;letter-spacing:.04em;text-decoration:none}
+@media (prefers-reduced-motion:reduce){.un-thumb img{transition:none}.un-card:hover .un-thumb img{transform:none}}

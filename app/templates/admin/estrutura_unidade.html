@@ -25,7 +25,11 @@
 {% if x %}<fieldset><legend>Foto da unidade (fachada ou ambiente)</legend>{% if x.foto %}<p><img src="{{ x.foto }}" alt="" width="200" style="border-radius:8px;vertical-align:middle"> foto atual</p>{% endif %}
 <label>{{ 'Trocar a foto' if x.foto else 'Enviar a foto' }} (PNG, JPG ou WEBP, até 3 MB)<input type="file" name="foto" accept="image/png,image/jpeg,image/webp"></label>
 <label>Texto alternativo (o que a foto mostra)<input name="foto_alt" value="{{ x.foto_alt }}" maxlength="300"></label>
-<p class="legal">Sem pessoas identificáveis. Para fotos com pessoas, use a galeria (exige a autorização de uso de imagem).</p></fieldset>{% endif %}
+<p class="legal">Sem pessoas identificáveis. Para fotos com pessoas, use a galeria (exige a autorização de uso de imagem).</p></fieldset>
+<fieldset><legend>Miniatura do cartão (lista de unidades)</legend>{% if x.miniatura %}<p><img src="{{ x.miniatura }}" alt="" width="200" height="113" style="border-radius:8px;object-fit:cover;vertical-align:middle"> miniatura atual</p>{% endif %}
+<label>{{ 'Trocar a miniatura' if x.miniatura else 'Enviar a miniatura' }} (PNG, JPG ou WEBP, até 3 MB; formato paisagem 16:9, o portal recorta o centro)<input type="file" name="miniatura" accept="image/png,image/jpeg,image/webp"></label>
+{% if x.miniatura %}<label class="check"><input type="checkbox" name="sem_miniatura" value="1"> Remover a miniatura</label>{% endif %}
+<p class="legal">Aparece no topo do cartão da unidade em <a href="/estrutura" target="_blank" rel="noopener">/estrutura</a>. Sem miniatura, o cartão usa a foto da unidade; sem as duas, mostra a sigla. Use imagem institucional (fachada, brasão, ambiente), sem pessoas identificáveis.</p></fieldset>{% endif %}
 <label class="check"><input type="checkbox" name="publicada" value="1" {{ 'checked' if (not x) or s.publicada }} {{ 'disabled' if x and not gere }}> Publicada no portal</label>
 {% if x and not gere %}<p class="legal">Nome, tipo, vínculo, ordem e publicação são definidos pelo administrador ou pela DTIC.</p>{% endif %}
 {{ acoes('Salvar' if x else 'Criar unidade', '/admin/estrutura') }}</form></section>

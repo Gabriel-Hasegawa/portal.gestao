@@ -281,6 +281,14 @@ async def unidade_post(request: Request, sid: int):
                 nova = VT.guardar_imagem(o, await img.read(3 * 1024 * 1024 + 1), 1600)
                 db.exe(b, 'UPDATE secretarias SET foto=%s WHERE id=%s', (nova, sid))
                 VT.apagar_arquivo(o, x['foto'])
+            mini = _arquivo(f, 'miniatura')  # thumbnail do cartão na lista /estrutura (04/12/2026)
+            if mini:
+                nova = VT.guardar_imagem(o, await mini.read(3 * 1024 * 1024 + 1), 800)
+                db.exe(b, 'UPDATE secretarias SET miniatura=%s WHERE id=%s', (nova, sid))
+                VT.apagar_arquivo(o, x['miniatura'])
+            elif f.get('sem_miniatura') == '1' and x['miniatura']:
+                db.exe(b, "UPDATE secretarias SET miniatura='' WHERE id=%s", (sid,))
+                VT.apagar_arquivo(o, x['miniatura'])
             msg = 'Dados salvos.'
         elif acao == 'sem_foto':
             db.exe(b, "UPDATE secretarias SET foto='', foto_alt='', atualizado_em=now() WHERE id=%s", (sid,))
@@ -332,6 +340,7 @@ async def unidade_post(request: Request, sid: int):
             for d in db.todos(b, 'SELECT foto FROM unidade_dirigentes WHERE secretaria_id=%s', (sid,)):
                 VT.apagar_arquivo(o, d['foto'])
             VT.apagar_arquivo(o, x['foto'])
+            VT.apagar_arquivo(o, x['miniatura'])
             db.exe(b, 'DELETE FROM secretarias WHERE id=%s', (sid,))
             auditar(request, f"Estrutura: unidade “{x['nome']}” apagada")
             return ir('/admin/estrutura', 'Unidade apagada.', request)
