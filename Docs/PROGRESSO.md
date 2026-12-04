@@ -3389,3 +3389,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 04/12/2026 — Legislação: download pelo redirecionamento do site antigo
 - Pedido do usuário: Leis Complementares importadas (53, links www.bora.sp.gov.br/portal/download/legislacao/<código>/) não baixavam. Causa: o link devolve página HTML com meta refresh para /publicos/....pdf. legis_arquivos.baixar segue meta refresh/location (mesmas checagens). Testado com 2 links reais (PDF ok). Teste legislacao_cadastro ok.
+
+## 04/12/2026 — Legislação: página do ato em duas colunas
+- Pedido do usuário: muito espaço vazio à direita na página do ato. Agora em tela larga (>=1000px): ementa e texto à esquerda, documento/relações à direita; celular: ementa, documento, relações, texto. Ato sem texto mostra aviso. Teste legislacao_cadastro ok; conferido no navegador.
