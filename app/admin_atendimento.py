@@ -29,19 +29,62 @@ def _prazo(b, p):
     return f"{txt} ({p['prazo']:%d/%m/%Y})", 'erro' if falta <= 2 else ''
 
 
-def _abas(atual):
-    return [('/admin/atendimento', 'Pedidos e manifestações', atual == 'lista'), ('/admin/atendimento/novo', 'Registro presencial', atual == 'novo'),
-            ('/admin/atendimento/relatorio', 'Relatório', atual == 'relatorio'), ('/admin/atendimento/classificadas', 'Informações classificadas', atual == 'classificadas'),
-            ('/admin/atendimento/configuracao', 'Configuração', atual == 'config')]
+# 04/12/2026: e-SIC e Ouvidoria são serviços distintos no painel (cada um com menu, fila, relatório e configuração);
+# a estrutura (tabela esic, prazos, ficha) continua a mesma.
+SVC = {'esic': {'chave': 'esic', 'tipo': 'pedido', 'nome': 'e-SIC', 'portal': '/e-sic', 'abrir': 'Abrir o e-SIC no portal', 'lista': 'Pedidos de informação',
+                'descricao': 'Pedidos de acesso à informação (LAI).'},
+       'ouvidoria': {'chave': 'ouvidoria', 'tipo': 'manifestacao', 'nome': 'Ouvidoria', 'portal': '/ouvidoria', 'abrir': 'Abrir a Ouvidoria no portal',
+                     'lista': 'Manifestações', 'descricao': 'Reclamações, sugestões, elogios, denúncias e solicitações (Lei 13.460/2017).'}}
+
+
+def _s(v):
+    return v if v in SVC else 'esic'
+
+
+def _s_tipo(tipo):
+    return 'ouvidoria' if tipo == 'manifestacao' else 'esic'
+
+
+def _abas(atual, s='esic'):
+    q = f'?s={s}'
+    ab = [(f'/admin/{s}', SVC[s]['lista'], atual == 'lista'), (f'/admin/atendimento/novo{q}', 'Registro presencial', atual == 'novo'),
+          (f'/admin/atendimento/relatorio{q}', 'Relatório', atual == 'relatorio')]
+    if s == 'esic':
+        ab.append(('/admin/atendimento/classificadas', 'Informações classificadas', atual == 'classificadas'))
+    return ab + [(f'/admin/atendimento/configuracao{q}', 'Configuração', atual == 'config')]
+
+
+def _ctx(s):
+    return dict(svc=SVC[s], servico=s)
+
+
+@r.get('/esic')
+def lista_esic(request: Request, situacao: str = 'abertos', setor: str = '', q: str = ''):
+    return _lista(request, 'esic', situacao, setor, q)
+
+
+@r.get('/ouvidoria')
+def lista_ouvidoria(request: Request, situacao: str = 'abertos', setor: str = '', q: str = ''):
+    return _lista(request, 'ouvidoria', situacao, setor, q)
 
 
 @r.get('/atendimento')
 def lista(request: Request, tipo: str = '', situacao: str = 'abertos', setor: str = '', q: str = ''):
+    """Endereço antigo (fila única): leva à fila do serviço."""
+    if tipo in ('pedido', 'manifestacao'):
+        return _lista(request, _s_tipo(tipo), situacao, setor, q)
+    exige(request, 'atendimento')
+    from urllib.parse import urlencode
+    from starlette.responses import RedirectResponse
+    qs = urlencode({k: v for k, v in (('situacao', situacao), ('setor', setor), ('q', q)) if v and not (k == 'situacao' and v == 'abertos')})
+    return RedirectResponse('/admin/esic' + (f'?{qs}' if qs else ''), status_code=303)
+
+
+def _lista(request, s, situacao, setor, q):
     u = exige(request, 'atendimento')
     b = request.state.orgao['banco']
-    w, par = ['TRUE'], []
-    if tipo in ('pedido', 'manifestacao'):
-        w.append('tipo=%s'); par.append(tipo)
+    tipo = SVC[s]['tipo']
+    w, par = ['tipo=%s'], [tipo]
     if situacao == 'abertos':
         w.append('situacao = ANY(%s)'); par.append(list(A.ABERTAS))
     elif situacao in A.SITUACOES:
@@ -53,27 +96,29 @@ def lista(request: Request, tipo: str = '', situacao: str = 'abertos', setor: st
     itens = db.todos(b, f"SELECT * FROM esic WHERE {' AND '.join(w)} ORDER BY (situacao = ANY(%s)) DESC, prazo, id LIMIT 300", (*par, list(A.ABERTAS)))
     for p in itens:
         p['prazo_txt'], p['prazo_cls'] = _prazo(b, p)
-    setores = [x['setor'] for x in db.todos(b, "SELECT DISTINCT setor FROM esic WHERE setor<>'' ORDER BY 1")]
+    setores = [x['setor'] for x in db.todos(b, "SELECT DISTINCT setor FROM esic WHERE setor<>'' AND tipo=%s ORDER BY 1", (tipo,))]
     fila = db.um(b, 'SELECT count(*) n, max(erro) erro FROM email_fila WHERE enviado_em IS NULL')
-    return T('atendimento', request, u, itens=itens, f=dict(tipo=tipo, situacao=situacao, setor=setor, q=q), setores=setores, A=A, abas=_abas('lista'), fila=fila)
+    return T('atendimento', request, u, itens=itens, f=dict(tipo=tipo, situacao=situacao, setor=setor, q=q), setores=setores, A=A, abas=_abas('lista', s), fila=fila, **_ctx(s))
 
 
 # ---------- registro presencial ----------
 @r.get('/atendimento/novo')
-def novo(request: Request):
+def novo(request: Request, s: str = ''):
     u = exige(request, 'atendimento_responder')
-    return T('atendimento_novo', request, u, A=A, abas=_abas('novo'), feito=None)
+    s = _s(s)
+    return T('atendimento_novo', request, u, A=A, abas=_abas('novo', s), feito=None, **_ctx(s))
 
 
 @r.post('/atendimento/novo')
 async def novo_post(request: Request):
     u = exige(request, 'atendimento_responder'); f = await ler_form(request)
     o = request.state.orgao
+    s = _s_tipo(f.get('tipo'))
     p, codigo, erro = A.registrar(o, dict(f, anonimo=f.get('anonimo') == '1' or f.get('modo') == 'anonimo'), canal='presencial', quem=u['nome'])
     if erro:
-        return ir('/admin/atendimento/novo', erro, request)
-    auditar(request, f"e-SIC/Ouvidoria: registro presencial {p['protocolo']}")
-    return T('atendimento_novo', request, u, A=A, abas=_abas('novo'), feito=p, codigo=codigo)
+        return ir(f'/admin/atendimento/novo?s={s}', erro, request)
+    auditar(request, f"{SVC[s]['nome']}: registro presencial {p['protocolo']}")
+    return T('atendimento_novo', request, u, A=A, abas=_abas('novo', s), feito=p, codigo=codigo, **_ctx(s))
 
 
 # ---------- configuração ----------
@@ -82,11 +127,13 @@ def _autoridades(b):
 
 
 @r.get('/atendimento/configuracao')
-def config_ver(request: Request):
+def config_ver(request: Request, s: str = ''):
     u = exige(request, 'atendimento_config')
     b = request.state.orgao['banco']
+    s = _s(s)
     from . import credenciais
-    return T('atendimento_config', request, u, A=A, abas=_abas('config'), c=A.conf(b), smtp=EO.atual(b), plataforma=EO.plataforma_disponivel(), autoridades=_autoridades(b), chave_ok=credenciais.chave_ok())
+    return T('atendimento_config', request, u, A=A, abas=_abas('config', s), c=A.conf(b), smtp=EO.atual(b), plataforma=EO.plataforma_disponivel(), autoridades=_autoridades(b),
+             chave_ok=credenciais.chave_ok(), **_ctx(s))
 
 
 @r.post('/atendimento/configuracao')
@@ -94,27 +141,31 @@ async def config_post(request: Request):
     u = exige(request, 'atendimento_config'); f = await ler_form(request)
     o = request.state.orgao; b = o['banco']
     acao = f.get('acao', 'salvar')
-    volta = '/admin/atendimento/configuracao'
+    s = _s(f.get('s', ''))
+    volta = f'/admin/atendimento/configuracao?s={s}'
     if acao == 'salvar':
         c = A.conf(b)
         for k in ('unidade', 'unidade_ouvidoria', 'autoridade1_cargo', 'autoridade2_cargo', 'norma_nome', 'norma_url', 'email_equipe'):
-            c[k] = (f.get(k) or '').strip()[:300]
-        if c['norma_url'] and not c['norma_url'].startswith(('https://', 'http://', '/')):
+            if k in f:  # cada serviço salva só os campos da sua tela (04/12/2026)
+                c[k] = (f.get(k) or '').strip()[:300]
+        if c.get('norma_url') and not c['norma_url'].startswith(('https://', 'http://', '/')):
             return ir(volta, 'O endereço da norma precisa começar com https:// (ou /).', request)
-        if c['email_equipe'] and not A.EMAIL.match(c['email_equipe']):
+        if c.get('email_equipe') and not A.EMAIL.match(c['email_equipe']):
             return ir(volta, 'E-mail da equipe inválido.', request)
         ids = {x['id'] for x in _autoridades(b)}
         for k in ('autoridade1_id', 'autoridade2_id'):
-            v = f.get(k, '')
-            c[k] = int(v) if v.isdigit() and int(v) in ids else None
-        if c['autoridade1_id'] and c['autoridade1_id'] == c['autoridade2_id']:
+            if k in f:
+                v = f.get(k, '')
+                c[k] = int(v) if v.isdigit() and int(v) in ids else None
+        if c.get('autoridade1_id') and c['autoridade1_id'] == c.get('autoridade2_id'):
             return ir(volta, 'A autoridade da 2ª instância precisa ser outra pessoa.', request)
-        if f.get('sem_classificadas') == '1':
-            c['sem_classificadas'] = c['sem_classificadas'] or A.hoje().isoformat()
-        else:
-            c['sem_classificadas'] = ''
+        if f.get('campo_classificadas') == '1' or 'sem_classificadas' in f:
+            if f.get('sem_classificadas') == '1':
+                c['sem_classificadas'] = c.get('sem_classificadas') or A.hoje().isoformat()
+            else:
+                c['sem_classificadas'] = ''
         db.set_cfg(b, 'atendimento', c)
-        auditar(request, 'e-SIC/Ouvidoria: configuração salva')
+        auditar(request, f"{SVC[s]['nome']}: configuração salva")
         return ir(volta, 'Configuração salva.', request)
     raise HTTPException(400)
 
@@ -151,14 +202,15 @@ async def email_portal_post(request: Request):
 
 # ---------- relatório ----------
 @r.get('/atendimento/relatorio')
-def relatorio(request: Request, ano: int = 0):
+def relatorio(request: Request, ano: int = 0, s: str = ''):
     u = exige(request, 'atendimento')
     b = request.state.orgao['banco']
+    s = _s(s)
     anos = A.anos(b)
     ano = ano if ano in anos else anos[0]
     fila = db.todos(b, 'SELECT id, tipo, assunto, criado_em, tentativas, enviado_em, erro FROM email_fila ORDER BY id DESC LIMIT 20')
-    return T('atendimento_relatorio', request, u, A=A, abas=_abas('relatorio'), ano=ano, anos=anos, e=A.estatisticas(b, ano), rel=A.relatorio_ouvidoria(b, ano),
-             vencendo=A.vencendo(b, 7), fila=fila)
+    return T('atendimento_relatorio', request, u, A=A, abas=_abas('relatorio', s), ano=ano, anos=anos, e=A.estatisticas(b, ano), rel=A.relatorio_ouvidoria(b, ano),
+             vencendo=A.vencendo(b, 7), fila=fila, **_ctx(s))
 
 
 # ---------- informações classificadas (LAI arts. 24, 30 e 31) ----------
@@ -169,7 +221,7 @@ def classificadas(request: Request, id: int = 0):
     ativas, descl = A.classificadas(b)
     todas = db.todos(b, 'SELECT * FROM info_classificadas ORDER BY desclassificada_em NULLS FIRST, classificada_em DESC')
     x = db.um(b, 'SELECT * FROM info_classificadas WHERE id=%s', (id,)) if id else None
-    return T('atendimento_classificadas', request, u, A=A, abas=_abas('classificadas'), todas=todas, x=x, c=A.conf(b))
+    return T('atendimento_classificadas', request, u, A=A, abas=_abas('classificadas', 'esic'), todas=todas, x=x, c=A.conf(b), **_ctx('esic'))
 
 
 def _data(s):
@@ -230,7 +282,7 @@ def ficha(request: Request, pid: int):
     parceiros = [x for x in IG.parceiros(o) if IG.par(o, x)]
     return T('atendimento_item', request, u, p=p, A=A, historico=A.historico(b, pid, internos=True), recursos=A.recursos(b, pid), rec=rec, decide=decide,
              ve_identidade=u['perfil'] in PODE['atendimento_identidade'], responde=u['perfil'] in PODE['atendimento_responder'], parceiros=parceiros,
-             setores=[x['setor'] for x in db.todos(b, "SELECT DISTINCT setor FROM esic WHERE setor<>'' ORDER BY 1")], abas=_abas('lista'))
+             setores=[x['setor'] for x in db.todos(b, "SELECT DISTINCT setor FROM esic WHERE setor<>'' ORDER BY 1")], abas=_abas('lista', _s_tipo(p['tipo'])), **_ctx(_s_tipo(p['tipo'])))
 
 
 @r.post('/atendimento/{pid}')
@@ -264,5 +316,5 @@ async def ficha_post(request: Request, pid: int):
     else:
         raise HTTPException(400)
     if not erro:
-        auditar(request, f"e-SIC/Ouvidoria {p['protocolo']}: {acao}")
+        auditar(request, f"{SVC[_s_tipo(p['tipo'])]['nome']} {p['protocolo']}: {acao}")
     return ir(volta, erro or ok, request)

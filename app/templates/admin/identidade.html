@@ -1,5 +1,5 @@
-{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, voltar, acoes, vazio with context %}{% from 'partials/foco.html' import foco %}
-{% block h1 %}{% set exe = orgao.tipo == 'executivo' %}{% set grupo = 'visual' if aba in ('tema', 'imagens', 'favicon') else ('fotos' if aba == 'fotos' else ('conheca' if exe and aba in ('conheca', 'municipio') else 'orgao')) %}{% if grupo == 'visual' %}Identidade visual{% elif grupo == 'fotos' %}{% if album %}{{ album.titulo }}{% elif request.query_params.get('novo') %}Novo álbum{% else %}Fotos e álbuns{% endif %}{% elif grupo == 'conheca' %}Conheça {{ ident.nome_curto or 'a cidade' }}{% else %}Dados do órgão{% endif %}{% endblock %}
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, voltar, acoes, vazio with context %}{% from 'partials/foco.html' import foco %}{% from 'admin/_midia.html' import abas_midia with context %}
+{% block h1 %}{% set exe = orgao.tipo == 'executivo' %}{% set grupo = 'visual' if aba in ('tema', 'imagens', 'favicon') else ('fotos' if aba == 'fotos' else ('conheca' if exe and aba in ('conheca', 'municipio') else 'orgao')) %}{% if grupo == 'visual' %}Identidade visual{% elif grupo == 'fotos' %}{% if album %}{{ album.titulo }}{% elif request.query_params.get('novo') %}Novo álbum{% else %}Fotos e vídeos{% endif %}{% elif grupo == 'conheca' %}Conheça {{ ident.nome_curto or 'a cidade' }}{% else %}Dados do órgão{% endif %}{% endblock %}
 {% block conteudo %}{% set exe = orgao.tipo == 'executivo' %}{% set grupo = 'visual' if aba in ('tema', 'imagens', 'favicon') else ('fotos' if aba == 'fotos' else ('conheca' if exe and aba in ('conheca', 'municipio') else 'orgao')) %}{% set pode_cfg = pode('config') %}{% set C = csrf_token(request) %}{% set q = request.query_params %}
 {% macro remover_img(rotulo='Remover imagem') %}<details class="confirma"><summary class="btn perigo">{{ rotulo }}</summary><div class="confirma-cx" role="group" aria-label="Confirmar remoção">
 <p>O portal ficará sem esta imagem. O arquivo continua na biblioteca de mídia e pode ser reutilizado.</p><button class="btn perigo" name="acao" value="remover" formnovalidate>Sim, remover</button></div></details>{% endmacro %}
@@ -102,7 +102,7 @@
 <p class="legal">Os números do bloco vêm da aba “Números do município”. As fotos ao lado do texto são as dos perfis em destaque (Conheça a cidade). Com álbuns publicados e o bloco “Galeria de fotos” desligado na Página inicial, o bloco mostra o botão “Galeria de fotos”.</p>
 {% if pode_cfg %}{{ acoes('Salvar texto do bloco') }}{% endif %}</form></section>
 
-{% elif aba == 'fotos' %}
+{% elif aba == 'fotos' %}{% if not album and not request.query_params.get('novo') %}{{ abas_midia('fotos') }}{% endif %}
 {% set sub = q.get('sub', '') %}
 {% if album or q.get('novo') %}
 {{ voltar('/admin/identidade?aba=fotos', 'Voltar aos álbuns') }}

@@ -27,7 +27,7 @@
 {% if pode('editar') %}{{ atalho('/admin/conteudos/novo', 'lista', 'Nova notícia ou página', 'Escrever e enviar para revisão') }}{{ atalho('/admin/comunicados', 'ouvidoria', 'Comunicados', 'Avisos rápidos no portal') }}{% endif %}
 {% if legis %}{{ atalho('/admin/sessoes?novo=1', 'sessoes', 'Agendar sessão', 'Ordinária, extraordinária, solene…') }}{{ atalho('/admin/proposicoes', 'proposicoes', 'Proposições', 'Projetos, moções, requerimentos') }}{% endif %}
 {% if mods.diario and pode('diario_enviar') %}{{ atalho('/admin/diario', 'diario', 'Diário Oficial', 'Atos, edições e assinatura') }}{% elif legis and pode('diario_enviar') %}{{ atalho('/admin/remessas', 'diario', 'Enviar ao Diário', 'Atos da Câmara para a Prefeitura') }}{% endif %}
-{% if pode('atendimento') %}{{ atalho('/admin/atendimento', 'esic', 'e-SIC e Ouvidoria', 'Pedidos e manifestações') }}{% endif %}
+{% if pode('atendimento') %}{{ atalho('/admin/esic', 'esic', 'e-SIC', 'Pedidos de informação') }}{{ atalho('/admin/ouvidoria', 'ouvidoria', 'Ouvidoria', 'Manifestações') }}{% endif %}
 {% if exe and pode('editar') %}{{ atalho('/admin/conheca', 'cidade', 'Conheça ' ~ (ident.nome_curto or 'a cidade'), 'Turismo, história e lugares') }}{% endif %}
 {% if mods.bi %}{{ atalho('/admin/indicadores', 'indicadores', 'Painel de indicadores', 'Fontes e números públicos') }}{% endif %}
 {% if pode('editar') %}{{ atalho('/admin/pagina-inicial', 'home', 'Página inicial', 'Blocos e destaques do portal') }}{% endif %}

@@ -45,7 +45,7 @@ h = pm.get('/admin/').text
 menu = h[h.find('id="menu-painel"'):h.find('</nav>', h.find('id="menu-painel"'))]
 grupos = re.findall(r'<summary>([^<]+)</summary>', menu)
 checa(grupos == ['Publicar', 'Cidade', 'Atendimento', 'Transparência', 'Aparência do portal', 'Administração'] or grupos == ['Publicar', 'Cidade', 'Atendimento', 'Aparência do portal', 'Administração'], f'Prefeitura: grupos do menu {grupos}')
-for rot in ('Notícias e páginas', 'Comunicados', 'Conheça Borá', 'Fotos e álbuns', 'e-SIC e Ouvidoria', 'Página inicial (blocos)', 'Menus e atalhos', 'Identidade visual', 'Dados do órgão', 'Usuários e perfis'):
+for rot in ('Notícias e páginas', 'Comunicados', 'Conheça Borá', 'Fotos e vídeos', 'e-SIC', 'Ouvidoria', 'Página inicial (blocos)', 'Menus e atalhos', 'Identidade visual', 'Dados do órgão', 'Usuários e perfis'):
     checa(f'<span>{rot}</span>' in menu, f'Prefeitura: item "{rot}" no menu')
 checa('banco bd_pm_bora' not in h[:h.find('<main')], 'topo sem domínio/banco')
 checa('class="btn-menu"' in h and 'Ver portal' in h, 'botão Menu (celular) e "Ver portal"')
@@ -73,7 +73,7 @@ checa(not re.search(r'<form\s', Path(__file__).resolve().parent.parent.joinpath(
 
 # ---------- Identidade dividida e Conheça reunido ----------
 for aba, h1 in (('tema', 'Identidade visual'), ('imagens', 'Identidade visual'), ('favicon', 'Identidade visual'), ('dados', 'Dados do órgão'), ('redes', 'Redes sociais'),
-                ('conheca', 'Conheça Borá'), ('municipio', 'Conheça Borá'), ('fotos', 'Fotos e álbuns')):
+                ('conheca', 'Conheça Borá'), ('municipio', 'Conheça Borá'), ('fotos', 'Fotos e vídeos')):
     t = pm.get(f'/admin/identidade?aba={aba}').text
     checa(re.search(r'<h1>\s*' + re.escape(h1), t), f'identidade aba {aba}: título "{h1}"')
 t = pm.get('/admin/identidade?aba=dados').text

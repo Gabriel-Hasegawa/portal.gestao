@@ -1,5 +1,5 @@
 {% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela with context %}{% block h1 %}Informações classificadas{% endblock %}
-{% block conteudo %}{{ abas_tela('Atendimento', abas) }}{% set C = csrf_token(request) %}
+{% block conteudo %}{{ abas_tela(svc.nome, abas) }}{% set C = csrf_token(request) %}
 {{ cab('Rol das informações classificadas em cada grau de sigilo e das desclassificadas (publicadas em /e-sic/informacoes-classificadas). Se o órgão não tiver nenhuma, marque a declaração em Configuração.', extra=[('/e-sic/informacoes-classificadas', 'Página pública')]) }}
 <div class="tabela"><table><thead><tr><th scope="col">Grau</th><th scope="col">Assunto</th><th scope="col">Classificada em</th><th scope="col">Sigilo até</th><th scope="col">Situação</th></tr></thead><tbody>
 {% for i in todas %}<tr><td>{{ A.GRAUS[i.grau][0] }}</td><td><a href="/admin/atendimento/classificadas?id={{ i.id }}">{{ i.assunto }}</a></td><td>{{ i.classificada_em|br }}</td><td>{{ i.prazo_ate|br }}</td><td>{% if i.desclassificada_em %}desclassificada em {{ i.desclassificada_em|br }}{% else %}classificada{% endif %}</td></tr>{% else %}<tr><td colspan="5">{% if c.sem_classificadas %}Declaração de inexistência desde {{ c.sem_classificadas|br }}.{% else %}Nenhuma cadastrada.{% endif %}</td></tr>{% endfor %}</tbody></table></div>

@@ -53,7 +53,8 @@ ATALHOS_PADRAO = {
     'executivo': [('Serviços online', 'Peça e acompanhe sem sair de casa', '/servicos', 'atendimento'),
                   ('Portal da Transparência', 'Receitas, despesas, contratos e obras', '/transparencia', 'grafico'),
                   ('Diário Oficial', 'Edições e busca no acervo', '/diario', 'diario'),
-                  ('Ouvidoria e e-SIC', 'Reclame, sugira ou peça informação', '/ouvidoria', 'participacao')],
+                  ('Ouvidoria', 'Reclame, sugira, elogie ou denuncie', '/ouvidoria', 'participacao'),
+                  ('e-SIC', 'Peça informações públicas (LAI)', '/e-sic', 'esic')],
     'legislativo': [('Sessões e votações', 'Pauta, ata e presença', '/sessoes', 'sessoes'),
                     ('Projetos', 'Indicações, requerimentos e moções', '/proposicoes', 'proposicoes'),
                     ('Gastos da Câmara', 'Duodécimo, pessoal e relatórios fiscais', '/transparencia', 'grafico'),
@@ -94,6 +95,14 @@ def semear(banco, tipo, cidade=''):
     if not db.cfg(banco, 'menu_conheca_cidade'):
         db.exe(banco, "UPDATE menus SET rotulo='Conheça {cidade}' WHERE destino='/conheca' AND rotulo LIKE 'Conheça %%' AND rotulo NOT LIKE '%%{cidade}%%'")
         db.set_cfg(banco, 'menu_conheca_cidade', True)
+    if not db.cfg(banco, 'atalho_esic_separado'):  # 04/12/2026: e-SIC e Ouvidoria são serviços distintos, cada um com o seu atalho
+        a = db.um(banco, "SELECT * FROM atalhos WHERE titulo='Ouvidoria e e-SIC' AND destino='/ouvidoria'")
+        if a:
+            db.exe(banco, "UPDATE atalhos SET titulo='Ouvidoria', descricao='Reclame, sugira, elogie ou denuncie' WHERE id=%s", (a['id'],))
+            if not db.um(banco, "SELECT 1 FROM atalhos WHERE destino='/e-sic'"):
+                db.exe(banco, 'INSERT INTO atalhos (titulo, descricao, destino, icone, ordem) VALUES (%s,%s,%s,%s,%s)',
+                       ('e-SIC', 'Peça informações públicas (LAI)', '/e-sic', 'esic', (a['ordem'] or 0) + 1))
+        db.set_cfg(banco, 'atalho_esic_separado', True)
     if not db.um(banco, 'SELECT 1 FROM atalhos LIMIT 1'):
         for i, (t, d, dest, ic) in enumerate(ATALHOS_PADRAO.get(tipo, [])):
             db.exe(banco, 'INSERT INTO atalhos (titulo, descricao, destino, icone, ordem) VALUES (%s,%s,%s,%s,%s)', (t, d, dest, ic, (i + 1) * 10))

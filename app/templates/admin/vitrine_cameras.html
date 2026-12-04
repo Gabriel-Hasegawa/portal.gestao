@@ -1,6 +1,6 @@
-{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, vazio with context %}
-{% block h1 %}Câmeras ao vivo{% endblock %}
-{% block conteudo %}{% set C = csrf_token(request) %}
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, vazio with context %}{% from 'admin/_midia.html' import abas_midia with context %}
+{% block h1 %}Fotos e vídeos{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}{{ abas_midia('cameras') }}
 {% macro posicao_campo(id_campo, valor='') %}<label>Posição no mapa (opcional)<input id="{{ id_campo }}" name="posicao" maxlength="60" inputmode="decimal" value="{{ valor }}" placeholder="ex.: -22.2442, -50.5021"></label>
 <p class="legal">Latitude e longitude em graus decimais, como o Google Maps ou o OpenStreetMap copiam (clique com o botão direito no ponto). Ou clique no mapa abaixo para marcar. Em branco: a câmera aparece só na lista, fora do mapa.</p>
 <div class="mapa-escolher" data-mapa-escolher="{{ id_campo }}"{% if centro %} data-centro="{{ centro.lat }},{{ centro.lon }}"{% endif %} role="application" aria-label="Mapa para marcar a posição da câmera (opcional; o campo de texto acima faz o mesmo)"></div>{% endmacro %}

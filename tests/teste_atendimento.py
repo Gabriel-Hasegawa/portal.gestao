@@ -227,8 +227,26 @@ checa(me and mo and me['From'] == mo['From'].replace('Ouvidoria', 'e-SIC') and m
       'e-SIC e Ouvidoria saem pelo mesmo endereço')
 checa('Prefeitura Exemplo — e-SIC' in str(me['From']) and 'Prefeitura Exemplo — Ouvidoria' in str(mo['From']) and me['Subject'].startswith('e-SIC · ') and mo['Subject'].startswith('Ouvidoria · '),
       'remetente e assunto dizem de qual serviço partiu')
-r = adm.get('/admin/atendimento?situacao=todas')
-checa(f'<tr class="svc-esic"><td><a href="/admin/atendimento/{pe["id"]}"' in r.text and f'<tr class="svc-ouv"><td><a href="/admin/atendimento/{po["id"]}"' in r.text, 'lista: linha azul para e-SIC e roxa para Ouvidoria')
+r = adm.get('/admin/esic?situacao=todas'); r2 = adm.get('/admin/ouvidoria?situacao=todas')
+checa(f'<tr class="svc-esic"><td><a href="/admin/atendimento/{pe["id"]}"' in r.text and f'/admin/atendimento/{po["id"]}"' not in r.text
+      and f'<tr class="svc-ouv"><td><a href="/admin/atendimento/{po["id"]}"' in r2.text and f'/admin/atendimento/{pe["id"]}"' not in r2.text, 'e-SIC e Ouvidoria com filas separadas, cada uma com a sua cor')
+# 04/12/2026: serviços distintos no painel
+h_ = adm.get('/admin/').text
+checa('href="/admin/esic"' in h_ and 'href="/admin/ouvidoria"' in h_ and 'e-SIC e Ouvidoria' not in h_, 'menu com e-SIC e Ouvidoria em itens separados')
+checa('Abrir o e-SIC no portal' in r.text and 'href="/e-sic"' in r.text and 'Abrir a Ouvidoria no portal' in r2.text and 'href="/ouvidoria"' in r2.text, 'cada fila com o link do seu serviço no portal')
+checa('Informações classificadas' in r.text and 'Informações classificadas' not in r2.text, 'informações classificadas só no e-SIC')
+checa(adm.get('/admin/atendimento', follow_redirects=False).headers.get('location', '').startswith('/admin/esic'), 'endereço antigo leva ao e-SIC')
+_c0 = A.conf(B)
+ouv.post('/admin/atendimento/configuracao', data={'csrf': tok(ouv, '/admin/atendimento/configuracao?s=ouvidoria'), 'acao': 'salvar', 's': 'ouvidoria', 'unidade_ouvidoria': 'Ouvidoria Geral (exemplo)', 'email_equipe': _c0.get('email_equipe') or ''}, follow_redirects=True)
+_c1 = A.conf(B)
+checa(_c1['unidade_ouvidoria'] == 'Ouvidoria Geral (exemplo)' and _c1.get('unidade') == _c0.get('unidade') and _c1.get('autoridade1_cargo') == _c0.get('autoridade1_cargo') and _c1.get('sem_classificadas') == _c0.get('sem_classificadas'),
+      'salvar a configuração da Ouvidoria não apaga a do e-SIC')
+checa('Categoria' not in ouv.get('/admin/atendimento/novo?s=esic').text and 'Categoria' in ouv.get('/admin/atendimento/novo?s=ouvidoria').text, 'registro presencial de cada serviço')
+from app import menus as MN
+db.exe(B, 'DELETE FROM atalhos'); db.exe(B, "INSERT INTO atalhos (titulo, descricao, destino, icone, ordem) VALUES ('Ouvidoria e e-SIC', 'x', '/ouvidoria', 'participacao', 40)")
+db.set_cfg(B, 'atalho_esic_separado', False); MN.semear(B, 'executivo')
+_at = [(a['titulo'], a['destino']) for a in db.todos(B, 'SELECT * FROM atalhos ORDER BY ordem')]
+checa(_at == [('Ouvidoria', '/ouvidoria'), ('e-SIC', '/e-sic')], f'atalho único do portal vira dois: {_at}')
 checa('class="cx svc-borda svc-ouv"' in adm.get(f"/admin/atendimento/{po['id']}").text, 'ficha da Ouvidoria com a cor do serviço')
 A.smtp_remover(B); db.exe(db.PLATAFORMA, 'DELETE FROM email_saida')
 r = adm.get('/admin/email-portal')

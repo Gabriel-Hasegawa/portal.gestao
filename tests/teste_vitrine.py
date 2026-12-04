@@ -53,7 +53,9 @@ checa('id="aviso-cookies"' in hc and 'Galeria de vídeos</h2>' in hc and '<div c
 checa('Vídeos e câmeras:' in anon.get('/privacidade').text, 'política de privacidade cita vídeos e câmeras')
 
 # ---------- 2) selos: cadastro com imagem e documento ----------
-checa('/admin/selos' in pm.get('/admin/').text and '/admin/cameras' in pm.get('/admin/').text, 'menu com selos, vídeos e câmeras')
+_h = pm.get('/admin/').text; _v = pm.get('/admin/videos').text
+checa('/admin/selos' in _h and 'Fotos e vídeos' in _h and 'href="/admin/videos"' not in _h and 'href="/admin/cameras"' not in _h, 'menu com selos e um item só de Fotos e vídeos')
+checa(all(x in _v for x in ('href="/admin/identidade?aba=fotos"', 'href="/admin/cameras"', 'aria-current="page">Galeria de vídeos')), 'Fotos e vídeos com abas: fotos, vídeos e câmeras')
 U = '/admin/selos?novo=1'
 r = pm.post('/admin/selos', data={'csrf': tok(pm, U), 'acao': 'salvar', 'nome': 'x', 'instituicao': 'Inst'}, follow_redirects=True)
 checa('Não salvo' in r.text, 'selo sem nome recusado')

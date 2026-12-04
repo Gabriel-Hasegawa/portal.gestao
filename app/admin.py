@@ -13,7 +13,7 @@ r = APIRouter(prefix='/_a')
 
 def pendencias(b):
     """Contadores do menu: conteúdos esperando revisão e pedidos do e-SIC/Ouvidoria em aberto."""
-    return db.um(b, "SELECT (SELECT count(*) FROM conteudos WHERE situacao='revisao') revisao, (SELECT count(*) FROM esic WHERE situacao IN ('recebido','analise','complemento','recurso')) esic, (SELECT count(*) FROM opinioes WHERE situacao='pendente') + (SELECT count(*) FROM tribuna_inscricoes WHERE situacao='pendente') opinioes")
+    return db.um(b, "SELECT (SELECT count(*) FROM conteudos WHERE situacao='revisao') revisao, (SELECT count(*) FROM esic WHERE tipo='pedido' AND situacao IN ('recebido','analise','complemento','recurso')) esic, (SELECT count(*) FROM esic WHERE tipo='manifestacao' AND situacao IN ('recebido','analise','complemento','recurso')) ouvidoria, (SELECT count(*) FROM opinioes WHERE situacao='pendente') + (SELECT count(*) FROM tribuna_inscricoes WHERE situacao='pendente') opinioes")
 
 def ctx(request, u, **kw):
     from . import aprovacao as AP

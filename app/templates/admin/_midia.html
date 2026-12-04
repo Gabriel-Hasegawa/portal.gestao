@@ -1,0 +1,3 @@
+{# Fotos e vídeos (04/12/2026): fotos e álbuns, galeria de vídeos e câmeras ao vivo numa entrada só do menu, uma aba para cada. #}
+{% from 'admin/_tela.html' import abas_tela with context %}
+{% macro abas_midia(atual) %}{{ abas_tela('Fotos e vídeos', [('/admin/identidade?aba=fotos', 'Fotos e álbuns', atual == 'fotos'), ('/admin/videos', 'Galeria de vídeos', atual == 'videos')] + ([('/admin/cameras', 'Câmeras ao vivo', atual == 'cameras')] if pode('config') else [])) }}{% endmacro %}
