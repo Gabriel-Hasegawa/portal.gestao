@@ -3380,3 +3380,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Repositório: DADOS_DIR/<órgão>/legislacao, servido em /legislacao/arquivo/<hex>.<ext> (só arquivo ligado a ato). pdf_url = link do portal; link_origem = de onde veio. Download só https, host público conferido a cada redirecionamento, limite de tamanho, tipo pelo conteúdo; fila no worker (a cada minuto, 30 s, até 3 tentativas) e botão "Baixar agora".
 - Importação (modelo legislacao): opção "baixar os documentos dos links para o portal" (marcada).
 - Página do ato redesenhada (cabeçalho, situação, ementa, caixa do documento, relações, texto). Migração 059. Testes: legislacao_cadastro, painel_admin, estrutura, ajustes8, servicos_destaque ok; fase8 igual ao main.
+
+## 04/12/2026 — Dados do órgão: aba Sede
+- Pedido do usuário: em Dados do órgão, uma aba para mais informações da sede (nome do prédio, inauguração, descrição etc.) que completam o cartão da sede. Campos em identidade.sede (titulo, predio, inaugurada, endereco, descricao, acessibilidade, mapa, foto); título saiu de Dados e textos. Cartão da home e Fale conosco usam os dados. Testes: sede_dados, cadastro_orgao, ajustes8, rodape, estrutura, painel_admin ok.
