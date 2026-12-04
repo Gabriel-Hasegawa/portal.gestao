@@ -98,7 +98,7 @@ async def menus_post(request: Request):
 def servicos_destaque(request: Request):
     u = exige(request, 'editar'); b = request.state.orgao['banco']
     from .web import ctx_orgao
-    return T('servicos_destaque', request, u, servicos=db.todos(b, 'SELECT * FROM servicos_destaque ORDER BY ordem, id'), carta=bool(ctx_orgao(request)['mods'].get('carta')))
+    return T('servicos_destaque', request, u, servicos=db.todos(b, 'SELECT * FROM servicos_destaque ORDER BY ordem, id'), carta=bool(ctx_orgao(request)['mods'].get('carta')), icones=MN.ICONES_SERVICO)
 
 @r.post('/servicos-destaque')
 async def servicos_destaque_post(request: Request):
@@ -111,11 +111,12 @@ async def servicos_destaque_post(request: Request):
             return ir('/admin/servicos-destaque', 'Informe o nome do serviço e o endereço (https://…, http://… ou um caminho do portal, como /servicos).', request)
         if not sid and db.um(b, 'SELECT count(*) n FROM servicos_destaque')['n'] >= MN.SERVICOS_FIXOS_MAX:
             return ir('/admin/servicos-destaque', f'O quadro aceita até {MN.SERVICOS_FIXOS_MAX} serviços fixos.', request)
-        vals = (t, dest, int(f.get('ordem') or 100) if str(f.get('ordem') or '').lstrip('-').isdigit() else 100, f.get('ativo') == '1')
+        ic = f.get('icone', '') if f.get('icone', '') in dict(MN.ICONES_SERVICO) else ''  # vazio = automático pelo nome
+        vals = (t, dest, int(f.get('ordem') or 100) if str(f.get('ordem') or '').lstrip('-').isdigit() else 100, f.get('ativo') == '1', ic)
         if sid:
-            db.exe(b, 'UPDATE servicos_destaque SET titulo=%s, destino=%s, ordem=%s, ativo=%s WHERE id=%s', vals + (sid,))
+            db.exe(b, 'UPDATE servicos_destaque SET titulo=%s, destino=%s, ordem=%s, ativo=%s, icone=%s WHERE id=%s', vals + (sid,))
         else:
-            db.exe(b, 'INSERT INTO servicos_destaque (titulo, destino, ordem, ativo) VALUES (%s,%s,%s,%s)', vals)
+            db.exe(b, 'INSERT INTO servicos_destaque (titulo, destino, ordem, ativo, icone) VALUES (%s,%s,%s,%s,%s)', vals)
         auditar(request, f'Página inicial: serviço em destaque “{t}” ({dest}) salvo')
         return ir('/admin/servicos-destaque', 'Serviço salvo.', request)
     if acao == 'excluir_servico':

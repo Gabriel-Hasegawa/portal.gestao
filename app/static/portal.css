@@ -1074,3 +1074,8 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 @media (min-width:1000px){.fluxo>.b.l65,.linha-not-paco>.vitrine{flex:0 0 calc((100% - 24px) * .65);box-sizing:border-box}.fluxo>.b.l35,.linha-not-paco>.paco-lado{flex:0 0 calc((100% - 24px) * .35);box-sizing:border-box}
 .fluxo>.b.l55{flex:0 0 calc((100% - 24px) * .55);box-sizing:border-box}.fluxo>.b.l45{flex:0 0 calc((100% - 24px) * .45);box-sizing:border-box}}
 @media (max-width:999px){.fluxo>.b.l65,.fluxo>.b.l35,.fluxo>.b.l55,.fluxo>.b.l45,.linha-not-paco>.vitrine,.linha-not-paco>.paco-lado{flex:1 1 100%}}
+/* Serviços mais acessados (04/12/2026): um serviço por linha, na largura toda do quadro, com o ícone escolhido */
+.serv-top{grid-template-columns:minmax(0,1fr);gap:8px}
+.serv-top li{min-width:0}.serv-top a{width:100%;box-sizing:border-box;gap:12px;padding:8px 14px 8px 8px}
+.serv-top .ico{flex:0 0 auto;width:40px;height:40px;border-radius:10px;background:#fff;align-items:center;justify-content:center}
+.serv-top .st{flex:1 1 auto;min-width:0}.serv-top .seta{flex:0 0 auto;color:var(--cor)}.serv-top a:hover .ico{background:#fff}

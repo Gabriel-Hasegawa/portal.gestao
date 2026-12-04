@@ -135,9 +135,36 @@ def barras(banco, mods, defeso, ao_vivo=False, externos=None):
 
 SERVICOS_FIXOS_MAX = 12
 
+# 04/12/2026: biblioteca de ícones para os serviços em destaque (nome do ícone, o que representa)
+ICONES_SERVICO = [('perfil', 'Cidadão'), ('users', 'Servidor / pessoas'), ('carteira', 'Holerite / pagamentos'), ('tributos', 'Tributos / IPTU'),
+                  ('empresas', 'Empresas / nota fiscal'), ('saude', 'Saúde'), ('educacao', 'Educação'), ('social', 'Assistência social'),
+                  ('predio', 'Prefeitura / prédio'), ('cidade', 'Cidade / obras'), ('calendario', 'Agendamento'), ('relogio', 'Prazos / horário'),
+                  ('lista', 'Documento / requerimento'), ('diario', 'Publicações / leis'), ('esic', 'Acesso à informação'), ('ouvidoria', 'Ouvidoria'),
+                  ('atendimento', 'Atendimento'), ('participacao', 'Participação'), ('cadeado', 'Login / área restrita'), ('busca', 'Consulta'),
+                  ('grafico', 'Contas / finanças'), ('carro', 'Trânsito / veículos'), ('lixo', 'Coleta de lixo'), ('gota', 'Água e esgoto'),
+                  ('local', 'Endereços / mapa'), ('telefone', 'Telefone'), ('email', 'E-mail'), ('estrela', 'Destaque')]
+_PALPITES = [(r'holerite|contracheque|folha de pag|pagamento|salario', 'carteira'), (r'servidor|\brh\b|recursos humanos', 'users'),
+             (r'cidadao|munícipe|municipe', 'perfil'), (r'iptu|tribut|imposto|taxa|itbi|divida ativa|certidao|guia', 'tributos'),
+             (r'nota fiscal|nfs|\biss\b|empresa|alvara|\bmei\b|comercio', 'empresas'), (r'saude|ubs|vacina|medic|hospital|farmacia', 'saude'),
+             (r'escola|educa|matricula|creche|ensino', 'educacao'), (r'social|cras|creas|cadunico|cadastro unico|bolsa', 'social'),
+             (r'agend', 'calendario'), (r'ouvidoria|reclama|denuncia', 'ouvidoria'), (r'e-?sic|informacao', 'esic'),
+             (r'licita|compra|contrato|financ|despesa|receita|transparen|orcamento', 'grafico'), (r'diario|publica|legisla|lei\b|decreto', 'diario'),
+             (r'transito|veiculo|multa|onibus|transporte', 'carro'), (r'lixo|coleta|entulho|residuo', 'lixo'), (r'agua|esgoto|saneamento', 'gota'),
+             (r'protocolo|requerimento|processo|solicita', 'lista'), (r'obra|ilumina|buraco|poda|cidade', 'cidade'), (r'login|senha|acesso|portal', 'cadeado'),
+             (r'emprego|vaga|trabalho', 'empresas'), (r'cultura|esporte|turismo|evento', 'participacao')]
+
+def icone_palpite(*textos):
+    """Ícone da biblioteca que combina com o nome/assunto do serviço; 'lista' se nada combinar."""
+    import unicodedata
+    t = unicodedata.normalize('NFKD', ' '.join(str(x or '') for x in textos).lower()).encode('ascii', 'ignore').decode()
+    for rx, ic in _PALPITES:
+        if re.search(rx, t):
+            return ic
+    return 'lista'
+
 def servicos_destaque(banco):
     """Serviços fixos do quadro \"Serviços mais acessados\" (04/12/2026), na ordem do painel; endereço https:// abre em nova aba."""
-    return [dict(s, externo=s['destino'].startswith(('https://', 'http://'))) for s in
+    return [dict(s, externo=s['destino'].startswith(('https://', 'http://')), icone=s.get('icone') or icone_palpite(s['titulo'])) for s in
             db.todos(banco, 'SELECT * FROM servicos_destaque WHERE ativo ORDER BY ordem, id LIMIT %s', (SERVICOS_FIXOS_MAX,))]
 
 def atalhos(banco, externos=None):

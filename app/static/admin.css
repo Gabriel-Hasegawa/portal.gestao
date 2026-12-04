@@ -509,3 +509,12 @@ pre.trecho{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;overflow-x
 .galeria-adm li{border:1px solid var(--bd);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;background:#fff}.galeria-adm img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}
 .dir-foto{width:96px;height:120px;object-fit:cover;border-radius:10px;vertical-align:middle}
 .chip.ok{background:#E3F4EA;color:#0F5132}
+/* serviços em destaque: biblioteca de ícones (04/12/2026) */
+.serv-adm{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:12px}
+.serv-adm-item{border:1px solid #D0D7DE;border-radius:12px;padding:12px 14px}.serv-adm-novo{border-style:dashed}.serv-adm-item h3{margin:0 0 4px}
+.ico-det summary{cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px}.ico-atual{display:inline-flex;width:36px;height:36px;border-radius:8px;background:#EEF3F8;align-items:center;justify-content:center}
+.ico-esc{border:0;margin:6px 0 0;padding:0}.ico-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.ico-grade label{display:block;margin:0;position:relative}.ico-grade input{position:absolute;opacity:0;width:1px;height:1px}
+.ico-op{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #D0D7DE;border-radius:10px;font-weight:400;font-size:.875rem;min-height:44px;box-sizing:border-box;cursor:pointer}
+.ico-grade input:checked+.ico-op{border-color:#0B5394;background:#EAF2FB;font-weight:600;box-shadow:inset 0 0 0 1px #0B5394}
+.ico-grade input:focus-visible+.ico-op{outline:3px solid #F0B429;outline-offset:2px}
