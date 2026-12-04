@@ -1,0 +1,14 @@
+{% extends 'portal/base.html' %}
+{# Perguntas frequentes (PNTP 2.7, 04/12/2026): as do órgão e as de cada unidade da estrutura. #}
+{% block titulo %}Perguntas frequentes — {{ ident.nome }}{% endblock %}
+{% macro texto(html, txt) %}{% if html %}<div class="texto-rico">{{ html|rico }}</div>{% else %}{% for p in txt.split('\n\n') if p.strip() %}<p>{{ p }}</p>{% endfor %}{% endif %}{% endmacro %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/estrutura">Estrutura organizacional</a><span aria-hidden="true">›</span><span aria-current="page">Perguntas frequentes</span></nav>
+<h1>Perguntas frequentes</h1>
+<p class="intro">Respostas para as dúvidas mais comuns sobre a {{ 'Câmara' if leg else 'Prefeitura' }} e cada uma das suas unidades. Não encontrou? Faça um pedido de informação ou fale com a Ouvidoria.</p>{{ legal_topo(legal) }}
+<form class="est-filtro" method="get" action="/perguntas-frequentes" role="search" aria-label="Buscar nas perguntas"><div class="cmp q"><label for="faq-q">Buscar nas perguntas</label><input id="faq-q" name="q" value="{{ q }}" maxlength="80"></div><button class="btn">Buscar</button>{% if q %}<a class="btn sec" href="/perguntas-frequentes">Limpar</a>{% endif %}</form>
+{% for u, ps in blocos %}<section class="un-sec faq-bloco" aria-labelledby="h-faq{{ loop.index }}"><h2 id="h-faq{{ loop.index }}">{% if u %}<a href="{{ u.url }}">{{ u.nome }}</a>{% else %}Sobre a {{ 'Câmara' if leg else 'Prefeitura' }}{% endif %}</h2>
+<div class="faq">{% for p in ps %}<details{{ ' open' if q }}><summary>{{ p.pergunta }}</summary>{{ texto(p.resposta_html, p.resposta) }}</details>{% endfor %}</div></section>
+{% else %}<p class="vazio">{{ 'Nenhuma pergunta encontrada com essa busca.' if q else 'Ainda não há perguntas frequentes publicadas.' }}</p>{% endfor %}
+<div class="acoes gov-links">{% if mods.sic %}<a class="btn sec" href="/e-sic">Pedir informação (e-SIC) {{ icone('seta', 18, 'seta') }}</a>{% endif %}{% if mods.ouv %}<a class="btn sec" href="/ouvidoria">Ouvidoria {{ icone('seta', 18, 'seta') }}</a>{% endif %}</div>
+{% endblock %}

@@ -11,5 +11,8 @@
 <div class="acoes"><a class="btn" href="/ouvidoria">Ouvidoria</a><a class="btn sec" href="/e-sic">Pedido de informação (e-SIC)</a></div>
 <form class="campos" action="/acesso" style="margin-top:16px"><label>Acompanhe seu pedido<input name="protocolo" placeholder="Número do protocolo, ex.: OUV-2026-ABC123"></label><button class="btn sec" type="submit">Consultar</button></form></section></div>
 <section class="secao" id="unidades" aria-labelledby="h-un"><h2 id="h-un">Unidades e horários</h2>{% if ident.sede and ident.sede.titulo %}<p><strong>{{ ident.sede.titulo }}</strong> · {{ ident.endereco }}{% if ident.horario %} · {{ ident.horario }}{% endif %}</p>{% endif %}
-<p class="vazio">As demais unidades de atendimento, com endereço e horário, aparecem aqui quando forem cadastradas pela {{ 'Câmara' if leg else 'Prefeitura' }}.</p></section>
+{% set com_contato = unidades|selectattr('telefone')|list + unidades|rejectattr('telefone')|selectattr('email')|list %}
+{% if com_contato %}<div class="tabela"><table><caption class="sr">Contatos das unidades</caption><thead><tr><th scope="col">Unidade</th><th scope="col">Telefone</th><th scope="col">E-mail</th><th scope="col">Horário</th></tr></thead><tbody>
+{% for x in com_contato|sort(attribute='nome') %}<tr><th scope="row"><a href="{{ x.url }}">{{ x.nome }}</a>{% if x.exemplo %} <span class="exemplo">exemplo</span>{% endif %}</th><td>{% for t, l in x.telefones %}{% if l %}<a href="{{ l }}">{{ t }}</a>{% else %}{{ t }}{% endif %}{{ ' · ' if not loop.last }}{% else %}—{% endfor %}</td><td>{% if x.email %}<a href="mailto:{{ x.email }}">{{ x.email }}</a>{% else %}—{% endif %}</td><td>{{ x.horario_linhas|join('; ') or '—' }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<p><a class="btn sec" href="/estrutura">Todas as secretarias e departamentos {{ icone('seta', 18, 'seta') }}</a></p></section>
 {% endblock %}

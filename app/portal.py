@@ -208,7 +208,7 @@ def conteudo(request: Request, cid: int):
     o = ctx['orgao']
     c['ed'] = F8.editoria_de(c, F8.editorias(o['banco']), 'Câmara' if o['tipo'] == 'legislativo' else 'Prefeitura', ctx['tokens']['cor'])
     noticia = c['tipo'] == 'Notícia'
-    pai = ('Notícias', '/noticias') if noticia else {'Serviços': ('Carta de Serviços', '/servicos'), 'Transparência': ('Transparência', '/transparencia'), 'Governo': ('Governo', '/governo')}.get(c['secao'])
+    pai = ('Notícias', '/noticias') if noticia else {'Serviços': ('Carta de Serviços', '/servicos'), 'Transparência': ('Transparência', '/transparencia'), 'Governo': ('Estrutura organizacional', '/estrutura')}.get(c['secao'])
     lat = F8.lateral(o['banco'], ctx['mods'], 'Câmara' if o['tipo'] == 'legislativo' else 'Prefeitura', ctx['tokens']['cor'], o.get('ibge'), excluir_noticia=c['id']) if noticia else None
     return templates.TemplateResponse(request, 'portal/conteudo.html', dict(ctx, c=c, pai=pai, noticia=noticia, quando=F8.quando, legal='noticias' if noticia else None, lat=lat))
 

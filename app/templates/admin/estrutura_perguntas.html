@@ -1,0 +1,8 @@
+{% extends 'admin/base.html' %}{% from 'partials/editor.html' import editor %}{% from 'admin/_tela.html' import abas_tela, acoes with context %}
+{% block h1 %}Perguntas frequentes{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}{% set A = '/admin/estrutura/perguntas' %}{% set x = none %}{% set faq = gerais %}
+{{ abas_tela('Estrutura organizacional', [('/admin/estrutura', 'Unidades', False), ('/admin/estrutura/perguntas', 'Perguntas frequentes', True)] + ([('/admin/estrutura/configuracao', 'Norma e organograma', False)] if pode('config') or u.perfil == 'publicador' else [])) }}
+<p>Perguntas sobre o órgão em geral (PNTP 2.7). As perguntas de cada unidade ficam na aba “Perguntas frequentes” da unidade. Todas aparecem juntas em <a href="/perguntas-frequentes">/perguntas-frequentes</a>.</p>
+{% if por_unidade %}<p class="legal">Por unidade: {% for x_ in por_unidade %}<a href="/admin/estrutura/{{ x_.id }}?aba=perguntas">{{ x_.nome }}</a> ({{ x_.n }}){{ ', ' if not loop.last }}{% endfor %}.</p>{% endif %}
+{% if pode_gerais %}{% include 'admin/_estrutura_faq.html' %}{% else %}<p class="vazio">Seu perfil edita só as perguntas da própria unidade.</p>{% endif %}
+{% endblock %}

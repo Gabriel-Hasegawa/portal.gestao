@@ -159,23 +159,14 @@ def ato(request: Request, lid: int):
 # ---------- atendimento: destinos próprios (cada um em uma única barra) ----------
 @r.get('/fale-conosco')
 def fale_conosco(request: Request):
-    return templates.TemplateResponse(request, 'portal/fale_conosco.html', dict(ctx_orgao(request), legal='acesso'))
+    from . import estrutura as E
+    ctx = ctx_orgao(request)
+    return templates.TemplateResponse(request, 'portal/fale_conosco.html', dict(ctx, unidades=E.unidades(ctx['orgao']['banco'], defeso=ctx['defeso']), legal='acesso'))
 
 # /ouvidoria e /e-sic: app/portal_atendimento.py (23/11/2026)
 
 # ---------- governo e links úteis (rodapé) ----------
-@r.get('/governo')
-def governo(request: Request):
-    ctx = ctx_orgao(request); b = ctx['orgao']['banco']
-    eds = F.editorias(b)
-    secs = []
-    try:
-        rows = db.todos(b, "SELECT s.*, (SELECT count(*) FROM servicos v WHERE v.secretaria_id=s.id AND v.publicado_dados IS NOT NULL AND v.situacao<>'arquivado') servicos FROM secretarias s WHERE ativa ORDER BY nome")
-    except Exception:
-        rows = []
-    for x in rows:
-        secs.append(dict(x, ed=eds.get(x['id']) or {'cor': ctx['tokens']['cor'], 'icone': 'predio'}))
-    return templates.TemplateResponse(request, 'portal/governo.html', dict(ctx, secretarias=secs, legal='acesso'))
+# /governo virou /estrutura (Estrutura organizacional, app/portal_estrutura.py, 04/12/2026)
 
 @r.get('/links-uteis')
 def links_uteis(request: Request):

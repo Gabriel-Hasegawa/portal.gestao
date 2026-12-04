@@ -1,0 +1,61 @@
+{% extends 'portal/base.html' %}
+{# Estrutura organizacional (04/12/2026): PNTP 2.1 (estrutura e norma), 2.2 (competências), 2.3 (responsáveis), 2.4 (contatos),
+   2.5 (horários), 2.7 (perguntas frequentes) e 2.8 (redes). Lista em árvore ou organograma; cada unidade tem a própria página. #}
+{% block titulo %}Estrutura organizacional — {{ ident.nome }}{% endblock %}
+{% macro resp(x) %}{% if x.dir_nome %}<span class="un-resp">{% if x.dir_foto %}<img src="{{ x.dir_foto }}" alt="" width="40" height="40" loading="lazy">{% else %}<span class="ini" aria-hidden="true">{{ x.dir_nome|iniciais }}</span>{% endif %}<span><strong>{{ x.dir_nome }}</strong><small>{{ x.dir_cargo }}{% if x.dir_exemplo %} <span class="exemplo">exemplo</span>{% endif %}</small></span></span>{% else %}<span class="un-resp vazio-resp">Responsável a informar</span>{% endif %}{% endmacro %}
+{% macro no_org(n) %}<li><a class="org-no{{ ' raiz' if n.nivel == 0 }}" href="{{ n.url }}"><span class="org-tipo">{{ n.tipo_nome }}</span><strong>{{ n.nome }}</strong>{% if n.dir_nome %}<small>{{ n.dir_nome }}</small>{% endif %}{% if n.exemplo %}<span class="exemplo">exemplo</span>{% endif %}</a>
+{% if n.filhos %}<ul class="org-sub">{% for f in n.filhos %}{{ no_org(f) }}{% endfor %}</ul>{% endif %}</li>{% endmacro %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><span aria-current="page">Estrutura organizacional</span></nav>
+<h1>Estrutura organizacional</h1>
+<p class="intro">{{ conf.apresentacao or ('Como a ' ~ ('Câmara' if leg else 'Prefeitura') ~ ' está organizada: cada unidade, o que ela faz, quem é o responsável, onde fica, como falar com ela e quando atende.') }}</p>{{ legal_topo(legal) }}
+
+<section class="est-topo" aria-label="Sobre a estrutura">
+<dl class="est-info">
+<div><dt>Norma que institui a estrutura</dt><dd>{% if norma_ato %}<a href="/legislacao/{{ norma_ato.id }}">{{ norma_ato.tipo }}{% if norma_ato.numero %} nº {{ norma_ato.numero }}{% endif %}{% if norma_ato.ano %}/{{ norma_ato.ano }}{% endif %}</a>{% if conf.norma %} · {{ conf.norma }}{% endif %}{% elif conf.norma %}{% if conf.norma_url %}<a href="{{ conf.norma_url }}">{{ conf.norma }}</a>{% else %}{{ conf.norma }}{% endif %}{% else %}<span class="sub">a informar</span>{% endif %}</dd></div>
+<div><dt>Unidades</dt><dd>{{ total }}</dd></div>
+<div><dt>Atualizada em</dt><dd>{{ atualizada.strftime('%d/%m/%Y') if atualizada else '—' }}</dd></div>
+</dl>
+<div class="acoes est-acoes">
+{% if ver == 'organograma' %}<a class="btn sec" href="/estrutura">{{ icone('lista', 18) }}Ver em lista</a>{% else %}<a class="btn sec" href="/estrutura?ver=organograma">{{ icone('estrutura', 18) }}Ver como organograma</a>{% endif %}
+{% if ident.organograma and ident.organograma.url %}<a class="btn sec" href="{{ ident.organograma.url }}">Organograma ({{ ident.organograma.tipo|upper }}) {{ icone('seta', 18, 'seta') }}</a>{% endif %}
+{% if leg and mods.ver %}<a class="btn sec" href="/vereadores">Mesa Diretora e vereadores {{ icone('seta', 18, 'seta') }}</a>{% endif %}
+{% if n_faq %}<a class="btn sec" href="/perguntas-frequentes">Perguntas frequentes {{ icone('seta', 18, 'seta') }}</a>{% endif %}
+<a class="btn sec" href="/estrutura.csv" download>Baixar (CSV)</a><a class="btn sec" href="/estrutura.json">Dados (JSON)</a>
+</div></section>
+{% if exemplos %}<p class="vazio est-aviso">As unidades marcadas como <span class="exemplo">exemplo</span> são um modelo e ainda não foram conferidas pelo órgão.</p>{% endif %}
+{% if defeso %}<p class="vazio est-aviso">Período eleitoral: as fotos dos responsáveis ficam fora do ar (Lei 9.504/1997, art. 73, VI, b). Nomes, cargos, competências e contatos continuam aqui.</p>{% endif %}
+
+{% if not total %}<p class="vazio">A estrutura organizacional ainda não foi publicada.</p>
+{% elif ver == 'organograma' %}
+<section class="org" aria-labelledby="h-org"><h2 id="h-org" class="sr">Organograma</h2>
+<p class="sub org-dica">Toque em uma unidade para abrir a página dela. As unidades abaixo de outra estão vinculadas a ela.</p>
+<div class="org-topo"><strong>{{ ident.nome }}</strong>{% if leg and mods.ver %}<a href="/vereadores">Mesa Diretora</a>{% endif %}</div>
+<ul class="org-grade">{% for n in organograma %}{{ no_org(n) }}{% endfor %}</ul></section>
+{% else %}
+<form class="est-filtro" method="get" action="/estrutura" role="search" aria-label="Filtrar unidades">
+<div class="cmp q"><label for="est-q">Buscar unidade, responsável ou assunto</label><input id="est-q" name="q" value="{{ f.q }}" maxlength="80" placeholder="Ex.: saúde, tributos, iluminação"></div>
+{% if grupos|length > 1 %}<div class="cmp"><label for="est-g">Tipo</label><select id="est-g" name="grupo"><option value="">Todos</option>{% for g, n in grupos %}<option value="{{ g }}"{{ ' selected' if f.grupo == g }}>{{ n }}</option>{% endfor %}</select></div>{% endif %}
+<button class="btn">Filtrar</button>{% if filtrando %}<a class="btn sec" href="/estrutura">Limpar</a>{% endif %}</form>
+{% if filtrando %}<p class="sub" role="status">{{ itens|length }} de {{ total }} unidade(s).</p>{% endif %}
+{% set mostrar = itens if filtrando else itens|selectattr('nivel', 'equalto', 0)|list %}
+{% if mostrar %}<ul class="est-lista">
+{% for x in mostrar %}<li class="un-card">
+<div class="un-cab"><span class="un-tipo">{{ x.tipo_nome }}{% if x.sigla %} · {{ x.sigla }}{% endif %}</span>{% if x.exemplo %}<span class="exemplo">exemplo</span>{% endif %}</div>
+<h2><a href="{{ x.url }}">{{ x.nome }}</a></h2>
+{% if x.pai_nome %}<p class="un-vinc">Vinculada a {{ x.pai_nome }}</p>{% endif %}
+{% if x.resumo %}<p class="un-res">{{ x.resumo }}</p>{% endif %}
+{{ resp(x) }}
+<ul class="un-contato">
+{% if x.telefones %}<li>{{ icone('telefone', 18) }}<span class="sr">Telefone: </span><span>{% for t, l in x.telefones %}{% if l %}<a href="{{ l }}">{{ t }}</a>{% else %}{{ t }}{% endif %}{{ ' · ' if not loop.last }}{% endfor %}</span></li>{% endif %}
+{% if x.email %}<li>{{ icone('email', 18) }}<span class="sr">E-mail: </span><a href="mailto:{{ x.email }}">{{ x.email }}</a></li>{% endif %}
+{% if x.horario_linhas %}<li>{{ icone('relogio', 18) }}<span class="sr">Horário: </span>{{ x.horario_linhas|join('; ') }}</li>{% endif %}
+{% if x.endereco %}<li>{{ icone('local', 18) }}<span class="sr">Endereço: </span>{{ x.endereco }}</li>{% endif %}
+</ul>
+{% if not filtrando %}{% set filhos = itens|selectattr('pai_id', 'equalto', x.id)|list %}{% if filhos %}<div class="un-filhos"><p>Unidades vinculadas ({{ filhos|length }})</p><ul>{% for f in filhos %}<li><a href="{{ f.url }}">{{ f.nome }}</a>{% if f.n_filhos %} <small>+{{ f.n_filhos }}</small>{% endif %}{% if f.exemplo %} <span class="exemplo">exemplo</span>{% endif %}</li>{% endfor %}</ul></div>{% endif %}{% endif %}
+<a class="un-mais" href="{{ x.url }}">Ver a página da unidade<span class="sr">: {{ x.nome }}</span> {{ icone('seta', 18, 'seta') }}</a>
+</li>{% endfor %}</ul>
+{% else %}<p class="vazio">Nenhuma unidade encontrada com esse filtro.</p>{% endif %}
+{% endif %}
+{% if mods.carta %}<div class="acoes gov-links"><a class="btn sec" href="/servicos">Carta de Serviços {{ icone('seta', 18, 'seta') }}</a><a class="btn sec" href="/legislacao">Legislação {{ icone('seta', 18, 'seta') }}</a></div>{% endif %}
+{% endblock %}

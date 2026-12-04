@@ -24,6 +24,7 @@ PADRAO = {
         ('portal', 'Notícias', '/noticias', 'noticias', 'util'),
         ('portal', 'Comunicados', '/comunicados', '', 'util'),
         ('portal', 'Conheça {cidade}', '/conheca', '', 'util'),
+        ('portal', 'Secretarias', '/estrutura', '', 'transp'),   # 04/12/2026: Estrutura organizacional (PNTP 2.1)
         ('portal', 'Fale conosco', '/fale-conosco', '', 'serv'),
         ('portal', 'Transmissões', '/transmissoes', 'audiencias', 'transp'),
     ],
@@ -40,6 +41,7 @@ PADRAO = {
         ('institucional', 'Dados abertos', '/dados-abertos', '', 'transp'),
         ('portal', 'Início', '/', '', 'util'),
         ('portal', 'Vereadores', '/vereadores', 'ver', 'util'),
+        ('portal', 'Estrutura', '/estrutura', '', 'transp'),     # 04/12/2026: Estrutura organizacional (PNTP 2.1)
         ('portal', 'Notícias', '/noticias', 'noticias', 'util'),
         ('portal', 'Comunicados', '/comunicados', '', 'util'),
         ('portal', 'Fale conosco', '/fale-conosco', '', 'serv'),

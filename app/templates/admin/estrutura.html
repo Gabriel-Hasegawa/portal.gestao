@@ -1,0 +1,32 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, vazio with context %}
+{% block h1 %}Estrutura organizacional{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ abas_tela('Estrutura organizacional', [('/admin/estrutura', 'Unidades', True), ('/admin/estrutura/perguntas', 'Perguntas frequentes', False)] + ([('/admin/estrutura/configuracao', 'Norma e organograma', False)] if gere else [])) }}
+{{ cab('Secretarias, departamentos, setores e demais unidades, em árvore. Cada unidade tem uma página no portal (/estrutura) com o responsável, as competências, a história, os contatos, os horários, as redes sociais, fotos e vídeos, os serviços da Carta e as notícias dela. A mesma lista é usada pela Carta de Serviços e pelas editorias das notícias.',
+       '/admin/estrutura/nova' if gere else None, 'Nova unidade', [('/estrutura', 'Ver no portal')]) }}
+
+<section class="cx" aria-labelledby="h-pntp"><h2 id="h-pntp">Informações institucionais (PNTP 2026)</h2>
+{% set n = med.n %}
+<ul class="pntp-mini">
+<li><span class="chip {{ 'ok' if n and med.norma else 'alerta' }}">2.1</span> Estrutura: {{ n }} unidade(s){% if med.exemplos %} e {{ med.exemplos }} de exemplo{% endif %}; norma {{ 'informada' if med.norma else 'não informada' }}{% if gere and not med.norma %} — <a href="/admin/estrutura/configuracao">informar</a>{% endif %}</li>
+<li><span class="chip {{ 'ok' if n and med.competencias == n else 'alerta' }}">2.2</span> Competências: {{ med.competencias }} de {{ n }}</li>
+<li><span class="chip {{ 'ok' if n and med.responsavel == n else 'alerta' }}">2.3</span> Responsável indicado: {{ med.responsavel }} de {{ n }}</li>
+<li><span class="chip {{ 'ok' if n and med.contato == n else 'alerta' }}">2.4</span> Endereço, telefone e e-mail: {{ med.contato }} de {{ n }}</li>
+<li><span class="chip {{ 'ok' if n and med.horario == n else 'alerta' }}">2.5</span> Horário de atendimento: {{ med.horario }} de {{ n }}</li>
+<li><span class="chip {{ 'ok' if med.faq else 'alerta' }}">2.7</span> Perguntas frequentes publicadas: {{ med.faq }}</li>
+<li><span class="chip">2.8</span> Unidades com redes sociais próprias: {{ med.redes }} (as redes do órgão ficam em Dados do órgão)</li>
+</ul>
+<p class="legal">Atualizada em {{ atualizada.strftime('%d/%m/%Y') if atualizada else '—' }}. Unidades de exemplo não contam. A autoavaliação PNTP lê estes mesmos números.</p></section>
+
+{% if itens %}<div class="tabela"><table><caption class="sr">Unidades</caption><thead><tr><th scope="col">Unidade</th><th scope="col">Tipo</th><th scope="col">Responsável</th><th scope="col">Falta</th><th scope="col">Portal</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
+{% for x in itens %}{% set falta = [] %}{% if not x.competencias %}{% set falta = falta + ['competências'] %}{% endif %}{% if not x.dir_nome %}{% set falta = falta + ['responsável'] %}{% endif %}{% if not (x.telefone and x.email and x.endereco) %}{% set falta = falta + ['contatos'] %}{% endif %}{% if not x.horarios %}{% set falta = falta + ['horário'] %}{% endif %}
+<tr><th scope="row" style="padding-left:{{ 12 + 22 * ([x.nivel, 4]|min) }}px;font-weight:{{ 700 if x.nivel == 0 else 400 }}">{% if x.nivel %}<span aria-hidden="true">└ </span><span class="sr">(vinculada a {{ x.pai_nome }}) </span>{% endif %}{% if x.pode %}<a href="/admin/estrutura/{{ x.id }}">{{ x.nome }}</a>{% else %}{{ x.nome }}{% endif %}{% if x.sigla %} <small>({{ x.sigla }})</small>{% endif %}{% if x.exemplo %} <span class="chip alerta">exemplo</span>{% endif %}</th>
+<td>{{ x.tipo_nome }}</td><td>{{ x.dir_nome or '—' }}{% if x.dir_cargo %}<br><small>{{ x.dir_cargo }}</small>{% endif %}</td>
+<td>{% if falta %}<small>{{ falta|join(', ') }}</small>{% else %}<span class="chip ok">completa</span>{% endif %}</td>
+<td>{% if not x.ativa %}<span class="chip">desativada</span>{% elif x.publicada %}<a href="{{ x.url }}">publicada</a>{% else %}<span class="chip alerta">oculta</span>{% endif %}</td>
+<td class="acoes-linha">{% if x.pode %}<a class="btn sec" href="/admin/estrutura/{{ x.id }}">Editar<span class="sr"> {{ x.nome }}</span></a>{% endif %}{% if gere %} <a class="btn sec" href="/admin/estrutura/nova?pai={{ x.id }}">+ Vinculada<span class="sr"> a {{ x.nome }}</span></a>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}{{ vazio('Nenhuma unidade cadastrada ainda.', '/admin/estrutura/nova' if gere else None, 'Nova unidade') }}{% endif %}
+{% if gere and tem_modelo %}<section class="cx"><h2>Começar por um modelo</h2><p>Cria as unidades mais comuns em {{ 'Câmaras' if orgao.tipo == 'legislativo' else 'Prefeituras' }} que ainda não existem aqui, marcadas como <strong>exemplo</strong> (aparecem assim no portal). Ao salvar cada uma com os dados reais, ela deixa de ser exemplo; apague as que o órgão não tem.</p>
+<form method="post" action="/admin/estrutura"><input type="hidden" name="csrf" value="{{ C }}"><button class="btn sec" name="acao" value="modelo">Criar estrutura-modelo</button></form></section>{% endif %}
+{% endblock %}

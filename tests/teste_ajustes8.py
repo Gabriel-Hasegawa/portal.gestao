@@ -94,7 +94,7 @@ for u, atual in (('/ouvidoria', 'Ouvidoria'), ('/e-sic', 'Acesso à informação
 
 # ---------- Governo ----------
 r = ok(pub.get('/governo'), txt='Secretaria de Teste da Saúde', nome='/governo')
-checa('Cuida das unidades de saúde' in r.text and 'class="gov-card"' in r.text and 'Organograma' not in r.text, 'cartão com resumo; sem organograma, sem botão')
+checa('Cuida das unidades de saúde' in r.text and 'class="un-card"' in r.text and 'Organograma (' not in r.text, 'cartão com resumo; sem organograma em arquivo, sem botão')  # /governo leva a /estrutura (04/12/2026)
 pdf = b'%PDF-1.4\n% teste\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n'
 adm.post(S, data={'csrf': tok(adm, S), 'acao': 'organograma'}, files={'arquivo': ('org.pdf', pdf, 'application/pdf')})
 r = pub.get('/governo'); checa('Organograma (PDF)' in r.text, 'organograma publicado vira botão')

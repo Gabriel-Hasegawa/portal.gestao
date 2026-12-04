@@ -501,3 +501,11 @@ tr.svc-esic td:first-child{box-shadow:inset 5px 0 #2F6FB5}tr.svc-ouv td:first-ch
 
 /* 03/12/2026: comandos longos (instalação do nó) quebram dentro do quadro em vez de estourar a página */
 pre.trecho{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;overflow-x:auto}
+/* Estrutura organizacional (04/12/2026) */
+.pntp-mini{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}.pntp-mini li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.linhas-rep{display:flex;flex-direction:column;gap:8px}.linha-rep{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.linha-rep.redes{grid-template-columns:minmax(0,1fr) minmax(0,3fr)}@media (max-width:640px){.linha-rep,.linha-rep.redes{grid-template-columns:minmax(0,1fr)}}
+.galeria-adm{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.galeria-adm li{border:1px solid var(--bd);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;background:#fff}.galeria-adm img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}
+.dir-foto{width:96px;height:120px;object-fit:cover;border-radius:10px;vertical-align:middle}
+.chip.ok{background:#E3F4EA;color:#0F5132}

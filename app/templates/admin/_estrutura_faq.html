@@ -1,0 +1,16 @@
+{# Perguntas frequentes (PNTP 2.7): usado na aba da unidade e na tela das perguntas do órgão. Precisa de: A (ação), C (csrf), faq, ed, editor. #}
+{% from "partials/editor.html" import editor %}{% from "admin/_tela.html" import acoes with context %}
+{% set p = ed or {} %}
+<section class="cx"><h2>Perguntas frequentes{% if x %} desta unidade{% endif %}</h2>
+{% if faq %}<div class="tabela"><table><caption class="sr">Perguntas</caption><thead><tr><th scope="col">Pergunta</th><th scope="col">Ordem</th><th scope="col">Portal</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
+{% for q in faq %}<tr><td>{{ q.pergunta }}</td><td>{{ q.ordem }}</td><td>{{ 'publicada' if q.publicada else 'oculta' }}</td><td class="acoes-linha"><a class="btn sec" href="{{ A }}?{{ 'aba=perguntas&' if x }}ed={{ q.id }}#form-faq">Editar</a>
+<form class="inline" method="post" action="{{ A }}"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="faq_apagar"><input type="hidden" name="pergunta_id" value="{{ q.id }}"><button class="btn perigo">Apagar<span class="sr"> {{ q.pergunta }}</span></button></form></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="vazio">Nenhuma pergunta cadastrada.</p>{% endif %}</section>
+<section class="cx form-tela" id="form-faq"><h2>{{ 'Editar pergunta' if ed else 'Nova pergunta' }}</h2>
+<form class="campos" method="post" action="{{ A }}"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="faq_salvar">{% if ed %}<input type="hidden" name="pergunta_id" value="{{ ed.id }}">{% endif %}
+<label>Pergunta (como o cidadão perguntaria)<input name="pergunta" value="{{ p.pergunta or '' }}" maxlength="300" required></label>
+{{ editor('Resposta', p.resposta_html or '', p.resposta or '', 'resposta', 6) }}
+<div class="grade2"><label class="campo-curto">Ordem<input name="ordem" type="number" min="0" max="999" value="{{ p.ordem if p.ordem is not none else 100 }}"></label>
+<label class="check"><input type="checkbox" name="publicada" value="1" {{ 'checked' if (not ed) or p.publicada }}> Mostrar no portal</label></div>
+<p class="legal">Ideias: as dúvidas que mais chegam por telefone, pela Ouvidoria e pelo e-SIC. Todas aparecem em /perguntas-frequentes{% if x %} e na página da unidade{% endif %}.</p>
+{{ acoes('Salvar', ((A ~ '?aba=perguntas') if x else A) if ed else None) }}</form></section>
