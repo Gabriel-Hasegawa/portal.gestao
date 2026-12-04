@@ -3314,3 +3314,4 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Conclusão no console informa se o www entrou. Testes: teste_ativacao.py (novos casos) e tests/teste_ativador_www.sh (ativador com docker/certbot simulados).
 - Nós precisam do pacote novo (instalar.sh em modo atualização) e de nova publicação do domínio para ganhar o www.
 - Console: botão "Publicar de novo" para domínio já publicado (refaz certificado/configuração sem tirar do ar, ex.: incluir o www); comandos longos da página de instalação do nó quebram dentro do quadro.
+- 04/12/2026: VPS da gestão passa a consultar primeiro DNS públicos (1.1.1.1, 8.8.4.4; Hostinger 153.92.2.6 por último) em /etc/netplan/50-cloud-init.yaml (cópia em /root/50-cloud-init.yaml.antes-dns-20261204), aplicado com resolvectl + restart do systemd-resolved. Motivo: o DNS da Hostinger mantinha a zona antiga do pmbora.sp.gov.br.
