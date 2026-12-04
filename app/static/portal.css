@@ -1069,3 +1069,8 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .paco .paco-predio{font-weight:600;color:var(--tx)}.paco .paco-desc{line-height:1.55}
 .paco-fatos{display:flex;flex-wrap:wrap;gap:8px 24px;margin:4px 0 0}.paco-fatos div{min-width:0}.paco-fatos dt{font-size:.8125rem;color:var(--sub);font-weight:600;text-transform:uppercase;letter-spacing:.04em}.paco-fatos dd{margin:2px 0 0}
 .paco .acoes{flex-wrap:wrap}.paco .acoes .btn{flex:0 0 auto}
+/* simetria da página inicial (04/12/2026): blocos lado a lado com a mesma proporção em todas as linhas
+   (Atos oficiais | Selos e Notícias | Paço = 65/35), sem a largura mínima de cada um desalinhar as colunas */
+@media (min-width:1000px){.fluxo>.b.l65,.linha-not-paco>.vitrine{flex:0 0 calc((100% - 24px) * .65);box-sizing:border-box}.fluxo>.b.l35,.linha-not-paco>.paco-lado{flex:0 0 calc((100% - 24px) * .35);box-sizing:border-box}
+.fluxo>.b.l55{flex:0 0 calc((100% - 24px) * .55);box-sizing:border-box}.fluxo>.b.l45{flex:0 0 calc((100% - 24px) * .45);box-sizing:border-box}}
+@media (max-width:999px){.fluxo>.b.l65,.fluxo>.b.l35,.fluxo>.b.l55,.fluxo>.b.l45,.linha-not-paco>.vitrine,.linha-not-paco>.paco-lado{flex:1 1 100%}}
