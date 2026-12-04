@@ -3416,3 +3416,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 04/12/2026 — Página inicial: legenda das redes e setas dos carrosséis
 - Pedido do usuário: tirar a legenda das redes sociais; setas dos carrosséis ficavam sobre a barra de rolagem (todas as fileiras). Barra oculta quando as setas aparecem.
+
+## 04/12/2026 — Fontes do cartão da sede e do Conheça
+- Pedido do usuário: conferir com a escala do projeto (TABELA-FONTES, 10/11). Fora da escala: prédio, descrição e informações da sede e texto do Conheça em 17 px; chamada das câmeras em 14 px. Passam a 15 px (--fs-desc). teste_escala ok.
