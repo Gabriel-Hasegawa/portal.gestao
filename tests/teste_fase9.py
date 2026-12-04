@@ -220,10 +220,14 @@ checa('SVG recusado' in r.text, 'SVG com script é recusado')
 r = pm.post('/admin/identidade/favicon', data={'csrf': tok(pm, '/admin/identidade?aba=favicon'), 'acao': 'enviar'}, files={'png': ('f.png', png(300, 120), 'image/png')}, follow_redirects=True)
 checa('quadrada' in r.text, 'favicon não quadrado é recusado')
 # redes
-r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/identidade?aba=redes'), 'tipo': ['instagram'], 'url': ['https://exemplo.invalid/perfil'], 'ordem': ['10'], 'conta': ['']}, follow_redirects=True)
+r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/identidade?aba=redes'), 'tipo': ['x'], 'url': ['https://exemplo.invalid/perfil'], 'ordem': ['10'], 'conta': ['']}, follow_redirects=True)
 checa('Não salvo' in r.text, 'endereço de outra rede é recusado')
-r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/identidade?aba=redes'), 'tipo': ['youtube', 'instagram'], 'url': ['https://www.youtube.com/@canalteste', 'https://www.instagram.com/perfilteste'],
-                                              'ordem': ['20', '10'], 'conta': ['UC' + 'a' * 22, '17841400000000000']}, follow_redirects=True)
+r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/identidade?aba=redes'), 'tipo': ['youtube'], 'url': ['https://www.youtube.com/@canalteste'], 'ordem': ['10'], 'conta': ['']}, follow_redirects=True)
+checa('configure em Administração → YouTube' in r.text, 'YouTube não se edita na aba Redes sociais (tela única, 04/12/2026)')
+from app import canais as CA
+CA.salvar_youtube(PM, 'UC' + 'a' * 22, 'https://www.youtube.com/@canalteste', True)
+CA.gravar_linha(PM, 'instagram', 'https://www.instagram.com/perfilteste', '17841400000000000')
+r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/identidade?aba=redes'), 'tipo': ['x'], 'url': ['https://x.com/orgaoteste'], 'ordem': ['50'], 'conta': ['']}, follow_redirects=True)
 ok(r, txt='Redes sociais salvas', nome='redes salvas')
 h = pm.get('/').text
 checa('aria-label="Instagram"' in h and h.find('aria-label="Instagram"') < h.find('aria-label="YouTube"'), 'rodapé com ícones na ordem')
@@ -239,9 +243,9 @@ checa(CR.obter_orgao(PM, 'meta') is None and any('token da Meta' in x for x in R
 o_mp = CR.meta_preparar; CR.meta_preparar = lambda tk, a='', s='': ('pagina', None)
 o_mc = CR.meta_conta  # 04/12/2026: o cadastro do token da Meta confere a página (simulado aqui, sem rede)
 CR.meta_conta = lambda tk: {'pagina_id': '1', 'pagina_nome': 'Página de teste', 'instagram_id': '', 'instagram_usuario': '', 'expira': 0, 'dados_expiram': None, 'escopos': []}
-t = ok(pm.get('/admin/credenciais-api'), txt='não cadastrada', nome='tela de credenciais de API')
-checa('YouTube Data API' in t.text and 'Meta Graph API' in t.text and 'IEG-M' not in t.text, 'tela do órgão só com YouTube e Meta')
-checa('/admin/credenciais-api' in pm.get('/admin/').text, 'menu do admin com Credenciais de API')
+t = ok(pm.get('/admin/youtube'), txt='não cadastrada', nome='tela YouTube'); t2 = ok(pm.get('/admin/facebook-instagram'), txt='não cadastrada', nome='tela Facebook e Instagram')
+checa('YouTube Data API' in t.text and 'Token da Meta' in t2.text and 'IEG-M' not in t.text + t2.text, 'telas do órgão só com YouTube e Meta')
+checa('/admin/youtube' in pm.get('/admin/').text, 'menu do admin com YouTube')
 r = pm.post('/admin/credenciais-api', data={'csrf': tok(pm, '/admin/credenciais-api'), 'fonte': 'youtube', 'acao': 'salvar', 'chave': 'com espaco'}, follow_redirects=True)
 checa('Não gravado' in r.text, 'chave com espaço recusada')
 r = pm.post('/admin/credenciais-api', data={'csrf': tok(pm, '/admin/credenciais-api'), 'fonte': 'iegm', 'acao': 'salvar', 'chave': 'x'}, follow_redirects=True)
@@ -249,7 +253,7 @@ checa('Fonte desconhecida' in r.text, 'IEG-M não é credencial do órgão')
 for f_, v_ in (('youtube', YT), ('meta', MT)):
     r = pm.post('/admin/credenciais-api', data={'csrf': tok(pm, '/admin/credenciais-api'), 'fonte': f_, 'acao': 'salvar', 'chave': v_}, follow_redirects=True)
     checa('Credencial cadastrada' in r.text, f'cadastrar credencial {f_}')
-t = pm.get('/admin/credenciais-api').text
+t = pm.get('/admin/youtube').text + pm.get('/admin/facebook-instagram').text
 checa(YT not in t and MT not in t and t.count('cadastrada</span>') == 2 and 'Testar conexão' in t, 'tela não devolve os valores')
 d_ = ' '.join(x['dados'] for x in db.todos(PM, 'SELECT dados FROM credenciais_orgao'))
 checa(YT not in d_ and MT not in d_, 'credenciais cifradas no banco do órgão')

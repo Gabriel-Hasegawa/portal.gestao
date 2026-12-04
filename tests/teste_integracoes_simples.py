@@ -71,17 +71,34 @@ try:
             YTM.canal_id(ruim); checa(False, f'canal inválido aceito: {ruim}')
         except ValueError as e:
             checa(txt in str(e), f'mensagem do canal inválido ({ruim}): {e}')
-    # aba Redes sociais: YouTube com a coluna Conta vazia; Facebook sem conta (virá do token)
-    r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/identidade?aba=redes'), 'tipo': ['youtube', 'facebook'],
-                'url': ['https://www.youtube.com/@prefeitura', 'https://www.facebook.com/prefeitura'], 'ordem': ['10', '20'], 'conta': ['', '']}, follow_redirects=True)
-    checa('Redes sociais salvas' in r.text and 'Atenção' not in r.text, f'redes salvas: {r.text[:200] if r.status_code != 200 else ""}')
-    redes = (db.cfg(PM, 'identidade') or {}).get('redes_v2', [])
-    checa([x['conta'] for x in redes] == [UC, ''], f'ID do canal descoberto ao salvar: {redes}')
-    r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/identidade?aba=redes'), 'tipo': ['youtube'], 'url': ['https://www.youtube.com/@naoexiste'], 'ordem': ['10'], 'conta': ['']}, follow_redirects=True)
-    checa('Redes sociais salvas' in r.text and 'Atenção: YouTube' in r.text, 'canal não encontrado: salva o link e avisa')
-    checa(any('YouTube: o ID do canal não foi descoberto' in x for x in RS.pendencias(o)), 'pendência do canal sem ID')
-    pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/identidade?aba=redes'), 'tipo': ['youtube', 'facebook'],
-            'url': ['https://www.youtube.com/@prefeitura', 'https://www.facebook.com/prefeitura'], 'ordem': ['10', '20'], 'conta': ['', '']})
+    # tela única do YouTube (04/12/2026): o canal informado uma vez vai para Transmissões e para a linha de Redes sociais
+    t = pm.get('/admin/youtube').text
+    checa('1. Canal oficial' in t and 'não configurado' in t and 'YouTube Data API' in t, 'tela YouTube com canal e chave')
+    h_ = pm.get('/admin/').text
+    checa('/admin/youtube' in h_ and '/admin/facebook-instagram' in h_ and '/admin/credenciais-api' not in h_, 'menu com YouTube e Facebook e Instagram')
+    r = pm.post('/admin/youtube', data={'csrf': tok(pm, '/admin/youtube'), 'acao': 'canal', 'canal_url': 'https://www.youtube.com/@prefeitura', 'canal': '', 'mostrar': '1'}, follow_redirects=True)
+    checa(f'Canal salvo (ID {UC})' in r.text, f'canal salvo pela tela única: {r.status_code}')
+    tr = db.cfg(PM, 'transmissao') or {}
+    linha_yt = next((x for x in (db.cfg(PM, 'identidade') or {}).get('redes_v2', []) if x['tipo'] == 'youtube'), {})
+    checa(tr.get('canal') == UC and tr.get('canal_url') == 'https://www.youtube.com/@prefeitura', f'replicado em Transmissões: {tr}')
+    checa(linha_yt.get('conta') == UC and linha_yt.get('url') == 'https://www.youtube.com/@prefeitura', f'replicado em Redes sociais: {linha_yt}')
+    t = pm.get('/admin/identidade?aba=redes').text
+    checa('configurar em YouTube' in t and 'value="youtube"' not in t, 'aba Redes sociais só mostra o YouTube, com o link para a tela dele')
+    r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/identidade?aba=redes'), 'tipo': ['youtube'], 'url': ['https://www.youtube.com/@outro'], 'ordem': ['10'], 'conta': ['']}, follow_redirects=True)
+    checa('configure em Administração → YouTube' in r.text, 'YouTube recusado na aba Redes sociais')
+    r = pm.post('/admin/identidade/redes', data={'csrf': tok(pm, '/admin/identidade?aba=redes'), 'tipo': ['x'], 'url': ['https://x.com/prefeitura'], 'ordem': ['50'], 'conta': ['']}, follow_redirects=True)
+    checa('Redes sociais salvas' in r.text and [x['tipo'] for x in (db.cfg(PM, 'identidade') or {})['redes_v2']] == ['youtube', 'x'], 'salvar a aba Redes mantém o YouTube')
+    r = pm.post('/admin/youtube', data={'csrf': tok(pm, '/admin/youtube'), 'acao': 'canal', 'canal_url': 'https://www.youtube.com/@naoexiste', 'canal': UC, 'mostrar': '1'}, follow_redirects=True)
+    checa('Canal não salvo' in r.text and (db.cfg(PM, 'transmissao') or {}).get('canal') == UC, 'endereço novo inexistente não troca o canal salvo')
+    pm.post('/admin/youtube', data={'csrf': tok(pm, '/admin/youtube'), 'acao': 'canal', 'canal_url': 'https://www.youtube.com/@prefeitura', 'canal': UC})
+    checa(not any(x['tipo'] == 'youtube' for x in (db.cfg(PM, 'identidade') or {})['redes_v2']) and (db.cfg(PM, 'transmissao') or {}).get('canal') == UC,
+          'sem "mostrar": sai do rodapé, continua nas Transmissões')
+    pm.post('/admin/youtube', data={'csrf': tok(pm, '/admin/youtube'), 'acao': 'canal', 'canal_url': 'https://www.youtube.com/@prefeitura', 'canal': UC, 'mostrar': '1'})
+    ident = db.cfg(PM, 'identidade') or {}; ident['redes_v2'] = [x for x in ident['redes_v2'] if x['tipo'] != 'x']; db.set_cfg(PM, 'identidade', ident)
+    r = pm.post('/admin/facebook-instagram', data={'csrf': tok(pm, '/admin/facebook-instagram'), 'acao': 'links', 'facebook': 'https://www.facebook.com/prefeitura', 'instagram': ''}, follow_redirects=True)
+    checa('Endereços salvos' in r.text and any(x['tipo'] == 'facebook' for x in (db.cfg(PM, 'identidade') or {})['redes_v2']), 'endereço do Facebook pela tela única')
+    r = pm.post('/admin/facebook-instagram', data={'csrf': tok(pm, '/admin/facebook-instagram'), 'acao': 'links', 'facebook': 'https://exemplo.test/x', 'instagram': ''}, follow_redirects=True)
+    checa('Não salvo' in r.text, 'endereço de outra rede recusado')
     # Transmissões: canal pelo endereço (só se o módulo estiver disponível no banco de teste)
     tem_transm = pm.get("/admin/transmissoes?aba=canal").status_code == 200
     if not tem_transm:
@@ -110,7 +127,7 @@ try:
     r = pm.post('/admin/credenciais-api', data={'csrf': tok(pm, '/admin/credenciais-api'), 'fonte': 'meta', 'acao': 'salvar', 'chave': 'TESTE-pagina-abc'}, follow_redirects=True)
     checa('Credencial cadastrada' in r.text and 'Prefeitura de Teste' in r.text and 'Confira se é a página do órgão' in r.text, 'cadastro diz de qual página é o token')
     checa((db.cfg(PM, 'meta_conta') or {}).get('pagina_id') == '1122334455', 'metadados do token guardados')
-    t = pm.get('/admin/credenciais-api').text
+    t = pm.get('/admin/facebook-instagram').text
     checa('Prefeitura de Teste' in t and '@prefeituradeteste' in t and 'nunca' in t and 'vence em' in t, 'tela mostra página, Instagram, validade e alerta de vencimento')
     checa('TESTE-pagina-abc' not in t, 'tela não devolve o token')
     checa(dict(RS.contas(o)).get('facebook') == '1122334455', 'Facebook sem conta usa a página do token')
@@ -166,7 +183,7 @@ try:
     checa(SEG not in str(db.cfg(PM, 'meta_escolha')) and 'TK-PREF' not in str(db.cfg(PM, 'meta_escolha')), 'lista guardada cifrada e sem a chave secreta')
     r = pm.post('/admin/credenciais-api', data={'csrf': tok(pm, '/admin/credenciais-api'), 'fonte': 'meta', 'acao': 'escolher', 'pagina_id': '222'}, follow_redirects=True)
     checa('Credencial' in r.text and 'Prefeitura de Teste' in r.text and CR.obter_orgao(PM, 'meta')[1] == 'TK-PREF', 'página escolhida: grava o token dela')
-    checa(CR.escolha_pendente(PM) is None and 'Qual destas páginas' not in pm.get('/admin/credenciais-api').text, 'escolha some depois de usada')
+    checa(CR.escolha_pendente(PM) is None and 'Qual destas páginas' not in pm.get('/admin/facebook-instagram').text, 'escolha some depois de usada')
     r = pm.post('/admin/credenciais-api', data={'csrf': tok(pm, '/admin/credenciais-api'), 'fonte': 'meta', 'acao': 'escolher', 'pagina_id': '222'}, follow_redirects=True)
     checa('expirou' in r.text, 'escolha repetida/expirada é recusada')
     CR.meta_preparar = lambda tk, a='', s='': ('paginas', [dict(pags[1])])
@@ -196,10 +213,14 @@ try:
     t = pm.get(u).text
     checa('Para esta integração funcionar, falta' in t and 'falta o token da Meta' in t, 'tela lista o que falta')
     r = pm.post('/admin/integracoes/redes', data={'csrf': tok(pm, u), 'volta': u, 'acao': 'coletar'}, follow_redirects=True)
-    checa('Coleta não iniciada' in r.text, 'Coletar agora recusa com o motivo')
+    checa('A coleta começou agora' in r.text, 'sem token, o YouTube ainda é coletado (Facebook só avisado)')
     rel = CS.ensaiar(o, 'redes', {})
     checa(rel.get('requisicoes') and 'feeds/videos.xml' in rel['requisicoes'][0]['url'], 'teste das redes consulta o YouTube mesmo sem token')
     ident = db.cfg(PM, 'identidade') or {}; ident['redes_v2'] = [x for x in ident.get('redes_v2', []) if x['tipo'] == 'facebook']; db.set_cfg(PM, 'identidade', ident)
+    r = pm.post('/admin/integracoes/redes', data={'csrf': tok(pm, u), 'volta': u, 'acao': 'coletar'}, follow_redirects=True)
+    checa('Coleta não iniciada' in r.text, 'nada coletável: Coletar agora recusa com o motivo')
+    t = pm.get('/admin/facebook-instagram').text
+    checa('falta o token da Meta' in t and 'value="coletar" disabled>Atualizar publicações agora' in t, 'tela Facebook e Instagram lista o que falta')
     rel = CS.ensaiar(o, 'redes', {})
     checa('Falta:' in rel.get('aviso', '') and 'token da Meta' in rel['aviso'], f'teste sem requisição diz o que falta: {rel.get("aviso")}')
     # YouTube (transmissões): pendências e "Coletar agora" travado sem chave

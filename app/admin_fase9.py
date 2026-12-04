@@ -86,7 +86,7 @@ async def integracao_post(request: Request, fonte: str):
         return ir(volta, 'Não testado: ' + ' '.join(erros), request)
     acao = form.get('acao')
     if acao == 'coletar' and not CS.ESQUEMA[fonte]:  # fontes sem parâmetros (YouTube, redes): coleta manual (04/12/2026)
-        pend = CS.pendencias(o, fonte, f)
+        pend = CS.bloqueios(o, fonte, f)
         if pend:
             return ir(volta, 'Coleta não iniciada. Falta: ' + '; '.join(pend) + '.', request)
         from .worker import rodar
@@ -285,35 +285,33 @@ async def ident_redes(request: Request):
     if form.get('csrf') != request.session.get('csrf'):
         raise HTTPException(400, 'Formulário expirado. Volte e tente de novo.')
     tipos, urls, ords, contas = form.getlist('tipo'), form.getlist('url'), form.getlist('ordem'), form.getlist('conta')
-    redes, erros, avisos = [], [], []
-    from .coletores.youtube import canal_id
+    redes, erros = [], []
+    from . import canais as CA
     for k, (t, url) in enumerate(zip(tipos, urls)):
         url = (url or '').strip()
         if not url:
             continue
+        if t in CA.GERIDAS:  # 04/12/2026: configuradas uma vez só, na tela própria
+            erros.append(f'{REDES[t]}: configure em Administração → {CA.GERIDAS[t][1]}')
+            continue
         if not rede_valida(t, url):
             erros.append(f'linha {k + 1} ({REDES.get(t, t)}): endereço https:// da própria rede')
             continue
-        conta = (contas[k] if k < len(contas) else '').strip()[:300]
-        if t == 'youtube' and not re.fullmatch(r'UC[\w-]{22}', conta):  # ID do canal descoberto pelo endereço (04/12/2026)
-            try:
-                conta = await run_in_threadpool(canal_id, conta or url)
-            except ValueError as e:
-                avisos.append(f'YouTube: {e}'); conta = ''
-        conta = conta[:60]
+        conta = (contas[k] if k < len(contas) else '').strip()[:60]
         if conta and not re.fullmatch(r'[\w-]{3,60}', conta):
             erros.append(f'linha {k + 1}: identificador da conta só com letras, números, _ e -')
             continue
         redes.append({'tipo': t, 'nome': REDES[t], 'url': url[:300], 'ordem': int(ords[k]) if k < len(ords) and str(ords[k]).isdigit() else 100, 'conta': conta})
     if erros:
         return ir('/admin/identidade?aba=redes', 'Não salvo: ' + '; '.join(erros) + '.', request)
+    redes += [x for x in CA.linhas(b) if x.get('tipo') in CA.GERIDAS]  # mantidas como estão
     redes.sort(key=lambda x: x['ordem'])
     ident = db.cfg(b, 'identidade', {}) or {}
     ident['redes_v2'] = redes
     ident['redes'] = [[x['nome'], x['url']] for x in redes]  # compatibilidade com o rodapé antigo
     db.set_cfg(b, 'identidade', ident)
     auditar(request, f'Identidade: redes sociais ({len(redes)})')
-    return ir('/admin/identidade?aba=redes', 'Redes sociais salvas.' + (' Atenção: ' + '; '.join(avisos) + '.' if avisos else ''), request)
+    return ir('/admin/identidade?aba=redes', 'Redes sociais salvas.', request)
 
 @r.post('/identidade/municipio')
 async def ident_municipio(request: Request):
@@ -531,11 +529,81 @@ async def sistemas_terceiros_salvar(request: Request):
 # ---------- Credenciais de API do próprio órgão (25/11/2026): YouTube e Meta; só gravação ----------
 @r.get('/credenciais-api')
 def credenciais_api(request: Request):
-    u = exige(request, 'config')
-    from . import credenciais as CR
-    b = request.state.orgao['banco']
-    itens = [dict(v, chave=k, sit=CR.situacao_orgao(b, k)) for k, v in CR.FONTES_ORGAO.items()]
-    return T('credenciais_api', request, u, itens=itens, chave_ok=CR.chave_ok(), meta=_meta_tela(b), escolha=CR.escolha_pendente(b))
+    """04/12/2026: cada credencial mora na tela do seu canal (YouTube; Facebook e Instagram)."""
+    exige(request, 'config')
+    from starlette.responses import RedirectResponse
+    return RedirectResponse('/admin/facebook-instagram' if request.query_params.get('f') == 'meta' else '/admin/youtube', status_code=303)
+
+def _ultima(o, fonte):
+    return db.um(db.LOCAL, 'SELECT inicio, ok, mensagem FROM coletas WHERE orgao_slug=%s AND fonte=%s ORDER BY id DESC LIMIT 1', (o['slug'], fonte))
+
+# ---------- Canais oficiais num lugar só (04/12/2026): YouTube; Facebook e Instagram ----------
+@r.get('/youtube')
+def youtube_tela(request: Request):
+    u = exige(request, 'config'); o = request.state.orgao; b = o['banco']
+    from . import credenciais as CR, canais as CA
+    from .coletores import youtube as Y, redes as RS
+    from .web import modulos_do_orgao
+    mods = modulos_do_orgao(o)
+    transm = bool(mods.get('transm') or mods.get('audiencias'))
+    pend_live = Y.pendencias(o) if transm else []
+    pend = pend_live + [p for p in RS.pendencias(o) if p.startswith('YouTube')]
+    x = dict(CR.FONTES_ORGAO['youtube'], chave='youtube', sit=CR.situacao_orgao(b, 'youtube'))
+    return T('youtube', request, u, yt=CA.youtube(b), x=x, chave_ok=CR.chave_ok(), faltas=pend, pend_live=pend_live, transm=transm,
+             live=_ultima(o, 'youtube:canal'), feed=_ultima(o, 'redes:youtube'))
+
+@r.post('/youtube')
+async def youtube_post(request: Request):
+    u = exige(request, 'config'); o = request.state.orgao; b = o['banco']
+    from .web import ler_form
+    from . import canais as CA
+    from .coletores.youtube import canal_id
+    f = await ler_form(request)
+    volta = '/admin/youtube'
+    if f.get('acao') != 'canal':
+        return ir(volta, '', request)
+    atual = CA.youtube(b)
+    canal, url = (f.get('canal') or '').strip(), (f.get('canal_url') or '').strip()
+    if url and not url.startswith('https://'):
+        return ir(volta, 'Canal não salvo: o endereço começa com https://.', request)
+    if url and url != atual['canal_url'] and canal == atual['canal']:
+        canal = ''  # trocou o endereço: o ID sai do endereço novo
+    cid = ''
+    if canal or url:
+        try:
+            cid = await run_in_threadpool(canal_id, canal or url)
+        except ValueError as e:
+            return ir(volta, f'Canal não salvo: {e}.', request)
+    CA.salvar_youtube(b, cid, url, f.get('mostrar') == '1')
+    auditar(request, f'YouTube: canal {cid or "removido"}' + (f' ({url})' if url else ''))
+    return ir(volta, (f'Canal salvo (ID {cid}). Vale para o rodapé, o bloco “Nas redes” e as Transmissões.' if cid else 'Canal removido.'), request)
+
+@r.get('/facebook-instagram')
+def meta_tela(request: Request):
+    u = exige(request, 'config'); o = request.state.orgao; b = o['banco']
+    from . import credenciais as CR, canais as CA
+    from .coletores import redes as RS
+    x = dict(CR.FONTES_ORGAO['meta'], chave='meta', sit=CR.situacao_orgao(b, 'meta'))
+    pend = [p for p in RS.pendencias(o) if p.startswith(('Facebook', 'Instagram'))]
+    return T('facebook_instagram', request, u, x=x, chave_ok=CR.chave_ok(), meta=_meta_tela(b), escolha=CR.escolha_pendente(b),
+             links=CA.meta_links(b), faltas=pend, col={t: _ultima(o, f'redes:{t}') for t in ('facebook', 'instagram')})
+
+@r.post('/facebook-instagram')
+async def meta_post(request: Request):
+    u = exige(request, 'config'); b = request.state.orgao['banco']
+    from .web import ler_form
+    from . import canais as CA
+    f = await ler_form(request)
+    volta = '/admin/facebook-instagram'
+    if f.get('acao') != 'links':
+        return ir(volta, '', request)
+    fb, ig = (f.get('facebook') or '').strip(), (f.get('instagram') or '').strip()
+    erros = [f'{n}: endereço https:// da própria rede' for t, n, v in (('facebook', 'Facebook', fb), ('instagram', 'Instagram', ig)) if v and not rede_valida(t, v)]
+    if erros:
+        return ir(volta, 'Não salvo: ' + '; '.join(erros) + '.', request)
+    CA.salvar_links_meta(b, fb, ig)
+    auditar(request, 'Facebook e Instagram: endereços públicos atualizados')
+    return ir(volta, 'Endereços salvos.', request)
 
 def _meta_tela(b):
     """Página, Instagram e validade do token da Meta para a tela (04/12/2026). Nunca o token."""
@@ -560,7 +628,7 @@ async def credenciais_api_post(request: Request):
     b = request.state.orgao['banco']
     f = await ler_form(request)
     fonte, acao = f.get('fonte', ''), f.get('acao', '')
-    volta = '/admin/credenciais-api'
+    volta = f.get('volta') if (f.get('volta') or '').startswith('/admin/') else ('/admin/facebook-instagram' if fonte == 'meta' else '/admin/youtube')
     if fonte not in CR.FONTES_ORGAO:
         return ir(volta, 'Fonte desconhecida.', request)
     nome = CR.FONTES_ORGAO[fonte]['nome']
@@ -577,6 +645,9 @@ async def credenciais_api_post(request: Request):
             return ir(volta, 'Cadastro desligado: falta a chave de cifra no servidor. Fale com o suporte da plataforma.', request)
         except ValueError as e:
             return ir(volta, f'Não gravado: {e}.', request)
+        if info:  # endereços do Facebook e do Instagram no rodapé, se ainda não houver (04/12/2026)
+            from . import canais as CA
+            CA.sync_meta(b, info)
         quem = (f" — página “{info['pagina_nome']}” ({info['pagina_id']})" + (f", Instagram @{info['instagram_usuario']}" if info.get('instagram_usuario') else '')) if info else ''
         auditar(request, f'Credencial de API {nome}: {res}{quem}')
         msg = f'Credencial {res}{quem}. O valor não é exibido nem registrado.'

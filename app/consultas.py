@@ -296,6 +296,15 @@ def ensaiar(o, fonte, params, base=None):
             'Nenhuma requisição foi feita (fonte desligada, sem credencial, sem módulo ou nada a consultar agora).'
     return rel
 
+def bloqueios(o, fonte, f=None):
+    """O que impede o "Coletar agora" (04/12/2026). Nas redes, basta uma rede coletável: o resto só é avisado."""
+    pend = pendencias(o, fonte, f)
+    if fonte == 'redes':
+        from .coletores import redes as RS
+        desl = [x for x in pend if 'desligada' in x]
+        return desl or ([] if RS.coletaveis(o) else pend)
+    return pend
+
 def pendencias(o, fonte, f=None):
     """O que falta para a fonte consultar algo, em frases curtas (04/12/2026). Vazio = nada a acertar."""
     from .worker import MODULOS
@@ -340,7 +349,7 @@ def painel(o, fonte):
             'credencial': (('configurada no console' if CR.situacao(cred) else 'NÃO configurada no console') if cred else
                            ', '.join(f"{CR.FONTES_ORGAO[c]['nome']}: {'cadastrada' if CR.situacao_orgao(o['banco'], c) else 'NÃO cadastrada'} pelo órgão (Credenciais de API)" for c in CREDENCIAL_ORGAO[fonte])
                            if fonte in CREDENCIAL_ORGAO else 'não usa'),
-            'amostras': amostras, 'coletas': coletas, 'teste': ultimo_teste(o, fonte), 'pendencias': pendencias(o, fonte, f) if f else [],
+            'amostras': amostras, 'coletas': coletas, 'teste': ultimo_teste(o, fonte), 'pendencias': pendencias(o, fonte, f) if f else [], 'bloqueios': bloqueios(o, fonte, f) if f else [],
             'historico': db.todos(db.LOCAL, 'SELECT * FROM fontes_historico WHERE orgao_id=%s AND fonte=%s ORDER BY id DESC LIMIT 10', (o['id'], fonte)),
             'bases_opcoes': OPCOES_BASES.get(fonte, FIORILLI_BASES), 'escolhas': ESCOLHAS.get(fonte, {}),
             'telas': _govbr().telas(p) if fonte == 'govbr' else [], 'fora': _govbr().FORA if fonte == 'govbr' else [],

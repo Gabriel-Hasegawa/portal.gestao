@@ -86,11 +86,13 @@
 
 {% elif aba == 'redes' %}
 <section class="cx">
+<p class="msg"><strong>YouTube, Facebook e Instagram</strong> são configurados num lugar só, em <a href="/admin/youtube">Administração → YouTube</a> e <a href="/admin/facebook-instagram">Administração → Facebook e Instagram</a>; aqui aparecem só para conferir. As demais redes ficam só com o link no rodapé.</p>
 <p>O ícone de cada rede aparece sozinho no rodapé. <strong>Sincronizar</strong> mostra as últimas publicações no portal: <strong>YouTube</strong> sem chave (basta o endereço do canal; o ID é descoberto ao salvar) e <strong>Facebook/Instagram</strong> com o token da página em Credenciais de API (a coluna “Conta” pode ficar vazia: o portal usa a página e o Instagram do token). Outras redes ficam só com o link. No período eleitoral o feed é suspenso.</p>
 <form method="post" action="/admin/identidade/redes"><input type="hidden" name="csrf" value="{{ C }}">
 <div class="tabela"><table><caption class="sr">Redes sociais</caption><thead><tr><th scope="col">Rede</th><th scope="col">Endereço (https)</th><th scope="col">Conta para sincronizar (opcional)</th><th scope="col">Ordem</th></tr></thead><tbody>
-{% for x in redes + [{'tipo': 'instagram', 'url': '', 'ordem': 100, 'conta': ''}, {'tipo': 'facebook', 'url': '', 'ordem': 110, 'conta': ''}] %}<tr>
-<td><label class="sr" for="rt{{ loop.index }}">Rede</label><select id="rt{{ loop.index }}" name="tipo" {{ 'disabled' if not pode_cfg }}>{% for k, n in tipos_rede.items() %}<option value="{{ k }}" {{ 'selected' if x.tipo == k }}>{{ n }}</option>{% endfor %}</select></td>
+{% for x in redes if x.tipo in geridas %}<tr><td>{{ tipos_rede[x.tipo] }}</td><td><a href="{{ x.url }}" rel="noopener" target="_blank">{{ x.url }}</a></td><td colspan="2"><a href="{{ geridas[x.tipo][0] }}">configurar em {{ geridas[x.tipo][1] }}</a></td></tr>{% endfor %}
+{% for x in (redes|rejectattr('tipo', 'in', geridas)|list) + [{'tipo': 'x', 'url': '', 'ordem': 100, 'conta': ''}, {'tipo': 'tiktok', 'url': '', 'ordem': 110, 'conta': ''}] %}<tr>
+<td><label class="sr" for="rt{{ loop.index }}">Rede</label><select id="rt{{ loop.index }}" name="tipo" {{ 'disabled' if not pode_cfg }}>{% for k, n in tipos_rede.items() if k not in geridas %}<option value="{{ k }}" {{ 'selected' if x.tipo == k }}>{{ n }}</option>{% endfor %}</select></td>
 <td><label class="sr" for="ru{{ loop.index }}">Endereço</label><input id="ru{{ loop.index }}" name="url" value="{{ x.url }}" placeholder="https://" {{ 'disabled' if not pode_cfg }}></td>
 <td><label class="sr" for="rc{{ loop.index }}">Conta</label><input id="rc{{ loop.index }}" name="conta" value="{{ x.conta or '' }}" placeholder="vazio = automático" {{ 'disabled' if not pode_cfg }}></td>
 <td><label class="sr" for="ro{{ loop.index }}">Ordem</label><input class="w-5em" id="ro{{ loop.index }}" name="ordem" type="number" value="{{ x.ordem }}" {{ 'disabled' if not pode_cfg }}></td></tr>{% endfor %}

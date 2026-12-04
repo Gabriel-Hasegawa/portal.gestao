@@ -758,7 +758,8 @@ async def transmissoes_post(request: Request):
                     canal = await run_in_threadpool(canal_id, canal or url)
                 except ValueError as e:
                     raise ValueError(f'Canal não salvo: {e}.') from None
-            db.set_cfg(b, 'transmissao', {'canal': canal[:60], 'canal_url': url[:200] if url.startswith('https://') else ''}); msg = f'Canal salvo (ID {canal}).' if canal else 'Canal removido.'
+            from . import canais as CA
+            CA.salvar_youtube(b, canal, url); msg = f'Canal salvo (ID {canal}).' if canal else 'Canal removido.'  # replica no rodapé e no bloco Nas redes
         elif acao == 'nova':
             if not f.get('titulo'):
                 raise ValueError('Informe o título.')

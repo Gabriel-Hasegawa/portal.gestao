@@ -1,11 +1,11 @@
-{% extends 'admin/base.html' %}{% block h1 %}Credenciais de API{% endblock %}
-{% block conteudo %}{% set C = csrf_token(request) %}
-<div class="tela-cab"><p>Chaves de acesso <strong>do próprio órgão</strong> às APIs do YouTube e da Meta (Instagram e Facebook). Cada órgão cadastra as suas, criadas nas contas oficiais dele. Os valores são gravados <strong>cifrados</strong> e <strong>nunca voltam para a tela</strong>, nem para o registro de ações. Para mudar, use “Trocar”.</p></div>
-{% if not chave_ok %}<p class="msg erro" role="alert"><strong>Cadastro desligado:</strong> falta a chave de cifra no servidor. Fale com o suporte da plataforma.</p>{% endif %}
-{% for x in itens %}
-<section class="cx" aria-labelledby="h-{{ x.chave }}"><h2 id="h-{{ x.chave }}">{{ x.nome }}</h2>
+{# Bloco de uma credencial de API do órgão (YouTube ou Meta): situação, testar/apagar e cadastrar/trocar. Usado nas telas
+   YouTube e Facebook e Instagram (04/12/2026). x = dict(FONTES_ORGAO[k], chave=k, sit=situacao_orgao). Nunca mostra o valor. #}
+{% macro credencial(x, C, chave_ok, volta, meta=None, escolha=None, titulo=None) %}
+{% set H %}<input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="fonte" value="{{ x.chave }}"><input type="hidden" name="volta" value="{{ volta }}">{% endset %}
+<section class="cx" aria-labelledby="h-{{ x.chave }}"><h2 id="h-{{ x.chave }}">{{ titulo or x.nome }}</h2>
 <p class="legal">{{ x.explica }}</p>
-{% if x.chave == 'meta' and escolha %}<div class="msg alerta" id="escolher"><form method="post" action="/admin/credenciais-api"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="fonte" value="meta">
+{% if not chave_ok %}<p class="msg erro" role="alert"><strong>Cadastro desligado:</strong> falta a chave de cifra no servidor. Fale com o suporte da plataforma.</p>{% endif %}
+{% if x.chave == 'meta' and escolha %}<div class="msg alerta" id="escolher"><form method="post" action="/admin/credenciais-api">{{ H }}
 <fieldset><legend><strong>Qual destas páginas é a do órgão?</strong></legend>{% for p in escolha %}<label class="opc"><input type="radio" name="pagina_id" value="{{ p.id }}" required> {{ p.nome }}{% if p.instagram %} · Instagram @{{ p.instagram }}{% endif %} <small>(ID {{ p.id }})</small></label>{% endfor %}</fieldset>
 <button class="btn" name="acao" value="escolher">Usar esta página</button></form></div>{% endif %}
 {% if x.chave == 'meta' and x.sit and meta %}<dl class="cons-ficha">
@@ -13,20 +13,20 @@
 <dt>Instagram vinculado</dt><dd>{% if meta.instagram_id %}@{{ meta.instagram_usuario or meta.instagram_id }} (ID {{ meta.instagram_id }}){% elif meta.sem_ig_perm %}não informado: o token não tem a permissão <code>instagram_basic</code>{% else %}nenhum vinculado à página{% endif %}</dd>
 <dt>Token expira</dt><dd>{% if meta.nunca %}nunca{% elif meta.expira_em %}{{ meta.expira_em.data }}{% else %}não informado pela Meta{% endif %}</dd>
 <dt>Acesso aos dados vence</dt><dd>{% if meta.dados_em %}{{ meta.dados_em.data }}{% if meta.dados_em.dias < 0 %} <span class="chip erro">vencido: gere outro token</span>{% elif meta.dados_em.dias < 15 %} <span class="chip alerta">vence em {{ meta.dados_em.dias }} dia(s): gere outro token</span>{% endif %}{% else %}não informado pela Meta{% endif %}</dd>
-</dl><p class="legal">Os IDs acima são usados sozinhos nas linhas do Facebook e do Instagram em Dados do órgão → Redes sociais (coluna “Conta” vazia).</p>{% endif %}
+</dl>{% endif %}
 {% if x.sit %}
 <p><span class="chip {{ 'ok' if x.sit.legivel else 'erro' }}">{{ 'cadastrada' if x.sit.legivel else 'ilegível: cadastre de novo' }}</span> em {{ x.sit.configurada_em|br }} por {{ x.sit.configurada_por }}</p>
 {% if x.sit.testada_em %}<p>Último teste: {{ x.sit.testada_em|br }} por {{ x.sit.testada_por }} — {{ x.sit.teste_resultado }}</p>{% endif %}
 <div class="acoes linha-btns">
-<form class="inline" method="post" action="/admin/credenciais-api"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="fonte" value="{{ x.chave }}"><button class="btn" name="acao" value="testar">Testar conexão</button></form>
-<form class="inline" method="post" action="/admin/credenciais-api"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="fonte" value="{{ x.chave }}"><button class="btn sec" name="acao" value="apagar">Apagar</button></form>
+<form class="inline" method="post" action="/admin/credenciais-api">{{ H }}<button class="btn" name="acao" value="testar">Testar conexão</button></form>
+<form class="inline" method="post" action="/admin/credenciais-api">{{ H }}<button class="btn sec" name="acao" value="apagar">Apagar</button></form>
 </div>
 <details class="mt-12"><summary>Trocar</summary>
 {% else %}
 <p><span class="chip alerta">não cadastrada</span> — sem ela, {% if x.chave == 'youtube' %}o “ao vivo” das transmissões só funciona pelo botão manual (os últimos vídeos nas redes sociais aparecem mesmo sem ela){% else %}as últimas publicações do Instagram e do Facebook não aparecem; ficam só os links das redes{% endif %}.</p>
 <details open><summary>Cadastrar</summary>
 {% endif %}
-<form class="campos" method="post" action="/admin/credenciais-api" autocomplete="off"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="fonte" value="{{ x.chave }}"><input type="hidden" name="acao" value="salvar">
+<form class="campos" method="post" action="/admin/credenciais-api" autocomplete="off">{{ H }}<input type="hidden" name="acao" value="salvar">
 <label>{{ 'Chave da API' if x.chave == 'youtube' else 'Token de acesso (do Explorador ou da página)' }}<input name="chave" type="password" autocomplete="new-password" spellcheck="false" maxlength="1000" required></label>
 {% if x.chave == 'meta' %}<div class="grade2"><label>ID do app <small>(opcional)</small><input name="app_id" inputmode="numeric" autocomplete="off" maxlength="20"></label>
 <label>Chave secreta do app <small>(opcional)</small><input name="app_secret" type="password" autocomplete="new-password" spellcheck="false" maxlength="40"></label></div>
@@ -34,5 +34,4 @@
 <p class="legal">Só gravação: depois de salvar, o valor não volta para a tela.</p>
 <button class="btn" {{ 'disabled' if not chave_ok }}>Salvar</button></form></details>
 </section>
-{% endfor %}
-{% endblock %}
+{% endmacro %}

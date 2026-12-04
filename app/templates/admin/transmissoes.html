@@ -8,12 +8,13 @@
 {% else %}
 {{ cab('Transmissões agendadas e gravadas. Com o canal configurado, o “ao vivo” é detectado sozinho dentro da janela de cada transmissão agendada.', '/admin/transmissoes?novo=1', 'Agendar transmissão') }}
 {{ abas_tela('Transmissões', [('/admin/transmissoes', 'Transmissões', request.query_params.get('aba') != 'canal'), ('/admin/transmissoes?aba=canal', 'Canal do YouTube', request.query_params.get('aba') == 'canal')]) }}
-{% if not conf.canal %}<p class="msg alerta" role="status"><strong>Configure o canal:</strong> sem o ID do canal oficial no YouTube, o bloco “Transmissões” fica fora da página inicial e o “ao vivo” só aparece pelo botão “Iniciar transmissão”.</p>{% endif %}
+{% if not conf.canal %}<p class="msg alerta" role="status"><strong>Configure o canal:</strong> sem o canal oficial no YouTube, o bloco “Transmissões” fica fora da página inicial e o “ao vivo” só aparece pelo botão “Iniciar transmissão”. O canal e a chave ficam em <a href="/admin/youtube">Administração → YouTube</a>.</p>{% endif %}
 {% if request.query_params.get('aba') == 'canal' %}
 <section class="cx form-tela">
 <p>Com o ID do canal (começa com <code>UC</code>, 24 caracteres; em YouTube Studio → Configurações → Canal → Configurações avançadas), o sistema detecta sozinho a transmissão ao vivo — a cada 2 minutos, só dentro da janela de cada transmissão agendada abaixo (15 min antes até 4 h depois) — e registra uma vez por dia as gravações das transmissões do canal. Vídeos comuns do canal não entram.</p>
 {% if yt %}<p><small>Situação da integração: {{ yt }}</small></p>{% endif %}
-<form class="campos" method="post" action="/admin/transmissoes"><input type="hidden" name="csrf" value="{{ C }}"><label>Endereço público do canal (https) <input name="canal_url" value="{{ conf.canal_url or '' }}" size="40" placeholder="https://www.youtube.com/@…"></label> <label>ID do canal (UC…) <small>(vazio = descoberto pelo endereço)</small> <input name="canal" value="{{ conf.canal or '' }}"></label> <button class="btn sec" name="acao" value="config">Salvar</button></form></section>
+<p>Canal: {% if conf.canal %}<code>{{ conf.canal }}</code>{% if conf.canal_url %} · {{ conf.canal_url }}{% endif %}{% else %}<span class="chip alerta">não configurado</span>{% endif %}</p>
+<p><a class="btn sec" href="/admin/youtube">Configurar o YouTube (canal e chave)</a> <small>— num lugar só: vale para Transmissões, rodapé e bloco “Nas redes”.</small></p></section>
 {% else %}
 
 {% for t in itens %}<section class="cx"><h2>{% if t.ao_vivo %}<span class="chip erro">● AO VIVO</span> {% endif %}{{ t.titulo }}</h2><p>{{ t.tipo }} · {{ t.previsto_para|br if t.previsto_para else 'sem horário' }}{% if t.sessao %} · {{ t.sessao }}{% endif %}{% if t.encerrada_em %} · encerrada em {{ t.encerrada_em|br }}{% endif %}</p>

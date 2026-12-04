@@ -631,7 +631,8 @@ def identidade(request: Request, aba: str = 'dados', album: int = 0):
         extra = dict(extra, anteriores={'conheca': IMG.tem_anterior(ident, 'conheca')})
     elif aba == 'redes':
         redes = ident.get('redes_v2') or [{'tipo': next((k for k, v in F9.REDES.items() if v.lower() == n.lower()), 'outra'), 'url': url, 'ordem': (i + 1) * 10, 'conta': ''} for i, (n, url) in enumerate(ident.get('redes', []))]
-        extra = dict(redes=redes, tipos_rede=F9.REDES)
+        from . import canais as CA
+        extra = dict(redes=redes, tipos_rede=F9.REDES, geridas=CA.GERIDAS)
     elif aba == 'municipio':
         extra = dict(auto=municipio.automaticos(o['ibge']), manuais=municipio.manuais(b), ibge=o['ibge'])
     elif aba == 'fotos':

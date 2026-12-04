@@ -55,9 +55,9 @@ def pendencias(o):
     if not (mods.get('transm') or mods.get('audiencias')):
         out.append('o módulo Transmissões não está ativo para este órgão')
     if not ((db.cfg(b, 'transmissao', {}) or {}).get('canal') or '').strip():
-        out.append('falta o canal do YouTube em Transmissões → Canal do YouTube (endereço ou ID UC…)')
+        out.append('falta o canal do YouTube (Administração → YouTube)')
     if not chave(b):
-        out.append('falta a chave da YouTube Data API em Credenciais de API (só ela detecta o “ao vivo”; os últimos vídeos nas redes não precisam dela)')
+        out.append('falta a chave da YouTube Data API (Administração → YouTube; só ela detecta o “ao vivo”, os últimos vídeos não precisam dela)')
     return out
 
 def _get(caminho, params, key):

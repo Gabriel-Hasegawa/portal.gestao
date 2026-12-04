@@ -1,0 +1,27 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab with context %}{% from 'partials/credencial.html' import credencial %}{% block h1 %}YouTube{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ cab('Tudo do YouTube do órgão num lugar só. O canal informado aqui vale para o ícone no rodapé, os últimos vídeos no bloco “Nas redes” e a detecção do “ao vivo” em Transmissões.') }}
+{% if faltas %}<div class="msg alerta" role="status"><strong>Para funcionar por completo, falta:</strong><ul>{% for x in faltas %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+
+<section class="cx form-tela" aria-labelledby="h-canal"><h2 id="h-canal">1. Canal oficial</h2>
+{% if yt.canal %}<p><span class="chip ok">configurado</span> ID <code>{{ yt.canal }}</code>{% if yt.canal_url %} · <a href="{{ yt.canal_url }}" rel="noopener" target="_blank">{{ yt.canal_url }}</a>{% endif %}</p>{% else %}<p><span class="chip alerta">não configurado</span></p>{% endif %}
+<form class="campos" method="post" action="/admin/youtube"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="canal">
+<label>Endereço do canal (https) <small>ex.: https://www.youtube.com/@prefeitura — o ID é descoberto sozinho</small><input name="canal_url" value="{{ yt.canal_url }}" placeholder="https://www.youtube.com/@…"></label>
+<details><summary>Informar o ID do canal à mão (UC…)</summary><label>ID do canal <input name="canal" value="{{ yt.canal }}" placeholder="UC…"></label></details>
+<label class="opc"><input type="checkbox" name="mostrar" value="1" {{ 'checked' if yt.mostrar }}> Mostrar o YouTube no rodapé e os últimos vídeos no bloco “Nas redes”</label>
+<div class="acoes-form"><button class="btn">Salvar canal</button></div>
+<p class="legal">Para tirar o canal, apague o endereço e o ID e salve.</p></form></section>
+
+{{ credencial(x, C, chave_ok, '/admin/youtube', titulo='2. Chave da YouTube Data API (só para o “ao vivo”)') }}
+
+<section class="cx" aria-labelledby="h-sit"><h2 id="h-sit">3. Situação</h2>
+<dl class="cons-ficha">
+<dt>Ao vivo (Transmissões)</dt><dd>{% if not transm %}módulo Transmissões não ativo para este órgão{% elif live %}{{ live.inicio|br }} — <span class="chip {{ 'ok' if live.ok else 'erro' }}">{{ 'ok' if live.ok else 'falhou' }}</span> {{ live.mensagem }}{% else %}nenhuma verificação ainda{% endif %}</dd>
+<dt>Últimos vídeos (Nas redes)</dt><dd>{% if feed %}{{ feed.inicio|br }} — <span class="chip {{ 'ok' if feed.ok else 'erro' }}">{{ 'ok' if feed.ok else 'falhou' }}</span> {{ feed.mensagem }}{% else %}nenhuma coleta ainda{% endif %}</dd>
+</dl>
+{% if pode('config') %}<div class="acoes linha-btns">
+<form class="inline" method="post" action="/admin/integracoes/redes"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="volta" value="/admin/youtube"><button class="btn" name="acao" value="coletar" {{ 'disabled' if not yt.canal }}>Atualizar últimos vídeos agora</button></form>
+{% if transm %}<form class="inline" method="post" action="/admin/integracoes/youtube"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="volta" value="/admin/youtube"><button class="btn sec" name="acao" value="coletar" {{ 'disabled' if pend_live }}>Verificar o ao vivo agora</button></form>{% endif %}
+</div>{% endif %}
+<p class="legal">Agendamento das transmissões em <a href="/admin/transmissoes">Transmissões</a>. Detalhes técnicos das consultas em <a href="/admin/integracoes?fonte=youtube">Integrações</a>.</p></section>
+{% endblock %}

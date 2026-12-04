@@ -21,7 +21,7 @@ FONTES = {
 FONTES_ORGAO = {
     'youtube': {'nome': 'YouTube Data API v3 (transmissões)', 'so_chave': True,
                 'explica': 'Chave de API do Google Cloud do próprio órgão, com a YouTube Data API v3 ativada. Usada só para detectar a transmissão ao vivo e listar as gravações '
-                           'do canal oficial (informado em Transmissões). Os últimos vídeos no bloco “Nas redes” NÃO precisam dela (vêm do feed público do canal). '
+                           'do canal oficial (informado nesta tela). Os últimos vídeos no bloco “Nas redes” NÃO precisam dela (vêm do feed público do canal). '
                            'Restrinja a chave à YouTube Data API.'},
     'meta': {'nome': 'Meta Graph API (Instagram e Facebook)', 'so_chave': True,
              'explica': 'Cole o token gerado no Explorador da Graph API (botão “Generate Access Token”) junto com o ID e a chave secreta do app: o portal o torna '
