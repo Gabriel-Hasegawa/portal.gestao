@@ -3340,3 +3340,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - consultas.herdados/efetivos: código IBGE de todas as fontes vem do cadastro do órgão; CNPJ do PNCP vem de Dados do órgão; base/empresa da série mensal (financas) vêm da fonte Fiorilli.
 - Integrações mostra esses campos só para leitura com a origem; teste (ensaiar) e coleta (worker.rodar) usam sempre o valor da origem. Origem vazia: o campo volta a ser editável.
 - Testes: teste_fase9 ampliado; fase10, painel_admin, legislativo, cadastro_orgao ok; painel/transparência/fase8 com as mesmas falhas de antes (iguais no main).
+
+## 04/12/2026 — Redes sociais numa tela só (abas)
+- Administração → Redes sociais: abas Facebook e Instagram, YouTube e Outras redes (estas saíram de Dados do órgão). Menu com um item só; endereços antigos redirecionam.
+- Testes: integracoes_simples, fase9, pntp, painel_admin, legislativo, rodape, estrutura ok.
