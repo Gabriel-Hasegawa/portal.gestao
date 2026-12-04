@@ -3348,3 +3348,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 04/12/2026 — Fotos e vídeos com abas; e-SIC e Ouvidoria separados
 - Menu "Fotos e vídeos" (abas fotos/vídeos/câmeras). e-SIC e Ouvidoria com menus, filas, relatório e configuração próprios e link para o serviço no portal; atalho do portal separado (cfg atalho_esic_separado).
 - Testes: atendimento, painel_admin, vitrine, vitrine_tempo, pntp, fase10, menu_cidade, ajustes8, fase9 ok; teste_fluxos falha igual no main.
+
+## 04/12/2026 — Card único "Ouvidoria e e-SIC" no portal
+- Atalho da home: um card só, levando a /fale-conosco (botões distintos para Ouvidoria e e-SIC); migração em menus.semear (cfg atalho_atendimento).
+- Testes: atendimento, painel_admin, menu_cidade, cadastro_orgao ok.
