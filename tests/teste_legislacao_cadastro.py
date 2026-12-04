@@ -28,6 +28,12 @@ def site(req):
         return httpx.Response(200, content=PDF, headers={'content-type': 'application/pdf'})
     if req.url.path == '/volta':
         return httpx.Response(302, headers={'location': 'https://acervo.exemplo.test/lei10.pdf'})
+    if req.url.path == '/portal/download/legislacao/GRoxox/':
+        return httpx.Response(200, content=b'<meta http-equiv="refresh" content="0; url=/publicos/lei_10.pdf">', headers={'content-type': 'text/html; charset=utf-8'})
+    if req.url.path == '/publicos/lei_10.pdf':
+        return httpx.Response(200, content=PDF, headers={'content-type': 'application/pdf'})
+    if req.url.path == '/pagina':
+        return httpx.Response(200, content=b'<html><body>Pagina</body></html>', headers={'content-type': 'text/html'})
     if req.url.path == '/interno':
         return httpx.Response(302, headers={'location': 'https://intranet.exemplo.test/x.pdf'})
     return httpx.Response(404)
@@ -90,4 +96,11 @@ checa(caminho.is_file(), 'arquivo existe antes de apagar')
 pm.post('/admin/legislacao/apagar', data={'csrf': tok(pm, f"/admin/legislacao/{x['id']}"), 'id': str(x['id'])})
 checa(not db.um(PM, 'SELECT 1 FROM legislacao WHERE id=%s', (x['id'],)) and not caminho.exists(), 'apagar tira o ato e o arquivo')
 checa(anon.get(arq).status_code == 404, 'arquivo apagado: 404')
+# página que redireciona por meta refresh (portal antigo) e página sem documento (04/12/2026)
+checa(LA.baixar('https://acervo.exemplo.test/portal/download/legislacao/GRoxox/') == PDF, 'meta refresh seguido até o PDF')
+try:
+    LA.baixar('https://acervo.exemplo.test/pagina'); checa(False, 'página sem documento recusada')
+except ValueError as e:
+    checa('página do site' in str(e), 'mensagem de página sem documento')
+checa(LA.redirecionamento_html(b"<script>window.location.href='/a/b.pdf';</script>") == '/a/b.pdf', 'redirecionamento por script')
 print('ERROS:', len(erros), *erros, sep='\n' if erros else ' ')

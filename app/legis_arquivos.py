@@ -119,8 +119,31 @@ def baixar(url: str) -> bytes:
                     buf += parte
                     if len(buf) > LIMITE:
                         raise ValueError(f'arquivo maior que {LIMITE // 1048576} MB')
-                return bytes(buf)
+                html = 'html' in r.headers.get('content-type', '').lower() or bytes(buf[:200]).lstrip().startswith(b'<')
+            if html and not bytes(buf[:8]).startswith(b'%PDF-'):
+                # portais antigos (ex.: /portal/download/legislacao/<código>/) respondem uma página que redireciona por
+                # <meta http-equiv="refresh"> ou por script para o arquivo de verdade: segue esse endereço (04/12/2026)
+                destino = redirecionamento_html(bytes(buf[:300000]))
+                if not destino:
+                    raise ValueError('o link abre uma página do site, não o documento')
+                url = urljoin(url, destino)
+                continue
+            return bytes(buf)
     raise ValueError('redirecionamentos demais')
+
+_META = re.compile(r'''<meta[^>]+http-equiv\s*=\s*["']?refresh["']?[^>]*content\s*=\s*["']?\s*\d*\s*[;,]?\s*url\s*=\s*['"]?([^"'>\s]+)''', re.I)
+_META2 = re.compile(r'''<meta[^>]+content\s*=\s*["']?\s*\d*\s*[;,]\s*url\s*=\s*['"]?([^"'>\s]+)[^>]*http-equiv\s*=\s*["']?refresh''', re.I)
+_JS = re.compile(r'''(?:window\.|document\.)?location(?:\.href)?\s*(?:=|\.replace\(|\.assign\()\s*["']([^"']+)["']''', re.I)
+
+def redirecionamento_html(dados: bytes) -> str:
+    """Endereço de destino de uma página de redirecionamento (meta refresh ou location em script); '' se não houver."""
+    import html as H
+    t = dados.decode('utf-8', 'replace')
+    for rx in (_META, _META2, _JS):
+        m = rx.search(t)
+        if m:
+            return H.unescape(m.group(1)).strip()
+    return ''
 
 def marcar_externos(banco):
     """Põe na fila de download todo ato (importado ou cadastrado) cujo documento ainda é um link externo."""
