@@ -3392,3 +3392,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 04/12/2026 — Legislação: página do ato em duas colunas
 - Pedido do usuário: muito espaço vazio à direita na página do ato. Agora em tela larga (>=1000px): ementa e texto à esquerda, documento/relações à direita; celular: ementa, documento, relações, texto. Ato sem texto mostra aviso. Teste legislacao_cadastro ok; conferido no navegador.
+
+## 04/12/2026 — Página inicial: simetria dos blocos lado a lado
+- Pedido do usuário: Atos oficiais/Selos e Notícias/Paço com larguras diferentes. CSS no fim de portal.css: >=1000px pares com largura fixa (65/35 e 55/45, descontado o gap); <1000px um por linha. Conferido no navegador (1440 e 1100 px: 845/455 e 639/344 nas duas linhas).
