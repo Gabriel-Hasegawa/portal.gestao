@@ -1090,3 +1090,7 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .paco-acoes .btn{white-space:nowrap;justify-content:center;min-width:0}.paco-acoes .btn:first-child{grid-column:1/-1}
 .paco-acoes .btn:last-child:nth-child(2){grid-column:1/-1}
 @media (max-width:420px){.paco-info>div{grid-template-columns:1fr;gap:2px}.paco-acoes{grid-template-columns:1fr}.paco-acoes .btn{white-space:normal}}
+/* carrosséis (04/12/2026): com as setas visíveis, a barra de rolagem do trilho sai (ficava por baixo das setas);
+   o trilho continua rolando por toque, roda do mouse e teclado. Sem JavaScript as setas não aparecem e a barra fica. */
+.fileira:has(>.fil-nav:not([hidden]))>.fil-trilho{scrollbar-width:none}
+.fileira:has(>.fil-nav:not([hidden]))>.fil-trilho::-webkit-scrollbar{display:none}

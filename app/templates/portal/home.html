@@ -134,7 +134,7 @@
 {% elif b.chave == 'redes' and d.redes_feed and not defeso %}
 <section class="redes-feed" aria-labelledby="h-redes"><div class="cab"><h2 id="h-redes">Nas redes</h2></div>
 {% call fileira_cartoes(d.redes_feed[:6]|length, 'Publicações nas redes', 'fil-redes', tag='ul', classe='feed') %}{% for x in d.redes_feed[:6] %}<li><a href="{{ x.link }}">{% if x.img %}<img src="{{ x.img }}" alt="" loading="lazy">{% endif %}<span class="r">{{ icone('rede_' ~ x.rede, 16) }}{{ {'youtube': 'YouTube', 'instagram': 'Instagram', 'facebook': 'Facebook'}[x.rede] }}{% if x.quando %} · {{ x.quando[8:10] }}/{{ x.quando[5:7] }}/{{ x.quando[:4] }}{% endif %}</span><span class="t">{{ x.texto|truncate(110) or 'Ver publicação' }}</span></a></li>{% endfor %}{% endcall %}
-<p class="legal">Publicações das contas oficiais, lidas pelas APIs oficiais das redes. As imagens são servidas por este portal.</p></section>
+</section>
 
 {% elif b.chave == 'sede' and not d.sede_junto %}
 {{ cartao_paco() }}
