@@ -3386,3 +3386,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 04/12/2026 — Mapa: localização da sede e Como chegar nas unidades
 - Pedido do usuário: estender o mapa às unidades/secretarias, identificando por latitude e longitude. Unidades já tinham lat/lon (aba Contatos e horários); ganharam Como chegar (rota OSM) na página e ver no mapa na lista. Sede ganhou latitude/longitude (identidade.sede.lat/lon). Testes: sede_dados, estrutura, cadastro_orgao, ajustes8 ok.
+
+## 04/12/2026 — Legislação: download pelo redirecionamento do site antigo
+- Pedido do usuário: Leis Complementares importadas (53, links www.bora.sp.gov.br/portal/download/legislacao/<código>/) não baixavam. Causa: o link devolve página HTML com meta refresh para /publicos/....pdf. legis_arquivos.baixar segue meta refresh/location (mesmas checagens). Testado com 2 links reais (PDF ok). Teste legislacao_cadastro ok.
