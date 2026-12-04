@@ -3383,3 +3383,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 04/12/2026 — Dados do órgão: aba Sede
 - Pedido do usuário: em Dados do órgão, uma aba para mais informações da sede (nome do prédio, inauguração, descrição etc.) que completam o cartão da sede. Campos em identidade.sede (titulo, predio, inaugurada, endereco, descricao, acessibilidade, mapa, foto); título saiu de Dados e textos. Cartão da home e Fale conosco usam os dados. Testes: sede_dados, cadastro_orgao, ajustes8, rodape, estrutura, painel_admin ok.
+
+## 04/12/2026 — Mapa: localização da sede e Como chegar nas unidades
+- Pedido do usuário: estender o mapa às unidades/secretarias, identificando por latitude e longitude. Unidades já tinham lat/lon (aba Contatos e horários); ganharam Como chegar (rota OSM) na página e ver no mapa na lista. Sede ganhou latitude/longitude (identidade.sede.lat/lon). Testes: sede_dados, estrutura, cadastro_orgao, ajustes8 ok.
