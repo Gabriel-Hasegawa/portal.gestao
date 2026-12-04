@@ -3352,3 +3352,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 04/12/2026 — Card único "Ouvidoria e e-SIC" no portal
 - Atalho da home: um card só, levando a /fale-conosco (botões distintos para Ouvidoria e e-SIC); migração em menus.semear (cfg atalho_atendimento).
 - Testes: atendimento, painel_admin, menu_cidade, cadastro_orgao ok.
+
+## 04/12/2026 — Vídeos da página inicial: galeria com envio ao portal, Transmissões só ao vivo
+- Pedido: três seções mostravam vídeo do YouTube (Nas redes, Transmissões, Galeria). Agora: Nas redes = feed do YouTube; Transmissões = só enquanto ao vivo; Galeria = vídeos enviados pelo painel (MP4/WEBM ≤300 MB, pedaços de 8 MB, capa de um quadro, /midia com Range). Migração 057. Links antigos do YouTube listados à parte no painel para apagar.
+- Testes: vitrine (seção de vídeos reescrita), legislativo (bloco ao vivo), vitrine_tempo, fase9, painel_admin ok; demais suítes iguais ao main.
