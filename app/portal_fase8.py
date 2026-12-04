@@ -145,6 +145,23 @@ def legislacao_csv(request: Request):
     w.writeheader(); [w.writerow(x) for x in regs]
     return Response('﻿' + buf.getvalue(), media_type='text/csv; charset=utf-8', headers={'Content-Disposition': f'attachment; filename="{o["slug"]}-legislacao.csv"'})
 
+@r.get('/legislacao/arquivo/{nome}')
+def legislacao_arquivo(request: Request, nome: str, baixar: str = ''):
+    """Documento do ato guardado no repositório do portal (04/12/2026); só arquivo ligado a um ato da Legislação."""
+    from fastapi.responses import FileResponse
+    from . import legis_arquivos as LA
+    o = request.state.orgao
+    f = LA.caminho(o, nome)
+    x = db.um(o['banco'], 'SELECT tipo, numero, ano FROM legislacao WHERE pdf_url=%s', (LA.PREFIXO + nome,)) if f else None
+    if not x:
+        raise HTTPException(404)
+    ext = nome.rsplit('.', 1)[1]
+    import unicodedata
+    base = unicodedata.normalize('NFKD', F.rotulo(x)).encode('ascii', 'ignore').decode()
+    base = re.sub(r'[^A-Za-z0-9]+', '-', base).strip('-') or 'ato'
+    disp = 'attachment' if baixar else 'inline'
+    return FileResponse(f, media_type=LA.TIPOS[ext], headers={'Content-Disposition': f'{disp}; filename="{base}.{ext}"', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff'})
+
 @r.get('/legislacao/{lid}')
 def ato(request: Request, lid: int):
     ctx = ctx_orgao(request); b = ctx['orgao']['banco']
@@ -154,7 +171,10 @@ def ato(request: Request, lid: int):
     if not x:
         raise HTTPException(404, 'Ato não encontrado.')
     x['situacao'] = F.situacao(b, lid)
-    return templates.TemplateResponse(request, 'portal/legislacao_ato.html', dict(ctx, x=x, relacoes=F.relacoes_do(b, lid), rotulo=F.rotulo, legal_txt=LEG_BASE))
+    from . import legis_arquivos as LA
+    ext = LA.ext_de(x['pdf_url'])
+    doc = {'local': LA.local(x['pdf_url']), 'rotulo': LA.ROTULO.get(ext, ext.upper()), 'tamanho': LA.tamanho_txt(x.get('arquivo_tamanho'))}
+    return templates.TemplateResponse(request, 'portal/legislacao_ato.html', dict(ctx, x=x, doc=doc, relacoes=F.relacoes_do(b, lid), rotulo=F.rotulo, legal_txt=LEG_BASE))
 
 # ---------- atendimento: destinos próprios (cada um em uma única barra) ----------
 @r.get('/fale-conosco')

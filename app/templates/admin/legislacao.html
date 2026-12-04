@@ -1,0 +1,21 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, vazio with context %}{% block h1 %}Legislação{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ cab('Leis, decretos, portarias e resoluções da página /legislacao. Os atos publicados no Diário Oficial do portal entram sozinhos. Aqui você cadastra os demais — por exemplo, quando o Diário é de outra plataforma — e o acervo antigo trazido em Dados antigos (importar). O documento de cada ato fica guardado no próprio portal.', '/admin/legislacao/novo', 'Cadastrar ato') }}
+<section class="cx"><form class="campos" method="get" action="/admin/legislacao" role="search"><div class="grade2">
+<label>Buscar (ementa ou número)<input name="q" value="{{ f.q }}" maxlength="80"></label>
+<label>Tipo<select name="tipo"><option value="">Todos</option>{% for t in tipos %}<option {{ 'selected' if f.tipo == t }}>{{ t }}</option>{% endfor %}</select></label>
+<label>Origem<select name="origem"><option value="">Todas</option>{% for k, n in origens.items() %}<option value="{{ k }}" {{ 'selected' if f.origem == k }}>{{ n }} ({{ cont.get(k, 0) }})</option>{% endfor %}</select></label></div>
+<div class="acoes-form"><button class="btn sec">Filtrar</button></div></form></section>
+{% if externos or pendentes %}<section class="cx"><h2>Documentos guardados no portal</h2>
+<p>{% if externos %}<strong>{{ externos }}</strong> ato(s) ainda apontam para documento em outro site{% if pendentes %} ({{ pendentes }} na fila de download, que o sistema avança a cada minuto){% endif %}. Ao baixar, o documento passa a ficar no repositório do portal e o link do ato muda para ele; o endereço de origem fica só registrado.{% else %}{{ pendentes }} documento(s) na fila de download.{% endif %}</p>
+<form method="post" action="/admin/legislacao/baixar"><input type="hidden" name="csrf" value="{{ C }}"><button class="btn">Baixar agora para o portal</button></form>
+{% if falhas %}<details><summary>{{ falhas|length }} documento(s) que não foi possível baixar</summary><ul>{% for x in falhas %}<li><a href="/admin/legislacao/{{ x.id }}">{{ rotulo(x) }}</a>: {{ x.baixar_erro }}</li>{% endfor %}</ul>
+<p class="legal">Abra o ato e envie o arquivo pelo painel, ou corrija o link e salve.</p></details>{% endif %}</section>{% endif %}
+{% if itens %}<div class="tabela"><table><caption class="sr">Atos da Legislação</caption><thead><tr><th scope="col">Ato</th><th scope="col">Data</th><th scope="col">Origem</th><th scope="col">Documento</th></tr></thead><tbody>
+{% for x in itens %}<tr><td><a href="/admin/legislacao/{{ x.id }}"><strong>{{ rotulo(x) }}</strong></a><br><small>{{ x.ementa[:160] }}{{ '…' if x.ementa|length > 160 }}</small></td>
+<td>{{ x.data|br if x.data else '—' }}</td><td><span class="chip {{ 'ok' if x.origem == 'diario' }}">{{ origens[x.origem] }}</span></td>
+<td>{% if x.pdf_url.startswith('/legislacao/arquivo/') %}<span class="chip ok">no portal</span> <small>{{ tam(x.arquivo_tamanho) }}</small>{% elif x.pdf_url.startswith('/diario/') %}<span class="chip ok">edição do Diário</span>{% elif x.pdf_url %}<span class="chip alerta">{{ 'na fila' if x.baixar else 'link externo' }}</span>{% else %}<span class="chip">sem documento</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% if itens|length == 300 %}<p class="legal">Mostrando os 300 mais recentes: use a busca.</p>{% endif %}
+{% else %}{{ vazio('Nenhum ato encontrado.', '/admin/legislacao/novo', 'Cadastrar ato') }}{% endif %}
+<p class="legal">Para trazer muitos atos de uma vez, use <a href="/admin/importar">Dados antigos (importar)</a>, modelo “legislacao”, e marque “Baixar os documentos para o portal”.</p>
+{% endblock %}

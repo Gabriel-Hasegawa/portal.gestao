@@ -200,6 +200,14 @@ def portal_antigo_tick():
     except Exception:
         traceback.print_exc()
 
+def legislacao_tick():
+    """Legislação (04/12/2026): baixa para o repositório do portal os documentos na fila (por até 30 s a cada minuto)."""
+    try:
+        from . import legis_arquivos
+        legis_arquivos.tick(30)
+    except Exception:
+        traceback.print_exc()
+
 def cameras_tick(estado):
     """Câmeras ao vivo: mantém o conversor de vídeo igual às câmeras ativas (a cada minuto; avisa só quando muda)."""
     from . import vitrine as VT
@@ -242,6 +250,7 @@ def main():
         diario_externo_tick(datetime.now())
         atendimento_tick(datetime.now())
         portal_antigo_tick()
+        legislacao_tick()
         cameras_tick(cam)
         time.sleep(60)
 

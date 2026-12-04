@@ -1041,3 +1041,22 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .un-thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}.un-card:hover .un-thumb img{transform:scale(1.03)}
 .un-thumb.vazio{display:flex;align-items:center;justify-content:center;aspect-ratio:16/7;color:var(--cor);font-weight:800;font-size:2rem;letter-spacing:.04em;text-decoration:none}
 @media (prefers-reduced-motion:reduce){.un-thumb img{transition:none}.un-card:hover .un-thumb img{transform:none}}
+/* Leitura do ato da Legislação (04/12/2026) */
+.ato-leg{display:flex;flex-direction:column;gap:22px;max-width:900px}
+.ato-cab{border:1px solid var(--bd);border-radius:18px;padding:22px 24px;background:linear-gradient(180deg,var(--cor-clara),#fff 75%)}
+.ato-tipo{margin:0;font-size:var(--fs-meta);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--cor)}
+.ato-cab h1{margin:4px 0 10px}
+.ato-sit{margin:0 0 12px}
+.ato-meta{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0}.ato-meta div{display:flex;flex-direction:column}.ato-meta dt{font-size:var(--fs-meta);color:var(--sub)}.ato-meta dd{margin:0;font-weight:600}
+.ato-leg h2{font-size:var(--fs-h3);margin:0 0 10px}
+.ato-ementa p{margin:0;padding:14px 18px;border-left:4px solid var(--cor);background:#F4F7F9;border-radius:0 12px 12px 0;font-size:var(--fs-desc);line-height:1.6}
+.ato-doc-cx{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;padding:16px 18px;border:1px solid var(--bd);border-radius:14px}
+.ato-doc-ic{flex:0 0 auto;width:52px;height:52px;border-radius:12px;display:grid;place-items:center;background:var(--cor-clara);color:var(--cor)}
+.ato-doc-txt{flex:1 1 220px;display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}.ato-doc-txt small{color:var(--sub);font-size:var(--fs-meta)}
+.ato-doc-acoes{display:flex;flex-wrap:wrap;gap:8px}
+.ato-rel ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ato-rel li{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;padding:10px 14px;border:1px solid var(--bd);border-radius:12px}
+.ato-rel-tipo{font-size:var(--fs-meta);font-weight:700;color:var(--cor);min-width:150px}
+.ato-rel a{display:flex;flex-direction:column;gap:2px;flex:1 1 260px;color:var(--tx);text-decoration:none}.ato-rel a strong{color:var(--cor);text-decoration:underline}.ato-rel small{color:var(--sub)}
+.ato-texto .texto-rico{max-width:72ch;line-height:1.75}.ato-texto .texto-rico p{margin:0 0 12px}.ato-texto .ato-art{margin-top:18px}
+@media print{.ato-doc-acoes,.ato-leg>.acoes,.migalha{display:none}.ato-cab{background:none}}

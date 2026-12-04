@@ -1,11 +1,34 @@
 {% extends 'portal/base.html' %}
+{# Leitura do ato (04/12/2026): cabeçalho com tipo, número, situação e datas; ementa em destaque; documento oficial
+   guardado no portal (abrir/baixar) ou a edição do Diário; relações com outros atos; texto integral em coluna de leitura. #}
 {% block titulo %}{{ rotulo(x) }} — Legislação — {{ ident.nome }}{% endblock %}
 {% block conteudo %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/legislacao">Legislação</a><span aria-hidden="true">›</span><span aria-current="page">{{ rotulo(x) }}</span></nav>
-<h1>{{ rotulo(x) }}</h1><p class="intro" style="margin-bottom:6px">{{ x.ementa }}</p>
-<p><span class="chip {{ 'ok' if x.situacao == 'vigente' else 'erro' if x.situacao == 'revogada' else 'alerta' }}">{{ x.situacao }}</span>{% if x.data %} · publicado em {{ x.data|br }}{% endif %}</p>
-<div class="acoes">{% if x.pdf_url %}<a class="btn" href="{{ x.pdf_url }}">PDF assinado da edição{% if x.edicao %} nº {{ x.edicao }}{% endif %}</a>{% endif %}<a class="btn sec" href="/legislacao">Toda a legislação</a></div>
-{% if relacoes %}<section class="secao caixa" aria-labelledby="h-rel" style="margin-top:20px"><h2 id="h-rel">Relação com outros atos</h2><ul class="itens">{% for r in relacoes %}<li>{{ r.rot|capitalize }} <a href="/legislacao/{{ r.ato.id }}">{{ rotulo(r.ato) }}</a> — {{ r.ato.ementa[:120] }}</li>{% endfor %}</ul></section>{% endif %}
-{% if x.texto %}<section class="secao" aria-labelledby="h-txt"><h2 id="h-txt">Texto integral</h2><div class="texto">{% for par in x.texto.split('\n') if par.strip() %}<p>{{ par }}</p>{% endfor %}</div></section>{% endif %}
+<article class="ato-leg">
+<header class="ato-cab">
+<p class="ato-tipo">{{ x.tipo }}</p>
+<h1>{{ rotulo(x) }}</h1>
+<p class="ato-sit"><span class="chip {{ 'ok' if x.situacao == 'vigente' else 'erro' if x.situacao == 'revogada' else 'alerta' }}">{{ {'vigente': 'Em vigor', 'alterada': 'Em vigor, com alterações', 'revogada': 'Revogada'}[x.situacao] }}</span></p>
+<dl class="ato-meta">
+{% if x.data %}<div><dt>Publicação</dt><dd>{{ x.data|br }}</dd></div>{% endif %}
+{% if x.origem == 'diario' %}<div><dt>Diário Oficial</dt><dd>Edição nº {{ x.edicao }}{% if x.pagina %}, página {{ x.pagina }}{% endif %}</dd></div>{% endif %}
+<div><dt>Fonte</dt><dd>{{ {'diario': 'Diário Oficial eletrônico', 'importado': 'Acervo de legislação', 'cadastro': 'Cadastro da ' ~ ('Câmara' if leg else 'Prefeitura')}[x.origem] }}</dd></div>
+</dl>
+</header>
+<section class="ato-ementa" aria-labelledby="h-ementa"><h2 id="h-ementa">Ementa</h2><p>{{ x.ementa }}</p></section>
+{% if x.pdf_url %}<section class="ato-doc" aria-labelledby="h-doc"><h2 id="h-doc">Documento oficial</h2>
+{% if doc.local %}<div class="ato-doc-cx"><span class="ato-doc-ic" aria-hidden="true">{{ icone('diario', 30) }}</span><span class="ato-doc-txt"><strong>{{ rotulo(x) }}</strong><small>{{ doc.rotulo }}{% if doc.tamanho %} · {{ doc.tamanho }}{% endif %}</small></span>
+<span class="ato-doc-acoes"><a class="btn" href="{{ x.pdf_url }}" target="_blank" rel="noopener">Abrir o documento<span class="sr"> (abre em nova aba)</span></a><a class="btn sec" href="{{ x.pdf_url }}?baixar=1" download>Baixar</a></span></div>
+{% elif x.pdf_url.startswith('/diario/') %}<div class="ato-doc-cx"><span class="ato-doc-ic" aria-hidden="true">{{ icone('diario', 30) }}</span><span class="ato-doc-txt"><strong>Edição nº {{ x.edicao }} do Diário Oficial</strong><small>PDF assinado digitalmente{% if x.pagina %} · o ato está na página {{ x.pagina }}{% endif %}</small></span>
+<span class="ato-doc-acoes"><a class="btn" href="{{ x.pdf_url }}" target="_blank" rel="noopener">Abrir a edição<span class="sr"> (abre em nova aba)</span></a></span></div>
+{% else %}<div class="ato-doc-cx"><span class="ato-doc-ic" aria-hidden="true">{{ icone('diario', 30) }}</span><span class="ato-doc-txt"><strong>Documento em outro site</strong><small>{{ x.pdf_url.split('/')[2] }}</small></span>
+<span class="ato-doc-acoes"><a class="btn" href="{{ x.pdf_url }}" target="_blank" rel="noopener">Abrir o documento<span class="sr"> (abre outro site em nova aba)</span></a></span></div>{% endif %}
+</section>{% endif %}
+{% if relacoes %}<section class="ato-rel" aria-labelledby="h-rel"><h2 id="h-rel">Relação com outros atos</h2><ul>{% for r in relacoes %}<li><span class="ato-rel-tipo">{{ r.rot|capitalize }}</span><a href="/legislacao/{{ r.ato.id }}"><strong>{{ rotulo(r.ato) }}</strong><small>{{ r.ato.ementa[:160] }}{{ '…' if r.ato.ementa|length > 160 }}</small></a></li>{% endfor %}</ul></section>{% endif %}
+{% if x.html or x.texto %}<section class="ato-texto" aria-labelledby="h-txt"><h2 id="h-txt">Texto integral</h2>
+{% if x.html %}<div class="texto-rico">{{ x.html|rico }}</div>{% else %}<div class="texto-rico">{% for par in x.texto.split('\n') if par.strip() %}{% set p = par.strip() %}{% if p[:4]|lower in ('art.', 'art ') %}<p class="ato-art">{{ p }}</p>{% else %}<p>{{ p }}</p>{% endif %}{% endfor %}</div>{% endif %}
+<p class="legal">Texto para consulta. Vale o publicado no documento oficial.</p></section>{% endif %}
+<div class="acoes"><a class="btn sec" href="/legislacao">{{ icone('seta', 18, 'seta-esq') }} Toda a legislação</a></div>
+</article>
 <p class="legal legal-topo"><strong>Base legal:</strong> {{ legal_txt }}</p>
 {% endblock %}

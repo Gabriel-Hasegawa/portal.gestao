@@ -1,0 +1,31 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import voltar, acoes with context %}{% from 'partials/editor.html' import editor %}
+{% block h1 %}{{ rotulo(x) if x else 'Cadastrar ato' }}{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}{% set trava = x and x.origem == 'diario' %}
+{{ voltar('/admin/legislacao') }}
+{% if x %}<p><span class="chip {{ 'ok' if x.origem == 'diario' }}">{{ origens[x.origem] }}</span>{% if x.criado_por %} · cadastrado por {{ x.criado_por }}{% endif %} · <a href="/legislacao/{{ x.id }}" target="_blank" rel="noopener">ver no portal ↗</a></p>{% endif %}
+{% if trava %}<section class="cx"><p>Este ato veio do <strong>Diário Oficial do portal</strong> (edição nº {{ x.edicao }}{% if x.pagina %}, página {{ x.pagina }}{% endif %}) e não é editado aqui: para corrigir, publique uma retificação no Diário.</p>
+<p><strong>Ementa:</strong> {{ x.ementa }}</p>{% if relacoes %}<ul>{% for r in relacoes %}<li>{{ r.rot|capitalize }} {{ rotulo(r.ato) }}</li>{% endfor %}</ul>{% endif %}</section>
+{% else %}
+<section class="cx form-tela"><form class="campos" method="post" action="/admin/legislacao/salvar" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}">{% if x %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}
+<h2>Identificação</h2>
+<div class="grade2"><label>Tipo<select name="tipo" required>{% for t in tipos %}<option {{ 'selected' if x and x.tipo == t }}>{{ t }}</option>{% endfor %}</select></label>
+<label>Número (só algarismos)<input name="numero" value="{{ x.numero if x else '' }}" inputmode="numeric" pattern="[0-9.]+" maxlength="12" required></label></div>
+<div class="grade2"><label>Ano<input name="ano" type="number" min="1800" max="2100" value="{{ x.ano if x and x.ano else '' }}" required></label>
+<label>Data de publicação<input name="data" type="date" value="{{ x.data if x and x.data else '' }}"></label></div>
+<label>Ementa (resumo oficial do ato)<textarea name="ementa" rows="3" maxlength="2000" required>{{ x.ementa if x else '' }}</textarea></label>
+<h2>Documento oficial</h2>
+{% if x and x.pdf_url %}<p>{% if local(x.pdf_url) %}<span class="chip ok">guardado no portal</span> <a href="{{ x.pdf_url }}" target="_blank" rel="noopener">abrir ({{ ext(x.pdf_url)|upper }}{% if x.arquivo_tamanho %}, {{ tam(x.arquivo_tamanho) }}{% endif %})</a>{% if x.link_origem %}<br><small>Baixado de: {{ x.link_origem }}</small>{% endif %}
+{% else %}<span class="chip alerta">link externo</span> <a href="{{ x.pdf_url }}" target="_blank" rel="noopener">{{ x.pdf_url[:90] }}</a>{% if x.baixar %} <small>(na fila de download)</small>{% elif x.baixar_erro %}<br><small>Não foi possível baixar: {{ x.baixar_erro }}</small>{% endif %}{% endif %}</p>
+<label class="marca"><input type="checkbox" name="remover_arquivo" value="1"> Tirar o documento atual (ao salvar, fica o arquivo ou o link informado abaixo)</label>{% endif %}
+<label>Enviar o arquivo ({{ aceitos }}; PDF até 40 MB){% if x and x.pdf_url %} — substitui o atual{% endif %}<input type="file" name="arquivo" accept=".pdf,.docx,.odt,.png,.jpg,.jpeg,.webp,application/pdf"></label>
+<label>Ou o link do documento em outro site (https://…)<input name="link" inputmode="url" value="{{ x.pdf_url if x and x.pdf_url.startswith('https://') else '' }}" placeholder="https://"></label>
+<label class="marca"><input type="checkbox" name="baixar_link" value="1" checked> Baixar o documento do link e guardar no portal (o link do ato passa a ser o do portal)</label>
+<h2>Texto integral (opcional)</h2>
+{{ editor('Texto do ato', x.html if x else '', x.texto if x else '', 'texto', 10) }}
+<h2>Relação com outros atos (opcional)</h2>
+<label>Um por linha: <code>altera: Lei 12/2020</code>, <code>revoga: Decreto 5/2019</code> ou <code>regulamenta: Lei Complementar 3/2018</code>. O ato citado precisa estar na Legislação.<textarea name="relacoes" rows="3">{{ relacoes_txt }}</textarea></label>
+{{ acoes('Salvar' if x else 'Cadastrar e publicar', '/admin/legislacao') }}</form></section>
+{% if x %}<section class="cx"><h2>Apagar</h2><form method="post" action="/admin/legislacao/apagar"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}">
+<p>Tira o ato da Legislação do portal e apaga o documento guardado. Use só para cadastro feito por engano; ato revogado continua na lista, marcado como revogado.</p><button class="btn perigo">Apagar este ato</button></form></section>{% endif %}
+{% endif %}
+{% endblock %}

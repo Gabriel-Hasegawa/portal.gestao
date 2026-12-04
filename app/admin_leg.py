@@ -3,6 +3,7 @@ com votação nominal, julgamento de contas, diárias, transmissões, participa�
 Mesmo código para qualquer órgão; as telas do Legislativo só aparecem para órgãos do tipo legislativo."""
 import re
 from datetime import date, datetime
+from fastapi.concurrency import run_in_threadpool
 from fastapi import APIRouter, Request, HTTPException
 from psycopg.types.json import Jsonb
 from . import config, db, legislativo as L, importar, aprovacao as AP
@@ -875,6 +876,11 @@ async def importar_post(request: Request):
     if len(dados) > 5 * 1024 * 1024:
         return ir('/admin/importar', 'Arquivo maior que 5 MB.', request)
     rel = importar.importar(b, f['modelo'], dados, simular=f.get('acao') != 'gravar', quem=u['nome'], arquivo=arq.filename)
+    if f['modelo'] == 'legislacao' and rel['gravadas'] and not rel['simulacao'] and f.get('baixar_docs') == '1':
+        from . import legis_arquivos as LA  # 04/12/2026: documentos dos links vão para o repositório do portal
+        rel['fila_docs'] = LA.marcar_externos(b)
+        rel['baixados'], rel['falhas_docs'] = await run_in_threadpool(LA.processar, request.state.orgao, 40)
+        rel['resta_docs'] = LA.pendentes(b)
     if f['modelo'] == 'votos' and rel['gravadas']:
         importar.votacoes_importadas_tramitar(b)
     auditar(request, f"Importação {f['modelo']}: {rel['gravadas']} de {rel['linhas']} ({'simulação' if rel['simulacao'] else 'gravado'})")
