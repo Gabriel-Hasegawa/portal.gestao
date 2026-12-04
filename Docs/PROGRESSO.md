@@ -3319,3 +3319,4 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 04/12/2026 — Estrutura organizacional (anadelson 3c6cdb1) + miniatura
 - Mesclado 3c6cdb1 (portal das secretarias/departamentos, /estrutura, /admin/estrutura, migração 055) e acrescentada a miniatura (thumbnail) do cartão de cada unidade: campo na aba Dados, migração 056; sem miniatura usa a foto da unidade, sem as duas mostra a sigla.
 - Testes em banco descartável: estrutura, ajustes8, fase10, pntp, painel_admin, fase9, conheca_lote, menu_cidade, ativacao, usuarios_dados — ok. Implantado na gestão; nós (ex.: pmbora) recebem com o pacote novo + instalar.sh.
+- 04/12/2026: atualização de nó já instalado em uma linha — deploy/no/atualizar.sh (sem perguntas: backup, imagem, banco/app/migrações, worker, ativador, aviso à gestão) e quadro "Atualizar este nó" no console (link de uso único só do código, sem segredos). Testes: teste_instalacao, teste_atualizar_no.sh.
