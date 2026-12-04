@@ -24,9 +24,9 @@ FONTES_ORGAO = {
                            'do canal oficial (informado em Transmissões). Os últimos vídeos no bloco “Nas redes” NÃO precisam dela (vêm do feed público do canal). '
                            'Restrinja a chave à YouTube Data API.'},
     'meta': {'nome': 'Meta Graph API (Instagram e Facebook)', 'so_chave': True,
-             'explica': 'Token da PÁGINA do Facebook do órgão (de longa duração), gerado no app da Meta. Ao salvar, o portal confere de qual página ele é, descobre '
-                        'sozinho o ID da página e o do Instagram vinculado e mostra até quando a Meta libera o acesso. Usado só para mostrar no portal as últimas '
-                        'publicações; as miniaturas ficam no próprio portal.'},
+             'explica': 'Cole o token gerado no Explorador da Graph API (botão “Generate Access Token”) junto com o ID e a chave secreta do app: o portal o torna '
+                        'permanente, lista as páginas que você administra para escolher a do órgão e descobre sozinho o Instagram vinculado. Também aceita o token '
+                        'da página já pronto. Usado só para mostrar no portal as últimas publicações; as miniaturas ficam no próprio portal.'},
 }
 
 class SemChave(Exception):
@@ -216,6 +216,91 @@ def meta_conta(token):
         except Exception:
             pass
     return out
+
+def _json(r):
+    try:
+        d = r.json()
+        return d if isinstance(d, dict) else {}
+    except ValueError:
+        return {}
+
+def meta_preparar(token, app_id='', app_secret=''):
+    """Aceita o token como vier do Explorador da Graph API (04/12/2026). Devolve ('pagina', None) se já for token de página,
+    ou ('paginas', [{id, nome, token, instagram}]) com os tokens das páginas que o usuário administra. Token de usuário curto
+    (1 h) precisa do ID e da chave secreta do app, usados uma vez para trocá-lo por um de longa duração (os tokens de página
+    tirados dele não expiram) e descartados. Levanta ValueError com a explicação. Substituível nos testes."""
+    import re, time, httpx
+    if app_id and not re.fullmatch(r'\d{5,20}', app_id):
+        raise ValueError('o ID do app tem só números (no painel do app: Configurações → Básico)')
+    if app_secret and not re.fullmatch(r'[0-9a-fA-F]{32}', app_secret):
+        raise ValueError('a chave secreta do app tem 32 letras e números (no painel do app: Configurações → Básico → Chave secreta do app → Mostrar)')
+    if bool(app_id) != bool(app_secret):
+        raise ValueError('informe o ID e a chave secreta do app juntos (ou nenhum dos dois)')
+    with httpx.Client(timeout=20, headers={'User-Agent': config.USER_AGENT, 'Accept': 'application/json'}) as c:
+        r = c.get(f'{GRAPH}/me', params={'fields': 'id,name,category', 'access_token': token})
+        d = _json(r)
+        if r.status_code == 200 and 'id' in d:
+            return 'pagina', None
+        e = d.get('error') or {}
+        if e.get('code') == 190:
+            raise ValueError('a Meta diz que o token é inválido ou expirou: gere outro no Explorador da Graph API')
+        if e.get('code') != 100:
+            raise ValueError(f'a Meta recusou o token (HTTP {r.status_code}{", código " + str(e.get("code")) if e.get("code") else ""})')
+        if app_id:  # token de usuário → longa duração
+            x = c.get(f'{GRAPH}/oauth/access_token', params={'grant_type': 'fb_exchange_token', 'client_id': app_id, 'client_secret': app_secret, 'fb_exchange_token': token})
+            xd = _json(x)
+            if x.status_code != 200 or not xd.get('access_token'):
+                raise ValueError('a Meta recusou o ID ou a chave secreta do app: confira se são do mesmo app escolhido no Explorador quando o token foi gerado')
+            token = xd['access_token']
+        else:
+            dbg = _json(c.get(f'{GRAPH}/debug_token', params={'input_token': token, 'access_token': token})).get('data') or {}
+            exp = dbg.get('expires_at') or 0
+            if exp and exp - time.time() < 3 * 86400:
+                raise ValueError('este token do Explorador dura só cerca de 1 hora. Informe também o ID e a chave secreta do app (developers.facebook.com → '
+                                 'seu app → Configurações → Básico): o portal o transforma em permanente')
+        a = c.get(f'{GRAPH}/me/accounts', params={'fields': 'id,name,access_token,instagram_business_account{id,username}', 'limit': 100, 'access_token': token})
+        if a.status_code != 200:  # sem a permissão do Instagram, o campo derruba a consulta: tenta sem ele
+            a = c.get(f'{GRAPH}/me/accounts', params={'fields': 'id,name,access_token', 'limit': 100, 'access_token': token})
+        if a.status_code != 200:
+            raise ValueError(f'não consegui listar as suas páginas (HTTP {a.status_code}): gere o token com as permissões pages_show_list e pages_read_engagement')
+        pags = [{'id': str(p['id']), 'nome': (p.get('name') or '')[:120], 'token': p['access_token'],
+                 'instagram': ((p.get('instagram_business_account') or {}).get('username') or '')[:60]}
+                for p in _json(a).get('data', []) if isinstance(p, dict) and p.get('id') and p.get('access_token')]
+    if not pags:
+        raise ValueError('nenhuma página liberada para esse token. Ao gerar o token, clique em “Editar acesso” e marque a página do órgão '
+                         '(e confira se o seu perfil administra a página)')
+    return 'paginas', pags
+
+ESCOLHA_MIN = 15
+
+def guardar_escolha(banco, pags):
+    """Páginas encontradas no token, para o administrador escolher (cifradas, valem 15 min)."""
+    from datetime import datetime, timedelta, timezone
+    db.set_cfg(banco, 'meta_escolha', {'dados': cifrar('paginas', json.dumps(pags)), 'ate': (datetime.now(timezone.utc) + timedelta(minutes=ESCOLHA_MIN)).isoformat()})
+
+def _escolha(banco):
+    from datetime import datetime, timezone
+    e = db.cfg(banco, 'meta_escolha', {}) or {}
+    if not e.get('dados') or datetime.fromisoformat(e['ate']) < datetime.now(timezone.utc):
+        return None
+    d = decifrar(e['dados'])
+    try:
+        return json.loads(d[1]) if d else None
+    except ValueError:
+        return None
+
+def escolha_pendente(banco):
+    """Páginas para a tela (sem os tokens) ou None."""
+    p = _escolha(banco)
+    return [{k: x[k] for k in ('id', 'nome', 'instagram')} for x in p] if p else None
+
+def tirar_escolha(banco, pagina_id):
+    """Token da página escolhida (e apaga a lista) ou None."""
+    p = _escolha(banco) or []
+    x = next((x for x in p if x['id'] == str(pagina_id)), None)
+    if x:
+        db.set_cfg(banco, 'meta_escolha', {})
+    return x['token'] if x else None
 
 def gravar_meta_conta(banco, token):
     """Confere o token e guarda os metadados (cfg meta_conta). Devolve (info, aviso). Falha de conexão não impede o cadastro."""

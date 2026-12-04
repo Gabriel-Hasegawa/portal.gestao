@@ -96,6 +96,8 @@ try:
         checa('Canal não salvo' in r.text and (db.cfg(PM, 'transmissao') or {}).get('canal') == UC, 'Transmissões: canal inexistente não troca o salvo')
 
     # ---------- 2) Meta: o token se identifica ----------
+    o_mp0 = CR.meta_preparar
+    CR.meta_preparar = lambda tk, a='', s='': ('pagina', None)  # token de página (a preparação é testada em 2b)
     checa(any('token da Meta' in x for x in RS.pendencias(o)), 'sem token: pendência do Facebook')
     INFO = {'pagina_id': '1122334455', 'pagina_nome': 'Prefeitura de Teste', 'instagram_id': '178414000111', 'instagram_usuario': 'prefeituradeteste',
             'expira': 0, 'dados_expiram': int(time.time()) + 5 * 86400, 'escopos': ['pages_show_list', 'pages_read_engagement', 'instagram_basic']}
@@ -118,6 +120,60 @@ try:
     checa('Credencial trocada' in r.text and 'não consegui falar com a Meta' in r.text, 'sem conexão com a Meta: grava e avisa')
     CR.meta_conta = lambda tk: dict(INFO)
     checa(RS.pendencias(o) == [], f'nada pendente nas redes: {RS.pendencias(o)}')
+
+    # ---------- 2b) Facebook mais fácil: token direto do Explorador + escolha da página no portal ----------
+    SEG = 'a' * 32
+    class MR:
+        def __init__(s, st, d): s.status_code, s.d = st, d
+        def json(s): return s.d
+    class FM:
+        def __init__(s, *a, **k): pass
+        def __enter__(s): return s
+        def __exit__(s, *a): pass
+        def get(s, url, params=None):
+            p = params or {}; tk = p.get('access_token', '')
+            if url.endswith('/me') and tk == 'PAG':
+                return MR(200, {'id': '9', 'name': 'Página', 'category': 'Governo'})
+            if url.endswith('/me'):
+                return MR(400, {'error': {'code': 100}})
+            if url.endswith('/oauth/access_token'):
+                return MR(200, {'access_token': 'USRLONGO'}) if p.get('client_secret') == SEG and p.get('fb_exchange_token') == 'USR' else MR(400, {'error': {'code': 101}})
+            if url.endswith('/debug_token'):
+                return MR(200, {'data': {'expires_at': int(time.time()) + (3600 if p.get('input_token') == 'USR' else 60 * 86400)}})
+            if url.endswith('/me/accounts') and tk == 'USRLONGO':
+                return MR(200, {'data': [{'id': '111', 'name': 'Agulha e Pincel', 'access_token': 'TK-AGULHA'},
+                                         {'id': '222', 'name': 'Prefeitura de Teste', 'access_token': 'TK-PREF', 'instagram_business_account': {'id': '5', 'username': 'prefteste'}}]})
+            return MR(400, {'error': {'code': 1}})
+    httpx.Client = FM
+    try:
+        checa(o_mp0('PAG') == ('pagina', None), 'token de página aceito como veio')
+        for args, txt in ((('USR',), 'dura só cerca de 1 hora'), (('USR', '123456', 'b' * 32), 'recusou o ID ou a chave'),
+                          (('USR', 'abc', SEG), 'só números'), (('USR', '123456', ''), 'juntos')):
+            try:
+                o_mp0(*args); checa(False, f'meta_preparar aceitou {args[1:]}')
+            except ValueError as e:
+                checa(txt in str(e), f'meta_preparar {args[1:]}: {e}')
+        tipo, pags = o_mp0('USR', '123456', SEG)
+        checa(tipo == 'paginas' and [x['nome'] for x in pags] == ['Agulha e Pincel', 'Prefeitura de Teste'] and pags[1]['token'] == 'TK-PREF' and pags[1]['instagram'] == 'prefteste',
+              f'token do Explorador vira permanente e lista as páginas: {tipo} {pags}')
+        checa(o_mp0('USRLONGO')[0] == 'paginas', 'token de usuário já estendido também lista as páginas')
+    finally:
+        httpx.Client = C
+    o_mp = CR.meta_preparar
+    CR.meta_preparar = lambda tk, a='', s='': ('paginas', [dict(x) for x in pags])
+    r = pm.post('/admin/credenciais-api', data={'csrf': tok(pm, '/admin/credenciais-api'), 'fonte': 'meta', 'acao': 'salvar', 'chave': 'USR', 'app_id': '123456', 'app_secret': SEG}, follow_redirects=True)
+    checa('Encontrei 2 páginas' in r.text and 'Qual destas páginas' in r.text and 'Prefeitura de Teste' in r.text and 'TK-PREF' not in r.text, 'várias páginas: portal pede a escolha (sem mostrar tokens)')
+    checa(SEG not in str(db.cfg(PM, 'meta_escolha')) and 'TK-PREF' not in str(db.cfg(PM, 'meta_escolha')), 'lista guardada cifrada e sem a chave secreta')
+    r = pm.post('/admin/credenciais-api', data={'csrf': tok(pm, '/admin/credenciais-api'), 'fonte': 'meta', 'acao': 'escolher', 'pagina_id': '222'}, follow_redirects=True)
+    checa('Credencial' in r.text and 'Prefeitura de Teste' in r.text and CR.obter_orgao(PM, 'meta')[1] == 'TK-PREF', 'página escolhida: grava o token dela')
+    checa(CR.escolha_pendente(PM) is None and 'Qual destas páginas' not in pm.get('/admin/credenciais-api').text, 'escolha some depois de usada')
+    r = pm.post('/admin/credenciais-api', data={'csrf': tok(pm, '/admin/credenciais-api'), 'fonte': 'meta', 'acao': 'escolher', 'pagina_id': '222'}, follow_redirects=True)
+    checa('expirou' in r.text, 'escolha repetida/expirada é recusada')
+    CR.meta_preparar = lambda tk, a='', s='': ('paginas', [dict(pags[1])])
+    r = pm.post('/admin/credenciais-api', data={'csrf': tok(pm, '/admin/credenciais-api'), 'fonte': 'meta', 'acao': 'salvar', 'chave': 'USR', 'app_id': '123456', 'app_secret': SEG}, follow_redirects=True)
+    checa('Credencial trocada' in r.text and CR.obter_orgao(PM, 'meta')[1] == 'TK-PREF', 'uma página só: grava direto')
+    checa(not db.um(PM, 'SELECT 1 FROM auditoria WHERE acao LIKE %s OR acao LIKE %s', (f'%{SEG}%', '%TK-PREF%')), 'auditoria sem chave secreta nem token')
+    CR.meta_preparar = o_mp
 
     # ---------- 3) Coletar agora e mensagens ----------
     u = '/admin/integracoes?fonte=redes'
@@ -151,7 +207,7 @@ try:
     checa(any('chave da YouTube Data API' in x for x in pd), f'YouTube: falta a chave ({pd})')
     t = pm.get('/admin/integracoes?fonte=youtube').text
     checa('value="coletar"' in t and 'disabled aria-describedby="nota-col-youtube"' in t, 'YouTube: Coletar agora travado com pendência')
-    CR.meta_conta = o_mc
+    CR.meta_conta = o_mc; CR.meta_preparar = o_mp0
 finally:
     httpx.Client = o_cli; RS.httpx.Client = o_cli
 

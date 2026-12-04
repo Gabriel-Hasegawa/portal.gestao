@@ -535,7 +535,7 @@ def credenciais_api(request: Request):
     from . import credenciais as CR
     b = request.state.orgao['banco']
     itens = [dict(v, chave=k, sit=CR.situacao_orgao(b, k)) for k, v in CR.FONTES_ORGAO.items()]
-    return T('credenciais_api', request, u, itens=itens, chave_ok=CR.chave_ok(), meta=_meta_tela(b))
+    return T('credenciais_api', request, u, itens=itens, chave_ok=CR.chave_ok(), meta=_meta_tela(b), escolha=CR.escolha_pendente(b))
 
 def _meta_tela(b):
     """Página, Instagram e validade do token da Meta para a tela (04/12/2026). Nunca o token."""
@@ -564,15 +564,15 @@ async def credenciais_api_post(request: Request):
     if fonte not in CR.FONTES_ORGAO:
         return ir(volta, 'Fonte desconhecida.', request)
     nome = CR.FONTES_ORGAO[fonte]['nome']
-    if acao == 'salvar':
+    async def gravar(valor):
         info, aviso = None, ''
-        if fonte == 'meta' and (f.get('chave') or '').strip() and CR.chave_ok():  # confere de quem é o token ANTES de gravar (04/12/2026)
+        if fonte == 'meta' and valor.strip() and CR.chave_ok():  # confere de quem é o token ANTES de gravar (04/12/2026)
             try:
-                info, aviso = await run_in_threadpool(CR.gravar_meta_conta, b, f.get('chave', '').strip())
+                info, aviso = await run_in_threadpool(CR.gravar_meta_conta, b, valor.strip())
             except ValueError as e:
                 return ir(volta, f'Não gravado: {e}.', request)
         try:
-            res = CR.salvar_orgao(b, fonte, f.get('chave', ''), u['nome'])
+            res = CR.salvar_orgao(b, fonte, valor, u['nome'])
         except CR.SemChave:
             return ir(volta, 'Cadastro desligado: falta a chave de cifra no servidor. Fale com o suporte da plataforma.', request)
         except ValueError as e:
@@ -585,6 +585,26 @@ async def credenciais_api_post(request: Request):
         if aviso:
             msg += f' Atenção: {aviso}.'
         return ir(volta, msg, request)
+    if acao == 'salvar':
+        valor = f.get('chave', '')
+        if fonte == 'meta' and valor.strip() and CR.chave_ok():  # token direto do Explorador: torna permanente e lista as páginas (04/12/2026)
+            try:
+                tipo, pags = await run_in_threadpool(CR.meta_preparar, valor.strip(), (f.get('app_id') or '').strip(), (f.get('app_secret') or '').strip())
+            except ValueError as e:
+                return ir(volta, f'Não gravado: {e}.', request)
+            except Exception:
+                tipo, pags = 'pagina', None  # sem conexão com a Meta: grava como veio e avisa (gravar)
+            if tipo == 'paginas':
+                if len(pags) > 1:
+                    CR.guardar_escolha(b, pags)
+                    return ir(volta + '#escolher', f'Encontrei {len(pags)} páginas que você administra: escolha abaixo a do órgão (a lista vale {CR.ESCOLHA_MIN} minutos).', request)
+                valor = pags[0]['token']
+        return await gravar(valor)
+    if acao == 'escolher' and fonte == 'meta':
+        valor = CR.tirar_escolha(b, f.get('pagina_id', ''))
+        if not valor:
+            return ir(volta, 'A lista de páginas expirou ou a página não está nela: cole o token de novo.', request)
+        return await gravar(valor)
     if acao == 'apagar':
         if CR.apagar_orgao(b, fonte):
             if fonte == 'meta':

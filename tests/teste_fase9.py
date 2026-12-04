@@ -236,6 +236,7 @@ CFG.CHAVE_CREDENCIAIS = Fernet.generate_key().decode()   # chave de TESTE
 # credenciais de API são do ÓRGÃO (25/11/2026): cadastradas no admin do portal, cifradas no banco do órgão, só gravação
 YT, MT = 'TESTE-yt-' + 'k' * 20, 'TESTE-meta-' + 'm' * 20
 checa(CR.obter_orgao(PM, 'meta') is None and any('token da Meta' in x for x in RS.pendencias(o)), 'sem token da Meta: pendência explicada')
+o_mp = CR.meta_preparar; CR.meta_preparar = lambda tk, a='', s='': ('pagina', None)
 o_mc = CR.meta_conta  # 04/12/2026: o cadastro do token da Meta confere a página (simulado aqui, sem rede)
 CR.meta_conta = lambda tk: {'pagina_id': '1', 'pagina_nome': 'Página de teste', 'instagram_id': '', 'instagram_usuario': '', 'expira': 0, 'dados_expiram': None, 'escopos': []}
 t = ok(pm.get('/admin/credenciais-api'), txt='não cadastrada', nome='tela de credenciais de API')
@@ -284,7 +285,7 @@ try:
 finally:
     RS.httpx.Client = o_cli
 checa(MT in usadas and YT not in usadas and set(usadas) <= {MT, None}, 'coleta usa o token do órgão; YouTube sem chave')
-CR.meta_conta = o_mc
+CR.meta_conta = o_mc; CR.meta_preparar = o_mp
 r = pm.post('/admin/credenciais-api', data={'csrf': tok(pm, '/admin/credenciais-api'), 'fonte': 'meta', 'acao': 'apagar'}, follow_redirects=True)
 checa('Credencial apagada' in r.text and CR.obter_orgao(PM, 'meta') is None and CR.obter_orgao(PM, 'youtube'), 'apagar só a credencial escolhida')
 CFG.CHAVE_CREDENCIAIS = o_chave
