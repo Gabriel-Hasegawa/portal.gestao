@@ -94,16 +94,53 @@ async def menus_post(request: Request):
     return ir('/admin/menus', '', request)
 
 # ---------- Serviços → Em destaque (04/12/2026): atalhos fixos do quadro "Serviços mais acessados" ----------
+SUGESTOES_COR = [('#1D5FA8', 'Azul'), ('#6B3FA0', 'Roxo'), ('#A3530B', 'Laranja queimado'), ('#0B6E4F', 'Verde'), ('#B42318', 'Vermelho'),
+                 ('#0E7490', 'Azul-petróleo'), ('#9D174D', 'Vinho'), ('#4B5563', 'Grafite')]
+
+def _ordem_seguinte(b, tabela):
+    return (db.um(b, f'SELECT coalesce(max(ordem), 0) m FROM {tabela}')['m'] or 0) + 10
+
+def _mover(b, tabela, iid, passo):
+    """Troca o item de lugar com o vizinho (setas da tela) e renumera a ordem de 10 em 10."""
+    ids = [x['id'] for x in db.todos(b, f'SELECT id FROM {tabela} ORDER BY ordem, id')]
+    if iid not in ids:
+        return False
+    i = ids.index(iid); j = i + passo
+    if not 0 <= j < len(ids):
+        return False
+    ids[i], ids[j] = ids[j], ids[i]
+    for n, x in enumerate(ids, 1):
+        db.exe(b, f'UPDATE {tabela} SET ordem=%s WHERE id=%s', (n * 10, x))
+    return True
+
 @r.get('/servicos-destaque')
 def servicos_destaque(request: Request):
     u = exige(request, 'editar'); b = request.state.orgao['banco']
     from .web import ctx_orgao
-    return T('servicos_destaque', request, u, servicos=db.todos(b, 'SELECT * FROM servicos_destaque ORDER BY ordem, id'), carta=bool(ctx_orgao(request)['mods'].get('carta')), icones=MN.ICONES_SERVICO, perfis=MN.perfis(b))
+    carta = bool(ctx_orgao(request)['mods'].get('carta'))
+    itens = []
+    if carta:  # atalho do cadastro: preencher com um serviço publicado na Carta (05/12/2026)
+        try:
+            from . import carta as CT
+            itens = sorted(CT.publicados(b), key=lambda x: x['nome'].lower())[:300]
+        except Exception:
+            itens = []
+    perfis = MN.perfis(b)
+    uso = {x['perfil_id']: x['n'] for x in db.todos(b, 'SELECT perfil_id, count(*) n FROM servicos_destaque WHERE perfil_id IS NOT NULL GROUP BY 1')}
+    return T('servicos_destaque', request, u, servicos=db.todos(b, 'SELECT * FROM servicos_destaque ORDER BY ordem, id'), carta=carta, carta_itens=itens,
+             icones=MN.ICONES_SERVICO, perfis=perfis, pmap={p['id']: p for p in perfis}, uso=uso, palpite=MN.icone_palpite,
+             maximo=MN.SERVICOS_FIXOS_MAX, perfis_max=MN.PERFIS_MAX, sugestoes=SUGESTOES_COR)
 
 @r.post('/servicos-destaque')
 async def servicos_destaque_post(request: Request):
     u = exige(request, 'editar'); f = await ler_form(request); b = request.state.orgao['banco']
     acao = f.get('acao', '')
+    if acao in ('subir', 'descer'):  # 05/12/2026: ordem pelas setas (serviços e perfis)
+        tab, anc = ('servicos_perfis', '#perfis') if f.get('tipo') == 'perfil' else ('servicos_destaque', '#servicos')
+        iid = int(f['id']) if str(f.get('id') or '').isdigit() else 0
+        if _mover(b, tab, iid, -1 if acao == 'subir' else 1):
+            auditar(request, f"Página inicial: ordem {'dos perfis' if tab == 'servicos_perfis' else 'dos serviços em destaque'} alterada")
+        return ir('/admin/servicos-destaque' + (anc if tab == 'servicos_perfis' else f'#serv-{iid}'), '', request)
     if acao == 'servico':  # 04/12/2026: serviços fixos do quadro "Serviços mais acessados"
         sid = int(f['id']) if str(f.get('id') or '').isdigit() else None
         t, dest = ' '.join(f.get('titulo', '').split())[:80], f.get('destino', '').strip()
@@ -113,13 +150,17 @@ async def servicos_destaque_post(request: Request):
             return ir('/admin/servicos-destaque', f'O quadro aceita até {MN.SERVICOS_FIXOS_MAX} serviços fixos.', request)
         ic = f.get('icone', '') if f.get('icone', '') in dict(MN.ICONES_SERVICO) else ''  # vazio = automático pelo nome
         pf = int(f['perfil_id']) if str(f.get('perfil_id') or '').isdigit() and db.um(b, 'SELECT 1 x FROM servicos_perfis WHERE id=%s', (int(f['perfil_id']),)) else None
-        vals = (t, dest, int(f.get('ordem') or 100) if str(f.get('ordem') or '').lstrip('-').isdigit() else 100, f.get('ativo') == '1', ic, pf)
+        atual_s = db.um(b, 'SELECT ordem FROM servicos_destaque WHERE id=%s', (sid,)) if sid else None
+        if sid and not atual_s:
+            return ir('/admin/servicos-destaque', 'Serviço não encontrado.', request)
+        ordem = int(f['ordem']) if str(f.get('ordem') or '').lstrip('-').isdigit() else (atual_s['ordem'] if atual_s else _ordem_seguinte(b, 'servicos_destaque'))
+        vals = (t, dest, ordem, f.get('ativo') == '1', ic, pf)
         if sid:
             db.exe(b, 'UPDATE servicos_destaque SET titulo=%s, destino=%s, ordem=%s, ativo=%s, icone=%s, perfil_id=%s WHERE id=%s', vals + (sid,))
         else:
             db.exe(b, 'INSERT INTO servicos_destaque (titulo, destino, ordem, ativo, icone, perfil_id) VALUES (%s,%s,%s,%s,%s,%s)', vals)
         auditar(request, f'Página inicial: serviço em destaque “{t}” ({dest}) salvo')
-        return ir('/admin/servicos-destaque', 'Serviço salvo.', request)
+        return ir('/admin/servicos-destaque' + (f'#serv-{sid}' if sid else ''), 'Serviço salvo.' if sid else f'Serviço salvo: “{t}” entrou no fim da lista.', request)
     if acao == 'excluir_servico':
         s = db.um(b, 'SELECT * FROM servicos_destaque WHERE id=%s', (int(f.get('id') or 0) if str(f.get('id') or '').isdigit() else 0,))
         if s:
@@ -132,7 +173,8 @@ async def servicos_destaque_post(request: Request):
             return ir('/admin/servicos-destaque#perfis', 'Informe o nome do perfil (2 a 40 letras) e escolha a cor.', request)
         if not pid and db.um(b, 'SELECT count(*) n FROM servicos_perfis')['n'] >= MN.PERFIS_MAX:
             return ir('/admin/servicos-destaque#perfis', f'O quadro aceita até {MN.PERFIS_MAX} perfis.', request)
-        ordem = int(f.get('ordem') or 100) if str(f.get('ordem') or '').lstrip('-').isdigit() else 100
+        atual_p = db.um(b, 'SELECT ordem FROM servicos_perfis WHERE id=%s', (pid,)) if pid else None
+        ordem = int(f['ordem']) if str(f.get('ordem') or '').lstrip('-').isdigit() else (atual_p['ordem'] if atual_p else _ordem_seguinte(b, 'servicos_perfis'))
         if pid:
             db.exe(b, 'UPDATE servicos_perfis SET nome=%s, cor=%s, ordem=%s WHERE id=%s', (nome, cor, ordem, pid))
         else:

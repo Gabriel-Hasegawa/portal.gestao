@@ -617,3 +617,29 @@
     });
   });
 })();
+
+/* Serviços em destaque (05/12/2026): prévia ao vivo do perfil (nome e cor, texto legível), cores sugeridas e atalho da Carta. */
+(function () {
+  function lum(h) { var c = [1, 3, 5].map(function (i) { var x = parseInt(h.substr(i, 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  document.querySelectorAll('form[data-pf]').forEach(function (f) {
+    var am = f.querySelector('[data-pf-amostra]'), nome = f.querySelector('[data-pf-nome]'), cor = f.querySelector('[data-pf-cor]'), hex = f.querySelector('[data-pf-hex]');
+    if (!am || !nome || !cor) return;
+    function atualizar() {
+      var v = cor.value.toUpperCase();
+      am.style.setProperty('--pc', v); am.style.setProperty('--pt', 1.05 / (lum(v) + 0.05) >= 4.5 ? '#FFFFFF' : '#111827');
+      am.textContent = nome.value.trim() || nome.placeholder.replace(/^Ex\.:\s*/, '') || 'Perfil';
+      if (hex) hex.textContent = v;
+    }
+    cor.addEventListener('input', atualizar); nome.addEventListener('input', atualizar);
+    f.querySelectorAll('.pf-sug').forEach(function (b) { b.addEventListener('click', function () { cor.value = b.dataset.cor; atualizar(); }); });
+  });
+  document.querySelectorAll('[data-sd-carta]').forEach(function (sel) {
+    sel.addEventListener('change', function () {
+      var f = sel.form, o = sel.selectedOptions[0];
+      if (!sel.value) return;
+      f.querySelector('[data-sd-titulo]').value = o.dataset.nome.slice(0, 80);
+      f.querySelector('[data-sd-destino]').value = sel.value;
+    });
+  });
+})();

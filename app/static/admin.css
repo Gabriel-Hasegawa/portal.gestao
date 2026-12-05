@@ -524,3 +524,33 @@ pre.trecho{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;overflow-x
 .lic-novos{border:1px dashed #D0D7DE;border-radius:12px;padding:10px 14px}.lic-novo{padding:8px 0;border-bottom:1px solid #EAEEF2}.lic-novo:last-of-type{border-bottom:0}
 /* perfis do quadro de serviços (04/12/2026): amostra do botão na cor escolhida */
 .perfil-amostra{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:var(--pc);color:var(--pt);font-weight:600;align-self:flex-end}
+/* 05/12/2026: Serviços em destaque — lista compacta, perfis por botões coloridos e cartões de perfil com prévia */
+.sd-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.sd-cab h2{margin-top:0}.sd-cab>.chip{flex:none;margin-top:4px}
+.sd-novo{margin:4px 0 16px}.sd-novo>summary{list-style:none;display:inline-flex;cursor:pointer}.sd-novo>summary::-webkit-details-marker{display:none}
+.sd-novo[open]>summary{margin-bottom:10px}.sd-form{border:1px solid #D0D7DE;border-radius:12px;padding:14px 16px;background:#FAFBFC;display:grid;gap:10px}
+.sd-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sd-item{border:1px solid #D0D7DE;border-left:5px solid var(--pc);border-radius:12px;background:#fff}.sd-item.sd-off{opacity:.7;border-left-style:dashed}
+.sd-linha{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:8px 12px}
+.sd-ordem{display:flex;flex-direction:column;gap:2px}.sd-ordem .btn.mini{min-height:26px;padding:0 8px;line-height:1}
+.sd-ico{flex:none;display:inline-flex;width:40px;height:40px;border-radius:10px;align-items:center;justify-content:center;color:var(--pk);background:color-mix(in srgb,var(--pc) 12%,#fff)}
+.sd-txt{flex:1 1 220px;min-width:0;display:flex;flex-direction:column}.sd-txt small{color:var(--sub);font-size:var(--fs-meta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sd-tags{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sd-editar>summary{list-style:none;cursor:pointer}.sd-editar>summary::-webkit-details-marker{display:none}
+.sd-editar[open]{flex-basis:100%;order:9}.sd-editar[open]>summary{margin-bottom:10px}
+.pf-chip{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;background:var(--pc);color:var(--pt);font-size:var(--fs-etq);font-weight:700}
+.pf-radios{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.pf-radios legend{font-weight:600;font-size:var(--fs-rotulo);margin-bottom:6px;padding:0}
+.pf-radios label{position:relative;margin:0}.pf-radios input{position:absolute;opacity:0;width:1px;height:1px}
+.pf-radios span{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--pc);color:#17212B;background:#fff;font-weight:600;cursor:pointer}
+.pf-radios span::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--pc)}
+.pf-radios input:checked+span{background:var(--pc);color:var(--pt)}.pf-radios input:checked+span::before{background:var(--pt)}
+.pf-radios input:focus-visible+span{outline:3px solid #F0B429;outline-offset:2px}
+.pf-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:10px}
+.pf-card{border:1px solid #D0D7DE;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:#fff}.pf-card.pf-novo{border-style:dashed;background:#FAFBFC}
+.pf-card label{margin:0;display:grid;gap:4px;font-weight:600}.pf-topo{display:flex;justify-content:space-between;align-items:center;gap:8px}.pf-topo .perfil-amostra{align-self:auto}
+.pf-cor{display:flex;align-items:flex-end;gap:10px}.pf-cor input[type=color]{width:56px;height:40px;padding:2px;border-radius:8px;cursor:pointer}.pf-cor code{margin-bottom:10px;color:var(--sub)}
+.pf-sugestoes{display:flex;flex-wrap:wrap;gap:6px}.pf-sug{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #C9D1D9;background:var(--pc);cursor:pointer;padding:0}
+.pf-sug:hover,.pf-sug:focus-visible{box-shadow:0 0 0 2px #17212B}
+.pf-acoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+@media (max-width:640px){.sd-cab{flex-direction:column}.sd-txt{flex-basis:100%;order:3}.sd-ordem{flex-direction:row}}
+.sd-editar .sd-fe,.sd-editar[open] .sd-ab{display:none}.sd-editar[open] .sd-fe{display:inline}
+.pf-cor label{grid-template-columns:auto}.pf-cor code{margin-bottom:8px}
