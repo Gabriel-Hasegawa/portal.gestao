@@ -34,7 +34,13 @@
 {% if d.inicio %}<div><dt>No cargo</dt><dd>{{ periodo(d) }}</dd></div>{% endif %}
 {% if d.email %}<div><dt>E-mail</dt><dd><a href="mailto:{{ d.email }}">{{ d.email }}</a></dd></div>{% endif %}
 {% if d.telefone %}<div><dt>Telefone</dt><dd>{{ d.telefone }}</dd></div>{% endif %}</dl>
-{% if d.bio_html or d.bio %}<details class="un-bio"><summary>Biografia</summary>{{ texto(d.bio_html, d.bio) }}</details>{% endif %}
+{# 05/12/2026: a biografia mostra um trecho e um botão claro para ler o texto todo; sem biografia, diz que não foi publicada #}
+{% set bio_txt = (d.bio or (d.bio_html|striptags) or '')|trim %}
+{% if bio_txt %}<div class="un-bio"><h4 class="un-bio-tit">Biografia</h4>
+{% if bio_txt|length > 260 %}<p class="un-bio-trecho">{{ bio_txt|truncate(240, true, '…') }}</p>
+<details class="un-bio-mais"><summary><span class="un-bio-ab">Ler a biografia completa</span><span class="un-bio-fe">Fechar a biografia</span><span class="sr"> de {{ d.nome }}</span></summary><div class="un-bio-texto">{{ texto(d.bio_html, d.bio) }}</div></details>
+{% else %}<div class="un-bio-texto">{{ texto(d.bio_html, d.bio) }}</div>{% endif %}</div>
+{% elif not defeso %}<p class="un-bio-vazia">Biografia ainda não publicada.</p>{% endif %}
 </div></article>
 {% else %}<p class="vazio">Responsável a informar.</p>{% endfor %}
 </section>
@@ -84,7 +90,9 @@
 {% if x.redes %}<h3>Redes sociais</h3><ul class="un-redes">{% for r in x.redes %}<li><a href="{{ r.url }}" rel="noopener">{{ icone('rede_' ~ r.tipo, 20) }}{{ r.nome }}</a></li>{% endfor %}</ul>{% endif %}
 </section>
 <section aria-labelledby="h-fale"><h2 id="h-fale">Fale com o órgão</h2>
-<ul class="un-links">{% if mods.ouv %}<li><a href="/ouvidoria">Ouvidoria: reclamação, sugestão, elogio ou denúncia</a></li>{% endif %}{% if mods.sic %}<li><a href="/e-sic">Pedido de acesso à informação (e-SIC)</a></li>{% endif %}<li><a href="/fale-conosco">Fale conosco</a></li></ul></section>
+<ul class="un-fale">{% if mods.ouv %}<li><a href="/ouvidoria"><span class="un-fale-ic" aria-hidden="true">{{ icone('ouvidoria', 22) }}</span><span><strong>Ouvidoria</strong><small>Reclamação, sugestão, elogio ou denúncia</small></span></a></li>{% endif %}
+{% if mods.sic %}<li><a href="/e-sic"><span class="un-fale-ic" aria-hidden="true">{{ icone('esic', 22) }}</span><span><strong>Acesso à informação (e-SIC)</strong><small>Peça documentos e informações públicas</small></span></a></li>{% endif %}
+<li><a href="/fale-conosco"><span class="un-fale-ic" aria-hidden="true">{{ icone('atendimento', 22) }}</span><span><strong>Fale conosco</strong><small>Telefones, e-mails e endereços de atendimento</small></span></a></li></ul></section>
 <p class="sub un-atual">Página atualizada em {{ x.atualizado_em.strftime('%d/%m/%Y') }}.</p>
 </aside>
 </div>
