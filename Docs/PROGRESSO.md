@@ -3434,3 +3434,9 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 05/12/2026 — Página da secretaria: biografia e "Fale com o órgão"
 - Pedido do usuário: a biografia aparecia só como a palavra "Biografia", sem dizer se tinha texto; o "Fale com o órgão" juntava os links. Agora a biografia mostra um trecho e o botão "Ler a biografia completa" (ou "Biografia ainda não publicada"); o "Fale com o órgão" virou opções separadas com ícone e descrição. Teste estrutura ok; conferido no navegador.
+
+## 05/12/2026 — Usuários do painel: convite por e-mail; console explica "Publicar de novo"; repositório
+- Pedido do usuário: cadastrar usuário no painel do órgão como no console da gestão. Agora "Novo usuário" não pede senha: o painel manda ao e-mail cadastrado um link de uso único (7 dias, só o hash no banco) para a pessoa criar a senha e o segundo fator (/admin/primeiro-acesso). "Gerenciar" tem "Enviar/Reenviar convite" (o link anterior deixa de valer). Envio pelo SMTP do portal (app/email_orgao.py); sem SMTP, cadastra e avisa. Senha provisória continua opcional. Novo app/convite_usuario.py e tests/teste_convite_usuario.py.
+- Console (Domínio e publicação): aviso de por que "Publicar de novo" fica desabilitado quando o DNS do domínio não aponta só para a VPS (ex.: proxy da Cloudflare).
+- pmbora: SMTP do portal (Microsoft 365, conector por IP) aceitou destinatário externo (gmail) no RCPT, sem envio de mensagem.
+- Repositório: desde 05/12 o origin é Gabriel-Hasegawa/portal.gestao (deploy key /root/.ssh/github_portal_upstream, alias github-upstream); o antigo flavioruiz19/portal-gestao virou o remoto "flavio", sem envio.
