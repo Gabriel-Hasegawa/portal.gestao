@@ -1,5 +1,6 @@
-{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, vazio with context %}{% block h1 %}Licitações{% endblock %}
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, vazio, abas_tela with context %}{% block h1 %}Licitações e contratos{% endblock %}
 {% block conteudo %}{% set C = csrf_token(request) %}
+{{ abas_tela('Licitações e contratos', [('/admin/licitacoes', 'Licitações', true), ('/admin/licitacoes/contratos', 'Contratos', false)]) }}
 {{ cab('Processos licitatórios da página /transparencia/licitacoes. Aqui você cadastra os processos com os documentos de cada fase e escolhe, por modalidade, de onde a página busca os registros. A página abre nas licitações em aberto; as demais o cidadão vê pelo filtro de situação.', '/admin/licitacoes/nova', 'Cadastrar licitação', [('/transparencia/licitacoes', 'Ver no portal')]) }}
 <section class="cx" id="publicar"><h2>De onde a página busca as licitações</h2>
 <p>Marque, em cada modalidade, as fontes que a página mostra. Cada quadro informa quantos registros a fonte tem nessa modalidade (e quantos estão em aberto). Para não contar o mesmo processo duas vezes, use uma fonte por modalidade: por exemplo, pregões e concorrências do PNCP ou do cadastro e dispensas do sistema terceiro.</p>

@@ -44,4 +44,39 @@ def coletar(orgao, p, hoje=None):
             break
         pagina += 1
     n = gravar(orgao['banco'], 'licitacoes', L)
-    return [('licitacoes_pncp', True, n, f'{n} publicações do órgão ({total} no município)' + (f' · {erro}' if erro else ''))]
+    out = [('licitacoes_pncp', True, n, f'{n} publicações do órgão ({total} no município)' + (f' · {erro}' if erro else ''))]
+    try:  # 04/12/2026: contratos do órgão no PNCP, para a página de contratos poder buscar deles (escolha no painel)
+        nc, tc, ec = contratos(orgao, p, cnpj)
+        out.append(('contratos_pncp', True, nc, f'{nc} contratos do órgão ({tc} no município)' + (f' · {ec}' if ec else '')))
+    except Exception as e:
+        out.append(('contratos_pncp', False, 0, f'{type(e).__name__}: {e}'[:300]))
+    return out
+
+def linha_contrato(i):
+    """Item da busca do PNCP (tipos_documento=contrato) → linha da tabela contratos."""
+    ass = data_br(i.get('data_assinatura'))
+    return {'chave': chave('pncp-contrato', i.get('numero_controle_pncp') or i.get('id')), 'fonte': FONTE,
+            'ano': int(i.get('ano') or (ass.year if ass else 0)), 'numero': txt(i.get('numero_contrato_empenho') or i.get('numero_controle_pncp'), 60),
+            'fornecedor': txt(i.get('fornecedor_nome'), 200), 'objeto': txt(i.get('description') or i.get('title'), 800),
+            'modalidade': txt(i.get('modalidade_licitacao_nome'), 60), 'processo': '', 'assinatura': ass,
+            'inicio': data_br(i.get('data_inicio_vigencia')), 'fim': data_br(i.get('data_fim_vigencia')), 'unidade': txt(i.get('unidade_nome'), 200),
+            'valor': num(i.get('valor_global')) if i.get('valor_global') is not None else None, 'situacao': 'Cancelado' if i.get('cancelado') else '',
+            'link': ('https://pncp.gov.br/app' + i['item_url']) if i.get('item_url') else ''}
+
+def contratos(orgao, p, cnpj):
+    L, pagina, total, erro = [], 1, None, None
+    while pagina <= int(p.get('paginas_max', 60)):
+        try:
+            d = buscar(FONTE, API, {'tipos_documento': 'contrato', 'municipios': p['ibge'], 'status': 'todos', 'ordenacao': '-data', 'pagina': pagina, 'tam_pagina': 50}, tentativas=6)
+        except Exception as e:
+            if pagina == 1:
+                raise
+            erro = f'parcial: parou na página {pagina} ({type(e).__name__})'
+            break
+        itens = d.get('items', []) if isinstance(d, dict) else []
+        total = d.get('total') if isinstance(d, dict) else total
+        L += [linha_contrato(i) for i in itens if not cnpj or re.sub(r'\D', '', str(i.get('orgao_cnpj', ''))) == cnpj]
+        if not itens or len(itens) < 50:
+            break
+        pagina += 1
+    return gravar(orgao['banco'], 'contratos', L), total, erro

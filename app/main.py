@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
-from . import config, portal, admin, console, transparencia, admin_leg, portal_leg, remessa, portal_painel, admin_painel, portal_fase8, admin_fase8, admin_fase9, portal_fase9, admin_carta, portal_carta, admin_pntp, admin_integracao, portal_atendimento, admin_atendimento, admin_portal_antigo, portal_vitrine, admin_vitrine, admin_diario_fontes, portal_estrutura, admin_estrutura, admin_legislacao, admin_licitacoes, portal_licitacoes
+from . import config, portal, admin, console, transparencia, admin_leg, portal_leg, remessa, portal_painel, admin_painel, portal_fase8, admin_fase8, admin_fase9, portal_fase9, admin_carta, portal_carta, admin_pntp, admin_integracao, portal_atendimento, admin_atendimento, admin_portal_antigo, portal_vitrine, admin_vitrine, admin_diario_fontes, portal_estrutura, admin_estrutura, admin_legislacao, admin_licitacoes, portal_licitacoes, admin_contratos
 from .web import RoteadorPorDominio, PortalOculto, templates
 
 app = FastAPI(title=config.NOME_PLATAFORMA, docs_url=None, redoc_url=None, openapi_url=None)
@@ -21,6 +21,7 @@ app.include_router(admin_painel.r)
 app.include_router(admin_fase8.r)
 app.include_router(admin_legislacao.r)
 app.include_router(admin_licitacoes.r)
+app.include_router(admin_contratos.r)
 app.include_router(portal_licitacoes.r)
 app.include_router(admin_estrutura.r)
 app.include_router(admin_fase9.r)

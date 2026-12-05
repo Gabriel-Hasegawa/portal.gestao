@@ -80,7 +80,7 @@ def nova(request: Request):
     u = exige(request, 'editar'); _so_executivo(request)
     return _tela(request, u, None)
 
-@r.get('/licitacoes/{lid}')
+@r.get('/licitacoes/{lid:int}')
 def editar(request: Request, lid: int):
     u = exige(request, 'editar'); _so_executivo(request); b = request.state.orgao['banco']
     x = db.um(b, "SELECT * FROM licitacoes WHERE id=%s AND fonte='manual'", (lid,))

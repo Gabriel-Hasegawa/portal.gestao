@@ -19,3 +19,20 @@ def licitacao(request: Request, lid: int):
     return templates.TemplateResponse(request, 'portal/licitacao.html', dict(ctx, x=x, anexos=L.anexos(b, lid), local=LA.local, ext=LA.ext_de, tam=LA.tamanho_txt,
         fonte_nome={'manual': 'Cadastro da Prefeitura', 'pncp': 'Portal Nacional de Contratações Públicas (PNCP)'}.get(x['fonte'], 'Sistema de compras da Prefeitura'),
         legal_txt='Lei 14.133/2021, arts. 54, 94 e 174; LAI (Lei 12.527/2011), art. 8º, § 1º, IV.'))
+
+FONTES_CONTRATO = {'manual': 'Cadastro da Prefeitura', 'pncp': 'Portal Nacional de Contratações Públicas (PNCP)',
+                   'fiorilli': 'Sistema de compras da Prefeitura (Fiorilli)', 'govbr': 'Portal da transparência (GOVBR)'}
+
+@r.get('/contrato/{cid}')
+def contrato(request: Request, cid: int):
+    """Página de cada contrato (04/12/2026): dados, vigência e documentos (cadastro no painel) ou o link da fonte."""
+    ctx = ctx_orgao(request); o = ctx['orgao']
+    if o['tipo'] != 'executivo':
+        raise HTTPException(404)
+    b = o['banco']
+    w, p = L.onde(b, chave=L.CHAVE_CONTRATOS)
+    x = db.um(b, f"SELECT *, {L.VIGENTE_SQL} vigente FROM contratos WHERE id=%s" + (f' AND {w}' if w else ''), [cid] + p)
+    if not x:
+        raise HTTPException(404, 'Contrato não encontrado.')
+    return templates.TemplateResponse(request, 'portal/contrato.html', dict(ctx, x=x, anexos=L.anexos(b, cid, 'contrato'), local=LA.local, ext=LA.ext_de, tam=LA.tamanho_txt,
+        fonte_nome=FONTES_CONTRATO.get(x['fonte'], 'Sistema da Prefeitura'), legal_txt='Lei 14.133/2021, arts. 94 e 174; LAI (Lei 12.527/2011), art. 8º, § 1º, IV.'))

@@ -41,13 +41,20 @@ BASES = {
         colunas=[('data', 'Data', 'd'), ('numero', 'Processo / nº PNCP', 't'), ('modalidade', 'Modalidade', 't'), ('objeto', 'Objeto', 't'), ('situacao', 'Situação', 't'), ('encerramento', 'Propostas até', 'd'),
                  ('valor', 'Valor', 'm'), ('fonte', 'Fonte', 'fonte'), ('link', 'Ver', 'link')],
         mes='data', unidade='modalidade', unidade_rotulo='Modalidade', credor=None, texto=['objeto', 'numero', 'situacao', 'unidade'], totais=['valor'],
-        situacao_filtro=True, ano_sql=LIC.ANO_SQL,
+        situacao_filtro=dict(opcoes=LIC.SITUACAO_FILTRO, padrao='abertas', sql=LIC.ABERTA_SQL, vazio='Nenhuma licitação em aberto no momento', ver_todas='Ver todas as licitações',
+                             contagem={'abertas': 'licitação(ões) em aberto', 'encerradas': 'licitação(ões) encerrada(s) e demais'}),
+        ano_sql=LIC.ANO_SQL,
         nota='Em aberto: licitações com prazo de propostas ainda não vencido ou em andamento. Valor: estimado ou homologado, conforme a fonte.'),
-    'contratos': dict(titulo='Contratos', icone='diario', desc='Contratos publicados, com vigência, valor e execução.', tipos=('executivo',),
-        legal=f'{L14133}, arts. 94 e 174; {LAI}, art. 8º, § 1º, IV.', fontes={'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema de compras da Prefeitura (Fiorilli)'}, coletas=['fiorilli:contratos', 'govbr:contratos'],
+    'contratos': dict(titulo='Contratos', icone='diario', desc='Contratos da Prefeitura, com contratado, vigência e valor. A página abre nos contratos vigentes; os encerrados e os demais aparecem pelo filtro de situação.', tipos=('executivo',),
+        legal=f'{L14133}, arts. 94 e 174; {LAI}, art. 8º, § 1º, IV.', fontes={'manual': 'Cadastro da Prefeitura', 'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema de compras da Prefeitura (Fiorilli)', 'pncp': 'Portal Nacional de Contratações Públicas (PNCP)'},
+        coletas=['fiorilli:contratos', 'govbr:contratos', 'pncp:contratos_pncp'],
         ordem='assinatura DESC NULLS LAST, id DESC', colunas=[('assinatura', 'Assinatura', 'd'), ('numero', 'Contrato', 't'), ('fornecedor', 'Contratado', 't'), ('objeto', 'Objeto', 't'),
-                                                              ('modalidade', 'Modalidade', 't'), ('inicio', 'Início', 'd'), ('fim', 'Fim', 'd'), ('valor', 'Valor', 'm'), ('empenhado', 'Empenhado', 'm')],
-        mes='assinatura', unidade='unidade', credor='fornecedor', texto=['objeto', 'fornecedor', 'numero'], totais=['valor', 'empenhado']),
+                                                              ('modalidade', 'Modalidade', 't'), ('inicio', 'Início', 'd'), ('fim', 'Fim', 'd'), ('valor', 'Valor', 'm'), ('fonte', 'Fonte', 'fonte'), ('link', 'Ver', 'link')],
+        mes='assinatura', unidade='unidade', credor='fornecedor', texto=['objeto', 'fornecedor', 'numero', 'modalidade'], totais=['valor'],
+        situacao_filtro=dict(opcoes=LIC.CONTRATO_FILTRO, padrao='vigentes', sql=LIC.VIGENTE_SQL, vazio='Nenhum contrato vigente no momento', ver_todas='Ver todos os contratos',
+                             contagem={'vigentes': 'contrato(s) vigente(s)', 'encerrados': 'contrato(s) encerrado(s) e demais'}),
+        ano_sql=LIC.ANO_CONTRATO_SQL, detalhe='contrato',
+        nota='Vigentes: contratos não encerrados nem rescindidos, com o fim da vigência ainda por vir (ou não informado). Empenhado e documentos, na página de cada contrato.'),
     'servidores': dict(titulo='Pessoal e remuneração', icone='users', desc='Servidores com cargo, vínculo, lotação e remuneração bruta do mês.', tipos=('executivo',),
         legal=f'{LAI}, art. 8º; STF, ARE 652.777 (Tema 483); LGPD, art. 7º, II e III.', fontes={'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Folha de pagamento (Fiorilli)'}, coletas=['fiorilli:servidores', 'govbr:servidores'],
         ordem='ano DESC, mes DESC, nome', colunas=[('mes', 'Mês', 'mes'), ('nome', 'Nome', 't'), ('cargo', 'Cargo', 't'), ('vinculo', 'Vínculo', 't'), ('lotacao', 'Lotação', 't'),
@@ -98,19 +105,23 @@ def _fontes_visiveis(fontes, do_orgao):
 def bases_do(o):
     do_orgao = {f['fonte'] for f in db.todos(db.LOCAL, 'SELECT fonte FROM fontes WHERE orgao_id=%s', (o['id'],))} if o.get('id') else set()
     out = {k: dict(v, fontes=_fontes_visiveis(v['fontes'], do_orgao)) for k, v in BASES.items() if o['tipo'] in v['tipos']}
-    if 'licitacoes' in out and o.get('banco'):
-        _licitacoes(o['banco'], out['licitacoes'])
+    if o.get('banco'):
+        for nome, chave in (('licitacoes', LIC.CHAVE), ('contratos', LIC.CHAVE_CONTRATOS)):
+            if nome in out:
+                _escolhidas(o['banco'], out[nome], nome, chave)
     return out
 
-def _licitacoes(banco, b):
-    """Licitações: só as fontes que o órgão escolheu publicar no painel; sem escolha, todas (e o cadastro só se houver)."""
-    pub = LIC.publicadas(banco)
+def _escolhidas(banco, b, tabela, chave):
+    """Licitações e contratos: só as fontes que o órgão escolheu publicar no painel, por modalidade; sem escolha, todas
+    (o cadastro e o PNCP só aparecem como fonte se houver registro deles)."""
+    pub = LIC.publicadas(banco, chave)
     if pub:  # fontes escolhidas por modalidade: (sql, params)
         b['so_fontes'] = LIC.onde(banco, pub)
         usadas = LIC.fontes_usadas(pub)
-        b['fontes'] = {k: v for k, v in BASES['licitacoes']['fontes'].items() if k in usadas}
-    elif not db.um(banco, "SELECT 1 x FROM licitacoes WHERE fonte='manual' LIMIT 1"):
-        b['fontes'] = {k: v for k, v in b['fontes'].items() if k != 'manual'}
+        b['fontes'] = {k: v for k, v in BASES[tabela]['fontes'].items() if k in usadas}
+    else:
+        tem = {x['fonte'] for x in db.todos(banco, f"SELECT DISTINCT fonte FROM {tabela} WHERE fonte IN ('manual', 'pncp')")}
+        b['fontes'] = {k: v for k, v in b['fontes'].items() if k not in ('manual', 'pncp') or k in tem or (tabela == 'licitacoes' and k == 'pncp')}
 
 def _base(request, nome):
     o = request.state.orgao
@@ -145,13 +156,15 @@ def filtros(b, q):
             w.append(f'{col} ILIKE %s'); p.append(f'%{v}%')
     if b.get('so_fontes'):
         w.append(b['so_fontes'][0]); p += b['so_fontes'][1]
-    if b.get('situacao_filtro'):  # licitações: abre nas em aberto; as demais pelo filtro
-        s_ = q.get('situacao') or 'abertas'
-        f['situacao'] = s_ if s_ in LIC.SITUACAO_FILTRO else 'abertas'
-        if f['situacao'] == 'abertas':
-            w.append(LIC.ABERTA_SQL)
-        elif f['situacao'] == 'encerradas':
-            w.append(f'NOT coalesce({LIC.ABERTA_SQL}, false)')
+    sf = b.get('situacao_filtro')
+    if sf:  # licitações abrem nas em aberto, contratos nos vigentes; os demais pelo filtro
+        ks = list(sf['opcoes'])
+        s_ = q.get('situacao') or sf['padrao']
+        f['situacao'] = s_ if s_ in sf['opcoes'] else sf['padrao']
+        if f['situacao'] == ks[0]:
+            w.append(sf['sql'])
+        elif f['situacao'] == ks[1]:
+            w.append(f"NOT coalesce({sf['sql']}, false)")
         fo = q.get('fonte') or ''
         f['fonte'] = fo if fo in b['fontes'] else ''
         if f['fonte']:
@@ -249,7 +262,7 @@ def pagina(request: Request, nome: str, pagina: int = 1):
     qs = urlencode({k: v for k, v in request.query_params.items() if k != 'pagina' and v})
     qs_sit = urlencode({k: v for k, v in request.query_params.items() if k not in ('pagina', 'situacao') and v})
     return templates.TemplateResponse(request, 'portal/base_dados.html', dict(ctx, nome=nome, b=b, linhas=linhas, n=n, tot=tot or {}, f=f, anos=anos, uni=uni,
-        pagina=pagina, paginas=max(1, -(-n // POR_PAGINA)), qs=qs, qs_sit=qs_sit, sit_filtro=LIC.SITUACAO_FILTRO, st=situacao(o, b), meses=MESES, legal_txt=b['legal']))
+        pagina=pagina, paginas=max(1, -(-n // POR_PAGINA)), qs=qs, qs_sit=qs_sit, sit_filtro=(b.get('situacao_filtro') or {}).get('opcoes', {}), st=situacao(o, b), meses=MESES, legal_txt=b['legal']))
 
 @r.get('/dados-abertos')
 def dados_abertos(request: Request):

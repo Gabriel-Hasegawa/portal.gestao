@@ -156,6 +156,8 @@ def legislacao_arquivo(request: Request, nome: str, baixar: str = ''):
     rot = F.rotulo(x) if x else None
     if f and not x and o['tipo'] == 'executivo':  # documento de licitação cadastrada no painel (04/12/2026), no mesmo repositório
         e = db.um(o['banco'], "SELECT a.tipo, l.modalidade, l.numero FROM licitacao_anexos a JOIN licitacoes l ON l.id=a.licitacao_id WHERE a.url=%s", (LA.PREFIXO + nome,))
+        if not e:  # documento de contrato cadastrado no painel
+            e = db.um(o['banco'], "SELECT a.tipo, 'contrato' modalidade, c.numero FROM contrato_anexos a JOIN contratos c ON c.id=a.contrato_id WHERE a.url=%s", (LA.PREFIXO + nome,))
         rot = f"{e['tipo']} {e['modalidade']} {e['numero']}" if e else None
     if not rot:
         raise HTTPException(404)

@@ -1,0 +1,39 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import voltar, acoes with context %}
+{% block h1 %}{{ ('Contrato ' ~ x.numero) if x else 'Cadastrar contrato' }}{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ voltar('/admin/licitacoes/contratos') }}
+{% if x %}<p>{% if x.criado_por %}Cadastrado por {{ x.criado_por }} · {% endif %}<a href="/contrato/{{ x.id }}" target="_blank" rel="noopener">ver no portal ↗</a></p>{% endif %}
+<section class="cx form-tela"><form class="campos" method="post" action="/admin/licitacoes/contratos/salvar" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}">{% if x %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}
+<h2>Identificação</h2>
+<div class="grade2"><label>Número do contrato<input name="numero" value="{{ x.numero if x else '' }}" maxlength="40" placeholder="Ex.: 015/2026" required></label>
+<label>Ano<input name="ano" type="number" min="2000" max="{{ hoje.year + 1 }}" value="{{ x.ano if x else hoje.year }}" required></label></div>
+<label>Contratado (empresa ou pessoa)<input name="fornecedor" value="{{ x.fornecedor if x else '' }}" maxlength="200" required></label>
+<label>Objeto<textarea name="objeto" rows="3" maxlength="800" required>{{ x.objeto if x else '' }}</textarea></label>
+<div class="grade2"><label>Modalidade da contratação<input name="modalidade" list="con-mods" value="{{ x.modalidade if x else '' }}" maxlength="60" placeholder="Ex.: Pregão Eletrônico"></label>
+<label>Processo ou licitação de origem (opcional)<input name="processo" list="con-procs" value="{{ x.processo if x else '' }}" maxlength="60" placeholder="Ex.: 012/2026"></label></div>
+<datalist id="con-mods">{% for m in modalidades %}<option value="{{ m }}">{% endfor %}</datalist>
+<datalist id="con-procs">{% for p in procs %}<option value="{{ p }}">{% endfor %}</datalist>
+<div class="grade2"><label>Situação<select name="situacao" required>{% for s in situacoes %}<option {{ 'selected' if (x and x.situacao == s) or (not x and s == 'Vigente') }}>{{ s }}</option>{% endfor %}</select></label>
+<label>Secretaria ou departamento (opcional)<input name="unidade" value="{{ x.unidade if x else '' }}" maxlength="200"></label></div>
+<h2>Datas e valor</h2>
+<div class="grade2"><label>Assinatura<input name="assinatura" type="date" value="{{ x.assinatura if x and x.assinatura else '' }}"></label>
+<label>Valor do contrato (R$)<input name="valor" inputmode="decimal" value="{{ ('%.2f'|format(x.valor)).replace('.', ',') if x and x.valor is not none else '' }}" placeholder="Ex.: 125000,00"></label></div>
+<div class="grade2"><label>Início da vigência<input name="inicio" type="date" value="{{ x.inicio if x and x.inicio else '' }}"></label>
+<label>Fim da vigência<input name="fim" type="date" value="{{ x.fim if x and x.fim else '' }}"></label></div>
+<p class="legal">Aparece entre os contratos vigentes da página enquanto a situação for Vigente ou Suspenso e o fim da vigência não tiver passado. Prorrogou? Atualize o fim da vigência e inclua o termo aditivo.</p>
+<h2>Documentos do contrato</h2>
+<p class="legal">Inclua o contrato, o extrato publicado, os termos aditivos, os apostilamentos e, se houver, a rescisão. Envie o arquivo ({{ aceitos }}; PDF até 40 MB) ou informe o link. Eles aparecem na página do contrato.</p>
+{% if anexos %}<ul class="lic-docs-adm">{% for a in anexos %}<li><span><strong>{{ a.tipo }}</strong>{% if a.titulo %} — {{ a.titulo }}{% endif %}{% if a.data %} · {{ a.data|br }}{% endif %}
+· <a href="{{ a.url }}" target="_blank" rel="noopener">{% if local(a.url) %}abrir{% if a.tamanho %} ({{ tam(a.tamanho) }}){% endif %}{% else %}link externo{% endif %}</a></span>
+<label class="marca"><input type="checkbox" name="remover_anexo_{{ a.id }}" value="1"> remover</label></li>{% endfor %}</ul>{% endif %}
+<fieldset class="lic-novos"><legend>Incluir documentos</legend>
+{% for i in range(1, novos + 1) %}<div class="lic-novo"><div class="grade2"><label>Tipo<select name="novo_tipo_{{ i }}"><option value="">—</option>{% for t in tipos_anexo %}<option {{ 'selected' if i == 1 and not anexos and t == 'Contrato' }}>{{ t }}</option>{% endfor %}</select></label>
+<label>Data do documento<input name="novo_data_{{ i }}" type="date"></label></div>
+<div class="grade2"><label>Arquivo<input type="file" name="novo_arquivo_{{ i }}" accept=".pdf,.docx,.odt,.png,.jpg,.jpeg,.webp,application/pdf"></label>
+<label>Ou link<input name="novo_link_{{ i }}" inputmode="url" placeholder="https://"></label></div>
+<label>Descrição (opcional)<input name="novo_titulo_{{ i }}" maxlength="200" placeholder="Ex.: 1º termo aditivo — prorrogação por 12 meses"></label></div>{% endfor %}
+<p class="legal">Precisa de mais? Salve e inclua os próximos.</p></fieldset>
+{{ acoes('Salvar' if x else 'Cadastrar e publicar', '/admin/licitacoes/contratos') }}</form></section>
+{% if x %}<section class="cx"><h2>Apagar</h2><form method="post" action="/admin/licitacoes/contratos/apagar"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}">
+<p>Tira o contrato da página e apaga os documentos guardados no portal. Use só para cadastro feito por engano; contrato encerrado ou rescindido continua na lista com a situação atualizada.</p><button class="btn perigo">Apagar este contrato</button></form></section>{% endif %}
+{% endblock %}

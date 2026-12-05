@@ -39,6 +39,18 @@ ABERTA_SQL = ("(CASE WHEN fonte='manual' THEN situacao IN ('Aberta','Em andament
 ANO_SQL = ("(CASE WHEN fonte='fiorilli' THEN coalesce(2000 + nullif(substring(numero from '/([0-9]{2})$'), '')::int, extract(year from data)::int, ano) "
            "ELSE ano END)")
 
+# ---- Contratos (04/12/2026): mesma política das licitações — o órgão escolhe, por modalidade, de onde a página busca os
+# contratos (cadastro no painel, PNCP ou sistema terceiro); a página abre nos vigentes e os demais saem pelo filtro.
+CHAVE_CONTRATOS = 'contratos_publicar'
+SITUACOES_CONTRATO = ['Vigente', 'Suspenso', 'Encerrado', 'Rescindido', 'Anulado']
+TIPOS_ANEXO_CONTRATO = ['Contrato', 'Extrato do contrato', 'Ata de registro de preços', 'Ordem de serviço / fornecimento', 'Garantia contratual',
+                        'Termo aditivo', 'Apostilamento', 'Termo de recebimento', 'Rescisão', 'Outros']
+CONTRATO_FILTRO = {'vigentes': 'Vigentes', 'encerrados': 'Encerrados e demais', 'todas': 'Todos'}
+# Vigente: situação não encerrada (cadastro: Vigente ou Suspenso) e fim da vigência ainda não passado (sem fim: vigente).
+VIGENTE_SQL = ("(coalesce(situacao, '') !~* 'encerr|rescind|anulad|cancelad|extint|revogad' "
+               "AND (fim IS NULL OR fim >= (now() AT TIME ZONE 'America/Sao_Paulo')::date))")
+ANO_CONTRATO_SQL = "coalesce(extract(year from assinatura)::int, ano)"
+
 def grupo(modalidade):
     import re
     m = modalidade or ''
@@ -48,10 +60,10 @@ def grupo(modalidade):
             return g
     return 'outras'
 
-def publicadas(banco):
+def publicadas(banco, chave=CHAVE):
     """Fontes por grupo de modalidade ({grupo: [fontes]}); None = ainda não escolheu (publica todas, como antes).
     Aceita a escolha antiga (lista única de fontes), que vale para todas as modalidades."""
-    v = db.cfg(banco, CHAVE)
+    v = db.cfg(banco, chave)
     if isinstance(v, list):
         v = {g: v for g in GRUPOS}
     if not isinstance(v, dict):
@@ -62,9 +74,9 @@ def publicadas(banco):
 def fontes_usadas(pub):
     return [f for f in FONTES if any(f in v for v in pub.values())] if pub else None
 
-def onde(banco, pub='?'):
+def onde(banco, pub='?', chave=CHAVE):
     """(sql, params) que restringe às fontes publicadas de cada modalidade; ('', []) sem escolha."""
-    pub = publicadas(banco) if pub == '?' else pub
+    pub = publicadas(banco, chave) if pub == '?' else pub
     if not pub:
         return '', []
     partes, p = [], []
@@ -73,10 +85,11 @@ def onde(banco, pub='?'):
             partes.append(f'({GRUPO_SQL}=%s AND fonte = ANY(%s))'); p += [g, fs]
     return ('(' + ' OR '.join(partes) + ')' if partes else 'FALSE'), p
 
-def resumo(banco):
-    """Por modalidade e fonte: registros, em aberto e valores (para a tela do painel)."""
-    return db.todos(banco, f"SELECT {GRUPO_SQL} grupo, fonte, count(*) n, count(*) FILTER (WHERE {ABERTA_SQL}) abertas, sum(valor) valor "
-                           f"FROM licitacoes GROUP BY 1, 2")
+def resumo(banco, tabela='licitacoes'):
+    """Por modalidade e fonte: registros, em aberto (contratos: vigentes) e valores (para a tela do painel)."""
+    aberta = VIGENTE_SQL if tabela == 'contratos' else ABERTA_SQL
+    return db.todos(banco, f"SELECT {GRUPO_SQL} grupo, fonte, count(*) n, count(*) FILTER (WHERE {aberta}) abertas, sum(valor) valor "
+                           f"FROM {tabela} GROUP BY 1, 2")
 
 def resumo_home(banco):
     w, p = onde(banco)
@@ -85,9 +98,10 @@ def resumo_home(banco):
     mods = [r['m'] for r in db.todos(banco, f"SELECT DISTINCT modalidade m FROM licitacoes WHERE modalidade<>''{w} ORDER BY 1 LIMIT 40", p)]
     return n, mods
 
-def anexos(banco, lid):
-    """Documentos do processo na ordem das fases (edital antes da homologação...), e por data dentro da mesma fase."""
+def anexos(banco, lid, tipo='licitacao'):
+    """Documentos do processo (ou do contrato) na ordem das fases (edital antes da homologação...), e por data dentro da mesma fase."""
     from datetime import date
-    ordem = {t: i for i, t in enumerate(TIPOS_ANEXO)}
-    xs = db.todos(banco, 'SELECT * FROM licitacao_anexos WHERE licitacao_id=%s', (lid,))
+    ordem = {t: i for i, t in enumerate(TIPOS_ANEXO_CONTRATO if tipo == 'contrato' else TIPOS_ANEXO)}
+    t = 'contrato' if tipo == 'contrato' else 'licitacao'
+    xs = db.todos(banco, f'SELECT * FROM {t}_anexos WHERE {t}_id=%s', (lid,))
     return sorted(xs, key=lambda x: (ordem.get(x['tipo'], 99), x['data'] or date.min, x['id']))
