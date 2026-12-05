@@ -1,4 +1,4 @@
-{% extends 'admin/base.html' %}{% from 'partials/editor.html' import editor %}{% from 'admin/_tela.html' import abas_tela, voltar, acoes with context %}
+{% extends 'admin/base.html' %}{% from 'admin/_ato.html' import escolha_ato %}{% from 'partials/editor.html' import editor %}{% from 'admin/_tela.html' import abas_tela, voltar, acoes with context %}
 {% block h1 %}{% if x %}{{ x.nome }}{% else %}Nova unidade{% endif %}{% endblock %}
 {% block conteudo %}{% set C = csrf_token(request) %}{% set A = ('/admin/estrutura/' ~ x.id) if x else '/admin/estrutura/nova' %}
 {% macro csrf_acao(a) %}<input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="{{ a }}">{% endmacro %}
@@ -45,7 +45,7 @@
 <form class="campos" method="post" action="{{ A }}">{{ csrf_acao('competencias') }}
 {{ editor('O que compete a esta unidade (copie da lei ou do decreto de estrutura; listas ajudam a leitura)', x.competencias_html, x.competencias, 'competencias', 12) }}
 <fieldset><legend>Norma que cria a unidade ou define as competências</legend>
-{% if atos %}<label>Ato da Legislação do portal<select name="legislacao_id"><option value="">—</option>{% for a in atos %}<option value="{{ a.id }}"{{ ' selected' if x.legislacao_id == a.id }}>{{ a.tipo }}{% if a.numero %} nº {{ a.numero }}{% endif %}{% if a.ano %}/{{ a.ano }}{% endif %} — {{ a.ementa|truncate(90) }}</option>{% endfor %}</select></label>{% endif %}
+{% if atos %}{{ escolha_ato(atos.atual, atos.tipos) }}{% endif %}
 <div class="grade2"><label>Ou descreva a norma<input name="norma" value="{{ x.norma }}" maxlength="200" placeholder="ex.: Lei Complementar nº 10/2021, art. 15"></label>
 <label>Link da norma (opcional)<input name="norma_url" value="{{ x.norma_url }}" maxlength="300" placeholder="https://… ou /legislacao/…"></label></div></fieldset>
 {{ acoes('Salvar') }}</form></section>

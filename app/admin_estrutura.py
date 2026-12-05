@@ -7,6 +7,7 @@ Quem faz o quê:
 - responsável/validador da Carta: edita o conteúdo da própria unidade e das vinculadas a ela."""
 import re
 from datetime import date
+from fastapi.responses import JSONResponse
 from fastapi import APIRouter, Request, HTTPException
 from . import config, db, editor as ED, estrutura as E, vitrine as VT
 from .web import ir, exige, auditar
@@ -68,11 +69,45 @@ def _rico(f, campo):
         return ED.texto(limpo)[:20000], limpo[:60000]
     return str(f.get(campo) or '').strip()[:20000], ''
 
-def _legislacao(b):
+def _legislacao(b, atual_id=None):
+    """Para a escolha do ato com busca (admin/_ato.html, 05/12/2026): se há atos, os tipos (filtro) e o ato já escolhido.
+    A lista em si vem da busca (/admin/legislacao-busca); antes, um select com os 400 atos mais recentes."""
     try:
-        return db.todos(b, 'SELECT id, tipo, numero, ano, ementa FROM legislacao ORDER BY data DESC NULLS LAST, id DESC LIMIT 400')
+        tem = bool(db.um(b, 'SELECT 1 x FROM legislacao LIMIT 1'))
     except Exception:
-        return []
+        return None
+    if not tem:
+        return None
+    tipos = [r['tipo'] for r in db.todos(b, 'SELECT tipo, count(*) n FROM legislacao GROUP BY tipo ORDER BY n DESC, tipo')]
+    atual = db.um(b, 'SELECT id, tipo, numero, ano, ementa FROM legislacao WHERE id=%s', (atual_id,)) if atual_id else None
+    return {'tem': True, 'tipos': tipos, 'atual': atual}
+
+_ACENTOS = ('áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ', 'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC')
+
+def _sem_acento(s):
+    return str(s or '').translate(str.maketrans(*_ACENTOS)).lower()
+
+@r.get('/legislacao-busca')
+def legislacao_busca(request: Request, q: str = '', tipo: str = ''):
+    """Busca de atos para a escolha da norma (estrutura e unidades): cada palavra precisa aparecer no tipo, número/ano ou ementa."""
+    exige(request, 'editar'); b = request.state.orgao['banco']
+    alvo = f"lower(translate(tipo || ' ' || numero || '/' || coalesce(ano::text, '') || ' ' || coalesce(ano::text, '') || ' ' || ementa, '{_ACENTOS[0]}', '{_ACENTOS[1]}'))"
+    w, p = [], []
+    for t in _sem_acento(q).replace('nº', ' ').replace('n°', ' ').split()[:8]:
+        w.append(f'{alvo} LIKE %s'); p.append('%' + t.replace('%', '').replace('_', '')[:60] + '%')
+    if tipo.strip():
+        w.append('tipo = %s'); p.append(tipo.strip()[:80])
+    onde = (' WHERE ' + ' AND '.join(w)) if w else ''
+    try:
+        total = db.um(b, 'SELECT count(*) n FROM legislacao' + onde, p)['n']
+        itens = db.todos(b, 'SELECT id, tipo, numero, ano, data, ementa FROM legislacao' + onde + ' ORDER BY data DESC NULLS LAST, id DESC LIMIT 30', p)
+    except Exception:
+        total, itens = 0, []
+    def rot(a):
+        return f"{a['tipo']}" + (f" nº {a['numero']}" if a['numero'] else '') + (f"/{a['ano']}" if a['ano'] else '')
+    return JSONResponse({'total': total, 'itens': [{'id': a['id'], 'rotulo': rot(a), 'ementa': (a['ementa'] or '')[:220],
+                                                    'data': a['data'].strftime('%d/%m/%Y') if a['data'] else ''} for a in itens]},
+                        headers={'Cache-Control': 'no-store'})
 
 
 # ---------------- lista ----------------
@@ -104,7 +139,7 @@ def configuracao(request: Request):
     u = exige(request, 'estrutura_ver'); b = request.state.orgao['banco']
     if u['perfil'] not in GERE:
         raise HTTPException(403)
-    return T('estrutura_config', request, u, conf=E.conf(b), atos=_legislacao(b))
+    return T('estrutura_config', request, u, conf=E.conf(b), atos=_legislacao(b, (E.conf(b) or {}).get('legislacao_id')))
 
 @r.post('/estrutura/configuracao')
 async def configuracao_post(request: Request):
@@ -250,7 +285,7 @@ def unidade(request: Request, sid: int, aba: str = 'dados', ed: int = 0):
         extra.update(midias=E.midias(b, sid), albuns=db.todos(b, 'SELECT id, titulo, publicado, secretaria_id FROM albuns ORDER BY id DESC LIMIT 200'))
     from .admin_fase9 import REDES
     return T('estrutura_unidade', request, u, x=x, aba=aba, abas=ABAS, pais=[p for p in E.arvore(E.unidades(b, publicas=False)) if p['id'] != sid and p['id'] not in E.descendentes(b, sid)],
-             tipos=E.TIPOS, gere=u['perfil'] in GERE, icones=_icones(), atos=_legislacao(b) if aba == 'competencias' else [], dias=E.DIAS, redes_tipos=REDES,
+             tipos=E.TIPOS, gere=u['perfil'] in GERE, icones=_icones(), atos=_legislacao(b, x.get('legislacao_id')) if aba == 'competencias' else None, dias=E.DIAS, redes_tipos=REDES,
              filhos=db.todos(b, 'SELECT id, nome FROM secretarias WHERE pai_id=%s ORDER BY ordem, nome', (sid,)), **extra)
 
 @r.post('/estrutura/{sid}')

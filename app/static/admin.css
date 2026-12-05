@@ -569,3 +569,18 @@ pre.trecho{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;overflow-x
 .govbr-dados{display:grid;grid-template-columns:max-content 1fr;gap:.35rem 1rem;margin:.5rem 0 0}
 .govbr-dados dt{font-weight:600}.govbr-dados dd{margin:0;overflow-wrap:anywhere}
 @media (max-width:640px){.govbr-dados{grid-template-columns:1fr}}
+
+/* Escolha do ato da Legislação com busca (05/12/2026) */
+.ato-busca{display:grid;gap:.5rem;padding:.75rem 1rem;border:1px solid var(--borda,#d6dbe1);border-radius:8px;background:var(--fundo2,#f6f8fb)}
+.ato-busca .ato-rotulo{margin:0;font-weight:600}
+.ato-atual[hidden]{display:none}
+.ato-atual{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.ato-atual .ato-sel{flex:1 1 20rem}
+.ato-filtros{display:grid;grid-template-columns:minmax(10rem,14rem) 1fr;gap:.75rem;align-items:end}
+@media (max-width:640px){.ato-filtros{grid-template-columns:1fr}}
+.ato-cont{margin:0}
+.ato-res{list-style:none;margin:0;padding:0;max-height:22rem;overflow:auto;display:grid;gap:.35rem}
+.ato-res:empty{display:none}
+.ato-op{display:block;width:100%;text-align:left;padding:.5rem .75rem;border:1px solid var(--borda,#d6dbe1);border-radius:6px;background:#fff;cursor:pointer;font:inherit;color:inherit}
+.ato-op:hover,.ato-op:focus-visible{border-color:var(--pri,#1d5fa8);outline:2px solid transparent;box-shadow:0 0 0 2px var(--pri,#1d5fa8) inset}
+.ato-op strong{display:block}.ato-op small{display:block;color:var(--texto2,#4a5563);margin-top:.15rem}

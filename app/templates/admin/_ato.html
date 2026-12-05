@@ -1,0 +1,10 @@
+{# Escolha de um ato da Legislação do portal com busca (05/12/2026): filtro por tipo e busca por número, ano ou ementa,
+   no servidor (/admin/legislacao-busca), em vez de uma lista com todos os atos. Grava só o hidden legislacao_id. #}
+{% macro escolha_ato(atual, tipos, rotulo='Ato da Legislação do portal', nome='legislacao_id') %}
+<div class="ato-busca" data-ato-busca><input type="hidden" name="{{ nome }}" value="{{ atual.id if atual else '' }}">
+<p class="ato-rotulo">{{ rotulo }}</p>
+<p class="ato-atual"{% if not atual %} hidden{% endif %}><span class="chip ok">escolhido</span> <span class="ato-sel">{% if atual %}{{ atual.tipo }}{% if atual.numero %} nº {{ atual.numero }}{% endif %}{% if atual.ano %}/{{ atual.ano }}{% endif %} — {{ atual.ementa|truncate(140) }}{% endif %}</span> <button type="button" class="btn sec ato-limpar">Tirar</button></p>
+<div class="ato-filtros"><label class="ato-tipo-l">Filtrar por tipo<select class="ato-tipo"><option value="">Todos os tipos</option>{% for t in tipos %}<option>{{ t }}</option>{% endfor %}</select></label>
+<label class="ato-q-l">Buscar ato<input type="search" class="ato-q" placeholder="Número, ano ou palavra da ementa (ex.: 10/2021 ou organização)" autocomplete="off"></label></div>
+<p class="ato-cont legal" aria-live="polite">Digite para buscar ou escolha o tipo. Clique no ato para escolher.</p><ul class="ato-res"></ul></div>
+{% endmacro %}

@@ -643,3 +643,44 @@
     });
   });
 })();
+
+/* Escolha do ato da Legislação com busca (05/12/2026): filtro por tipo e busca no servidor. */
+(function () {
+  document.querySelectorAll('[data-ato-busca]').forEach(function (box) {
+    var hid = box.querySelector('input[type=hidden]'), q = box.querySelector('.ato-q'), tp = box.querySelector('.ato-tipo'),
+        lista = box.querySelector('.ato-res'), atual = box.querySelector('.ato-atual'), sel = box.querySelector('.ato-sel'),
+        cont = box.querySelector('.ato-cont'), timer = null, pedido = 0;
+    function buscar() {
+      var n = ++pedido;
+      cont.textContent = 'Buscando…';
+      fetch('/admin/legislacao-busca?q=' + encodeURIComponent(q.value) + '&tipo=' + encodeURIComponent(tp.value), {credentials: 'same-origin'})
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (n !== pedido) { return; }
+          lista.innerHTML = '';
+          d.itens.forEach(function (a) {
+            var li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('strong'), s = document.createElement('small');
+            b.type = 'button'; b.className = 'ato-op';
+            t.textContent = a.rotulo + (a.data ? ' · ' + a.data : '');
+            s.textContent = a.ementa;
+            b.appendChild(t); b.appendChild(s);
+            b.addEventListener('click', function () {
+              hid.value = a.id; sel.textContent = a.rotulo + ' — ' + a.ementa; atual.hidden = false;
+              lista.innerHTML = ''; cont.textContent = 'Ato escolhido. Salve para gravar.';
+            });
+            li.appendChild(b); lista.appendChild(li);
+          });
+          cont.textContent = !d.itens.length ? 'Nenhum ato encontrado. Tente outra palavra, o número ou o ano.'
+            : (d.total > d.itens.length ? 'Mostrando ' + d.itens.length + ' de ' + d.total + ' atos. Refine a busca.' : d.total + (d.total === 1 ? ' ato encontrado.' : ' atos encontrados.'));
+        })
+        .catch(function () { if (n === pedido) { cont.textContent = 'Não foi possível buscar agora. Tente de novo.'; } });
+    }
+    q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(buscar, 250); });
+    q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); buscar(); } });
+    tp.addEventListener('change', buscar);
+    q.addEventListener('focus', function () { if (!lista.children.length) { buscar(); } });
+    box.querySelector('.ato-limpar').addEventListener('click', function () {
+      hid.value = ''; atual.hidden = true; cont.textContent = 'Nenhum ato escolhido. Salve para gravar.';
+    });
+  });
+})();

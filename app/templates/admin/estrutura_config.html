@@ -1,11 +1,11 @@
-{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import abas_tela, acoes with context %}
+{% extends 'admin/base.html' %}{% from 'admin/_ato.html' import escolha_ato %}{% from 'admin/_tela.html' import abas_tela, acoes with context %}
 {% block h1 %}Norma e organograma{% endblock %}
 {% block conteudo %}{% set C = csrf_token(request) %}
 {{ abas_tela('Estrutura organizacional', [('/admin/estrutura', 'Unidades', False), ('/admin/estrutura/perguntas', 'Perguntas frequentes', False), ('/admin/estrutura/configuracao', 'Norma e organograma', True)]) }}
 <section class="cx form-tela"><h2>Norma que institui a estrutura (PNTP 2.1)</h2>
 <p>O PNTP pede a estrutura <strong>e a norma que a institui ou altera</strong> (lei de organização administrativa, lei complementar, resolução da Câmara).</p>
 <form class="campos" method="post" action="/admin/estrutura/configuracao"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="salvar">
-{% if atos %}<label>Ato da Legislação do portal<select name="legislacao_id"><option value="">—</option>{% for a in atos %}<option value="{{ a.id }}"{{ ' selected' if conf.legislacao_id == a.id }}>{{ a.tipo }}{% if a.numero %} nº {{ a.numero }}{% endif %}{% if a.ano %}/{{ a.ano }}{% endif %} — {{ a.ementa|truncate(90) }}</option>{% endfor %}</select></label>{% endif %}
+{% if atos %}{{ escolha_ato(atos.atual, atos.tipos) }}{% endif %}
 <div class="grade2"><label>{{ 'Ou descreva a norma (e alterações)' if atos else 'Norma (e alterações)' }}<input name="norma" value="{{ conf.norma }}" maxlength="200" placeholder="ex.: Lei Complementar nº 10/2021, alterada pela LC nº 14/2023"></label>
 <label>Link (opcional)<input name="norma_url" value="{{ conf.norma_url }}" maxlength="300" placeholder="https://… ou /legislacao/…"></label></div>
 <label>Apresentação da página (opcional; vazio = texto padrão)<textarea name="apresentacao" rows="3" maxlength="1200">{{ conf.apresentacao }}</textarea></label>
