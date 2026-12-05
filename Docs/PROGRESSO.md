@@ -3431,3 +3431,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 05/12/2026 — Serviços em destaque: cadastro e perfis refeitos
 - Pedido do usuário: melhorar o cadastro dos serviços em destaque e a formatação da criação dos perfis. Lista compacta com setas de ordem e edição recolhida; perfil escolhido por botões coloridos; atalho da Carta; perfis em cartões com prévia ao vivo e cores sugeridas. Testes servicos_cadastro, servicos_perfis e servicos_destaque ok; conferido no navegador.
+
+## 05/12/2026 — Página da secretaria: biografia e "Fale com o órgão"
+- Pedido do usuário: a biografia aparecia só como a palavra "Biografia", sem dizer se tinha texto; o "Fale com o órgão" juntava os links. Agora a biografia mostra um trecho e o botão "Ler a biografia completa" (ou "Biografia ainda não publicada"); o "Fale com o órgão" virou opções separadas com ícone e descrição. Teste estrutura ok; conferido no navegador.
