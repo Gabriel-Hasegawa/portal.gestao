@@ -32,6 +32,8 @@ app.include_router(admin_diario_fontes.r)
 app.include_router(admin_carta.r)
 app.include_router(portal_carta.r)
 app.include_router(admin_leg.r)
+from . import admin_govbr
+app.include_router(admin_govbr.r)
 app.include_router(admin_portal_antigo.r)
 app.include_router(admin_pntp.r)
 app.include_router(admin_integracao.r)

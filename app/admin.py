@@ -36,7 +36,7 @@ templates.env.globals['SIT_COMUNICADO'] = {'rascunho': 'Rascunho', 'revisao': 'E
 @r.get('/login')
 def login(request: Request):
     from .web import tela_acesso
-    return templates.TemplateResponse(request, 'admin/login.html', ctx_orgao(request, govbr=AC.govbr_ativo(), tela=tela_acesso(request, 1)))
+    return templates.TemplateResponse(request, 'admin/login.html', ctx_orgao(request, govbr=AC.govbr_ativo() and AC.govbr_usar(request.state.orgao['banco']), tela=tela_acesso(request, 1)))
 
 @r.get('/esqueci')
 def esqueci(request: Request):
@@ -126,13 +126,15 @@ async def segundo_fator_post(request: Request):
 
 @r.get('/govbr')
 def govbr(request: Request):
-    if not AC.govbr_ativo():
+    if not (AC.govbr_ativo() and AC.govbr_usar(request.state.orgao['banco'])):
         raise HTTPException(404, 'Login gov.br ainda não configurado para este órgão.')
     from fastapi.responses import RedirectResponse
     return RedirectResponse(AC.govbr_redirecionar(request, AC.Conta(request, 'usuario')), status_code=303)
 
 @r.get('/govbr/retorno')
 def govbr_retorno(request: Request, code: str = '', state: str = ''):
+    if not (AC.govbr_ativo() and AC.govbr_usar(request.state.orgao['banco'])):
+        raise HTTPException(404, 'Login gov.br desligado para este órgão.')
     c = AC.Conta(request, 'usuario')
     conta, erro = AC.govbr_concluir(request, c, code, state)
     if erro:
@@ -484,7 +486,8 @@ def usuarios(request: Request):
     # totp_ativo, cpf_hash e bloqueado_ate: a tela usa nas pílulas e nos botões (até 02/12/2026 ficavam de fora e a pílula do
     # 2º fator ficava sempre em "a cadastrar"); do cpf_hash só vai se existe, nunca o valor
     return T('usuarios', request, u, itens=db.todos(request.state.orgao['banco'], 'SELECT id, nome, email, telefone, cpf_final, setor, perfil, escopo, situacao, validade, ultimo_acesso, trocar_senha, '
-                                                    'totp_ativo, (cpf_hash IS NOT NULL) AS cpf_hash, bloqueado_ate, convite_expira FROM usuarios ORDER BY nome'))
+                                                    'totp_ativo, (cpf_hash IS NOT NULL) AS cpf_hash, bloqueado_ate, convite_expira FROM usuarios ORDER BY nome'),
+             govbr_usar=AC.govbr_usar(request.state.orgao['banco']))
 
 def _telefone(v):
     return re.sub(r'[^0-9()+\- ]', '', (v or '').strip())[:30]
@@ -501,7 +504,7 @@ async def usuarios_post(request: Request):
             return ir('/admin/usuarios?novo=1', 'Preencha nome, e-mail e perfil.', request)
         if senha and len(senha) < 10:
             return ir('/admin/usuarios?novo=1', 'A senha provisória precisa ter 10 caracteres ou mais (ou deixe em branco para mandar o convite por e-mail).', request)
-        cpf_d = ''.join(ch for ch in f.get('cpf', '') if ch.isdigit())
+        cpf_d = ''.join(ch for ch in f.get('cpf', '') if ch.isdigit()) if AC.govbr_usar(b) else ''
         try:
             h = cpf_hash(cpf_d) if len(cpf_d) == 11 and config.CPF_HMAC_CHAVE else None
         except ValueError:
@@ -557,6 +560,8 @@ async def usuarios_post(request: Request):
             return ir('/admin/usuarios', 'A senha provisória precisa ter 10 caracteres ou mais.', request)
         db.exe(b, 'UPDATE usuarios SET senha_hash=%s, trocar_senha=TRUE, falhas=0, bloqueado_ate=NULL WHERE id=%s', (hash_senha(f['senha']), uid))
     elif acao == 'cpf':
+        if not AC.govbr_usar(b):
+            return ir('/admin/usuarios', 'O login gov.br está desligado. Ligue em Dados do órgão → Login gov.br para vincular o CPF.', request)
         try:
             d = ''.join(ch for ch in f.get('cpf', '') if ch.isdigit())
             db.exe(b, 'UPDATE usuarios SET cpf_hash=%s, cpf_final=%s WHERE id=%s', (cpf_hash(d), d[-2:], uid))

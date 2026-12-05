@@ -1,0 +1,32 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela with context %}
+{% block h1 %}Dados do órgão{% endblock %}
+{% block conteudo %}{% set exe = orgao.tipo == 'executivo' %}{% set C = csrf_token(request) %}
+{{ cab('Nome, contatos, encarregado de dados e textos fixos do portal. Redes sociais ficam em Administração → Redes sociais.') }}
+{{ abas_tela('Dados do órgão', [('/admin/identidade?aba=dados', 'Dados e textos', False), ('/admin/identidade?aba=sede', 'Sede', False)] + ([] if exe else [('/admin/identidade?aba=municipio', 'Números do município', False)]) + [('/admin/acesso-govbr', 'Login gov.br', True)]) }}
+<section class="cx form-tela"><h2>Login gov.br no painel</h2>
+<p>Com o login gov.br, quem tem acesso ao painel pode entrar com a conta gov.br (nível prata ou ouro) em vez de senha e segundo fator. Para isso, a {{ 'Prefeitura' if exe else 'Câmara' }} precisa pedir a integração ao Login Único do governo federal. Enquanto a opção estiver desligada, o botão “Entrar com gov.br” e o vínculo do CPF em Usuários ficam ocultos.</p>
+<form class="campos" method="post" action="/admin/acesso-govbr"><input type="hidden" name="csrf" value="{{ C }}">
+<fieldset class="govbr-opcao"><legend>O órgão vai usar o login gov.br?</legend>
+<label class="opc-4"><input type="radio" name="usar" value="0" {{ 'checked' if not usar }}> Não: acesso só com e-mail, senha e segundo fator</label>
+<label class="opc-4"><input type="radio" name="usar" value="1" {{ 'checked' if usar }}> Sim: vamos pedir a integração ao gov.br</label></fieldset>
+<div class="acoes-form"><button class="btn">Salvar</button></div>{% if cfg.por %}<p class="legal">Última alteração: {{ cfg.por }}, em {{ cfg.em }}.</p>{% endif %}</form></section>
+{% if usar %}
+<section class="cx govbr-situacao"><h2>Situação</h2><ul class="govbr-checks">
+<li><span class="chip ok">ligado</span> Opção ligada neste órgão</li>
+<li><span class="chip {{ 'ok' if chave_cpf else 'alerta' }}">{{ 'pronto' if chave_cpf else 'falta' }}</span> Chave que protege o CPF no servidor{% if not chave_cpf %} <small>(a equipe técnica configura)</small>{% endif %}</li>
+<li><span class="chip {{ 'ok' if credenciais else 'alerta' }}">{{ 'pronto' if credenciais else 'aguardando' }}</span> Credenciais do gov.br no servidor{% if credenciais %} <small>({{ 'produção' if producao else 'homologação' }})</small>{% endif %}</li>
+<li><span class="chip {{ 'ok' if vinculados else 'alerta' }}">{{ vinculados }}</span> Usuário(s) com CPF vinculado</li>
+<li><span class="chip {{ 'ok' if botao else 'alerta' }}">{{ 'visível' if botao else 'oculto' }}</span> Botão “Entrar com gov.br” na tela de login</li></ul></section>
+<section class="cx govbr-passos"><h2>Como pedir a integração</h2><ol>
+<li><strong>Pedir a adesão ao Login Único.</strong> O pedido é feito pelo próprio órgão, no Portal de Serviços do governo federal (serviço “Integrar ao Login Único gov.br”), com o termo de adesão assinado pelo responsável legal.</li>
+<li><strong>Informar os endereços do portal</strong> quando o formulário pedir:
+<dl class="govbr-dados"><dt>Endereço do sistema</dt><dd><code>{{ base }}/admin</code></dd>
+<dt>Endereço de retorno (redirect URI)</dt><dd><code>{{ retorno }}</code></dd>
+<dt>Escopos</dt><dd><code>openid email profile govbr_confiabilidades</code></dd>
+<dt>Nível mínimo da conta</dt><dd>{{ nivel }}</dd></dl></li>
+<li><strong>Homologação e produção.</strong> O gov.br libera primeiro as credenciais de homologação (ambiente de testes) e, depois do teste, as de produção.</li>
+<li><strong>Entregar as credenciais à equipe técnica da plataforma</strong> (client_id e secret) por um canal seguro. Elas ficam só no servidor: não passam por esta tela, nem por e-mail aberto ou chat.</li>
+<li><strong>Vincular os usuários.</strong> Em <a href="/admin/usuarios">Usuários</a> → Gerenciar → “Vincular gov.br”, informe o CPF de cada pessoa. O sistema guarda só um código cifrado e os 2 últimos dígitos. Sem o vínculo, o gov.br não libera o painel.</li></ol>
+<p class="legal">Quem não tiver CPF vinculado continua entrando com e-mail, senha e segundo fator.</p></section>
+{% endif %}
+{% endblock %}

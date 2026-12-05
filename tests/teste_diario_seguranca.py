@@ -250,6 +250,7 @@ class HttpFalso:
         return Resp(JWKS if url.endswith('/jwk') else [{'id': nivel['v']}])
 AC.httpx = type('M', (), {'Client': HttpFalso})
 state_atual = {}
+db.set_cfg(PM, 'govbr_login', {'usar': True})  # 05/12/2026: o login gov.br do painel nasce desligado em cada órgão
 def govbr_login():
     c = TestClient(app, base_url='http://pmbora.localhost')
     r = c.get('/admin/govbr', follow_redirects=False)

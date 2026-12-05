@@ -131,6 +131,12 @@ def sessao_expirada(request) -> bool:
 # ---------- Login Único gov.br (OpenID Connect, código + PKCE) ----------
 NIVEIS = {'1': 'bronze', '2': 'prata', '3': 'ouro'}
 
+CHAVE_GOVBR = 'govbr_login'  # 05/12/2026: cada órgão escolhe se usa o login gov.br no painel (nasce desligado)
+
+def govbr_usar(banco):
+    """O órgão ligou o login gov.br em Dados do órgão → Login gov.br?"""
+    return bool((db.cfg(banco, CHAVE_GOVBR, {}) or {}).get('usar'))
+
 def govbr_ativo():
     return bool(config.GOVBR_CLIENT_ID and config.GOVBR_CLIENT_SECRET and config.CPF_HMAC_CHAVE)
 
