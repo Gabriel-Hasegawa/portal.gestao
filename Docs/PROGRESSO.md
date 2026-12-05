@@ -3428,3 +3428,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 04/12/2026 — Contratos: fonte escolhida por modalidade
 - Pedido do usuário: contratos na mesma política das licitações. Aba Contratos na tela Licitações e contratos (painel): escolha por modalidade entre cadastro, PNCP e sistema terceiro; cadastro manual com documentos (contrato, extrato, aditivos, apostilamentos, rescisão). Página pública abre nos vigentes; /contrato/{id}. Coletor do PNCP passa a trazer os contratos. Migração 064. Testes contratos_manual, licitacoes_manual e mapa_site ok; conferido no navegador.
+
+## 05/12/2026 — Serviços em destaque: cadastro e perfis refeitos
+- Pedido do usuário: melhorar o cadastro dos serviços em destaque e a formatação da criação dos perfis. Lista compacta com setas de ordem e edição recolhida; perfil escolhido por botões coloridos; atalho da Carta; perfis em cartões com prévia ao vivo e cores sugeridas. Testes servicos_cadastro, servicos_perfis e servicos_destaque ok; conferido no navegador.
