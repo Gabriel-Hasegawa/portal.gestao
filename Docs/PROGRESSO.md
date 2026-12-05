@@ -3440,3 +3440,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Console (Domínio e publicação): aviso de por que "Publicar de novo" fica desabilitado quando o DNS do domínio não aponta só para a VPS (ex.: proxy da Cloudflare).
 - pmbora: SMTP do portal (Microsoft 365, conector por IP) aceitou destinatário externo (gmail) no RCPT, sem envio de mensagem.
 - Repositório: desde 05/12 o origin é Gabriel-Hasegawa/portal.gestao (deploy key /root/.ssh/github_portal_upstream, alias github-upstream); o antigo flavioruiz19/portal-gestao virou o remoto "flavio", sem envio.
+
+## 05/12/2026 — Console: "Publicar de novo" com o domínio atrás da Cloudflare
+- Pedido do usuário: corrigir o www do pmbora sem tirar o domínio principal do proxy da Cloudflare. Agora "Publicar de novo" vale também quando o domínio já está publicado e só o www aponta para a VPS ou o nó (ativacao.republicar_ok, no console e no validar do ativador). O certificado do domínio é renovado pelo desafio HTTP, que passa pelo proxy: o bloco 443 do nginx também responde ao desafio. Teste ativação ok. Para valer no pmbora, o nó precisa ser atualizado.
