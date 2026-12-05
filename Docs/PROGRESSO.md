@@ -3443,3 +3443,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 05/12/2026 — Console: "Publicar de novo" com o domínio atrás da Cloudflare
 - Pedido do usuário: corrigir o www do pmbora sem tirar o domínio principal do proxy da Cloudflare. Agora "Publicar de novo" vale também quando o domínio já está publicado e só o www aponta para a VPS ou o nó (ativacao.republicar_ok, no console e no validar do ativador). O certificado do domínio é renovado pelo desafio HTTP, que passa pelo proxy: o bloco 443 do nginx também responde ao desafio. Teste ativação ok. Para valer no pmbora, o nó precisa ser atualizado.
+
+## 05/12/2026 — Login gov.br do painel: opção por órgão, desligada por padrão
+- Pedido do usuário: deixar o vínculo com o gov.br desativado, com uma opção no cadastro do órgão; ao marcar “sim”, mostrar as instruções. Nova aba Dados do órgão → Login gov.br (/admin/acesso-govbr, app/admin_govbr.py, config govbr_login). Desligada: sem botão “Entrar com gov.br”, rotas /admin/govbr* dão 404, sem campo de CPF nem “Vincular gov.br” em Usuários. Ligada: situação (chave do CPF, credenciais, usuários vinculados, botão) e os passos da adesão ao Login Único com o endereço de retorno. Credenciais continuam só no .env. Testes govbr_opcao, convite_usuario, usuarios_dados e diario_seguranca ok; conferido no navegador.
