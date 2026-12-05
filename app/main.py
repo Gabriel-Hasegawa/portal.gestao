@@ -34,6 +34,8 @@ app.include_router(portal_carta.r)
 app.include_router(admin_leg.r)
 from . import admin_govbr
 app.include_router(admin_govbr.r)
+from . import admin_metricas
+app.include_router(admin_metricas.r)
 app.include_router(admin_portal_antigo.r)
 app.include_router(admin_pntp.r)
 app.include_router(admin_integracao.r)
@@ -89,7 +91,9 @@ class Cabecalhos:
         return await self.app(scope, receive, enviar)
 
 # Ordem: a sessão precisa existir antes do roteamento (middlewares rodam de fora para dentro: último adicionado = mais externo)
-app.add_middleware(PortalOculto)  # mais interno: já tem a sessão e o caminho /_p/…
+from .metricas import Metricas
+app.add_middleware(Metricas)  # 05/12/2026: o mais interno; conta os acessos do portal depois da resposta (app/metricas.py)
+app.add_middleware(PortalOculto)  # já tem a sessão e o caminho /_p/…
 app.add_middleware(SessionMiddleware, secret_key=config.SECRET_KEY, session_cookie='sessao', same_site='lax', https_only=config.COOKIE_SEGURO, max_age=8 * 3600)
 app.add_middleware(RoteadorPorDominio)
 app.add_middleware(Cabecalhos)

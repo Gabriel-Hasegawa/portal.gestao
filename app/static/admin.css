@@ -584,3 +584,21 @@ pre.trecho{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;overflow-x
 .ato-op{display:block;width:100%;text-align:left;padding:.5rem .75rem;border:1px solid var(--borda,#d6dbe1);border-radius:6px;background:#fff;cursor:pointer;font:inherit;color:inherit}
 .ato-op:hover,.ato-op:focus-visible{border-color:var(--pri,#1d5fa8);outline:2px solid transparent;box-shadow:0 0 0 2px var(--pri,#1d5fa8) inset}
 .ato-op strong{display:block}.ato-op small{display:block;color:var(--texto2,#4a5563);margin-top:.15rem}
+
+/* Métricas de acesso (05/12/2026) */
+.met-cards{list-style:none;margin:1rem 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.75rem}
+.met-cards li{background:#fff;border:1px solid var(--borda,#d6dbe1);border-radius:10px;padding:1rem;display:grid;gap:.25rem}
+.met-cards strong{font-size:1.75rem;line-height:1.1;color:var(--pri,#1d5fa8)}
+.met-cards span{color:var(--texto2,#4a5563);font-size:.9rem}
+.met-serie{display:flex;align-items:flex-end;gap:2px;height:12rem;padding:.5rem 0 1.5rem;border-bottom:1px solid var(--borda,#d6dbe1);position:relative}
+.met-col{flex:1 1 0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;min-width:0}
+.met-barra{display:block;width:100%;max-width:2.5rem;min-height:1px;background:var(--pri,#1d5fa8);border-radius:3px 3px 0 0;opacity:.85}
+.met-col:hover .met-barra{opacity:1}
+.met-col small{position:absolute;bottom:-1.35rem;font-size:.7rem;color:var(--texto2,#4a5563);white-space:nowrap}
+.met-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(22rem,1fr));gap:1rem;align-items:start}
+.met-tab{width:100%;border-collapse:collapse}
+.met-tab th,.met-tab td{padding:.5rem .4rem;border-bottom:1px solid var(--borda,#e3e7ec);vertical-align:top;text-align:left}
+.met-tab .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.met-tab td small{display:block;color:var(--texto2,#4a5563);font-size:.8rem;overflow-wrap:anywhere}
+.met-fio{display:block;height:4px;border-radius:2px;background:var(--pri,#1d5fa8);opacity:.7;margin:.3rem 0 .15rem}
+.met-sel td{background:var(--fundo2,#f1f5fa)}

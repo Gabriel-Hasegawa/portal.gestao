@@ -1,0 +1,30 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela with context %}
+{% block h1 %}Métricas de acesso{% endblock %}
+{% block conteudo %}{% set R = rel %}{% set q = ('&secao=' ~ secao|urlencode) if secao else '' %}
+{{ cab('Quantas vezes o portal e cada seção foram abertos: notícias, comunicados e editais, legislação, licitações, serviços, transparência e as demais páginas.', extra=[('/admin/metricas?periodo=' ~ periodo ~ q ~ '&formato=csv', 'Baixar planilha (CSV)')]) }}
+<nav class="abas" aria-label="Período">{% for k, v in periodos.items() %}<a href="/admin/metricas?periodo={{ k }}{{ q }}"{% if k == periodo %} aria-current="page"{% endif %}>Últimos {{ v[0] }}</a>{% endfor %}</nav>
+<p class="legal">De {{ R.ini|br }} a {{ R.fim|br }}.{% if R.inicio %} Contagem desde {{ R.inicio|br }}.{% else %} A contagem começa agora: os números aparecem conforme o portal for acessado.{% endif %}</p>
+<ul class="met-cards">
+<li><strong>{{ '{:,}'.format(R.total).replace(',', '.') }}</strong><span>visualizações de página</span></li>
+<li><strong>{{ '{:,}'.format(R.visitantes).replace(',', '.') }}</strong><span>visitantes (somando os de cada dia)</span></li>
+<li><strong>{{ '{:,}'.format(R.media).replace(',', '.') }}</strong><span>visualizações por dia, em média</span></li>
+<li><strong>{{ '{:,}'.format(R.documentos).replace(',', '.') }}</strong><span>documentos baixados (editais, anexos, atos)</span></li>
+</ul>
+<section class="cx"><h2>{{ 'Acessos por mês' if R.mensal else 'Acessos por dia' }}</h2>
+{% if R.total %}<div class="met-serie{{ ' met-mensal' if R.mensal }}" role="img" aria-label="Gráfico de visualizações {{ 'por mês' if R.mensal else 'por dia' }}; os valores estão na planilha">
+{% for s in R.serie %}<div class="met-col" title="{{ s.rotulo }}: {{ s.n }} visualizações, {{ s.v }} visitantes"><span class="met-barra" style="height:{{ (s.n * 100 / R.maior)|round(1) }}%"></span><small>{{ s.rotulo if (R.mensal or loop.first or loop.last or loop.index0 % (7 if R.serie|length > 14 else 1) == 0) else '' }}</small></div>{% endfor %}</div>
+{% if R.pico %}<p class="legal">Pico: {{ R.pico.n }} visualizações em {{ R.pico.rotulo }}. Passe o mouse sobre as barras para ver cada {{ 'mês' if R.mensal else 'dia' }}.</p>{% endif %}
+{% else %}<p>Sem acessos registrados neste período.</p>{% endif %}</section>
+<div class="met-grade">
+<section class="cx"><h2>Seções mais acessadas</h2>
+{% if R.secoes %}<table class="met-tab"><caption class="sr">Visualizações por seção do portal</caption><thead><tr><th>Seção</th><th class="num">Visualizações</th><th class="num">%</th></tr></thead><tbody>
+{% for s in R.secoes %}<tr{% if s.secao == secao %} class="met-sel"{% endif %}><td><a href="/admin/metricas?periodo={{ periodo }}&amp;secao={{ s.secao|urlencode }}#paginas">{{ s.secao }}</a><span class="met-fio" style="width:{{ (s.n * 100 / R.maior_secao)|round(1) }}%"></span><small>{{ s.paginas }} página(s)</small></td><td class="num">{{ '{:,}'.format(s.n).replace(',', '.') }}</td><td class="num">{{ (s.n * 100 / R.total)|round(1) if R.total else 0 }}%</td></tr>{% endfor %}
+</tbody></table><p class="legal">Clique na seção para ver as páginas dela.</p>{% else %}<p>Sem acessos neste período.</p>{% endif %}</section>
+<section class="cx" id="paginas"><h2>Páginas mais vistas{% if secao %}: {{ secao }}{% endif %}</h2>
+{% if secao %}<p><a href="/admin/metricas?periodo={{ periodo }}#paginas">← Ver todas as seções</a></p>{% endif %}
+{% if R.paginas %}<table class="met-tab"><caption class="sr">As 25 páginas mais vistas</caption><thead><tr><th>Página</th><th class="num">Visualizações</th></tr></thead><tbody>
+{% for p in R.paginas %}<tr><td><a href="{{ p.caminho }}" target="_blank" rel="noopener">{{ p.titulo or p.caminho }}</a>{% if p.titulo %}<small>{{ p.caminho }}</small>{% endif %}{% if not secao %}<small>{{ p.secao }}</small>{% endif %}</td><td class="num">{{ '{:,}'.format(p.n).replace(',', '.') }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Sem acessos neste período.</p>{% endif %}</section>
+</div>
+<p class="legal">Contagem própria do portal, sem cookies e sem ferramenta de terceiros. Não guarda o IP de ninguém: os visitantes são estimados por um código que muda todo dia (LGPD). Robôs de busca ficam de fora. Acesso a sistemas externos (ex.: sistema de compras, PNCP) não entra na conta.</p>
+{% endblock %}
