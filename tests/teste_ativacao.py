@@ -190,6 +190,24 @@ r = con.post(f'{U}/dominio', data={'csrf': tok(con, U), 'acao': 'ativar'}, follo
 a2 = AT.ultima(o['id'])
 checa(a2 and a2['acao'] == 'ativar' and a2['situacao'] == 'pendente', 'publicar de novo entra na fila sem tirar do ar')
 
+# ---------- publicar de novo com o domínio atrás de proxy, para incluir o www (05/12/2026) ----------
+db.exe(db.PLATAFORMA, "UPDATE ativacoes SET situacao='erro' WHERE orgao_id=%s AND situacao IN ('pendente','processando')", (o['id'],))
+DNS['pmativa.exemplo.com'] = ['104.21.39.7', '172.67.141.206']
+DNS['www.pmativa.exemplo.com'] = []
+t = con.get(U).text
+checa(re.search(r'<button class="btn sec"\s+disabled[^>]*>Publicar de novo', t) and 'fica desabilitado' in t, 'proxy sem www na VPS: publicar de novo desabilitado, com o motivo')
+r = con.post(f'{U}/dominio', data={'csrf': tok(con, U), 'acao': 'ativar'}, follow_redirects=True)
+checa('ainda não aponta' in r.text and AT.ultima(o['id'])['id'] == a2['id'], 'proxy sem www na VPS: pedido recusado')
+DNS['www.pmativa.exemplo.com'] = [VPS]
+t = con.get(U).text
+checa(re.search(r'<button class="btn sec"\s+title=[^>]*>Publicar de novo', t) and 'passa pelo proxy' in t, 'proxy com www na VPS: publicar de novo liberado e explicado')
+r = con.post(f'{U}/dominio', data={'csrf': tok(con, U), 'acao': 'ativar'}, follow_redirects=True)
+a3 = AT.ultima(o['id'])
+checa(a3 and a3['id'] != a2['id'] and a3['situacao'] == 'pendente', 'proxy com www na VPS: pedido entra na fila')
+checa(roda('validar', str(a3['id'])) == (0, 'ok\n'), 'ativador aceita publicar de novo com o domínio atrás de proxy')
+checa(not AT.republicar_ok('pmativa.exemplo.com', None, False), 'sem publicação anterior, o www na VPS não basta')
+checa('location /.well-known/acme-challenge/' in AT.bloco('pmw.exemplo.com').split('listen 443')[1], 'bloco 443 também responde ao desafio do Let’s Encrypt')
+
 if erros:
     print('ERROS:', len(erros)); [print(e) for e in erros]; sys.exit(1)
 print('ativação: tudo ok')

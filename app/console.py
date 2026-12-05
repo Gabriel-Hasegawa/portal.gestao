@@ -173,7 +173,8 @@ def orgao(request: Request, oid: int):
     opc = [dict(chave=m[0], nome=m[1], desc=m[2], depende=m[5], on=contratados.get(m[0], False)) for m in MODULOS if m[3] == 'opc' and serve(m[0], o['tipo'])]
     anos = (c['fim'] - c['inicio']).days / 365.25
     from . import ativacao as AT
-    pub = {'dns': AT.dns(o['dominio'], AT.ip_do_no(o['no_id']) if o.get('no_id') else None), 'ultima': AT.ultima(oid), 'pilotos': set() if config.PILOTO_PELO_ATIVADOR else {x['slug'] for x in provision.PILOTO}}
+    alvo_pub = AT.ip_do_no(o['no_id']) if o.get('no_id') else None
+    pub = {'dns': AT.dns(o['dominio'], alvo_pub), 'republicar': AT.republicar_ok(o['dominio'], alvo_pub, o.get('vhost_ativo')), 'ultima': AT.ultima(oid), 'pilotos': set() if config.PILOTO_PELO_ATIVADOR else {x['slug'] for x in provision.PILOTO}}
     from . import licenca
     lic = licenca.situacao(o)
     lic['doc'] = licenca.documento(o)

@@ -48,6 +48,12 @@ def dns(dominio, alvo=None):
     ips, alvo = resolver(dominio), alvo or vps_ip()
     return {'ips': ips, 'vps': alvo, 'ok': bool(ips) and bool(alvo) and ips == [alvo]}
 
+def republicar_ok(dominio, alvo=None, publicado=False):
+    """Publicar de novo com o domínio atrás de um proxy (ex.: Cloudflare com a nuvem laranja), 05/12/2026: vale quando o
+    domínio JÁ está publicado e o DNS do www aponta só para a VPS (o caso de incluir o www). O certificado do domínio é
+    renovado pelo desafio HTTP do Let's Encrypt, que passa pelo proxy (os blocos 80 e 443 respondem ao desafio)."""
+    return bool(publicado) and bool(DOMINIO.match(dominio or '')) and dns('www.' + dominio, alvo)['ok']
+
 def ip_do_no(no_id):
     """IP público informado pelo nó no último relatório."""
     n = db.um(db.PLATAFORMA, 'SELECT relatorio FROM nos WHERE id=%s', (no_id,))
@@ -71,7 +77,7 @@ def pedir(o, acao, quem):
         return False, 'O nó ainda não informou o IP público dele (relatório do nó). Confira em Nós e licenças.'
     if acao == 'ativar':
         d = dns(o['dominio'], alvo)
-        if not d['ok']:
+        if not d['ok'] and not republicar_ok(o['dominio'], alvo, o.get('vhost_ativo')):
             return False, f"O DNS de {o['dominio']} ainda não aponta só para {'o nó' if no_id else 'a VPS'} ({d['vps'] or '?'}): hoje devolve {', '.join(d['ips']) or 'nada'}."
     elif not o['vhost_ativo']:
         return False, 'O domínio não está publicado pelo console.'
@@ -109,6 +115,7 @@ server {{
     server_name {dominio};
     ssl_certificate     /etc/letsencrypt/live/{dominio}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/{dominio}/privkey.pem;
+    location /.well-known/acme-challenge/ {{ root /var/www/certbot; }}
     include {INC};
 }}
 """ + extra
@@ -201,7 +208,10 @@ def validar(aid):
     if a['dominio'] != a['dom_orgao'] or not DOMINIO.match(a['dominio']):
         return 'domínio do pedido não confere com o cadastro do órgão'
     if a['acao'] == 'ativar' and not dns(a['dominio'])['ok']:
-        return 'o DNS não aponta para a VPS'
+        publicado = (bool(db.um(db.LOCAL, 'SELECT 1 x FROM dominios_publicados WHERE dominio=%s', (a['dominio'],))) if config.PAPEL == 'no'
+                     else bool(a.get('vhost_ativo')))
+        if not republicar_ok(a['dominio'], None, publicado):
+            return 'o DNS não aponta para a VPS'
     return ''
 
 def passo(aid, txt):
