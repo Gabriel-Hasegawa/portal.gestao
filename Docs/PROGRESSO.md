@@ -3425,3 +3425,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 04/12/2026 — Mapa do site completo e automático
 - Pedido do usuário: o mapa do site deve refletir o projeto. Antes listava 13 páginas; agora é montado (app/mapa_site.py) pelo tipo do órgão, módulos ligados, bases da transparência, câmeras e selos cadastrados, menu do painel e portais vizinhos. Teste mapa_site (todo link abre), fase8 e ajustes8 ok; conferido no navegador.
+
+## 04/12/2026 — Contratos: fonte escolhida por modalidade
+- Pedido do usuário: contratos na mesma política das licitações. Aba Contratos na tela Licitações e contratos (painel): escolha por modalidade entre cadastro, PNCP e sistema terceiro; cadastro manual com documentos (contrato, extrato, aditivos, apostilamentos, rescisão). Página pública abre nos vigentes; /contrato/{id}. Coletor do PNCP passa a trazer os contratos. Migração 064. Testes contratos_manual, licitacoes_manual e mapa_site ok; conferido no navegador.
