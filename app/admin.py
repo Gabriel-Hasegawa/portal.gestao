@@ -8,6 +8,7 @@ from . import config, db, eleicao, diario as diario_pdf
 from .catalogo import MOD, serve, BLOCOS, CLASSES, VEDADAS, PERFIS, PODE, TEMAS
 from .security import hash_senha, confere_senha, cpf_hash
 from .web import templates, ctx_orgao, ler_form, ir, usuario, exige, auditar, modulos_do_orgao, volta_segura
+from fastapi.concurrency import run_in_threadpool
 
 r = APIRouter(prefix='/_a')
 
@@ -77,7 +78,7 @@ async def primeiro_acesso_post(request: Request):
     if not conta:
         AC.registrar_tentativa(request, c, None, False)
         auditar(request, 'Primeiro acesso recusado: link inválido, usado ou vencido', 'anônimo')
-        return ir('/admin/primeiro-acesso', 'Link inválido, já usado ou vencido. Peça um novo convite à equipe que administra a plataforma.', request)
+        return ir('/admin/primeiro-acesso', 'Link inválido, já usado ou vencido. Peça um novo convite a quem administra o painel.', request)
     nova = f.get('nova', '')
     if len(nova) < 12 or nova != f.get('conf'):
         return ir(f'/admin/primeiro-acesso?t={t}', 'A senha precisa ter 12 caracteres ou mais e ser igual nos dois campos.', request)
@@ -483,7 +484,7 @@ def usuarios(request: Request):
     # totp_ativo, cpf_hash e bloqueado_ate: a tela usa nas pílulas e nos botões (até 02/12/2026 ficavam de fora e a pílula do
     # 2º fator ficava sempre em "a cadastrar"); do cpf_hash só vai se existe, nunca o valor
     return T('usuarios', request, u, itens=db.todos(request.state.orgao['banco'], 'SELECT id, nome, email, telefone, cpf_final, setor, perfil, escopo, situacao, validade, ultimo_acesso, trocar_senha, '
-                                                    'totp_ativo, (cpf_hash IS NOT NULL) AS cpf_hash, bloqueado_ate FROM usuarios ORDER BY nome'))
+                                                    'totp_ativo, (cpf_hash IS NOT NULL) AS cpf_hash, bloqueado_ate, convite_expira FROM usuarios ORDER BY nome'))
 
 def _telefone(v):
     return re.sub(r'[^0-9()+\- ]', '', (v or '').strip())[:30]
@@ -493,23 +494,43 @@ async def usuarios_post(request: Request):
     u = exige(request, 'usuarios'); f = await ler_form(request)
     b = request.state.orgao['banco']; acao = f.get('acao')
     if acao == 'novo':
-        if not (f.get('nome') and '@' in f.get('email', '') and f.get('perfil') in PERFIS and len(f.get('senha', '')) >= 10):
-            return ir('/admin/usuarios', 'Preencha nome, e-mail, perfil e uma senha provisória de 10+ caracteres.', request)
+        # 05/12/2026: sem senha provisória, o painel manda o convite por e-mail (app/convite_usuario.py) e a pessoa cria a
+        # própria senha pelo link. A senha provisória continua opcional, para quem não pode receber e-mail.
+        senha = f.get('senha', '')
+        if not (f.get('nome') and re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', f.get('email', '').strip()) and f.get('perfil') in PERFIS):
+            return ir('/admin/usuarios?novo=1', 'Preencha nome, e-mail e perfil.', request)
+        if senha and len(senha) < 10:
+            return ir('/admin/usuarios?novo=1', 'A senha provisória precisa ter 10 caracteres ou mais (ou deixe em branco para mandar o convite por e-mail).', request)
         cpf_d = ''.join(ch for ch in f.get('cpf', '') if ch.isdigit())
         try:
             h = cpf_hash(cpf_d) if len(cpf_d) == 11 and config.CPF_HMAC_CHAVE else None
         except ValueError:
             h = None
+        email = f['email'].strip().lower()
         try:
-            db.exe(b, 'INSERT INTO usuarios (nome, email, telefone, cpf_final, cpf_hash, setor, perfil, escopo, senha_hash, validade) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)',
-                   (f['nome'], f['email'].lower(), _telefone(f.get('telefone')), cpf_d[-2:], h, f.get('setor', ''), f['perfil'], f.get('escopo', ''), hash_senha(f['senha']), f.get('validade') or None))
+            novo = db.exe(b, 'INSERT INTO usuarios (nome, email, telefone, cpf_final, cpf_hash, setor, perfil, escopo, senha_hash, validade) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id',
+                          (f['nome'], email, _telefone(f.get('telefone')), cpf_d[-2:], h, f.get('setor', ''), f['perfil'], f.get('escopo', ''),
+                           hash_senha(senha or secrets.token_urlsafe(32)), f.get('validade') or None))['id']
         except Exception:
             return ir('/admin/usuarios', 'Já existe usuário com esse e-mail.', request)
         auditar(request, f"Cadastrou usuário {f['nome']} ({PERFIS[f['perfil']]})")
-        return ir('/admin/usuarios', 'Usuário cadastrado. Ele troca a senha no primeiro acesso.', request)
+        if senha:
+            return ir('/admin/usuarios', 'Usuário cadastrado com senha provisória. Ele troca a senha no primeiro acesso.', request)
+        from . import convite_usuario as CU
+        ok, msg = await run_in_threadpool(CU.enviar, request.state.orgao, novo)
+        auditar(request, f'Convite de acesso por e-mail para {email}: ' + ('enviado' if ok else f'não enviado ({msg})')[:200])
+        if ok:
+            return ir(f'/admin/usuarios?id={novo}', f'Usuário cadastrado. Convite enviado para {email}: a pessoa cria a senha pelo link, que vale {CU.CV.CONVITE_DIAS} dias.', request)
+        return ir(f'/admin/usuarios?id={novo}', f'Usuário cadastrado, mas o convite não saiu ({msg}). Confira o SMTP em Administração → E-mail do portal e use “Reenviar convite”.', request)
     uid = int(f['id'])
     if uid == u['id']:
         return ir('/admin/usuarios', 'Você não pode alterar o próprio acesso por aqui.', request)
+    if acao == 'convite':  # 05/12/2026: (re)envia o link para criar a senha; o link anterior deixa de valer
+        from . import convite_usuario as CU
+        ok, msg = await run_in_threadpool(CU.enviar, request.state.orgao, uid)
+        x = db.um(b, 'SELECT email FROM usuarios WHERE id=%s', (uid,)) or {'email': '?'}
+        auditar(request, f"Convite de acesso por e-mail para {x['email']}: " + ('enviado' if ok else f'não enviado ({msg})')[:200])
+        return ir(f'/admin/usuarios?id={uid}', f"Convite enviado para {x['email']}. O link anterior deixou de valer." if ok else f'Convite não enviado: {msg}.', request)
     if acao == 'dados':  # dados básicos de outro usuário (o próprio usuário usa "Meus dados")
         nome = (f.get('nome') or '').strip()[:120]; email = (f.get('email') or '').strip().lower()
         volta = f'/admin/usuarios?id={uid}'
