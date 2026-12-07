@@ -1184,31 +1184,37 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .chip.fonte-propria{background:#E3F4EA;color:#0F5132}.chip.fonte-pncp{background:#E7F0FB;color:#0B4A8B}.chip.fonte-fiorilli{background:#FFF1DC;color:#7A4100}
 .chip.fonte-govbr{background:#F1E9FB;color:#5B2A8C}.chip.fonte-tcesp{background:#FDE8EC;color:#8A1C33}
 
-/* 07/12/2026: organograma com as linhas ligando cada unidade ao topo (antes as unidades ficavam soltas sob uma linha
-   horizontal). Tela larga: topo ao centro, barra horizontal e um traço descendo para cada unidade de 1º nível, numa
-   fileira (rola de lado se não couber). Tela estreita: árvore com a linha à esquerda e um traço para cada unidade. */
-.org-topo{position:relative}
+/* 07/12/2026 (rev.): organograma em tronco. O topo fica no alto e um tronco desce pelo centro; as unidades de 1º nível
+   ficam em duas colunas, uma de cada lado do tronco, cada uma ligada a ele por um traço, e as vinculadas aparecem abaixo
+   da unidade a que pertencem. Funciona com qualquer quantidade de unidades sem quebrar a hierarquia e sem espremer os
+   quadros. Tela estreita (< 900 px): uma coluna, com o tronco à esquerda. */
+.org-topo{position:relative;font-size:var(--fs-desc)}
 .org-topo::after{content:"";position:absolute;left:50%;top:100%;height:24px;border-left:2px solid #B8C2CC}
 .org-grade::before{display:none}
 .org-grade{border-top:0;margin:24px 0 0;padding:0}
 .org-grade>li{position:relative}
-@media (min-width:700px){
-.org-grade{display:flex;flex-wrap:nowrap;justify-content:safe center;gap:0;overflow-x:auto;padding-bottom:6px}
-.org-grade>li{flex:1 0 200px;max-width:280px;padding:24px 8px 0;box-sizing:border-box}
-.org-grade>li::before{content:"";position:absolute;top:0;left:50%;height:24px;border-left:2px solid #B8C2CC}
-.org-grade>li::after{content:"";position:absolute;top:0;left:0;right:0;border-top:2px solid #B8C2CC}
-.org-grade>li:first-child::after{left:50%}.org-grade>li:last-child::after{right:50%}.org-grade>li:only-child::after{display:none}
-.org-grade>li>.org-no{height:auto}}
-@media (max-width:699px){
+.org-no{padding:14px 16px;font-size:var(--fs-desc)}.org-no strong{font-size:1rem;line-height:1.3}.org-no small{font-size:var(--fs-peq)}
+@media (min-width:900px){
+.org-grade{display:grid;grid-template-columns:repeat(2,minmax(0,440px));justify-content:center;column-gap:72px;row-gap:18px}
+.org-grade>li::before{content:"";position:absolute;top:-18px;bottom:0;border-left:2px solid #B8C2CC}
+.org-grade>li:nth-child(odd)::before{right:-37px}.org-grade>li:nth-child(even)::before{left:-37px}
+.org-grade>li:nth-child(-n+2)::before{top:-24px}
+.org-grade>li::after{content:"";position:absolute;top:36px;width:36px;border-top:2px solid #B8C2CC}
+.org-grade>li:nth-child(odd)::after{right:-36px}.org-grade>li:nth-child(even)::after{left:-36px}
+.org-grade>li:last-child::before,.org-grade>li:nth-last-child(2):nth-child(odd)::before{bottom:auto;height:54px}
+.org-grade>li:nth-child(-n+2):last-child::before,.org-grade>li:first-child:nth-last-child(2)::before{height:60px}
+.org-grade>li:only-child{grid-column:1/-1;justify-self:center;width:min(100%,440px)}
+.org-grade>li:only-child::before{left:50%;right:auto;height:24px}.org-grade>li:only-child::after{display:none}}
+@media (max-width:899px){
 .org-topo{margin:0}.org-topo::after{left:26px;height:16px}
-.org-grade{display:flex;flex-direction:column;gap:10px;margin:16px 0 0 26px;padding:12px 0 0 18px}
-.org-grade>li::before{content:"";position:absolute;left:-18px;top:22px;width:16px;border-top:2px solid #B8C2CC}
-.org-grade>li::after{content:"";position:absolute;left:-18px;top:-12px;bottom:0;border-left:2px solid #B8C2CC}
-.org-grade>li:last-child::after{bottom:auto;height:36px}}
+.org-grade{display:flex;flex-direction:column;gap:12px;margin:16px 0 0 26px;padding:12px 0 0 20px}
+.org-grade>li::before{content:"";position:absolute;left:-20px;top:30px;width:18px;border-top:2px solid #B8C2CC}
+.org-grade>li::after{content:"";position:absolute;left:-20px;top:-12px;bottom:0;border-left:2px solid #B8C2CC}
+.org-grade>li:last-child::after{bottom:auto;height:44px}}
 
 /* 07/12/2026: foto da unidade em círculo à esquerda em cada quadro do organograma (sem foto: sigla ou iniciais) */
 .org-no{flex-direction:row;align-items:center;gap:10px}
 .org-txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}.org-txt .exemplo{align-self:flex-start}
-.org-foto{flex:0 0 48px;width:48px;height:48px;border-radius:50%;overflow:hidden;background:var(--cor-clara);color:var(--cor);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8125rem;letter-spacing:.02em;border:2px solid var(--cor-clara);box-sizing:border-box}
+.org-foto{flex:0 0 56px;width:56px;height:56px;border-radius:50%;overflow:hidden;background:var(--cor-clara);color:var(--cor);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8125rem;letter-spacing:.02em;border:2px solid var(--cor-clara);box-sizing:border-box}
 .org-foto img{width:100%;height:100%;object-fit:cover;display:block}
 .org-sub .org-foto{flex-basis:36px;width:36px;height:36px;font-size:.6875rem}
