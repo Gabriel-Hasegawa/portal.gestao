@@ -3476,3 +3476,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 07/12/2026 — Foto em círculo nos quadros do organograma
 - Correção do pedido anterior: a foto em círculo era para o quadro do organograma, não para o cartão da lista. Revertido o commit 253dcbc (cartão de /estrutura volta à imagem no topo) e cada quadro do organograma ganhou a foto da unidade num círculo à esquerda (48 px; 36 px nas vinculadas; sem foto, sigla ou iniciais). Teste estrutura ok; conferido no navegador.
+
+## 07/12/2026 — Organograma em tronco
+- Pedido do usuário (pmbora, 5 unidades): o organograma não podia quebrar a hierarquia nem espremer os quadros (com a fileira horizontal, cada quadro ficava com ~150 px). Novo desenho: topo no alto e um tronco descendo pelo centro; unidades de 1º nível em duas colunas (até 440 px cada), uma de cada lado, cada uma ligada ao tronco por um traço; as vinculadas logo abaixo da unidade a que pertencem; o tronco termina no último traço. Abaixo de 900 px, uma coluna com o tronco à esquerda. Quadros com texto maior e foto de 56 px. Só CSS. Teste estrutura ok; conferido com 6 unidades e uma vinculada, em 1280 px e no celular.
