@@ -3488,3 +3488,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 07/12/2026 — Correção: erro ao salvar unidade no modo simplificado
 - Erro 500 no pmbora ao salvar o Fundo Social no simplificado: responsável com nome e cargo em branco violava a regra do banco (cargo com 2 a 120 letras). Agora, cargo em branco vira "Responsável". Teste estrutura_simples com o caso novo; ok.
+
+## 07/12/2026 — Mensagens de erro claras
+- Pedido do usuário: trocar o "Internal Server Error" por aviso que identifique o problema. Novo app/erros.py: erro do banco ao salvar (campo obrigatório, fora do tamanho/formato, repetido, ligado a outro registro, texto longo, data ou número inválido) volta para a tela de origem com "Não salvo: <tela>: o campo “<campo>” ... (código XXXXXX)"; sem tela de origem, página com a mensagem. Qualquer outro erro: página "Não foi possível concluir" com o código, sem detalhe técnico. O código fica no log como ERRO-XXXXXX com o traceback (docker compose logs app | grep ERRO-XXXXXX). Teste novo erros_claros; fase10, contratos, licitações, convite, govbr, métricas, série histórica, estrutura e legislação ok (fase8 com as 8 de sempre).
