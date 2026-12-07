@@ -1191,3 +1191,25 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .un-card>.un-thumb.vazio{aspect-ratio:1;font-size:1.125rem;letter-spacing:.02em}
 .un-card:hover .un-thumb img{transform:none}
 @media (max-width:380px){.un-card{grid-template-columns:60px minmax(0,1fr)}.un-card>.un-thumb{width:60px;height:60px}}
+
+/* 07/12/2026: organograma com as linhas ligando cada unidade ao topo (antes as unidades ficavam soltas sob uma linha
+   horizontal). Tela larga: topo ao centro, barra horizontal e um traço descendo para cada unidade de 1º nível, numa
+   fileira (rola de lado se não couber). Tela estreita: árvore com a linha à esquerda e um traço para cada unidade. */
+.org-topo{position:relative}
+.org-topo::after{content:"";position:absolute;left:50%;top:100%;height:24px;border-left:2px solid #B8C2CC}
+.org-grade::before{display:none}
+.org-grade{border-top:0;margin:24px 0 0;padding:0}
+.org-grade>li{position:relative}
+@media (min-width:700px){
+.org-grade{display:flex;flex-wrap:nowrap;justify-content:safe center;gap:0;overflow-x:auto;padding-bottom:6px}
+.org-grade>li{flex:1 0 200px;max-width:280px;padding:24px 8px 0;box-sizing:border-box}
+.org-grade>li::before{content:"";position:absolute;top:0;left:50%;height:24px;border-left:2px solid #B8C2CC}
+.org-grade>li::after{content:"";position:absolute;top:0;left:0;right:0;border-top:2px solid #B8C2CC}
+.org-grade>li:first-child::after{left:50%}.org-grade>li:last-child::after{right:50%}.org-grade>li:only-child::after{display:none}
+.org-grade>li>.org-no{height:auto}}
+@media (max-width:699px){
+.org-topo{margin:0}.org-topo::after{left:26px;height:16px}
+.org-grade{display:flex;flex-direction:column;gap:10px;margin:16px 0 0 26px;padding:12px 0 0 18px}
+.org-grade>li::before{content:"";position:absolute;left:-18px;top:22px;width:16px;border-top:2px solid #B8C2CC}
+.org-grade>li::after{content:"";position:absolute;left:-18px;top:-12px;bottom:0;border-left:2px solid #B8C2CC}
+.org-grade>li:last-child::after{bottom:auto;height:36px}}
