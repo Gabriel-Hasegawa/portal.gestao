@@ -17,7 +17,7 @@
 <div class="grade2"><label>Nome oficial<input name="nome" value="{{ s.nome or '' }}" maxlength="120" required {{ 'readonly' if x and not gere }} placeholder="ex.: Secretaria Municipal de Saúde"></label>
 <label>Sigla (opcional)<input name="sigla" value="{{ s.sigla or '' }}" maxlength="20"></label>
 <label>Tipo<select name="tipo" {{ 'disabled' if x and not gere }}>{% for k, n in tipos.items() %}<option value="{{ k }}"{{ ' selected' if (s.tipo or 'secretaria') == k }}>{{ n }}</option>{% endfor %}</select></label>
-<label>Vinculada a (unidade superior)<select name="pai_id" {{ 'disabled' if x and not gere }}><option value="">— nenhuma (primeiro nível) —</option>{% for p in pais %}<option value="{{ p.id }}"{{ ' selected' if (s.pai_id or pai_sel) == p.id }}>{{ '— ' * p.nivel }}{{ p.nome }}</option>{% endfor %}</select></label>
+<label>Vinculada a (unidade superior)<select name="pai_id" {{ 'disabled' if x and not gere }}><option value="">{{ ident.nome or orgao.nome }} (topo do organograma)</option>{% for p in pais %}<option value="{{ p.id }}"{{ ' selected' if (s.pai_id or pai_sel) == p.id }}>{{ '— ' * p.nivel }}{{ p.nome }}</option>{% endfor %}</select></label>
 <label class="campo-curto">Ordem (menor aparece antes)<input name="ordem" type="number" min="0" max="999" value="{{ s.ordem if s.ordem is not none else 100 }}" {{ 'readonly' if x and not gere }}></label>
 <label>Ícone (imagem neutra das notícias)<select name="icone">{% for i in icones %}<option{{ ' selected' if s.icone == i }}>{{ i }}</option>{% endfor %}</select></label></div>
 <label>Resumo (uma ou duas frases: o que a unidade faz; aparece na lista do portal)<textarea name="resumo" rows="2" maxlength="400">{{ s.resumo or '' }}</textarea></label>
