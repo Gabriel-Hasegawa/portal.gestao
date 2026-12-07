@@ -38,6 +38,11 @@ pm.post(f"/admin/estrutura/{x['id']}", data={'csrf': c, 'acao': 'dados', 'nome':
         'telefone': '(14) 3333-1111', 'email': '', 'horario_obs': 'segunda a sexta, das 8h às 17h', 'resp_nome': 'Outra Pessoa Ficticia', 'resp_cargo': 'Chefe', 'competencias': 'Cuida das compras.'})
 checa(db.um(B, 'SELECT telefone FROM secretarias WHERE id=%s', (x['id'],))['telefone'] == '(14) 3333-1111', 'edita contatos')
 checa(db.um(B, 'SELECT count(*) n FROM unidade_dirigentes WHERE secretaria_id=%s AND fim IS NULL', (x['id'],))['n'] == 1, 'um responsável só')
+# cargo em branco (dava erro 500): vira "Responsável"
+c = tok(pm, f"/admin/estrutura/{x['id']}")
+r = pm.post(f"/admin/estrutura/{x['id']}", data={'csrf': c, 'acao': 'dados', 'nome': 'Setor Simples de Teste', 'tipo': 'setor', 'publicada': '1', 'simples_campos': '1',
+            'telefone': '(14) 3333-1111', 'horario_obs': 'segunda a sexta, das 8h às 17h', 'resp_nome': 'Outra Pessoa Ficticia', 'resp_cargo': '', 'competencias': 'Cuida das compras.'})
+checa(r.status_code == 200 and db.um(B, 'SELECT cargo FROM unidade_dirigentes WHERE secretaria_id=%s AND fim IS NULL', (x['id'],))['cargo'] == 'Responsável', 'cargo em branco')
 c = tok(pm, f"/admin/estrutura/{x['id']}")
 r = pm.post(f"/admin/estrutura/{x['id']}", data={'csrf': c, 'acao': 'dados', 'nome': 'Setor Simples de Teste', 'tipo': 'setor', 'publicada': '1', 'simples_campos': '1',
             'telefone': 'abc!', 'resp_nome': ''}, follow_redirects=True)

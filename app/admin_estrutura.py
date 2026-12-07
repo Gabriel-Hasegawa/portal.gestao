@@ -299,6 +299,8 @@ def _simples(b, sid, f, x):
         return
     if len(nome) < 3:
         raise ValueError('nome do responsável muito curto.')
+    if len(cargo) < 2:  # 07/12/2026: cargo em branco no simplificado (o banco exige ao menos 2 letras)
+        cargo = 'Responsável'
     atual = db.um(b, 'SELECT id FROM unidade_dirigentes WHERE secretaria_id=%s AND fim IS NULL ORDER BY ordem, id LIMIT 1', (sid,))
     if atual:
         db.exe(b, 'UPDATE unidade_dirigentes SET nome=%s, cargo=%s, exemplo=FALSE WHERE id=%s', (nome, cargo, atual['id']))
