@@ -134,6 +134,19 @@ ICONES = {
     'nevoeiro': 'M4 9h16M3 13h18M5 17h14',
     'gota': 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',
     'funil': 'M3 5h18l-7 8.5V19l-4 2v-7.5z',
+    # 07/12/2026: ícones de tema das unidades (círculo sem foto no organograma e no cartão)
+    'obras': 'M4 17h16M6 17v-3a6 6 0 0 1 12 0v3M12 8V5M9 9.5V7M15 9.5V7',
+    'tecnologia': 'M3 5h18v11H3zM8 20h8M12 16v4',
+    'financas': 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.9 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8M12 16v1.5',
+    'administracao': 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+    'agricultura': 'M12 21v-9M12 12C12 7 8 5 4 5c0 4 3 7 8 7zM12 14c0-4 3-6 8-6 0 4-3 6-8 6z',
+    'meio_ambiente': 'M12 22v-6M12 3l6 8h-3l4 5H5l4-5H6z',
+    'cultura': 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0z',
+    'esporte': 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3.5 9.5h17M3.5 14.5h17M12 3c-3 3-3 15 0 18M12 3c3 3 3 15 0 18',
+    'seguranca': 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+    'juridico': 'M12 4v16M7 20h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z',
+    'comunicacao': 'M3 10v4h3l8 5V5L6 10zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11',
+    'gabinete': 'M5 21V4M5 4h12l-2 4 2 4H5',
     'vento': 'M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3',
 }
 

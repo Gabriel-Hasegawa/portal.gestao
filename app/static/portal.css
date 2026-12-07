@@ -1218,3 +1218,6 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .org-foto{flex:0 0 56px;width:56px;height:56px;border-radius:50%;overflow:hidden;background:var(--cor-clara);color:var(--cor);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8125rem;letter-spacing:.02em;border:2px solid var(--cor-clara);box-sizing:border-box}
 .org-foto img{width:100%;height:100%;object-fit:cover;display:block}
 .org-sub .org-foto{flex-basis:36px;width:36px;height:36px;font-size:.6875rem}
+
+/* 07/12/2026: sem foto, o círculo do organograma e o cartão mostram o ícone do tema da unidade */
+.org-foto.vazio{background:var(--cor-clara);color:var(--cor)}.un-thumb-ic{display:flex;color:var(--cor)}

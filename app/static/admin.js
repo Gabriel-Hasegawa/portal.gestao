@@ -684,3 +684,13 @@
     });
   });
 })();
+
+// 07/12/2026: prévia do ícone do tema da unidade ao trocar a escolha
+document.querySelectorAll('[data-icone-sel]').forEach(function (sel) {
+  var prev = sel.parentNode.querySelector('[data-icone-prev]'), tpl = document.getElementById('icones-svg');
+  if (!prev || !tpl) return;
+  sel.addEventListener('change', function () {
+    var el = tpl.content.querySelector('[data-i="' + sel.value + '"]');
+    if (el) prev.innerHTML = el.innerHTML;
+  });
+});

@@ -204,7 +204,16 @@ def links_uteis(banco):
 
 # ---------- Ajustes da Fase 8: editoria das notícias (secretarias da Carta) e imagem neutra ----------
 PALETA_EDITORIA = ['#0E4D64', '#1D4E89', '#2F5233', '#6B3FA0', '#9B1C1C', '#7A4100', '#155E63', '#3F4A5A']  # todas com contraste AA com branco
-ICONES_EDITORIA = ['predio', 'saude', 'educacao', 'social', 'tributos', 'cidade', 'empresas', 'atendimento', 'grafico', 'participacao', 'lista']
+ICONES_EDITORIA = ['predio', 'saude', 'educacao', 'social', 'tributos', 'cidade', 'empresas', 'atendimento', 'grafico', 'participacao', 'lista',
+                   'gabinete', 'administracao', 'financas', 'obras', 'tecnologia', 'agricultura', 'meio_ambiente', 'cultura', 'esporte', 'seguranca',
+                   'juridico', 'comunicacao', 'carro', 'home', 'users', 'lixo', 'calendario']
+# 07/12/2026: nome de cada ícone na lista de escolha
+ROTULO_ICONE = {'predio': 'Prédio público', 'saude': 'Saúde', 'educacao': 'Educação', 'social': 'Assistência social', 'tributos': 'Tributos e fazenda',
+                'cidade': 'Cidade e urbanismo', 'empresas': 'Empresas e desenvolvimento', 'atendimento': 'Atendimento', 'grafico': 'Planejamento e dados',
+                'participacao': 'Participação', 'lista': 'Geral', 'gabinete': 'Gabinete', 'administracao': 'Administração', 'financas': 'Finanças e contabilidade',
+                'obras': 'Obras e serviços', 'tecnologia': 'Tecnologia da informação', 'agricultura': 'Agricultura', 'meio_ambiente': 'Meio ambiente',
+                'cultura': 'Cultura', 'esporte': 'Esporte e lazer', 'seguranca': 'Segurança e defesa civil', 'juridico': 'Jurídico', 'comunicacao': 'Comunicação',
+                'carro': 'Transporte e frota', 'home': 'Habitação', 'users': 'Recursos humanos', 'lixo': 'Limpeza urbana', 'calendario': 'Eventos e turismo'}
 
 def editorias(banco):
     """id -> {nome, cor, icone}. Cor fixa por secretaria (paleta AA), ícone escolhido no painel."""

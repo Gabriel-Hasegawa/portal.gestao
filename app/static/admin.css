@@ -602,3 +602,7 @@ pre.trecho{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;overflow-x
 .met-tab td small{display:block;color:var(--texto2,#4a5563);font-size:.8rem;overflow-wrap:anywhere}
 .met-fio{display:block;height:4px;border-radius:2px;background:var(--pri,#1d5fa8);opacity:.7;margin:.3rem 0 .15rem}
 .met-sel td{background:var(--fundo2,#f1f5fa)}
+
+/* 07/12/2026: escolha do ícone do tema com prévia */
+.icone-escolha{display:flex;align-items:center;gap:10px}.icone-escolha select{flex:1 1 auto}
+.icone-prev{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#E7F0F3;color:#0E4D64}

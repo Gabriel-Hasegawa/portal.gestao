@@ -3,7 +3,7 @@
    2.5 (horários), 2.7 (perguntas frequentes) e 2.8 (redes). Lista em árvore ou organograma; cada unidade tem a própria página. #}
 {% block titulo %}Estrutura organizacional — {{ ident.nome }}{% endblock %}
 {% macro resp(x) %}{% if x.dir_nome %}<span class="un-resp">{% if x.dir_foto %}<img src="{{ x.dir_foto }}" alt="" width="40" height="40" loading="lazy">{% else %}<span class="ini" aria-hidden="true">{{ x.dir_nome|iniciais }}</span>{% endif %}<span><strong>{{ x.dir_nome }}</strong><small>{{ x.dir_cargo }}{% if x.dir_exemplo %} <span class="exemplo">exemplo</span>{% endif %}</small></span></span>{% else %}<span class="un-resp vazio-resp">Responsável a informar</span>{% endif %}{% endmacro %}
-{% macro no_org(n) %}<li>{% set capa = n.miniatura or n.foto %}<a class="org-no{{ ' raiz' if n.nivel == 0 }}" href="{{ n.url }}"><span class="org-foto{{ ' vazio' if not capa }}" aria-hidden="true">{% if capa %}<img src="{{ capa }}" alt="" loading="lazy" width="96" height="96">{% else %}{{ n.sigla or n.nome|iniciais }}{% endif %}</span><span class="org-txt"><span class="org-tipo">{{ n.tipo_nome }}</span><strong>{{ n.nome }}</strong>{% if n.dir_nome %}<small>{{ n.dir_nome }}</small>{% endif %}{% if n.exemplo %}<span class="exemplo">exemplo</span>{% endif %}</span></a>
+{% macro no_org(n) %}<li>{% set capa = n.miniatura or n.foto %}<a class="org-no{{ ' raiz' if n.nivel == 0 }}" href="{{ n.url }}"><span class="org-foto{{ ' vazio' if not capa }}" aria-hidden="true">{% if capa %}<img src="{{ capa }}" alt="" loading="lazy" width="96" height="96">{% else %}{{ icone(n.icone or 'predio', 26 if n.nivel == 0 else 20) }}{% endif %}</span><span class="org-txt"><span class="org-tipo">{{ n.tipo_nome }}</span><strong>{{ n.nome }}</strong>{% if n.dir_nome %}<small>{{ n.dir_nome }}</small>{% endif %}{% if n.exemplo %}<span class="exemplo">exemplo</span>{% endif %}</span></a>
 {% if n.filhos %}<ul class="org-sub">{% for f in n.filhos %}{{ no_org(f) }}{% endfor %}</ul>{% endif %}</li>{% endmacro %}
 {% block conteudo %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><span aria-current="page">Estrutura organizacional</span></nav>
@@ -41,7 +41,7 @@
 {% set mostrar = itens if filtrando else itens|selectattr('nivel', 'equalto', 0)|list %}
 {% if mostrar %}<ul class="est-lista">
 {% for x in mostrar %}<li class="un-card">
-{% set capa = x.miniatura or x.foto %}<a class="un-thumb{{ ' vazio' if not capa }}" href="{{ x.url }}" tabindex="-1" aria-hidden="true">{% if capa %}<img src="{{ capa }}" alt="" loading="lazy" width="640" height="360">{% else %}<span>{{ x.sigla or x.nome|iniciais }}</span>{% endif %}</a>
+{% set capa = x.miniatura or x.foto %}<a class="un-thumb{{ ' vazio' if not capa }}" href="{{ x.url }}" tabindex="-1" aria-hidden="true">{% if capa %}<img src="{{ capa }}" alt="" loading="lazy" width="640" height="360">{% else %}<span class="un-thumb-ic">{{ icone(x.icone or 'predio', 48) }}</span>{% endif %}</a>
 <div class="un-cab"><span class="un-tipo">{{ x.tipo_nome }}{% if x.sigla %} · {{ x.sigla }}{% endif %}</span>{% if x.exemplo %}<span class="exemplo">exemplo</span>{% endif %}</div>
 <h2><a href="{{ x.url }}">{{ x.nome }}</a></h2>
 {% if x.pai_nome %}<p class="un-vinc">Vinculada a {{ x.pai_nome }}</p>{% endif %}

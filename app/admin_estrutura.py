@@ -226,11 +226,15 @@ def nova(request: Request, pai: int = 0):
     if u['perfil'] not in GERE:
         raise HTTPException(403, 'Só o administrador ou a DTIC criam unidades.')
     return T('estrutura_unidade', request, u, x=None, aba='dados', abas=ABAS, pais=E.arvore(E.unidades(b, publicas=False)), pai_sel=pai, tipos=E.TIPOS,
-             gere=True, icones=_icones())
+             gere=True, icones=_icones(), rotulo_icone=_rotulos())
 
 def _icones():
     from . import fase8 as F8
     return F8.ICONES_EDITORIA
+
+def _rotulos():
+    from . import fase8 as F8
+    return F8.ROTULO_ICONE
 
 @r.post('/estrutura/nova')
 async def nova_post(request: Request):
@@ -321,7 +325,7 @@ def unidade(request: Request, sid: int, aba: str = 'dados', ed: int = 0):
         extra.update(midias=E.midias(b, sid), albuns=db.todos(b, 'SELECT id, titulo, publicado, secretaria_id FROM albuns ORDER BY id DESC LIMIT 200'))
     from .admin_fase9 import REDES
     return T('estrutura_unidade', request, u, x=x, aba=aba, abas=ABAS_SIMPLES if x.get('cadastro') == 'simples' else ABAS, pais=[p for p in E.arvore(E.unidades(b, publicas=False)) if p['id'] != sid and p['id'] not in E.descendentes(b, sid)],
-             tipos=E.TIPOS, gere=u['perfil'] in GERE, icones=_icones(), atos=_legislacao(b, x.get('legislacao_id')) if aba == 'competencias' else None, dias=E.DIAS, redes_tipos=REDES,
+             tipos=E.TIPOS, gere=u['perfil'] in GERE, icones=_icones(), rotulo_icone=_rotulos(), atos=_legislacao(b, x.get('legislacao_id')) if aba == 'competencias' else None, dias=E.DIAS, redes_tipos=REDES,
              filhos=db.todos(b, 'SELECT id, nome FROM secretarias WHERE pai_id=%s ORDER BY ordem, nome', (sid,)), **extra)
 
 @r.post('/estrutura/{sid}')
