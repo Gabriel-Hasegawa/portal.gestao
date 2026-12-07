@@ -219,10 +219,33 @@ def cameras_tick(estado):
         print(f'câmeras: {res}', flush=True)
         estado['ult'] = res
 
+def serie_tick(estado, agora=None):
+    """Série histórica das métricas da Transparência: apura uma vez por dia (a partir das 5h, depois da série mensal das
+    finanças) e executa, uma por vez, as cargas de anos anteriores pedidas no painel."""
+    from . import serie_historica as SH, orgaos
+    agora = agora or datetime.now()
+    for o in orgaos.todos():
+        try:
+            c = SH.rodar_carga_pendente(o)
+            if c:
+                print(datetime.now(), 'CARGA', o['slug'], c[0], 'ok' if c[1] else 'FALHA', c[2][:300], flush=True)
+            if agora.hour >= 5 and estado.get(o['slug']) != agora.date():
+                if o['tipo'] == 'executivo' and not bi_ligado(o):  # sem o painel "bi", a série mensal das finanças é lida aqui
+                    p = next((f['params'] for f in fontes_ativas() if f['slug'] == o['slug'] and f['fonte'] == 'fiorilli'), None)
+                    if p and p.get('base') and p.get('empresa'):
+                        from .coletores import financas
+                        for base, ok, n, msg in financas.coletar(o, p):
+                            comum.registrar(o['slug'], f'serie:financas:{base}', ok, n, msg)
+                res = SH.apurar(o)
+                estado[o['slug']] = agora.date()
+                print(datetime.now(), 'SERIE', o['slug'], {k: v for k, v in res.items() if k != 'erros'}, res['erros'][:3], flush=True)
+        except Exception:
+            traceback.print_exc()
+
 def main():
     ultimo = ultimas_execucoes()
     mud = {}
-    lic, ords, rel, cam = {}, {}, {}, {}
+    lic, ords, rel, cam, ser = {}, {}, {}, {}, {}
     print('worker iniciado', flush=True)
     while True:
         licencas_tick(lic)
@@ -252,6 +275,7 @@ def main():
         portal_antigo_tick()
         legislacao_tick()
         cameras_tick(cam)
+        serie_tick(ser)
         time.sleep(60)
 
 if __name__ == '__main__':

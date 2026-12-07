@@ -201,14 +201,104 @@ def opcoes(o, b):
     return anos, uni
 
 # ---------- telas ----------
+# Cartões da central (07/12/2026): um abaixo do outro, cada um com fundo do tema. Fundo de EXEMPLO em /static/img/transp;
+# o órgão troca por foto própria em Painel → Transparência → Cartões da Transparência (config 'transparencia_cartoes').
+TEMA_CARTAO = {'metricas': 'metricas', 'receitas': 'receitas', 'despesas': 'despesas', 'empenhos': 'despesas', 'licitacoes': 'licitacoes',
+               'contratos': 'contratos', 'servidores': 'pessoal', 'diarias': 'diarias', 'diarias-camara': 'diarias', 'transferencias': 'repasses',
+               'ordem-cronologica': 'pagamentos', 'restos-a-pagar': 'pagamentos', 'relatorios-fiscais': 'relatorios', 'painel': 'metricas',
+               'emendas': 'emendas', 'dados-abertos': 'dados'}
+NOMES_MES = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+
+def fundo(o, chave, cfg=None):
+    """(url, exemplo?) do fundo do cartão: a imagem escolhida pelo órgão ou o exemplo do tema."""
+    cfg = cfg if cfg is not None else (db.cfg(o['banco'], 'transparencia_cartoes', {}) or {})
+    img = (cfg.get(chave) or {}).get('imagem')
+    return (img, False) if img else (f"/static/img/transp/{TEMA_CARTAO.get(chave, 'dados')}.svg", True)
+
+def cartoes_extras(o, mods):
+    """Cartões da central que não são bases: métricas, painel de indicadores, emendas e dados abertos."""
+    leg = o['tipo'] == 'legislativo'
+    x = [dict(chave='metricas', href='/transparencia/metricas', titulo='Métricas e série histórica', icone='indicadores', rot='Ano a ano e mês a mês', filtra=True,
+              desc='Receitas, despesas, contratos, licitações, diárias e pessoal comparados com os anos anteriores.')]
+    if mods.get('bi'):
+        x.append(dict(chave='painel', href='/painel', titulo='Painel de indicadores', icone='indicadores', rot='Gráficos e séries', filtra=False,
+                      desc='Os principais números do município em gráficos, com a fonte de cada um.'))
+    if leg and mods.get('emend'):
+        x.append(dict(chave='emendas', href='/emendas', titulo='Emendas impositivas', icone='emendas', rot='Prefeitura → Câmara', filtra=False,
+                      desc='Empenho, liquidação e pagamento de cada emenda, lidos da Prefeitura.'))
+    x.append(dict(chave='dados-abertos', href='/dados-abertos', titulo='Dados abertos', icone='bases', rot='CSV · JSON · API', filtra=False,
+                  desc='Todas as bases em formato aberto, com a mesma filtragem das telas.'))
+    return x
+
+def funil(request, o):
+    """Exercício e mês escolhidos no funil da central (validados contra os anos que existem)."""
+    from . import serie_historica as SH
+    anos = set(SH.anos_da_serie(o['banco']))
+    for k, b in bases_do(o).items():
+        anos |= {x['ano'] for x in db.todos(o['banco'], f"SELECT DISTINCT ano FROM {b['tabela']}")}
+    anos = sorted(anos, reverse=True)
+    q = request.query_params
+    try:
+        ano = int(q.get('ano') or 0)
+    except ValueError:
+        ano = 0
+    try:
+        mes = int(q.get('mes') or 0)
+    except ValueError:
+        mes = 0
+    if not ano and 1 <= mes <= 12 and anos:  # mês sem exercício: vale para o mais recente
+        ano = anos[0]
+    ano = ano if ano in anos else None
+    mes = mes if (ano and 1 <= mes <= 12) else None
+    return anos, ano, mes
+
+def resumo_periodo(o, ano, mes):
+    """Números do período escolhido no funil, lidos da série histórica, com o mesmo período do ano anterior."""
+    from . import serie_historica as SH
+    b, hoje, mets = o['banco'], config.hoje(), SH.do_orgao(o)
+    chaves = ['receita_arrecadada', 'despesa_empenhada', 'despesa_paga', 'contratos_assinados', 'licitacoes', 'diarias'] if o['tipo'] == 'executivo' \
+        else ['duodecimo', 'diarias_camara', 'pessoal_rcl']
+    ano = ano or (SH.anos_da_serie(b) or [hoje.year])[0]
+    out = []
+    for k in chaves:
+        m = mets.get(k)
+        if not m:
+            continue
+        c = SH.comparacao_mes(b, m, ano, mes) if mes else SH.comparacao(b, m, ano, hoje)
+        out.append(dict(m=m, c=c, valor=SH.fmt(m, c['valor'], curto=True) if c else '—', completo=SH.fmt(m, c['valor']) if c else '', ant=SH.fmt(m, c['ant']) if c and c['ant'] is not None else None,
+                        var=SH.fmt_var(c['var']) if c else ''))
+    return ano, out
+
+def contagem(o, b, ano, mes):
+    if not ano:
+        return situacao(o, b)['n']
+    q = {'ano': str(ano)}
+    if mes and b.get('mes'):
+        q['mes'] = str(mes)
+    where, p, _ = filtros(b, q)
+    return db.um(o['banco'], f"SELECT count(*) n FROM {b['tabela']}{where}", p)['n']
+
 @r.get('/transparencia')
 def central(request: Request):
     ctx = ctx_orgao(request); o = ctx['orgao']
+    anos, ano, mes = funil(request, o)
+    cfg_fundos = db.cfg(o['banco'], 'transparencia_cartoes', {}) or {}
+    qs = f'?ano={ano}' + (f'&mes={mes}' if mes else '') if ano else ''
     cards = []
+    for x in cartoes_extras(o, ctx['mods']):
+        url, ex = fundo(o, x['chave'], cfg_fundos)
+        cards.append(dict(x, href=x['href'] + (qs if x['filtra'] else ''), fundo=url, exemplo=ex, n=None))
     for k, b in bases_do(o).items():
-        cards.append(dict(chave=k, **{x: b[x] for x in ('titulo', 'icone', 'desc')}, **situacao(o, b)))
+        st = situacao(o, b)
+        url, ex = fundo(o, k, cfg_fundos)
+        n = contagem(o, b, ano, mes)
+        sem_mes = bool(mes and not b.get('mes'))
+        cards.insert(len(cards) - 1, dict(chave=k, href=f'/transparencia/{k}' + (f'?ano={ano}' + ('' if sem_mes or not mes else f'&mes={mes}') if ano else ''),
+                                          titulo=b['titulo'], icone=b['icone'], desc=b['desc'], fundo=url, exemplo=ex, n=n, sem_mes=sem_mes, **{k2: st[k2] for k2 in ('atualizado', 'falhou')}))
+    ano_res, resumo = resumo_periodo(o, ano, mes)
     fin = db.cfg(o['banco'], 'financas', {}) if o['tipo'] == 'legislativo' else None
-    return templates.TemplateResponse(request, 'portal/transparencia.html', dict(ctx, cards=cards, fin=fin, legal='transparencia'))
+    return templates.TemplateResponse(request, 'portal/transparencia.html', dict(ctx, cards=cards, fin=fin, legal='transparencia', anos=anos, ano=ano, mes=mes,
+        ano_res=ano_res, resumo=resumo, nomes_mes=NOMES_MES, algum_exemplo=any(c['exemplo'] for c in cards)))
 
 def _export_resp(o, b, nome, q, formato):
     linhas, n, tot, f = consulta(o, b, q, limite=MAX_EXPORT)

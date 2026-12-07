@@ -1,22 +1,43 @@
 {% extends 'portal/base.html' %}
-{% from 'partials/fileira.html' import fileira_cartoes %}
-{% from 'partials/externo.html' import banner_transp with context %}
+{% from 'partials/externo.html' import banner_terceiro with context %}
 {% block titulo %}Transparência — {{ ident.nome }}{% endblock %}
 {% block conteudo %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><span aria-current="page">Transparência</span></nav>
 <h1>Portal da Transparência</h1>
-<p class="intro">Receitas, despesas, contratações, pessoal e relatórios fiscais de {{ ident.nome or orgao.nome }}, com filtros e download em CSV e JSON.</p>{{ legal_topo(legal) }}
-{% if externos.transparencia %}{{ banner_transp(externos.transparencia) }}{% endif %}
-<div style="margin-bottom:28px">{% call fileira_cartoes((1 if mods.bi else 0) + cards|length + (1 if leg and mods.emend else 0) + 1, 'Áreas da transparência', 'fil-transp', classe='servicos') %}
-{% if mods.bi %}<a class="serv sem-foto" href="/painel"><span class="tema"><span class="ico">{{ icone('indicadores', 26) }}</span>Gráficos e séries</span><span class="t">Painel de indicadores</span><span class="d">Os principais números do município em gráficos, com a fonte de cada um.</span></a>{% endif %}
-{% for c in cards %}<a class="serv sem-foto" href="/transparencia/{{ c.chave }}">
-<span class="tema"><span class="ico">{{ icone(c.icone, 26) }}</span>{{ '%d registros'|format(c.n) if c.n else 'sem dados ainda' }}</span>
-<span class="t">{{ c.titulo }}</span><span class="d">{{ c.desc }}</span>
-<span style="margin-top:auto;font-size:var(--fs-meta);color:var(--sub)">{% if c.atualizado %}Atualizado em {{ c.atualizado|br }}{% else %}Aguardando a primeira coleta{% endif %}{% if c.falhou %} · <span class="chip alerta">última coleta falhou</span>{% endif %}</span>
-</a>{% endfor %}
-{% if leg and mods.emend %}<a class="serv sem-foto" href="/emendas"><span class="tema"><span class="ico">{{ icone('emendas', 26) }}</span>Prefeitura → Câmara</span><span class="t">Emendas impositivas</span><span class="d">Empenho, liquidação e pagamento de cada emenda, lidos da Prefeitura.</span></a>{% endif %}
-<a class="serv sem-foto" href="/dados-abertos"><span class="tema"><span class="ico">{{ icone('bases', 26) }}</span>CSV · JSON · API</span><span class="t">Dados abertos</span><span class="d">Todas as bases em formato aberto, com a mesma filtragem das telas.</span></a>
-{% endcall %}</div>
+<p class="intro">Receitas, despesas, contratações, diárias, pessoal e relatórios fiscais de {{ ident.nome or orgao.nome }}, com filtros e download em CSV e JSON.</p>{{ legal_topo(legal) }}
+
+{# 07/12/2026: funil por exercício e mês — filtra o resumo, as contagens e leva o filtro para cada área #}
+<form class="funil" method="get" action="/transparencia" role="search" aria-labelledby="funil-t">
+<p class="funil-t" id="funil-t"><span class="funil-ic">{{ icone('funil', 20) }}</span>Filtrar por período</p>
+<label>Exercício<select name="ano"><option value="">Todos</option>{% for a in anos %}<option value="{{ a }}" {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label>
+<label>Mês<select name="mes"><option value="">Ano todo</option>{% for i in range(1, 13) %}<option value="{{ i }}" {{ 'selected' if i == mes }}>{{ nomes_mes[i]|capitalize }}</option>{% endfor %}</select></label>
+<span class="botoes"><button class="btn" type="submit">Aplicar</button>{% if ano %}<a class="btn sec" href="/transparencia">Limpar</a>{% endif %}</span>
+</form>
+
+{% if resumo %}
+<section class="resumo-periodo" aria-labelledby="h-res">
+<h2 id="h-res">{% if mes %}{{ nomes_mes[mes]|capitalize }} de {{ ano_res }}{% elif ano %}Exercício {{ ano_res }}{% else %}Exercício {{ ano_res }} (mais recente){% endif %}</h2>
+<dl class="kpis">{% for i in resumo %}<div><dt><a href="/transparencia/metricas/{{ i.m.chave }}?ano={{ ano_res }}">{{ i.m.titulo }}</a></dt>
+<dd class="v"{% if i.completo and i.completo != i.valor %} title="{{ i.completo }}"{% endif %}><span aria-hidden="true">{{ i.valor }}</span><span class="sr">{{ i.completo or i.valor }}</span></dd>
+<dd class="d">{% if i.c %}{{ i.c.periodo }}{% if i.c.qtd is not none and i.m.qtd %} · {{ '{:,}'.format(i.c.qtd).replace(',', '.') }} {{ i.m.qtd }}{% endif %}{% if i.c.linha.parcial %} · parcial{% endif %}{% if i.c.so_anual %} · só anual{% endif %}{% else %}sem dado no período{% endif %}</dd>
+{% if i.ant is not none %}<dd class="d">{% if i.var %}<strong>{{ i.var }}</strong> sobre {% else %}Em {% endif %}{{ i.c.periodo_ant }}</dd>{% endif %}</div>{% endfor %}</dl>
+<p class="legal" style="margin-top:8px">Números da <a href="/transparencia/metricas{{ '?ano=' ~ ano_res if ano_res }}{{ '&mes=' ~ mes if mes }}">série histórica</a>, apurados das bases abaixo. No ano em andamento, a comparação usa o mesmo período do ano anterior.</p>
+</section>
+{% endif %}
+
+{% if externos.transparencia %}{{ banner_terceiro(externos.transparencia) }}{% endif %}
+
+<section aria-labelledby="h-areas"><h2 id="h-areas" class="sr">Áreas da transparência</h2>
+<ul class="transp-lista">{% for c in cards %}<li>
+<a class="transp-cartao" href="{{ c.href }}" style="--fundo:url('{{ c.fundo }}')">
+<span class="tc-ico" aria-hidden="true">{{ icone(c.icone, 26) }}</span>
+<span class="tc-txt"><span class="tc-rot">{% if c.n is none %}{{ c.rot }}{% elif c.n %}{{ '{:,}'.format(c.n).replace(',', '.') }} registro(s){% if ano %} em {{ nomes_mes[mes] ~ '/' if mes and not c.sem_mes }}{{ ano }}{% endif %}{% else %}{{ 'nenhum registro no período' if ano else 'sem dados ainda' }}{% endif %}{% if c.sem_mes %} · sem divisão por mês{% endif %}</span>
+<strong>{{ c.titulo }}</strong><span class="tc-d">{{ c.desc }}</span>
+{% if c.n is not none %}<span class="tc-at">{% if c.atualizado %}Atualizado em {{ c.atualizado|br }}{% else %}Aguardando a primeira coleta{% endif %}{% if c.falhou %} · <span class="chip alerta">última coleta falhou</span>{% endif %}</span>{% endif %}</span>
+<span class="tc-ir">Abrir <span aria-hidden="true">›</span></span></a></li>{% endfor %}</ul>
+{% if algum_exemplo %}<p class="legal" style="margin-top:8px">Imagens de fundo ilustrativas (exemplo).</p>{% endif %}
+</section>
+
 {% if leg and fin and fin.dtp %}
 <section class="secao"><h2>Despesa com pessoal (RGF do Legislativo)</h2><div class="tabela"><table><caption class="sr">Despesa com pessoal da Câmara</caption><thead><tr><th scope="col">Exercício</th><th scope="col">Período</th><th scope="col" class="num">Despesa</th><th scope="col" class="num">% da RCL</th></tr></thead><tbody>
 {% for x in fin.dtp|reverse %}<tr><td>{{ x[0] }}</td><td>{{ x[1] }}</td><td class="num">{{ x[2]|moeda }}</td><td class="num">{{ '%.2f'|format(x[3])|replace('.', ',') }}%</td></tr>{% endfor %}</tbody></table></div>

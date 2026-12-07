@@ -1,0 +1,77 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}{{ met.titulo }} — Métricas — Transparência — {{ ident.nome }}{% endblock %}
+{% macro q(v) %}{{ '—' if v is none else '{:,}'.format(v).replace(',', '.') }}{% endmacro %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><a href="/transparencia/metricas?ano={{ ano }}">Métricas e série histórica</a><span aria-hidden="true">›</span><span aria-current="page">{{ met.titulo }}</span></nav>
+<h1>{{ met.titulo }}</h1>
+<p class="intro" style="margin-bottom:6px">{{ met.desc }}</p>
+<p class="legal legal-topo"><strong>Base legal:</strong> {{ legal_txt }}</p>
+{% if met.nota %}<p class="legal" style="margin-top:6px">{{ met.nota }}</p>{% endif %}
+
+{% if anos %}
+<form class="filtros" method="get" action="/transparencia/metricas/{{ chave }}" aria-label="Escolher o ano">
+<label>Ano<select name="ano">{% for a in anos %}<option value="{{ a }}" {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label>
+<span class="botoes"><button class="btn" type="submit">Ver</button></span>
+</form>
+
+<div class="ind-topo">
+<div class="ind-cartao grande">
+{% if comp %}
+<p class="ind-valor"><span class="v">{{ fmt(met, comp.valor) }}</span></p>
+<p class="ind-per">{{ comp.periodo }}{% if comp.qtd is not none and met.qtd %} · {{ q(comp.qtd) }} {{ met.qtd }}{% endif %}{% if comp.linha.parcial %} · parcial{% endif %}</p>
+{% if comp.ant is not none %}<p class="ind-var">{% if comp.var %}{{ fmt_var(comp.var) }} em relação a {% else %}Em {% endif %}{{ comp.periodo_ant }} ({{ fmt(met, comp.ant) }})</p>{% endif %}
+{% if limite %}<p class="ind-meta">Limite legal: {{ fmt(met, limite) }} (alerta em 90% e limite prudencial em 95% do limite).</p>{% endif %}
+{% else %}<p class="ind-per">Sem dado para {{ ano }}.</p>{% endif %}
+</div>
+<dl class="campos ind-ficha">
+<div><dt>Origem</dt><dd>{{ total_ano.origem if total_ano else '—' }}</dd></div>
+<div><dt>Como o ano é contado</dt><dd>{{ {'soma': 'Soma dos meses', 'estoque': 'Situação no último mês com dado', 'ano': 'Apurado para o ano todo (sem divisão mensal)'}[met.anual] }}</dd></div>
+<div><dt>Situação de {{ ano }}</dt><dd>{% if total_ano %}{{ 'Em andamento (parcial)' if total_ano.parcial else ('Fechado' if total_ano.fechado else 'Encerrado, ainda pode ser corrigido pela origem até 30/04/' ~ (ano + 1)) }}{% else %}—{% endif %}</dd></div>
+<div><dt>Apurado em</dt><dd>{{ total_ano.apurado_em|br if total_ano else '—' }}</dd></div>
+{% if base_ok %}<div><dt>Registros</dt><dd><a href="/transparencia/{{ base_ok }}?ano={{ ano }}">Ver os registros de {{ ano }} com filtros</a></dd></div>{% endif %}
+</dl>
+</div>
+
+{% if g_anual %}
+<section aria-labelledby="h-anual"><h2 id="h-anual">Ano a ano</h2>
+<figure class="ind-grafico larga" tabindex="0">{{ g_anual }}<figcaption>Todos os anos da série. A barra mais clara é o ano em andamento{% if limite %}; a linha tracejada é o limite legal{% endif %}. A mesma informação está na tabela “Todos os valores”.</figcaption></figure></section>
+{% endif %}
+
+{% if g_mensal %}
+<section aria-labelledby="h-mensal"><h2 id="h-mensal">Mês a mês: {{ ano }} e {{ ano - 1 }}</h2>
+<figure class="ind-grafico larga" tabindex="0">{{ g_mensal }}<figcaption>Azul: {{ ano }}. Laranja-escuro: {{ ano - 1 }}. Barras mais claras marcam o mês em andamento. Passe o cursor (ou toque) numa barra para ver o valor.</figcaption></figure>
+<div class="tabela"><table><caption>{{ met.titulo }} por mês</caption>
+<thead><tr><th scope="col">Mês</th><th scope="col" class="num">{{ ano }}</th>{% if met.qtd %}<th scope="col" class="num">{{ met.qtd|capitalize }} ({{ ano }})</th>{% endif %}<th scope="col" class="num">{{ ano - 1 }}</th><th scope="col">Situação ({{ ano }})</th></tr></thead>
+<tbody>{% for i in range(1, 13) %}{% set a = por_mes.get(i) %}{% set b = por_mes_ant.get(i) %}{% if a or b %}<tr><th scope="row">{{ mes_nome[i] }}</th><td class="num">{{ fmt(met, a.valor) if a else '—' }}</td>{% if met.qtd %}<td class="num">{{ q(a.quantidade) if a else '—' }}</td>{% endif %}<td class="num">{{ fmt(met, b.valor) if b else '—' }}</td><td>{% if a %}{{ 'parcial' if a.parcial else ('fechado' if a.fechado else 'aberto') }}{% else %}—{% endif %}</td></tr>{% endif %}{% endfor %}</tbody></table></div>
+</section>
+{% endif %}
+
+{% if recortes %}
+<section aria-labelledby="h-rec" style="margin-top:20px"><h2 id="h-rec">{{ met.recorte }} em {{ ano }}</h2>
+<div class="tabela"><table><caption class="sr">{{ met.titulo }} por {{ met.recorte|lower }} em {{ ano }}</caption>
+<thead><tr><th scope="col">{{ met.recorte }}</th><th scope="col" class="num">Valor</th>{% if total_ano and total_ano.valor and met.fmt == 'moeda' %}<th scope="col" class="num">% do total</th>{% endif %}<th scope="col" class="num">Quantidade</th></tr></thead>
+<tbody>{% for x in recortes %}<tr><th scope="row">{{ x.recorte }}</th><td class="num">{{ fmt(met, x.valor) }}</td>{% if total_ano and total_ano.valor and met.fmt == 'moeda' %}<td class="num">{{ ('%.1f'|format(x.valor / total_ano.valor * 100))|replace('.', ',') if x.valor is not none else '—' }}%</td>{% endif %}<td class="num">{{ q(x.quantidade) }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endif %}
+
+<section aria-labelledby="h-todos" style="margin-top:20px"><h2 id="h-todos">Todos os valores</h2>
+<div class="tabela"><table><caption class="sr">{{ met.titulo }}: valor de cada ano</caption>
+<thead><tr><th scope="col">Ano</th><th scope="col" class="num">Valor</th>{% if met.qtd %}<th scope="col" class="num">{{ met.qtd|capitalize }}</th>{% endif %}<th scope="col">Situação</th><th scope="col">Origem</th><th scope="col">Apurado em</th></tr></thead>
+<tbody>{% for x in anual|reverse %}<tr><th scope="row">{{ x.ano }}</th><td class="num">{{ fmt(met, x.valor) }}</td>{% if met.qtd %}<td class="num">{{ q(x.quantidade) }}</td>{% endif %}<td>{{ 'parcial' if x.parcial else ('fechado' if x.fechado else 'encerrado') }}</td><td>{{ x.origem }}</td><td>{{ x.apurado_em|br }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+{% if revisoes %}
+<section class="caixa" style="margin-top:20px" aria-labelledby="h-rev"><h2 id="h-rev">Correções em períodos fechados</h2>
+<p>Valores corrigidos depois do fechamento, com a decisão registrada do órgão.</p>
+<div class="tabela"><table><caption class="sr">Correções registradas</caption><thead><tr><th scope="col">Período</th><th scope="col">Recorte</th><th scope="col" class="num">Antes</th><th scope="col" class="num">Depois</th><th scope="col">Motivo</th><th scope="col">Decidido em</th></tr></thead>
+<tbody>{% for r in revisoes %}<tr><td>{{ mes_nome[r.mes] if r.mes else 'ano' }}/{{ r.ano }}</td><td>{{ r.recorte or 'total' }}</td><td class="num">{{ fmt(met, r.valor_antes) }}</td><td class="num">{{ fmt(met, r.valor_novo) }}</td><td>{{ r.motivo }}</td><td>{{ r.decidida_em|br }}</td></tr>{% endfor %}</tbody></table></div></section>
+{% endif %}
+{% else %}
+<p class="vazio">Esta métrica ainda não tem números apurados.</p>
+{% endif %}
+
+<div class="cab" style="margin-top:20px"><p style="margin:0">Baixar a série desta métrica (todos os anos e meses, com origem e situação):</p>
+<span class="botoes"><a class="btn sec" href="/transparencia/metricas/{{ chave }}.csv" download>CSV</a><a class="btn sec" href="/transparencia/metricas/{{ chave }}.json">JSON</a></span></div>
+<p class="legal">{{ nota_serie }}</p>
+<p><a class="link-forte" href="/transparencia/metricas?ano={{ ano }}">Voltar para todas as métricas</a></p>
+{% endblock %}

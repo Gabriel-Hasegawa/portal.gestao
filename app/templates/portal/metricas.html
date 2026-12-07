@@ -1,0 +1,53 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}Métricas e série histórica — Transparência — {{ ident.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><span aria-current="page">Métricas e série histórica</span></nav>
+<h1>Métricas e série histórica</h1>
+<p class="intro" style="margin-bottom:6px">Os principais números de receitas, despesas, contratos, licitações, diárias e pessoal de {{ ident.nome or orgao.nome }}, ano a ano e mês a mês, com a comparação com o ano anterior.</p>
+<p class="legal legal-topo"><strong>Base legal:</strong> {{ legal_txt }}</p>
+<p class="atualizado" style="margin-bottom:6px">{% if st.apurado_em %}Números apurados em {{ st.apurado_em[8:10] }}/{{ st.apurado_em[5:7] }}/{{ st.apurado_em[:4] }} às {{ st.apurado_em[11:16] }}, a partir das bases desta Transparência.{% else %}Aguardando a primeira apuração.{% endif %}</p>
+
+{% if anos %}
+<form class="funil" method="get" action="/transparencia/metricas" role="search" aria-labelledby="funil-t">
+<p class="funil-t" id="funil-t"><span class="funil-ic">{{ icone('funil', 20) }}</span>Filtrar por período</p>
+<label>Exercício<select name="ano">{% for a in anos %}<option value="{{ a }}" {{ 'selected' if a == ano }}>{{ a }}{{ ' (em andamento)' if a == anos[0] and parcial }}</option>{% endfor %}</select></label>
+<label>Mês<select name="mes"><option value="">Ano todo</option>{% for i in range(1, 13) %}<option value="{{ i }}" {{ 'selected' if i == mes }}>{{ nomes_mes[i]|capitalize }}</option>{% endfor %}</select></label>
+<span class="botoes"><button class="btn" type="submit">Aplicar</button><a class="btn sec" href="/transparencia/metricas.csv{{ '?ano=' ~ ano }}" download>CSV do ano</a><a class="btn sec" href="/transparencia/metricas.json">JSON</a></span>
+</form>
+{% if mes %}<p class="nota" role="note">Mostrando {{ nomes_mes[mes] }} de {{ ano }} comparado com {{ nomes_mes[mes] }} de {{ ano - 1 }}. Métricas sem divisão por mês aparecem com o valor do ano (“só anual”).</p>{% elif parcial %}<p class="nota" role="note">{{ ano }} está em andamento: os números são parciais. Na comparação, o ano anterior é cortado no mesmo mês, para comparar períodos iguais.</p>{% endif %}
+
+{% if grafico_visao %}
+<section class="ind-tema" aria-labelledby="h-visao"><h2 id="h-visao">Receita e despesa ano a ano</h2>
+<figure class="ind-grafico larga" tabindex="0">{{ grafico_visao }}<figcaption>Barras mais claras marcam o ano em andamento. Passe o cursor (ou toque) numa barra para ver o valor. A mesma informação está na tabela abaixo.</figcaption></figure>
+<details><summary>Ver em tabela</summary><div class="tabela"><table><caption>Receita arrecadada e despesa empenhada por ano</caption>
+<thead><tr><th scope="col">Ano</th><th scope="col" class="num">Receita arrecadada</th><th scope="col" class="num">Despesa empenhada</th><th scope="col" class="num">Diferença</th></tr></thead>
+<tbody>{% for v in visao|reverse %}<tr><th scope="row">{{ v.ano }}{{ ' (parcial)' if v.rec and v.rec.parcial }}</th><td class="num">{{ v.rec.valor|moeda if v.rec and v.rec.valor is not none else '—' }}</td><td class="num">{{ v.desp.valor|moeda if v.desp and v.desp.valor is not none else '—' }}</td><td class="num">{{ (v.rec.valor - v.desp.valor)|moeda if v.rec and v.desp and v.rec.valor is not none and v.desp.valor is not none else '—' }}</td></tr>{% endfor %}</tbody></table></div></details>
+</section>
+{% endif %}
+
+{% for g, nome, itens in grupos %}
+<section class="ind-tema" aria-labelledby="h-{{ g }}"><h2 id="h-{{ g }}">{{ nome }}</h2>
+<ul class="ind-cartoes">{% for i in itens %}<li class="ind-cartao">
+<h3><a href="/transparencia/metricas/{{ i.m.chave }}?ano={{ ano }}{{ '&mes=' ~ mes if mes }}">{{ i.m.titulo }}</a></h3>
+{% if i.c %}
+<p class="ind-valor"><span class="v">{{ i.valor }}</span></p>
+<p class="ind-per">{{ i.c.periodo }}{% if i.c.qtd is not none and i.m.qtd %} · {{ '{:,}'.format(i.c.qtd).replace(',', '.') }} {{ i.m.qtd }}{% endif %}{% if i.c.linha.parcial %} · parcial{% endif %}{% if i.c.so_anual %} · só anual{% endif %}</p>
+{% if i.ant is not none %}<p class="ind-var">{% if i.var %}{{ i.var }} em relação a {% else %}Em {% endif %}{{ i.c.periodo_ant }} ({{ i.ant }})</p>{% endif %}
+{% if i.limite %}<p class="ind-meta">Limite legal: {{ fmt(i.m, i.limite, True) }}{% if i.c.valor is not none and i.c.valor >= i.limite * 0.9 %} · <span class="chip alerta">{{ 'acima do limite' if i.c.valor > i.limite else ('acima do limite prudencial (95%)' if i.c.valor >= i.limite * 0.95 else 'acima do limite de alerta (90%)') }}</span>{% endif %}</p>{% endif %}
+{% else %}
+<p class="ind-per">Sem dado para {{ nomes_mes[mes] ~ '/' if mes }}{{ ano }}.</p>
+{% endif %}
+<p class="ind-fonte">{{ i.m.desc }}</p>
+</li>{% endfor %}</ul>
+</section>
+{% endfor %}
+{% else %}
+<p class="vazio">Os números ainda não foram apurados. A apuração roda todos os dias depois das coletas das bases da transparência.</p>
+{% endif %}
+
+<section class="caixa" style="margin-top:24px" aria-labelledby="h-como"><h2 id="h-como">Como os números são guardados</h2>
+<p>{{ nota_serie }}</p>
+<p>Nenhum número é estimado: ano ou mês sem dado na origem aparece como “—”, nunca como zero. Cada métrica mostra de qual base veio e leva para os registros, com filtros, em <a href="/transparencia">Transparência</a>.</p>
+<p class="legal">Dados abertos: <a href="/dados/serie-historica.json">/dados/serie-historica.json</a> (aceita <code>?ano=</code>) · documentação em <a href="/dados-abertos">Dados abertos</a>.</p>
+</section>
+{% endblock %}

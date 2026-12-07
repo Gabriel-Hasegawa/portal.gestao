@@ -147,9 +147,10 @@ def transferencias(b, p, ano, hoje):
           'devolucao': num(r.get('DEVOLUCAO'))} for r in rows if not filtro or filtro in norm(r.get('ENTIDADE_RECEBEDORA'))]
     return gravar(b, 'transferencias', L, {'ano': ano}, FONTE)
 
-def servidores(b, p, ano, hoje):
-    rows, mes = [], hoje.month if ano == hoje.year else 12
-    for m in (mes, mes - 1):  # folha do mês corrente pode não estar fechada: tenta o anterior
+def servidores(b, p, ano, hoje, mes_fixo=None):
+    """Folha do mês corrente (ou do anterior, se a do mês não estiver fechada). `mes_fixo`: só aquele mês (carga histórica)."""
+    rows, mes = [], mes_fixo or (hoje.month if ano == hoje.year else 12)
+    for m in ((mes,) if mes_fixo else (mes, mes - 1)):  # folha do mês corrente pode não estar fechada: tenta o anterior
         if m < 1:
             break
         rows = _get(p, 'Pessoal/', {'Listagem': 'Servidores', 'Empresa': p['empresa'], 'Ano': str(ano), 'MesFinalPeriodo': f'{m:02d}', 'ConectarExercicio': str(ano)})

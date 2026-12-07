@@ -1,0 +1,13 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab with context %}{% block h1 %}Cartões da Transparência{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ cab('Imagem de fundo de cada cartão da página Transparência do portal (os cartões ficam um abaixo do outro). Sem imagem própria, o cartão usa o fundo de EXEMPLO do tema. O texto fica sobre uma camada escura à esquerda: prefira fotos com o assunto à direita.', extra=[('/transparencia', 'Ver no portal')]) }}
+<div class="tabela"><table><thead><tr><th scope="col">Cartão</th><th scope="col">Fundo atual</th><th scope="col">Trocar</th></tr></thead><tbody>
+{% for i in itens %}<tr><th scope="row">{{ i.titulo }}</th>
+<td><span style="display:block;width:240px;height:60px;border-radius:10px;border:1px solid var(--bd);background:url('{{ i.fundo }}') right center/cover"></span>{% if i.exemplo %}<span class="chip">exemplo</span>{% else %}<span class="chip ok">imagem do órgão</span>{% if i.credito %} <small>{{ i.credito }}</small>{% endif %}{% endif %}</td>
+<td><form class="campos" method="post" action="/admin/transparencia-cartoes" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="chave" value="{{ i.chave }}">
+<label>Imagem (PNG, JPG ou WEBP, até 3 MB)<input type="file" name="imagem" accept="image/png,image/jpeg,image/webp"></label>
+<label>Crédito da imagem (opcional)<input name="credito" maxlength="200" value="{{ i.credito }}"></label>
+<span class="botoes"><button class="btn" name="acao" value="enviar">Enviar</button>{% if not i.exemplo %}<button class="btn sec" name="acao" value="exemplo">Voltar ao exemplo</button>{% endif %}</span></form></td></tr>{% endfor %}
+</tbody></table></div>
+<p class="legal">Imagem com pessoas exige autorização de uso de imagem (Código Civil, art. 20; LGPD). No período eleitoral, evite fotos com agentes públicos ou marcas de gestão (Lei 9.504/1997, art. 73, VI, b).</p>
+{% endblock %}

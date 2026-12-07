@@ -92,7 +92,7 @@
 <p class="rotulo">Prestação de contas</p><h2 id="h-num">Acompanhe a gestão</h2>
 <p class="sub">Números oficiais da {{ 'Câmara' if leg else 'Prefeitura' }}.{% if d.ind_atualizado %} Atualizado em {{ d.ind_atualizado|br }} · fonte de cada número no ⓘ.{% endif %}</p>
 {% call fileira_cartoes(d.indicadores|length, 'Indicadores em destaque', 'fil-ics', classe='ics') %}{% for k in d.indicadores %}{{ cartao(k, 'home-' ~ loop.index) }}{% endfor %}{% endcall %}
-<div class="acoes"><a class="btn" href="/painel">Painel de indicadores {{ icone('seta', 18, 'seta') }}</a>{% if externos.transparencia %}{{ botao_transp(externos.transparencia) }}{% endif %}<a class="btn sec" href="/dados-abertos">Dados abertos</a></div>
+<div class="acoes"><a class="btn" href="/painel">Painel de indicadores {{ icone('seta', 18, 'seta') }}</a><a class="btn sec" href="/transparencia">Portal da Transparência</a><a class="btn sec" href="/dados-abertos">Dados abertos</a></div>
 </section>
 
 {% elif b.chave == 'numeros' and d.numeros %}

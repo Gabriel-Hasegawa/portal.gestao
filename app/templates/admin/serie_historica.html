@@ -1,0 +1,45 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab with context %}{% block h1 %}Métricas e série histórica{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ cab('Números de receitas, despesas, contratos, licitações, diárias e pessoal apurados das bases da transparência e guardados mês a mês. Mês encerrado há mais de 60 dias e ano encerrado depois de 30/04 do ano seguinte ficam fechados: se a origem mudar depois, a diferença aparece aqui para decisão.', extra=[('/transparencia/metricas', 'Ver no portal')]) }}
+
+<section class="cx"><h2>Apuração</h2>
+<p>{% if st.apurado_em %}Última apuração: {{ st.apurado_em[8:10] }}/{{ st.apurado_em[5:7] }}/{{ st.apurado_em[:4] }} às {{ st.apurado_em[11:16] }}{% if st.resumo %} · {{ st.resumo.gravadas }} valor(es) atualizado(s), {{ st.resumo.revisoes }} revisão(ões) nova(s){% endif %}.{% else %}Ainda não apurado.{% endif %} Roda sozinha todo dia, depois das 5h.</p>
+{% if st.erros %}<p class="nota" role="note">Erros na última apuração: {{ st.erros|join('; ') }}</p>{% endif %}
+<form method="post" action="/admin/serie-historica"><input type="hidden" name="csrf" value="{{ C }}"><button class="btn sec" name="acao" value="apurar">Apurar agora</button></form>
+</section>
+
+{% if revs %}
+<section class="cx"><h2>Revisões pendentes <span class="chip alerta">{{ revs|length }}</span></h2>
+<p>A origem mudou um valor de período já fechado. Aceite (o valor novo vai para o portal com o motivo) ou recuse (o valor fechado continua). Decide o controle interno ou o administrador.</p>
+<div class="tabela"><table><thead><tr><th scope="col">Métrica</th><th scope="col">Período</th><th scope="col">Recorte</th><th scope="col" class="num">Valor fechado</th><th scope="col" class="num">Valor na origem</th><th scope="col">Detectada em</th><th scope="col">Decisão</th></tr></thead><tbody>
+{% for r in revs %}{% set m = mets.get(r.metrica) %}<tr><td>{{ m.titulo if m else r.metrica }}</td><td>{{ mes_nome[r.mes] if r.mes else 'ano' }}/{{ r.ano }}</td><td>{{ r.recorte or 'total' }}</td>
+<td class="num">{{ fmt(m, r.valor_antes) if m else r.valor_antes }}</td><td class="num">{{ fmt(m, r.valor_novo) if m else r.valor_novo }}</td><td>{{ r.detectada_em|br }}</td>
+<td>{% if pode('pntp_marcar') %}<form class="campos" method="post" action="/admin/serie-historica"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ r.id }}">
+<label>Motivo<input name="motivo" required minlength="10" placeholder="Ex.: estorno lançado pela contabilidade em 10/02"></label>
+<span class="botoes"><button class="btn" name="acao" value="aceitar">Aceitar</button><button class="btn sec" name="acao" value="recusar">Recusar</button></span></form>{% else %}Aguardando o controle interno ou o administrador.{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endif %}
+
+<section class="cx"><h2>Cobertura por ano</h2>
+<p><span class="chip ok">fechado</span> não muda sem decisão · <span class="chip">aberto</span> ainda acompanha a origem · <span class="chip alerta">parcial</span> ano em andamento · — sem dado na origem.</p>
+<div class="tabela"><table><thead><tr><th scope="col">Métrica</th>{% for a in anos %}<th scope="col">{{ a }}</th>{% endfor %}</tr></thead><tbody>
+{% for k, m in mets.items() %}<tr><th scope="row"><a href="/transparencia/metricas/{{ k }}">{{ m.titulo }}</a></th>{% for a in anos %}{% set x = sit.get((k, a)) %}<td>{% if x %}<span class="chip {{ 'ok' if x.fechado else ('alerta' if x.parcial else '') }}" title="{{ fmt(m, x.valor) }}">{{ 'fechado' if x.fechado else ('parcial' if x.parcial else 'aberto') }}</span>{% else %}—{% endif %}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div></section>
+
+<section class="cx"><h2>Carga de anos anteriores</h2>
+<p>Busca nos sistemas de origem os anos escolhidos (receitas, despesas, empenhos, contratos, licitações, diárias, folha mês a mês e RGF) e apura as métricas. Usa as fontes ativas do órgão: {{ fontes|join(', ') if fontes else 'nenhuma — cadastre as fontes no console antes' }}. Roda no serviço de coleta, um ano por vez, respeitando o limite de uma consulta por segundo.</p>
+<form method="post" action="/admin/serie-historica"><input type="hidden" name="csrf" value="{{ C }}"><fieldset><legend>Anos</legend>
+<div class="pol-opcoes">{% for a in anos_carga %}<label><input type="checkbox" name="anos" value="{{ a }}"> <span>{{ a }}</span></label>{% endfor %}</div></fieldset>
+<button class="btn" name="acao" value="carga">Pedir carga</button></form>
+{% if cargas %}<div class="tabela" style="margin-top:12px"><table><thead><tr><th scope="col">Ano</th><th scope="col">Situação</th><th scope="col">Pedida por</th><th scope="col">Pedida em</th><th scope="col">Concluída em</th><th scope="col">Resultado</th></tr></thead><tbody>
+{% for c in cargas %}<tr><td>{{ c.ano }}</td><td><span class="chip {{ 'ok' if c.situacao == 'ok' else ('erro' if c.situacao == 'falha' else '') }}">{{ {'pendente': 'na fila', 'rodando': 'rodando', 'ok': 'concluída', 'falha': 'falhou'}[c.situacao] }}</span></td><td>{{ c.pedido_por }}</td><td>{{ c.pedido_em|br }}</td><td>{{ c.fim|br if c.fim else '—' }}</td><td><small>{{ c.mensagem }}</small></td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+</section>
+
+{% if decididas %}
+<section class="cx"><h2>Decisões registradas</h2><div class="tabela"><table><thead><tr><th scope="col">Métrica</th><th scope="col">Período</th><th scope="col">Recorte</th><th scope="col" class="num">Antes</th><th scope="col" class="num">Origem</th><th scope="col">Decisão</th><th scope="col">Motivo</th><th scope="col">Por</th><th scope="col">Em</th></tr></thead><tbody>
+{% for r in decididas %}{% set m = mets.get(r.metrica) %}<tr><td>{{ m.titulo if m else r.metrica }}</td><td>{{ mes_nome[r.mes] if r.mes else 'ano' }}/{{ r.ano }}</td><td>{{ r.recorte or 'total' }}</td><td class="num">{{ fmt(m, r.valor_antes) if m else r.valor_antes }}</td><td class="num">{{ fmt(m, r.valor_novo) if m else r.valor_novo }}</td><td>{{ r.situacao }}</td><td>{{ r.motivo }}</td><td>{{ r.usuario }}</td><td>{{ r.decidida_em|br }}</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endif %}
+<p class="legal"><strong>Base legal:</strong> LAI, art. 8º, § 1º, II a IV, e § 3º, VI (manter atualizadas as informações); LRF, arts. 48, 48-A e 51; Lei 14.133/2021, art. 174; PNTP 2026.</p>
+{% endblock %}
