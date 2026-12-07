@@ -3470,3 +3470,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 07/12/2026 — Foto da unidade em círculo nos cartões de /estrutura
 - Pedido do usuário: thumbnail com a foto cadastrada da unidade num círculo à esquerda dentro do cartão. O cartão virou grade: círculo de 76 px (60 px em telas muito estreitas) à esquerda do tipo e do nome; sem foto, as iniciais ou a sigla no círculo. Usa a miniatura (ou a foto) já cadastrada. Teste estrutura ok; conferido no navegador.
+
+## 07/12/2026 — Linhas do organograma
+- Pedido do usuário (pmbora): no organograma as unidades não se ligavam à linha do topo. Agora, em tela larga, sai um traço do topo até uma barra horizontal e um traço desce até cada unidade de 1º nível, numa fileira (rola de lado se não couber); em tela estreita, árvore com linha vertical à esquerda e um traço para cada unidade, terminando na última. Só CSS (portal.css). As fotos em círculo dos cartões já apareciam no pmbora (conferido no site); era cache do navegador. Teste estrutura ok; conferido no navegador em 1280 px e no celular.
