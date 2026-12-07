@@ -1183,3 +1183,11 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .chip[class*=fonte-]{background:#F3F4F6;color:#374151;white-space:nowrap}
 .chip.fonte-propria{background:#E3F4EA;color:#0F5132}.chip.fonte-pncp{background:#E7F0FB;color:#0B4A8B}.chip.fonte-fiorilli{background:#FFF1DC;color:#7A4100}
 .chip.fonte-govbr{background:#F1E9FB;color:#5B2A8C}.chip.fonte-tcesp{background:#FDE8EC;color:#8A1C33}
+
+/* 07/12/2026: foto da unidade num círculo à esquerda, ao lado do tipo e do nome (antes ocupava o topo do cartão) */
+.un-card{display:grid;grid-template-columns:76px minmax(0,1fr);column-gap:14px;row-gap:8px;align-content:start}
+.un-card>*{grid-column:1/-1}.un-card>.un-cab,.un-card>h2{grid-column:2}
+.un-card>.un-thumb{grid-column:1;grid-row:1/span 2;align-self:center;margin:0;width:76px;height:76px;aspect-ratio:1;border-radius:50%;border:3px solid var(--cor-clara);box-sizing:border-box}
+.un-card>.un-thumb.vazio{aspect-ratio:1;font-size:1.125rem;letter-spacing:.02em}
+.un-card:hover .un-thumb img{transform:none}
+@media (max-width:380px){.un-card{grid-template-columns:60px minmax(0,1fr)}.un-card>.un-thumb{width:60px;height:60px}}
