@@ -3473,3 +3473,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 07/12/2026 — Linhas do organograma
 - Pedido do usuário (pmbora): no organograma as unidades não se ligavam à linha do topo. Agora, em tela larga, sai um traço do topo até uma barra horizontal e um traço desce até cada unidade de 1º nível, numa fileira (rola de lado se não couber); em tela estreita, árvore com linha vertical à esquerda e um traço para cada unidade, terminando na última. Só CSS (portal.css). As fotos em círculo dos cartões já apareciam no pmbora (conferido no site); era cache do navegador. Teste estrutura ok; conferido no navegador em 1280 px e no celular.
+
+## 07/12/2026 — Foto em círculo nos quadros do organograma
+- Correção do pedido anterior: a foto em círculo era para o quadro do organograma, não para o cartão da lista. Revertido o commit 253dcbc (cartão de /estrutura volta à imagem no topo) e cada quadro do organograma ganhou a foto da unidade num círculo à esquerda (48 px; 36 px nas vinculadas; sem foto, sigla ou iniciais). Teste estrutura ok; conferido no navegador.
