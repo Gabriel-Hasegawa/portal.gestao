@@ -3461,3 +3461,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 07/12/2026 — Origem da informação nas licitações e contratos
 - Pedido do usuário: saber de onde vem cada registro (PNCP, portal próprio ou empresa terceirizada). A coluna Fonte das bases da Transparência passa a mostrar etiqueta colorida: "Portal próprio" (cadastro no painel), "PNCP", "Empresa terceirizada" (Fiorilli/GOVBR, nome completo ao passar o mouse) ou "TCESP"; antes cadastro e sistema apareciam os dois como "Prefeitura". As páginas da licitação e do contrato mostram "Origem da informação" no cabeçalho. O contrato ganhou o mesmo caminho para os documentos da licitação (link da fonte ou portal da contratada). Testes edital_licitacao, licitacoes_manual, contratos_manual e legislacao_cadastro ok.
+
+## 07/12/2026 — Nome da fonte nas etiquetas
+- Pedido do usuário: em vez de "Empresa terceirizada", mostrar o nome da empresa (Fiorilli); cadastro no portal = "Prefeitura" (na Câmara, "Câmara"); PNCP = "PNCP"; cada origem com uma cor (Prefeitura verde, PNCP azul, Fiorilli laranja, GOVBR roxo, TCESP vermelho). Páginas da licitação e do contrato: "Prefeitura (cadastro no portal)", "Fiorilli (empresa terceirizada)", "PNCP (...)". Testes edital_licitacao, licitacoes_manual, contratos_manual ok; fase8 com as 8 falhas de sempre.
