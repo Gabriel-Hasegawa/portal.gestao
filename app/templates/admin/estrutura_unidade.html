@@ -10,6 +10,9 @@
 <nav class="abas" aria-label="Partes da unidade">{% for k, n in abas %}<a href="{{ A }}?aba={{ k }}"{% if aba == k %} aria-current="page"{% endif %}>{{ n }}</a>{% endfor %}</nav>
 {% endif %}
 
+{% if x %}<section class="cx modo-cad"><p>{% if x.cadastro == 'simples' %}<span class="chip">Cadastro simplificado</span> Tudo numa tela: nome, vínculo, contatos e responsável (sem exigir ato). Nada é obrigatório além do nome.{% else %}<span class="chip ok">Cadastro completo</span> Cada parte numa aba (competências e norma, responsável com ato, horários, redes, fotos, perguntas).{% endif %}</p>
+<form class="inline" method="post" action="{{ A }}">{{ csrf_acao('modo') }}<input type="hidden" name="cadastro" value="{{ 'completo' if x.cadastro == 'simples' else 'simples' }}"><button class="btn sec">{{ 'Passar para o cadastro completo' if x.cadastro == 'simples' else 'Usar o cadastro simplificado' }}</button></form>
+<p class="legal">Trocar não apaga nada: o que já foi preenchido continua salvo e aparece no portal.</p></section>{% endif %}
 {# ================= DADOS ================= #}
 {% if aba == 'dados' %}{% set s = x or {} %}
 <section class="cx form-tela"><h2>Dados da unidade</h2>
@@ -22,6 +25,19 @@
 <label>Ícone (imagem neutra das notícias)<select name="icone">{% for i in icones %}<option{{ ' selected' if s.icone == i }}>{{ i }}</option>{% endfor %}</select></label></div>
 <label>Resumo (uma ou duas frases: o que a unidade faz; aparece na lista do portal)<textarea name="resumo" rows="2" maxlength="400">{{ s.resumo or '' }}</textarea></label>
 <label>Unidades orçamentárias (opcional, códigos da contabilidade)<input name="unidades" value="{{ s.unidades or '' }}" maxlength="300"></label>
+{% if not x %}<fieldset><legend>Como cadastrar</legend>
+<label class="check"><input type="radio" name="cadastro" value="completo" checked> <span><strong>Completo</strong>: depois de criar, cada parte numa aba (competências e norma, responsável com ato de nomeação, horários, redes, fotos, perguntas).</span></label>
+<label class="check"><input type="radio" name="cadastro" value="simples"> <span><strong>Simplificado</strong>: só o essencial, nesta tela. Para unidades sem todas as informações (por exemplo, sem responsável designado por ato).</span></label>
+<p class="legal">Dá para trocar depois. Os campos abaixo são opcionais nos dois casos.</p></fieldset>{% endif %}
+{% if not x or x.cadastro == 'simples' %}{% set r0 = (atuais or [{}])[0] if x else {} %}<fieldset><legend>Contato e responsável (opcional)</legend><input type="hidden" name="simples_campos" value="1">
+<div class="grade2"><label>Telefone<input name="telefone" value="{{ s.telefone or '' }}" maxlength="80" placeholder="(14) 3333-0000"></label>
+<label>E-mail institucional<input name="email" type="email" value="{{ s.email or '' }}" maxlength="200"></label>
+<label>Endereço<input name="endereco" value="{{ s.endereco or '' }}" maxlength="300"></label>
+<label>Horário de atendimento<input name="horario_obs" value="{{ s.horario_obs or '' }}" maxlength="300" placeholder="ex.: segunda a sexta, das 8h às 17h"></label>
+<label>Responsável (nome)<input name="resp_nome" value="{{ r0.nome or '' }}" maxlength="120"></label>
+<label>Cargo ou função<input name="resp_cargo" value="{{ r0.cargo or '' }}" maxlength="120" placeholder="ex.: Chefe do setor"></label></div>
+<label>O que a unidade faz (competências, em texto simples)<textarea name="competencias" rows="4" maxlength="20000">{{ s.competencias or '' }}</textarea></label>
+<p class="legal">Sem ato de nomeação, o portal mostra só o nome e o cargo. O ato, a foto, a biografia e os horários por dia ficam no cadastro completo.</p></fieldset>{% endif %}
 {% if x %}<fieldset><legend>Foto da unidade (fachada ou ambiente)</legend>{% if x.foto %}<p><img src="{{ x.foto }}" alt="" width="200" style="border-radius:8px;vertical-align:middle"> foto atual</p>{% endif %}
 <label>{{ 'Trocar a foto' if x.foto else 'Enviar a foto' }} (PNG, JPG ou WEBP, até 3 MB)<input type="file" name="foto" accept="image/png,image/jpeg,image/webp"></label>
 <label>Texto alternativo (o que a foto mostra)<input name="foto_alt" value="{{ x.foto_alt }}" maxlength="300"></label>

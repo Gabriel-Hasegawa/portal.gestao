@@ -16,6 +16,7 @@ from .admin import T
 r = APIRouter(prefix='/_a')
 ABAS = [('dados', 'Dados'), ('competencias', 'Competências e norma'), ('historia', 'História'), ('responsavel', 'Responsável'),
         ('atendimento', 'Contatos e horários'), ('redes', 'Redes sociais'), ('galeria', 'Fotos e vídeos'), ('perguntas', 'Perguntas frequentes')]
+ABAS_SIMPLES = [('dados', 'Dados')]      # 07/12/2026: cadastro simplificado, tudo numa tela
 GERE = {'admin', 'publicador'}             # criam, movem, publicam e apagam unidades
 EDITA_TUDO = {'admin', 'publicador', 'editor'}
 
@@ -246,7 +247,14 @@ async def nova_post(request: Request):
         sid = db.exe(b, f"INSERT INTO secretarias ({', '.join(d)}) VALUES ({', '.join(['%s'] * len(d))}) RETURNING id", tuple(d.values()))['id']
     except Exception:
         return ir('/admin/estrutura/nova', 'Não salvo: já existe uma unidade com esse nome no mesmo ramo da estrutura.', request)
-    auditar(request, f"Estrutura: unidade “{d['nome']}” criada")
+    try:
+        _simples(b, sid, f, None)
+    except ValueError as e:
+        auditar(request, f"Estrutura: unidade “{d['nome']}” criada")
+        return ir(f'/admin/estrutura/{sid}', f'Unidade criada, mas os contatos não foram salvos: {e}', request)
+    auditar(request, f"Estrutura: unidade “{d['nome']}” criada ({'simplificada' if d['cadastro'] == 'simples' else 'completa'})")
+    if d['cadastro'] == 'simples':
+        return ir(f'/admin/estrutura/{sid}', 'Unidade criada (cadastro simplificado). Complete o que tiver quando puder.', request)
     return ir(f'/admin/estrutura/{sid}?aba=competencias', 'Unidade criada. Agora descreva as competências e cadastre o responsável, os contatos e o horário.', request)
 
 def _dados(b, f, x):
@@ -263,7 +271,35 @@ def _dados(b, f, x):
     from . import fase8 as F8
     return {'nome': nome, 'sigla': _txt(f, 'sigla', 20), 'tipo': tipo, 'pai_id': pai, 'ordem': max(0, min(999, _int(f.get('ordem')) or 100)),
             'resumo': str(f.get('resumo') or '').strip()[:400], 'publicada': f.get('publicada') == '1',
-            'icone': f.get('icone') if f.get('icone') in F8.ICONES_EDITORIA else 'predio', 'unidades': _txt(f, 'unidades', 300)}
+            'icone': f.get('icone') if f.get('icone') in F8.ICONES_EDITORIA else 'predio', 'unidades': _txt(f, 'unidades', 300),
+            'cadastro': 'simples' if f.get('cadastro') == 'simples' else ('completo' if f.get('cadastro') == 'completo' or not x else x.get('cadastro') or 'completo')}
+
+def _simples(b, sid, f, x):
+    """Cadastro simplificado (07/12/2026): contatos, horário em texto, competências em texto e o responsável (nome e cargo,
+    sem exigir ato), tudo opcional. Só age se o formulário trouxe esses campos (simples_campos=1)."""
+    if f.get('simples_campos') != '1':
+        return
+    tel, email = _txt(f, 'telefone', 80), _txt(f, 'email', 200).lower()
+    for t in [p.strip() for p in tel.split('/') if p.strip()]:
+        if not E.TEL.match(t):
+            raise ValueError('telefone com caracteres inválidos (use números, espaço, parênteses, + e -; separe vários com “/”).')
+    if email and not E.EMAIL.match(email):
+        raise ValueError('e-mail inválido.')
+    comp = str(f.get('competencias') or '').strip()[:20000]
+    mudou_comp = comp != ((x or {}).get('competencias') or '')
+    db.exe(b, 'UPDATE secretarias SET telefone=%s, email=%s, endereco=%s, horario_obs=%s' + (', competencias=%s, competencias_html=%s' if mudou_comp else '') +
+           ', atualizado_em=now() WHERE id=%s',
+           (tel, email, _txt(f, 'endereco', 300), _txt(f, 'horario_obs', 300)) + ((comp, '') if mudou_comp else ()) + (sid,))
+    nome, cargo = _txt(f, 'resp_nome', 120), _txt(f, 'resp_cargo', 120)
+    if not nome:
+        return
+    if len(nome) < 3:
+        raise ValueError('nome do responsável muito curto.')
+    atual = db.um(b, 'SELECT id FROM unidade_dirigentes WHERE secretaria_id=%s AND fim IS NULL ORDER BY ordem, id LIMIT 1', (sid,))
+    if atual:
+        db.exe(b, 'UPDATE unidade_dirigentes SET nome=%s, cargo=%s, exemplo=FALSE WHERE id=%s', (nome, cargo, atual['id']))
+    else:
+        db.exe(b, "INSERT INTO unidade_dirigentes (secretaria_id, nome, cargo, ato, exemplo) VALUES (%s,%s,%s,'',FALSE)", (sid, nome, cargo))
 
 
 # ---------------- edição de uma unidade (abas) ----------------
@@ -284,7 +320,7 @@ def unidade(request: Request, sid: int, aba: str = 'dados', ed: int = 0):
     if aba == 'galeria':
         extra.update(midias=E.midias(b, sid), albuns=db.todos(b, 'SELECT id, titulo, publicado, secretaria_id FROM albuns ORDER BY id DESC LIMIT 200'))
     from .admin_fase9 import REDES
-    return T('estrutura_unidade', request, u, x=x, aba=aba, abas=ABAS, pais=[p for p in E.arvore(E.unidades(b, publicas=False)) if p['id'] != sid and p['id'] not in E.descendentes(b, sid)],
+    return T('estrutura_unidade', request, u, x=x, aba=aba, abas=ABAS_SIMPLES if x.get('cadastro') == 'simples' else ABAS, pais=[p for p in E.arvore(E.unidades(b, publicas=False)) if p['id'] != sid and p['id'] not in E.descendentes(b, sid)],
              tipos=E.TIPOS, gere=u['perfil'] in GERE, icones=_icones(), atos=_legislacao(b, x.get('legislacao_id')) if aba == 'competencias' else None, dias=E.DIAS, redes_tipos=REDES,
              filhos=db.todos(b, 'SELECT id, nome FROM secretarias WHERE pai_id=%s ORDER BY ordem, nome', (sid,)), **extra)
 
@@ -294,7 +330,7 @@ async def unidade_post(request: Request, sid: int):
     o = request.state.orgao
     f = await _form(request)
     acao = f.get('acao', '')
-    aba = {'dados': 'dados', 'foto': 'dados', 'sem_foto': 'dados', 'competencias': 'competencias', 'historia': 'historia', 'atendimento': 'atendimento',
+    aba = {'dados': 'dados', 'modo': 'dados', 'foto': 'dados', 'sem_foto': 'dados', 'competencias': 'competencias', 'historia': 'historia', 'atendimento': 'atendimento',
            'redes': 'redes', 'dir_salvar': 'responsavel', 'dir_encerrar': 'responsavel', 'dir_apagar': 'responsavel', 'dir_sem_foto': 'responsavel',
            'midia_foto': 'galeria', 'midia_video': 'galeria', 'midia_apagar': 'galeria', 'albuns': 'galeria', 'faq_salvar': 'perguntas', 'faq_apagar': 'perguntas'}.get(acao)
     if not aba and acao not in ('apagar', 'publicar'):
@@ -324,7 +360,12 @@ async def unidade_post(request: Request, sid: int):
             elif f.get('sem_miniatura') == '1' and x['miniatura']:
                 db.exe(b, "UPDATE secretarias SET miniatura='' WHERE id=%s", (sid,))
                 VT.apagar_arquivo(o, x['miniatura'])
+            _simples(b, sid, f, x)
             msg = 'Dados salvos.'
+        elif acao == 'modo':
+            novo = 'simples' if f.get('cadastro') == 'simples' else 'completo'
+            db.exe(b, 'UPDATE secretarias SET cadastro=%s WHERE id=%s', (novo, sid))
+            msg = 'Cadastro simplificado: tudo numa tela só.' if novo == 'simples' else 'Cadastro completo: use as abas para cada parte.'
         elif acao == 'sem_foto':
             db.exe(b, "UPDATE secretarias SET foto='', foto_alt='', atualizado_em=now() WHERE id=%s", (sid,))
             VT.apagar_arquivo(o, x['foto'])
