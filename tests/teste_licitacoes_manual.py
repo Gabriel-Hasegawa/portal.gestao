@@ -76,7 +76,7 @@ d = anon.get(f"/licitacao/{x['id']}").text
 checa('Pregão Eletrônico nº 012/2026' in d and 'Retificação nº 1' in d and edital in d and 'Em aberto' in d and d.index('Edital') < d.index('Retificação'), 'página da licitação com documentos')
 fio = db.um(PM, "SELECT id FROM licitacoes WHERE chave='fio:1'")['id']
 d = anon.get(f'/licitacao/{fio}').text
-checa('Ver no sistema de compras' in d and '2025' in d, 'processo do sistema com link e ano')
+checa('Edital e documentos' in d and '2025' in d, 'processo do sistema com link e ano')
 
 # fontes por modalidade: pregão do PNCP e do cadastro; dispensa do sistema; concorrência só do cadastro
 U0 = '/admin/licitacoes'

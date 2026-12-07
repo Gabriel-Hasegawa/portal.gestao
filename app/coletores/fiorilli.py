@@ -117,7 +117,8 @@ def prazo_licitacao(r):
 def consulta_licitacoes(p):
     """Página pública de licitações do sistema (os documentos ficam lá; a API não os entrega)."""
     base = str(p.get('base') or '')
-    return re.sub(r'/VersaoJson/?.*$', '/InformacoesLicitacoes.aspx', base) if '/VersaoJson' in base and base.startswith('https://') else ''
+    # 07/12/2026: a base pode vir como /versaoJson (minúsculo); antes o link saía vazio e a licitação ficava sem caminho para o edital
+    return re.sub(r'/versaojson/?.*$', '/InformacoesLicitacoes.aspx', base, flags=re.I) if '/versaojson' in base.lower() and base.startswith('https://') else ''
 
 def licitacoes(b, p, ano, hoje):
     rows = _get(p, 'LicitacoesEContratos/', {'Listagem': 'Licitacoes', 'Ano': str(ano), 'Empresa': p['empresa'], 'MostraDadosConsolidado': 'False', 'ConectarExercicio': str(ano)})
@@ -126,7 +127,10 @@ def licitacoes(b, p, ano, hoje):
           'modalidade': txt(r.get('LICIT'), 60).title(), 'objeto': txt(r.get('DISCR'), 800), 'situacao': txt(r.get('SITUACAO'), 60),
           'data': data_br(r.get('DATAE')), 'valor': num(r.get('VALOR')), 'unidade': txt(r.get('NOMEEMPRESA'), 120), 'link': link,
           'abertura': prazo_licitacao(r)[0], 'encerramento': prazo_licitacao(r)[1]} for r in rows]
-    return gravar(b, 'licitacoes', L, {'ano': ano}, FONTE)
+    n = gravar(b, 'licitacoes', L, {'ano': ano}, FONTE)
+    if link:  # 07/12/2026: completa o link dos anos já coletados sem ele
+        db.exe(b, "UPDATE licitacoes SET link=%s WHERE fonte=%s AND coalesce(link, '')=''", (link, FONTE))
+    return n
 
 def contratos(b, p, ano, hoje):
     rows = _get(p, 'LicitacoesEContratos/', {'Listagem': 'Contratos', 'Ano': str(ano), 'Empresa': p['empresa'], 'MostraDadosConsolidado': 'False',

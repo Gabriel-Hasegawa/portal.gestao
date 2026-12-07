@@ -16,7 +16,10 @@ def licitacao(request: Request, lid: int):
     x = db.um(b, f"SELECT *, {L.ABERTA_SQL} aberta, {L.ANO_SQL} ano_proc FROM licitacoes WHERE id=%s" + (f' AND {w}' if w else ''), [lid] + p)
     if not x:
         raise HTTPException(404, 'Licitação não encontrada.')
-    return templates.TemplateResponse(request, 'portal/licitacao.html', dict(ctx, x=x, anexos=L.anexos(b, lid), local=LA.local, ext=LA.ext_de, tam=LA.tamanho_txt,
+    # 07/12/2026: edital/documentos — o link da fonte; sem ele, o portal de transparência da contratada (Sistemas externos)
+    ext_t = (ctx.get('externos') or {}).get('transparencia') or {}
+    link_doc = x.get('link') or (ext_t.get('url') if x['fonte'] != 'manual' else '')
+    return templates.TemplateResponse(request, 'portal/licitacao.html', dict(ctx, x=x, link_doc=link_doc, link_externo=not x.get('link'), anexos=L.anexos(b, lid), local=LA.local, ext=LA.ext_de, tam=LA.tamanho_txt,
         fonte_nome={'manual': 'Cadastro da Prefeitura', 'pncp': 'Portal Nacional de Contratações Públicas (PNCP)'}.get(x['fonte'], 'Sistema de compras da Prefeitura'),
         legal_txt='Lei 14.133/2021, arts. 54, 94 e 174; LAI (Lei 12.527/2011), art. 8º, § 1º, IV.'))
 

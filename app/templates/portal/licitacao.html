@@ -20,8 +20,8 @@
 <section class="ato-rel lic-docs" aria-labelledby="h-docs"><h2 id="h-docs">Documentos do processo</h2>
 {% if anexos %}<ul>{% for a in anexos %}<li><span class="ato-rel-tipo">{{ a.tipo }}{% if a.data %} · {{ a.data|br }}{% endif %}</span>
 <a href="{{ a.url }}"{% if not local(a.url) %} target="_blank" rel="noopener"{% endif %}><strong>{{ a.titulo or a.tipo }}</strong><small>{% if local(a.url) %}{{ ext(a.url)|upper }}{% if a.tamanho %}, {{ tam(a.tamanho) }}{% endif %}{% else %}em outro site (abre em nova aba){% endif %}</small></a></li>{% endfor %}</ul>
-{% elif x.link %}<p><a class="btn" href="{{ x.link }}" target="_blank" rel="noopener">{{ 'Ver no PNCP' if x.fonte == 'pncp' else 'Ver no sistema de compras' }}<span class="sr"> (abre outro site em nova aba)</span></a></p>
-<p class="legal">Os documentos deste processo (edital, atas, homologação, contrato) estão {{ 'no PNCP' if x.fonte == 'pncp' else 'na consulta de licitações do sistema de compras da Prefeitura' }}.</p>
+{% elif link_doc %}<p><a class="btn" href="{{ link_doc }}" target="_blank" rel="noopener">{% if x.fonte == 'pncp' %}Baixar edital no PNCP{% else %}Edital e documentos{% endif %}<span class="sr"> (abre outro site em nova aba)</span></a></p>
+<p class="legal">O edital e os demais documentos deste processo (atas, homologação, contrato) estão {% if x.fonte == 'pncp' %}no PNCP, na aba Arquivos{% elif link_externo %}no portal da transparência{{ ' mantido por ' ~ externos.transparencia.empresa if externos.transparencia and externos.transparencia.empresa else ' da empresa contratada' }}, em Licitações{% else %}na consulta de licitações do sistema de compras da Prefeitura{% endif %}{% if x.fonte != 'pncp' and x.numero %}: procure pelo processo <strong>{{ x.numero }}</strong>{% endif %}.</p>
 {% else %}<p class="legal">Nenhum documento publicado ainda.</p>{% endif %}
 </section>
 <p class="legal">Fonte: {{ fonte_nome }}.</p>
