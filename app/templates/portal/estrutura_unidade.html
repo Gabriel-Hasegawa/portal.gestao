@@ -6,6 +6,8 @@
 {% macro texto(html, txt) %}{% if html %}<div class="texto-rico">{{ html|rico }}</div>{% else %}{% for p in txt.split('\n\n') if p.strip() %}<p>{{ p }}</p>{% endfor %}{% endif %}{% endmacro %}
 {% macro periodo(d) %}{% if d.inicio and d.fim %}de {{ d.inicio|br }} a {{ d.fim|br }}{% elif d.inicio %}desde {{ d.inicio|br }}{% elif d.fim %}até {{ d.fim|br }}{% endif %}{% endmacro %}
 {% block conteudo %}
+{# 07/12/2026: unidade em cadastro simplificado não tem card do responsável (nem biografia): o nome e o cargo vão no card de atendimento #}
+{% set simples = x.cadastro == 'simples' %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/estrutura">Estrutura organizacional</a>{% for p in x.caminho %}<span aria-hidden="true">›</span><a href="{{ p.url }}">{{ p.nome }}</a>{% endfor %}<span aria-hidden="true">›</span><span aria-current="page">{{ x.nome }}</span></nav>
 
 <section class="un-topo{{ ' com-foto' if x.foto }}" aria-labelledby="h-un">
@@ -26,7 +28,7 @@
 <div class="un-corpo">
 <div class="un-principal">
 {# ---- responsável (PNTP 2.3) ---- #}
-<section class="un-sec" aria-labelledby="h-resp"><h2 id="h-resp">{{ 'Responsáveis' if x.atuais|length > 1 else 'Responsável' }}</h2>
+{% if not simples %}<section class="un-sec" aria-labelledby="h-resp"><h2 id="h-resp">{{ 'Responsáveis' if x.atuais|length > 1 else 'Responsável' }}</h2>
 {% for d in x.atuais %}<article class="un-dir">
 <span class="retrato">{% if d.foto %}<img src="{{ d.foto }}" alt="{{ d.foto_alt or ('Foto de ' ~ d.nome) }}">{% else %}<span class="ini" aria-hidden="true">{{ d.nome|iniciais }}</span>{% endif %}</span>
 <div><h3>{{ d.nome }}{% if d.exemplo %} <span class="exemplo">exemplo</span>{% endif %}</h3><p class="un-cargo">{{ d.cargo }}</p>
@@ -43,7 +45,7 @@
 {% elif not defeso %}<p class="un-bio-vazia">Biografia ainda não publicada.</p>{% endif %}
 </div></article>
 {% else %}<p class="vazio">Responsável a informar.</p>{% endfor %}
-</section>
+</section>{% endif %}
 
 {# ---- competências (PNTP 2.2) ---- #}
 <section class="un-sec" aria-labelledby="h-comp"><h2 id="h-comp">Competências e atribuições</h2>
@@ -69,7 +71,7 @@
 {% if x.videos or x.albuns %}{{ galeria(x.galeria, pagina=True) }}{% endif %}
 </section>{% endif %}
 
-{% if x.anteriores %}<section class="un-sec" aria-labelledby="h-ant"><h2 id="h-ant">Responsáveis anteriores</h2>
+{% if x.anteriores and not simples %}<section class="un-sec" aria-labelledby="h-ant"><h2 id="h-ant">Responsáveis anteriores</h2>
 <ul class="un-anteriores">{% for d in x.anteriores %}<li>{% if d.foto %}<img src="{{ d.foto }}" alt="" width="56" height="56" loading="lazy">{% else %}<span class="ini" aria-hidden="true">{{ d.nome|iniciais }}</span>{% endif %}<span><strong>{{ d.nome }}</strong><small>{{ d.cargo }} · {{ periodo(d) }}</small></span></li>{% endfor %}</ul></section>{% endif %}
 
 {% if x.faq %}<section class="un-sec" aria-labelledby="h-faq"><h2 id="h-faq">Perguntas frequentes</h2>
@@ -79,6 +81,7 @@
 <aside class="un-lado" aria-label="Atendimento">
 <section aria-labelledby="h-atd"><h2 id="h-atd">Atendimento</h2>
 <dl class="un-dl">
+{% if simples %}<div class="un-resp-simples"><dt>{{ 'Responsáveis' if x.atuais|length > 1 else 'Responsável' }}</dt><dd>{% for d in x.atuais %}<strong>{{ d.nome }}</strong>{% if d.cargo and d.cargo != 'Responsável' %} · {{ d.cargo }}{% endif %}{% if d.exemplo %} <span class="exemplo">exemplo</span>{% endif %}{{ '<br>'|safe if not loop.last }}{% else %}a informar{% endfor %}</dd></div>{% endif %}
 {% if x.endereco %}<div><dt>{{ icone('local', 18) }}Endereço</dt><dd>{{ x.endereco }}{% if x.cep %} · CEP {{ x.cep }}{% endif %}{% if x.mapa %}<br><span class="un-mapa"><a href="{{ x.mapa }}" target="_blank" rel="noopener">Ver no mapa<span class="sr"> (OpenStreetMap, abre em nova aba)</span></a> · <a href="{{ x.rota }}" target="_blank" rel="noopener">Como chegar<span class="sr"> (rota no OpenStreetMap, abre em nova aba)</span></a></span>{% endif %}</dd></div>{% endif %}
 {% if x.telefones %}<div><dt>{{ icone('telefone', 18) }}{{ 'Telefones' if x.telefones|length > 1 else 'Telefone' }}</dt><dd>{% for t, l in x.telefones %}{% if l %}<a href="{{ l }}">{{ t }}</a>{% else %}{{ t }}{% endif %}{{ '<br>'|safe if not loop.last }}{% endfor %}</dd></div>{% endif %}
 {% if x.whatsapp %}<div><dt>{{ icone('whatsapp', 18) }}WhatsApp</dt><dd>{% if x.wa_link %}<a href="{{ x.wa_link }}" rel="noopener">{{ x.whatsapp }}</a>{% else %}{{ x.whatsapp }}{% endif %}</dd></div>{% endif %}
