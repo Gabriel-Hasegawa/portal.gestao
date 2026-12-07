@@ -53,6 +53,12 @@ def saude():
 def desconhecido():
     return PlainTextResponse('Domínio não cadastrado nesta plataforma.', status_code=404)
 
+# 07/12/2026: erro do banco ao salvar volta para a tela com a mensagem e o campo; os demais, página com código (app/erros.py)
+import psycopg as _pg
+from . import erros as _erros
+app.add_exception_handler(_pg.Error, _erros.erro_banco)
+app.add_exception_handler(Exception, _erros.erro_geral)
+
 @app.exception_handler(HTTPException)
 async def erros(request: Request, exc: HTTPException):
     if exc.status_code == 307 and exc.headers and 'Location' in exc.headers:
