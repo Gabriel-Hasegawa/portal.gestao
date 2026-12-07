@@ -3467,3 +3467,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 07/12/2026 — Topo do organograma no cadastro de unidades
 - Pedido do usuário (pmbora): o topo criado ao informar a norma (item 2.1) não aparecia para vincular unidades. O topo é o próprio órgão; unidades sem unidade superior já ficam ligadas a ele. O campo "Vinculada a" passa a mostrar "<nome do órgão> (topo do organograma)" em vez de "nenhuma (primeiro nível)", e a lista de unidades ganhou a primeira linha com o topo (Editar leva a Norma e organograma; "+ Vinculada" cria unidade ligada ao topo), com as unidades de 1º nível recuadas abaixo dele. Testes estrutura e ato_busca ok.
+
+## 07/12/2026 — Foto da unidade em círculo nos cartões de /estrutura
+- Pedido do usuário: thumbnail com a foto cadastrada da unidade num círculo à esquerda dentro do cartão. O cartão virou grade: círculo de 76 px (60 px em telas muito estreitas) à esquerda do tipo e do nome; sem foto, as iniciais ou a sigla no círculo. Usa a miniatura (ou a foto) já cadastrada. Teste estrutura ok; conferido no navegador.
