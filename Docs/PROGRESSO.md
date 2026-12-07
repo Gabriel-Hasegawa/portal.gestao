@@ -3464,3 +3464,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 07/12/2026 — Nome da fonte nas etiquetas
 - Pedido do usuário: em vez de "Empresa terceirizada", mostrar o nome da empresa (Fiorilli); cadastro no portal = "Prefeitura" (na Câmara, "Câmara"); PNCP = "PNCP"; cada origem com uma cor (Prefeitura verde, PNCP azul, Fiorilli laranja, GOVBR roxo, TCESP vermelho). Páginas da licitação e do contrato: "Prefeitura (cadastro no portal)", "Fiorilli (empresa terceirizada)", "PNCP (...)". Testes edital_licitacao, licitacoes_manual, contratos_manual ok; fase8 com as 8 falhas de sempre.
+
+## 07/12/2026 — Topo do organograma no cadastro de unidades
+- Pedido do usuário (pmbora): o topo criado ao informar a norma (item 2.1) não aparecia para vincular unidades. O topo é o próprio órgão; unidades sem unidade superior já ficam ligadas a ele. O campo "Vinculada a" passa a mostrar "<nome do órgão> (topo do organograma)" em vez de "nenhuma (primeiro nível)", e a lista de unidades ganhou a primeira linha com o topo (Editar leva a Norma e organograma; "+ Vinculada" cria unidade ligada ao topo), com as unidades de 1º nível recuadas abaixo dele. Testes estrutura e ato_busca ok.
