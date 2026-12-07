@@ -6,8 +6,8 @@ from .web import templates, ctx_orgao
 
 r = APIRouter(prefix='/_p')
 # 07/12/2026: origem da informação em termos claros (portal próprio, PNCP ou empresa terceirizada)
-FONTES_CONTRATO = {'manual': 'Portal próprio (cadastro da Prefeitura)', 'pncp': 'PNCP (Portal Nacional de Contratações Públicas)',
-                   'fiorilli': 'Empresa terceirizada (sistema Fiorilli)', 'govbr': 'Empresa terceirizada (GOVBR)'}
+FONTES_CONTRATO = {'manual': 'Prefeitura (cadastro no portal)', 'pncp': 'PNCP (Portal Nacional de Contratações Públicas)',
+                   'fiorilli': 'Fiorilli (empresa terceirizada)', 'govbr': 'GOVBR (empresa terceirizada)'}
 
 def _link_doc(ctx, x):
     """Link dos documentos: o da fonte; sem ele, o portal de transparência da contratada (Sistemas de terceiros)."""

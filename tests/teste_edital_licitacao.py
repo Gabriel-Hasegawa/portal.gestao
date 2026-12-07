@@ -43,9 +43,9 @@ checa('Baixar edital no PNCP' in t and 'href="https://pncp.gov.br/app/compras/1/
 # origem da informação (07/12/2026): lista e página dizem se veio do portal próprio, do PNCP ou da empresa terceirizada
 man = db.um(PM, ins, ('man:l4', 'manual', hoje.year, '012/2026', 'Pregão Eletrônico', 'Objeto cadastrado', 'Em andamento', hoje, 100, ''))['id']
 t = anon.get('/transparencia/licitacoes?situacao=todas').text
-checa('Portal próprio</span>' in t and 'Empresa terceirizada</span>' in t and 'fonte-pncp' in t, 'lista: coluna fonte com a origem')
-checa('Origem da informação' in anon.get(f'/licitacao/{man}').text and 'Portal próprio (cadastro da Prefeitura)' in anon.get(f'/licitacao/{man}').text, 'página: origem portal próprio')
-checa('Empresa terceirizada (sistema Fiorilli)' in anon.get(f'/licitacao/{sem}').text, 'página: origem empresa terceirizada')
+checa('fonte-propria" title="Cadastro da Prefeitura">Prefeitura</span>' in t and 'fonte-fiorilli' in t and '>Fiorilli</span>' in t and '>PNCP</span>' in t, 'lista: coluna fonte com a origem')
+checa('Origem da informação' in anon.get(f'/licitacao/{man}').text and 'Prefeitura (cadastro no portal)' in anon.get(f'/licitacao/{man}').text, 'página: origem portal próprio')
+checa('Fiorilli (empresa terceirizada)' in anon.get(f'/licitacao/{sem}').text, 'página: origem empresa terceirizada')
 checa('PNCP (Portal Nacional' in anon.get(f'/licitacao/{pn}').text, 'página: origem PNCP')
 # backfill: a coleta preenche o link dos registros antigos da Fiorilli
 db.exe(PM, "UPDATE licitacoes SET link=%s WHERE fonte=%s AND coalesce(link, '')=''", ('https://x.exemplo.test/transparencia/InformacoesLicitacoes.aspx', 'fiorilli'))

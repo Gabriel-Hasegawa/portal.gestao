@@ -1180,4 +1180,6 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .transp-cartao .tc-txt{text-shadow:0 1px 3px rgba(0,0,0,.55)}
 
 /* origem do registro nas bases da Transparência (07/12/2026): portal próprio, PNCP ou empresa terceirizada */
-.chip.fonte-propria{background:#E3F4EA;color:#0F5132}.chip.fonte-pncp{background:#E7F0FB;color:#0B4A8B}.chip.fonte-terceiro{background:#FFF4E0;color:#7A4A00}.chip.fonte-oficial{background:#F3F4F6;color:#374151}
+.chip[class*=fonte-]{background:#F3F4F6;color:#374151;white-space:nowrap}
+.chip.fonte-propria{background:#E3F4EA;color:#0F5132}.chip.fonte-pncp{background:#E7F0FB;color:#0B4A8B}.chip.fonte-fiorilli{background:#FFF1DC;color:#7A4100}
+.chip.fonte-govbr{background:#F1E9FB;color:#5B2A8C}.chip.fonte-tcesp{background:#FDE8EC;color:#8A1C33}
