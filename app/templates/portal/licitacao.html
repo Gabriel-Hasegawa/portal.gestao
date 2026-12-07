@@ -6,6 +6,7 @@
 <header class="ato-cab"><p class="ato-tipo">{{ x.modalidade or 'Licitação' }}</p><h1>{{ x.modalidade }} nº {{ x.numero }}</h1>
 <p class="ato-sit"><span class="chip {{ 'ok' if x.aberta }}">{{ 'Em aberto' if x.aberta else (x.situacao or 'Situação não informada') }}</span>{% if x.aberta and x.situacao %} <small>{{ x.situacao }}</small>{% endif %}</p>
 <dl class="ato-meta">
+<div><dt>Origem da informação</dt><dd>{{ fonte_nome }}</dd></div>
 <div><dt>Ano do processo</dt><dd>{{ x.ano_proc }}</dd></div>
 {% if x.data %}<div><dt>Publicação</dt><dd>{{ x.data|br }}</dd></div>{% endif %}
 {% if x.encerramento %}<div><dt>Propostas até</dt><dd>{{ x.encerramento|br }}</dd></div>{% endif %}
