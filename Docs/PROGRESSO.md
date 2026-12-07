@@ -3485,3 +3485,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 07/12/2026 — Ícone do tema da unidade
 - Pedido do usuário: sem foto, poder escolher um ícone relacionado ao tema da unidade. O campo de ícone que já existia (imagem neutra das notícias) ganhou 17 temas novos (gabinete, administração, finanças, obras, tecnologia, agricultura, meio ambiente, cultura, esporte, segurança, jurídico, comunicação, transporte, habitação, RH, limpeza urbana, eventos e turismo), com nomes em português e prévia ao lado da lista. Sem foto, o círculo do organograma e o cartão da lista mostram o ícone em vez das iniciais. Sem migração. Testes estrutura e estrutura_simples ok (fase8 com as 8 falhas de sempre); JS conferido com node --check; conferido no navegador.
+
+## 07/12/2026 — Correção: erro ao salvar unidade no modo simplificado
+- Erro 500 no pmbora ao salvar o Fundo Social no simplificado: responsável com nome e cargo em branco violava a regra do banco (cargo com 2 a 120 letras). Agora, cargo em branco vira "Responsável". Teste estrutura_simples com o caso novo; ok.
