@@ -3535,3 +3535,13 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 08/12/2026 — Horário estruturado no cadastro simplificado
 - Pedido do usuário: no simplificado o horário (texto livre) aparecia como faltando e não saía no Fale conosco. Agora o simplificado tem as mesmas linhas de horário do completo (dias, início e fim) mais a observação. Unidades que já tinham só o texto: ele vale como horário da unidade (conta no 2.5 e aparece no Fale conosco, estrutura, CSV e página).
 - Testes horario_simples, portal_simples, estrutura_simples e estrutura ok.
+
+## 08/12/2026 — Autoavaliação PNTP: descritivo de cada critério
+- Pedido do usuário: no mapa de preenchimento, ao clicar num critério (ex.: 3.1 a 3.3 da Receita) aparece o que já está preenchido e o que falta, item a item (disponibilidade, atualidade, série, gravação, filtro), com o motivo medido pelo portal (registros do ano, data mais recente, anos que faltam, filtro). Vale para todos os critérios; nos de marcação diz o que falta marcar. O quadro de cada critério também mostra o motivo de cada item.
+- Testes pntp_explica, pntp_onde, pntp, pntp_fontes e emendas_prefeitura ok.
+
+## 08/12/2026 — Disco do pmbora e nova política de backup
+- Com autorização do usuário, no nó pmbora: apagados 29 backups antigos (mantidos os 3 mais recentes), cache de montagem do Docker e pacotes (disco de 13 GB para 11 GB usados). PDFs repetidos da legislação e a pasta do Cursor ficaram como estavam, a pedido.
+- Causa: desde a importação dos PDFs da legislação (2,2 GB), cada backup diário ocupava 1,9 GB e guardava 14 dias.
+- Nova política (pedido do usuário): completo a cada 30 dias, incremental diário (e a cada atualização), guarda 3 completos; configurável no console → Backup e entregue aos nós com as licenças. Vale a partir do próximo backup (o primeiro de cada servidor é completo). Desinstalar volta a ter backup final (estava com o caminho antigo).
+- Testes backup_politica, backup_sh, fase9 e ativacao ok.
