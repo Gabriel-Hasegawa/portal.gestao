@@ -117,9 +117,16 @@ def medir(orgao, hoje, rotas=()):
         falta_ano = _anos(b, 'transferencias', hoje)
         R['3.1'] = dict(itens=dict(disponibilidade=bool(r['n']), atualidade=bool(r['d']) and r['d'] >= hoje - timedelta(days=30), serie=not falta_ano, gravacao=True, filtro=True),
                         det=f"Duodécimos de {hoje.year}: {r['n']} movimentos" + (f"; sem {', '.join(map(str, falta_ano))}" if falta_ano else '') + '.', link='/transparencia/transferencias')
-    R['4.1'] = _base(ctx, 'despesas', 'despesas_unidade', 'coletado_em::date', filtro=False, filtro_falta='sem filtro por mês')
-    R['4.2'] = _base(ctx, 'empenhos', 'empenhos', 'data', campos='subfunção (há unidade, função, natureza e fonte)')
-    R['4.3'] = _base(ctx, 'empenhos', 'empenhos', 'data', campos='descrição do bem ou serviço (objeto) do empenho')  # 08/12/2026: a busca dos empenhos acha pelo CNPJ do credor
+    # 08/12/2026: o 4.1 é medido pelos empenhos (totais empenhado, liquidado e pago, com filtro por mês e por unidade);
+    # 4.2 e 4.3 passam a valer quando os empenhos do ano trazem subfunção/código da natureza e objeto (coletor do Fiorilli)
+    try:
+        cl = um("SELECT count(*) FILTER (WHERE subfuncao<>'' AND natureza_codigo<>'') c, count(*) FILTER (WHERE objeto<>'') o FROM empenhos WHERE ano=%s", hoje.year)
+    except Exception:  # banco ainda sem a migração 068
+        cl = {'c': 0, 'o': 0}
+    R['4.1'] = dict(_base(ctx, 'empenhos', 'empenhos', 'data'), link='/transparencia/empenhos')
+    R['4.1']['det'] = 'Totais empenhado, liquidado e pago na base de empenhos (filtro por mês e unidade). ' + R['4.1']['det']
+    R['4.2'] = _base(ctx, 'empenhos', 'empenhos', 'data', campos=None if cl['c'] else 'subfunção e código da natureza (há unidade, função, programa, ação e fonte)')
+    R['4.3'] = _base(ctx, 'empenhos', 'empenhos', 'data', campos=None if cl['o'] else 'descrição do bem ou serviço (objeto) do empenho')  # 08/12/2026: a busca dos empenhos acha pelo CNPJ do credor
 
     # 6–7. Pessoal e diárias
     R['6.1'] = _base(ctx, 'servidores', 'servidores', 'make_date(ano, mes, 1)', campos='carga horária e data de exoneração/inativação')

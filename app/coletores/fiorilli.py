@@ -56,7 +56,10 @@ def linha_empenho(r, ano):
             'unidade': txt(r.get('NOMELOCAL'), 200), 'funcao': txt(r.get('FUNCAONOME'), 120), 'programa': txt(r.get('PROGRAMANOME'), 200),
             'acao': txt(r.get('PROJETO_ATIVIDADE_NOME'), 200), 'natureza': txt(r.get('NATUREZA'), 40), 'fonte_recurso': txt(r.get('FONGRUPODESC'), 120),
             'vinculo': txt(r.get('VINGRUPO_VINCODIGO'), 20), 'vinculo_nome': txt(r.get('VINCODIGONOME'), 120), 'modalidade': txt(r.get('LICIT'), 60),
-            'processo': txt(r.get('NUMLICIT'), 40), 'empenhado': num(r.get('EMPENHADO')) or 0, 'liquidado': num(r.get('LIQUIDADO')) or 0, 'pago': num(r.get('PAGO')) or 0}
+            'processo': txt(r.get('NUMLICIT'), 40), 'empenhado': num(r.get('EMPENHADO')) or 0, 'liquidado': num(r.get('LIQUIDADO')) or 0, 'pago': num(r.get('PAGO')) or 0,
+            # 08/12/2026 (PNTP 4.2 e 4.3): a API já trazia estes campos; agora são gravados
+            'subfuncao': txt(' - '.join(x for x in (txt(r.get('SUBFUNCAO'), 10), txt(r.get('SUBFUNCAONOME'), 120)) if x), 140),
+            'natureza_codigo': txt(r.get('CATEC'), 30), 'funcional': txt(r.get('CFPRO'), 40), 'objeto': txt(sem_cpf(r.get('PRODU')), 1000)}
 
 def empenhos(b, p, ano, hoje):
     L = [linha_empenho(r, ano) for r in _empenhos_brutos(p, ano, hoje)]
