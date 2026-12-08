@@ -3545,3 +3545,10 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Causa: desde a importação dos PDFs da legislação (2,2 GB), cada backup diário ocupava 1,9 GB e guardava 14 dias.
 - Nova política (pedido do usuário): completo a cada 30 dias, incremental diário (e a cada atualização), guarda 3 completos; configurável no console → Backup e entregue aos nós com as licenças. Vale a partir do próximo backup (o primeiro de cada servidor é completo). Desinstalar volta a ter backup final (estava com o caminho antigo).
 - Testes backup_politica, backup_sh, fase9 e ativacao ok.
+
+## 08/12/2026 — Planejamento e LRF (PNTP 11.5, 11.6, 11.8 a 11.10)
+- Pedido do usuário: 11.5 (RGF) e 11.6 (RREO) via Siconfi; PPA, LDO e LOA com lugar próprio no painel, num menu único com abas, informando períodos e atos legais.
+- Siconfi: o coletor diário passa a ler todos os anexos do RREO e do RGF dos períodos encerrados (relê os dois últimos e os incompletos); a carga de anos anteriores (Série histórica) lê o ano inteiro.
+- Painel: Transparência → Planejamento e LRF (abas PPA, LDO, LOA, RREO, RGF; Câmara só RGF). Sugestões de PPA/LDO/LOA tiradas da Legislação, cadastráveis de uma vez. Relatório completo (PDF) opcional por período do RREO/RGF.
+- Portal: /transparencia/planejamento (novo cartão na Transparência) e /transparencia/relatorios-fiscais com escolha de relatório, ano, período e anexo.
+- Autoavaliação mede 11.5, 11.6 e 11.8 a 11.10. Migração 072. Testes planejamento, pntp, pntp_onde, pntp_explica, serie_historica e fase9 ok (teste_transparencia não roda no ambiente de teste por falta das amostras, como antes).
