@@ -3512,3 +3512,11 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Migração 068_orgao_empenhos_classificacao (empenhos.subfuncao, natureza_codigo, funcional, objeto); coletor do Fiorilli grava os campos; Transparência → Empenhos mostra Objeto, Subfunção e Cód. natureza e busca por eles e pela funcional.
 - Autoavaliação: 4.1 medido pelos empenhos (totais com filtro por mês); 4.2 e 4.3 valem quando os empenhos do ano trazem os campos. Série histórica (2023–2025) depende da carga histórica no painel.
 - Teste novo empenhos_classificacao; pntp, pntp_onde, govbr (com DATA_SIMULADA=2026-11-10, agora no rodar1.sh), série histórica ok; fase8 com as 8 de sempre.
+
+## 08/12/2026 — Receitas mês a mês, pessoal completo e número de ato com letras
+- Pedido do usuário (autorizou implementar e publicar): receitas, pessoal e diárias no contexto do PNTP; legislação e importação aceitando números e letras.
+- Receitas: o coletor do Fiorilli grava também o arrecadado de cada mês (ARRECADADO_PERIODO); sem mês escolhido, a tela mostra o acumulado; com mês, as linhas do mês (PNTP 3.1/3.2 filtro).
+- Pessoal: migração 069 (servidores.carga_horaria, desligamento, termino, provimento, local_trabalho); colunas novas na Transparência; 6.1 passa a valer com carga horária.
+- Legislação: número do ato com algarismos e letras (ex.: 12-A), no cadastro, na importação CSV, nas relações (altera:Decreto 16A/2026), no Diário e na busca (fase8.num_ato/num_ato_ok).
+- Diárias: período e destino seguem no texto da descrição do sistema contábil (QUANT vem vazio na API).
+- Teste novo pntp_fontes; legislacao_cadastro, pntp, pntp_onde, empenhos_classificacao, série histórica, govbr ok; fase8 com as 8 de sempre.
