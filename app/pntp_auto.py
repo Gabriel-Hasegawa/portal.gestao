@@ -129,7 +129,11 @@ def medir(orgao, hoje, rotas=()):
     R['4.3'] = _base(ctx, 'empenhos', 'empenhos', 'data', campos=None if cl['o'] else 'descrição do bem ou serviço (objeto) do empenho')  # 08/12/2026: a busca dos empenhos acha pelo CNPJ do credor
 
     # 6–7. Pessoal e diárias
-    R['6.1'] = _base(ctx, 'servidores', 'servidores', 'make_date(ano, mes, 1)', campos='carga horária e data de exoneração/inativação')
+    try:  # 08/12/2026: carga horária e desligamento vêm do Fiorilli (migração 069)
+        ch = um('SELECT count(*) FILTER (WHERE carga_horaria IS NOT NULL) n FROM servidores WHERE ano=%s', hoje.year)['n']
+    except Exception:
+        ch = 0
+    R['6.1'] = _base(ctx, 'servidores', 'servidores', 'make_date(ano, mes, 1)', campos=None if ch else 'carga horária e data de exoneração/inativação')
     R['6.2'] = _base(ctx, 'servidores', 'servidores', "(make_date(ano, mes, 1) + interval '1 month' - interval '1 day')::date")
     if exe:
         R['7.1'] = _base(ctx, 'diarias', 'diarias', 'data', campos='número de diárias, período do afastamento e destino')

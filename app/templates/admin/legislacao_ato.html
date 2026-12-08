@@ -9,7 +9,7 @@
 <section class="cx form-tela"><form class="campos" method="post" action="/admin/legislacao/salvar" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}">{% if x %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}
 <h2>Identificação</h2>
 <div class="grade2"><label>Tipo<select name="tipo" required>{% for t in tipos %}<option {{ 'selected' if x and x.tipo == t }}>{{ t }}</option>{% endfor %}</select></label>
-<label>Número (só algarismos)<input name="numero" value="{{ x.numero if x else '' }}" inputmode="numeric" pattern="[0-9.]+" maxlength="12" required></label></div>
+<label>Número (algarismos e letras, ex.: 1234 ou 12-A)<input name="numero" value="{{ x.numero if x else '' }}" pattern="[0-9A-Za-z. \-]+" maxlength="24" required></label></div>
 <div class="grade2"><label>Ano<input name="ano" type="number" min="1800" max="2100" value="{{ x.ano if x and x.ano else '' }}" required></label>
 <label>Data de publicação<input name="data" type="date" value="{{ x.data if x and x.data else '' }}"></label></div>
 <label>Ementa (resumo oficial do ato)<textarea name="ementa" rows="3" maxlength="2000" required>{{ x.ementa if x else '' }}</textarea></label>

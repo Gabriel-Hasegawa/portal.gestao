@@ -37,7 +37,7 @@ DESCRICAO = {
     'presencas': 'sessão já cadastrada (data e nome); vereador da legislatura atual; situacao: presente, ausente ou justificada',
     'votos': 'sessão já cadastrada na data; proposição já cadastrada; voto: sim, nao, abstencao ou ausente',
     'diarias': 'valor com vírgula decimal; inicio e fim dd/mm/aaaa',
-    'legislacao': 'tipo: Lei, Lei Complementar, Decreto, Decreto Legislativo, Portaria ou Resolução; data dd/mm/aaaa (ou vazia); link https:// do texto oficial; relacoes: revoga:Lei 3/2001|altera:Lei 5/2002 (atos já importados ou de linhas anteriores)',
+    'legislacao': 'numero com algarismos e letras (ex.: 1234, 12A ou 12-A); tipo: Lei, Lei Complementar, Decreto, Decreto Legislativo, Portaria ou Resolução; data dd/mm/aaaa (ou vazia); link https:// do texto oficial; relacoes: revoga:Lei 3/2001|altera:Lei 5/2002 (atos já importados ou de linhas anteriores)',
 }
 CPF = re.compile(r'\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b')
 
@@ -123,9 +123,10 @@ def _legislacao(c, l):
     from .fase8 import TIPOS_LEGISLACAO, RELACOES
     if l['tipo'] not in TIPOS_LEGISLACAO:
         raise ValueError(f"tipo deve ser um de: {', '.join(TIPOS_LEGISLACAO)}")
-    num, ano = l['numero'].replace('.', ''), _int(l['ano'], 'ano')
-    if not num.isdigit():
-        raise ValueError('numero deve ser só o número do ato (ex.: 1234)')
+    from .fase8 import num_ato, num_ato_ok
+    num, ano = num_ato(l['numero']), _int(l['ano'], 'ano')
+    if not num_ato_ok(num):
+        raise ValueError('numero deve ser o número do ato, com algarismos e letras se houver (ex.: 1234, 12A ou 12-A)')
     if not l['ementa']:
         raise ValueError('ementa é obrigatória')
     if l.get('link') and not l['link'].startswith('https://'):
@@ -136,10 +137,10 @@ def _legislacao(c, l):
     novo = _um(c, "INSERT INTO legislacao (origem, tipo, numero, ano, data, ementa, pdf_url) VALUES ('importado',%s,%s,%s,%s,%s,%s) RETURNING id", (l['tipo'], num, ano, data, l['ementa'], l.get('link', '')))
     for rel in [x.strip() for x in (l.get('relacoes') or '').split('|') if x.strip()]:
         t, _, alvo = rel.partition(':')
-        m = re.match(r'^\s*(.+?)\s+([\d.]+)\s*/\s*(\d{4})\s*$', alvo)
+        m = re.match(r'^\s*(.+?)\s+(\d[\dA-Za-z.-]*)\s*/\s*(\d{4})\s*$', alvo)
         if t.strip() not in RELACOES or not m:
             raise ValueError(f'relação "{rel}" inválida (use revoga:Lei 3/2001)')
-        d = _um(c, 'SELECT id FROM legislacao WHERE lower(tipo)=lower(%s) AND numero=%s AND ano=%s', (m.group(1).strip(), m.group(2).replace('.', ''), int(m.group(3))))
+        d = _um(c, 'SELECT id FROM legislacao WHERE lower(tipo)=lower(%s) AND numero=%s AND ano=%s', (m.group(1).strip(), num_ato(m.group(2)), int(m.group(3))))
         if not d:
             raise ValueError(f'ato citado "{alvo.strip()}" não está na lista (coloque-o em linha anterior)')
         c.execute('INSERT INTO legislacao_relacoes (origem_id, destino_id, tipo) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING', (novo['id'], d['id'], t.strip()))

@@ -132,19 +132,29 @@ def migrar_conheca(banco, ident):
 TIPOS_LEGISLACAO = ['Lei', 'Lei Complementar', 'Decreto', 'Decreto Legislativo', 'Portaria', 'Resolução']
 RELACOES = {'altera': ('altera', 'é alterado por'), 'revoga': ('revoga', 'é revogado por'), 'regulamenta': ('regulamenta', 'é regulamentado por')}
 
+def num_ato(s):
+    """Número do ato normalizado (08/12/2026): algarismos e letras, sem pontos nem espaços, letras em maiúsculas (ex.: '1.234' → '1234', '12 a' → '12A', '12-a' → '12-A')."""
+    return re.sub(r'[\s.]', '', str(s or '')).upper()
+
+
+def num_ato_ok(n):
+    """Aceita algarismos e letras, com hífen entre partes (ex.: 1234, 12A, 12-A, 7-B1); até 20 caracteres."""
+    return bool(re.fullmatch(r'[0-9A-Z]+(?:-[0-9A-Z]+)*', n or '')) and len(n) <= 20
+
+
 def _num_ano(numero, data_pub):
     """'1.234/2026' → ('1234', 2026); sem ano no número, usa o ano da publicação."""
-    m = re.match(r'^\s*([\d.]+)\s*(?:/\s*(\d{4}))?', numero or '')
+    m = re.match(r'^\s*(\d[\d.]*(?:\s*-?\s*[A-Za-z]{1,3}\b)?)\s*(?:/\s*(\d{4}))?', numero or '')  # 08/12/2026: aceita letra (12-A/2026)
     if not m:
         return (numero or '').strip(), (data_pub.year if data_pub else None)
-    return m.group(1).replace('.', ''), int(m.group(2)) if m.group(2) else (data_pub.year if data_pub else None)
+    return num_ato(m.group(1)), int(m.group(2)) if m.group(2) else (data_pub.year if data_pub else None)
 
 def localizar(banco, texto):
     """'Lei 12/2020' ou 'Lei Complementar 3/2019' → id na legislação."""
-    m = re.match(r'^\s*(.+?)\s+(?:n[º°o.]*\s*)?([\d.]+)\s*/\s*(\d{4})\s*$', texto or '', re.I)
+    m = re.match(r'^\s*(.+?)\s+(?:n[º°o.]*\s*)?(\d[\dA-Za-z.-]*)\s*/\s*(\d{4})\s*$', texto or '', re.I)
     if not m:
         return None
-    r = db.um(banco, 'SELECT id FROM legislacao WHERE lower(tipo)=lower(%s) AND numero=%s AND ano=%s', (m.group(1).strip(), m.group(2).replace('.', ''), int(m.group(3))))
+    r = db.um(banco, 'SELECT id FROM legislacao WHERE lower(tipo)=lower(%s) AND numero=%s AND ano=%s', (m.group(1).strip(), num_ato(m.group(2)), int(m.group(3))))
     return r['id'] if r else None
 
 def sincronizar(banco):

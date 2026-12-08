@@ -22,7 +22,9 @@ BASES = {
         colunas=[('ano', 'Ano', 'n'), ('mes', 'Mês', 'mes'), ('codigo', 'Código', 't'), ('nome', 'Receita', 't'), ('fonte_recurso', 'Fonte de recurso', 't'),
                  ('previsto', 'Previsto', 'm'), ('atualizado', 'Previsão atualizada', 'm'), ('arrecadado', 'Arrecadado', 'm')],
         mes='mes', unidade=None, credor=None, texto=['nome', 'codigo', 'fonte_recurso'], totais=['arrecadado'], total_onde='soma',
-        nota='Total arrecadado: soma das receitas correntes e de capital, menos as deduções (sem dupla contagem). 2026: Fiorilli acumulado no ano (Mês = acumulado). 2025: TCESP, mês a mês, porque a API da Prefeitura devolve 2025 zerado.'),
+        # 08/12/2026: sem mês escolhido, o ano que tem o acumulado mostra só ele (as linhas de cada mês aparecem no filtro Mês)
+        sem_mes_sql='(mes=0 OR NOT EXISTS (SELECT 1 FROM receitas r0 WHERE r0.ano=receitas.ano AND r0.mes=0))',
+        nota='Total arrecadado: soma das receitas correntes e de capital, menos as deduções (sem dupla contagem). Fiorilli: acumulado do ano (Mês = acumulado) e o arrecadado de cada mês no filtro Mês. 2025: TCESP, mês a mês, porque a API da Prefeitura devolve 2025 zerado.'),
     'despesas': dict(titulo='Despesas por unidade', icone='lista', desc='Dotação, empenhado, liquidado e pago por unidade orçamentária.', tipos=('executivo',), tabela='despesas_unidade',
         legal=f'{LRF}, arts. 48 e 48-A, I; {LAI}, art. 8º, § 1º, III.', fontes={'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema contábil da Prefeitura (Fiorilli)'}, coletas=['fiorilli:despesas_unidade', 'govbr:despesas_unidade'],
         ordem='ano DESC, codigo', colunas=[('codigo', 'Código', 't'), ('unidade', 'Unidade orçamentária', 't'), ('dotacao_atualizada', 'Dotação atualizada', 'm'),
@@ -58,8 +60,9 @@ BASES = {
     'servidores': dict(titulo='Pessoal e remuneração', icone='users', desc='Servidores com cargo, vínculo, lotação e remuneração bruta do mês.', tipos=('executivo',),
         legal=f'{LAI}, art. 8º; STF, ARE 652.777 (Tema 483); LGPD, art. 7º, II e III.', fontes={'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Folha de pagamento (Fiorilli)'}, coletas=['fiorilli:servidores', 'govbr:servidores'],
         ordem='ano DESC, mes DESC, nome', colunas=[('mes', 'Mês', 'mes'), ('nome', 'Nome', 't'), ('cargo', 'Cargo', 't'), ('vinculo', 'Vínculo', 't'), ('lotacao', 'Lotação', 't'),
-                                                   ('admissao', 'Admissão', 'd'), ('proventos', 'Remuneração bruta', 'm')],
-        mes='mes', unidade='lotacao', unidade_rotulo='Lotação', credor='nome', credor_rotulo='Nome', texto=['nome', 'cargo', 'vinculo', 'lotacao'], totais=['proventos'],
+                                                   ('admissao', 'Admissão', 'd'), ('carga_horaria', 'Carga horária (h/semana)', 'n'), ('provimento', 'Provimento', 't'),
+                                                   ('desligamento', 'Desligamento', 'd'), ('proventos', 'Remuneração bruta', 'm')],
+        mes='mes', unidade='lotacao', unidade_rotulo='Lotação', credor='nome', credor_rotulo='Nome', texto=['nome', 'cargo', 'vinculo', 'lotacao', 'provimento', 'local_trabalho'], totais=['proventos'],
         nota='LGPD: o portal não mostra CPF, descontos pessoais nem valor líquido. Quando houver nome social, ele é usado.'),
     'diarias': dict(titulo='Diárias', icone='relogio', desc='Diárias pagas, com favorecido, cargo, motivo e valor.', tipos=('executivo',),
         legal=f'{LAI}, art. 8º; {LRF}, art. 48-A, I.', fontes={'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema contábil da Prefeitura (Fiorilli)'}, coletas=['fiorilli:diarias', 'govbr:diarias'],
@@ -149,6 +152,8 @@ def filtros(b, q):
         else:
             w.append(f"extract(month from {b['mes']})=%s")
         p.append(f['mes'])
+    elif f['mes'] is None and b.get('sem_mes_sql'):
+        w.append(b['sem_mes_sql'])
     for chave_, col in (('unidade', b.get('unidade')), ('credor', b.get('credor'))):
         v = (q.get(chave_) or '').strip()[:120]
         f[chave_] = v

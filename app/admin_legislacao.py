@@ -31,7 +31,7 @@ def lista(request: Request, q: str = '', origem: str = '', tipo: str = ''):
     if tipo in F.TIPOS_LEGISLACAO:
         sql += ' AND tipo=%s'; p.append(tipo)
     if q.strip():
-        sql += ' AND (ementa ILIKE %s OR numero = %s)'; p += [f'%{q.strip()[:80]}%', q.strip().replace('.', '')]
+        sql += ' AND (ementa ILIKE %s OR numero = %s)'; p += [f'%{q.strip()[:80]}%', F.num_ato(q)]
     itens = db.todos(b, sql + ' ORDER BY data DESC NULLS LAST, ano DESC NULLS LAST, id DESC LIMIT 300', p)
     cont = {k: v for k, v in ((x['origem'], x['n']) for x in db.todos(b, 'SELECT origem, count(*) n FROM legislacao GROUP BY origem'))}
     externos = db.um(b, "SELECT count(*) n FROM legislacao WHERE origem IN ('importado','cadastro') AND pdf_url LIKE 'https://%%'")['n']
@@ -85,13 +85,13 @@ async def salvar(request: Request):
     if atual and atual['origem'] not in EDITAVEIS:
         return ir(f'/admin/legislacao/{lid}', 'Ato do Diário Oficial: corrija pelo próprio Diário (retificação).', request)
     volta = f'/admin/legislacao/{lid}' if lid else '/admin/legislacao/novo'
-    tipo, num = f.get('tipo', ''), str(f.get('numero') or '').strip().replace('.', '')
+    tipo, num = f.get('tipo', ''), F.num_ato(f.get('numero'))
     ementa = ' '.join(str(f.get('ementa') or '').split())
     try:
         if tipo not in F.TIPOS_LEGISLACAO:
             raise ValueError('escolha o tipo do ato')
-        if not num.isdigit():
-            raise ValueError('o número deve ter só algarismos (ex.: 1234)')
+        if not F.num_ato_ok(num):
+            raise ValueError('número inválido: use algarismos e letras, com hífen se precisar (ex.: 1234, 12A ou 12-A)')
         if not str(f.get('ano') or '').isdigit() or not 1800 <= int(f['ano']) <= date.today().year + 1:
             raise ValueError('ano inválido')
         ano = int(f['ano'])

@@ -36,7 +36,23 @@ def receitas(b, p, ano, hoje):
           'codigo': txt(r['CODIGO'], 40), 'nome': txt(r['NOME'], 300), 'fonte_recurso': txt(r.get('FONTE'), 200),
           'previsto': num(r.get('PREVISAO_INICIAL')), 'atualizado': num(r.get('PREVISAO_ATUALIZADA')), 'arrecadado': num(r.get('ARRECADADO_TOTAL')) or 0,
           'soma': bool(re.match(r'^\d000\.00', r['CODIGO'])) and not r.get('FONTE')} for r in rows]
-    return gravar(b, 'receitas', L, {'ano': ano, 'mes': 0}, FONTE)
+    n = gravar(b, 'receitas', L, {'ano': ano, 'mes': 0}, FONTE)
+    # 08/12/2026 (PNTP 3.1/3.2, filtro por mês): também o arrecadado de cada mês (ARRECADADO_PERIODO com o período de um mês só).
+    # Meses já gravados só são relidos se forem os dois últimos (lançamentos atrasados); a previsão fica só no acumulado.
+    lim = hoje.month if ano == hoje.year else 12
+    tem = {x['mes'] for x in db.todos(b, 'SELECT DISTINCT mes FROM receitas WHERE ano=%s AND fonte=%s AND mes BETWEEN 1 AND 12', (ano, FONTE))}
+    for m in range(1, lim + 1):
+        if m in tem and m < lim - 1:
+            continue
+        fim = hoje if (ano == hoje.year and m == hoje.month) else date(ano, m, 28) + timedelta(days=4)
+        fim = fim if (ano == hoje.year and m == hoje.month) else fim - timedelta(days=fim.day)
+        per = dict(_per(p, ano, hoje), MesInicialPeriodo=f'{m:02d}', MesFinalPeriodo=f'{m:02d}', DiaFinalPeriodo=f'{fim.day:02d}')
+        rm = _get(p, 'Receitas/', dict(per, Listagem='ReceitaOrcamentaria'))
+        Lm = [{'chave': chave('rec', ano, f'm{m}', r['CODIGO'], r.get('FONTE'), r.get('VINCODIGO'), r.get('FONTESTN'), r.get('NOME')), 'fonte': FONTE, 'ano': ano, 'mes': m,
+               'codigo': txt(r['CODIGO'], 40), 'nome': txt(r['NOME'], 300), 'fonte_recurso': txt(r.get('FONTE'), 200), 'previsto': None, 'atualizado': None,
+               'arrecadado': num(r.get('ARRECADADO_PERIODO')) or 0, 'soma': bool(re.match(r'^\d000\.00', r['CODIGO'])) and not r.get('FONTE')} for r in rm]
+        n += gravar(b, 'receitas', Lm, {'ano': ano, 'mes': m}, FONTE)
+    return n
 
 def despesas_unidade(b, p, ano, hoje):
     rows = _get(p, 'Despesas/', dict(_per(p, ano, hoje), Listagem='DespesasPorUnidade'))
@@ -167,7 +183,10 @@ def servidores(b, p, ano, hoje, mes_fixo=None):
     # LGPD: só nome (nome social quando houver), cargo, vínculo, lotação, admissão e remuneração bruta. CPF e descontos não são lidos.
     L = [{'chave': chave('srv', ano, mes, r.get('REGISTRO'), r.get('CONTRATO')), 'fonte': FONTE, 'ano': ano, 'mes': mes, 'registro': txt(r.get('REGISTRO'), 20),
           'nome': txt(sem_cpf((r.get('NOME_SOCIAL') or '').strip() or r.get('NOME')), 200), 'cargo': txt(r.get('CARGO'), 120), 'vinculo': txt(r.get('VINCULO'), 60),
-          'lotacao': txt(r.get('UNIDADE') or r.get('DIVISAO'), 200), 'admissao': data_br(r.get('DATAADMISSAO')), 'proventos': num(r.get('PROVENTOS'))} for r in rows]
+          'lotacao': txt(r.get('UNIDADE') or r.get('DIVISAO'), 200), 'admissao': data_br(r.get('DATAADMISSAO')), 'proventos': num(r.get('PROVENTOS')),
+          # 08/12/2026 (PNTP 6.1): carga horária, desligamento, término, forma de provimento e local de trabalho
+          'carga_horaria': int(num(r.get('HORASEMANAL'))) if num(r.get('HORASEMANAL')) else None, 'desligamento': data_br(r.get('DATADESLIGAMENTO')),
+          'termino': data_br(r.get('DTTERMINO')), 'provimento': txt(r.get('FORMAPROVIMENTO'), 80), 'local_trabalho': txt(r.get('LOCALDETRABALHO'), 200)} for r in rows]
     return gravar(b, 'servidores', L, {'ano': ano, 'mes': mes}, FONTE)
 
 # ---------- emendas (banco da Câmara, lidas da API pública da Prefeitura) ----------
