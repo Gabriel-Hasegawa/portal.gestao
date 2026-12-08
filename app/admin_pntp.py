@@ -3,7 +3,7 @@ O cálculo fica em pntp.py; as medições automáticas, em pntp_auto.py."""
 import csv, io
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import Response
-from . import pntp as P
+from . import pntp as P, pntp_onde as PO
 from .admin import T
 from .web import ler_form, ir, exige, auditar
 
@@ -56,7 +56,12 @@ def pntp(request: Request, dim: str = '', sit: str = ''):
     grupos = {}
     for l in linhas:
         grupos.setdefault(l['c']['dimensao'], []).append(l)
-    return T('pntp', request, u, av=av, grupos=grupos, dims=[d for d in av['por_dim']], dim=dim, sit=sit, P=P, paginas=_paginas(request, o))
+    # 08/12/2026: mapa de preenchimento — cada critério com a situação e o link para o lugar do painel onde se preenche
+    mapa = {}
+    for l in av['linhas']:
+        mapa.setdefault(l['c']['dimensao'], []).append(l)
+    return T('pntp', request, u, av=av, grupos=grupos, dims=[d for d in av['por_dim']], dim=dim, sit=sit, P=P, paginas=_paginas(request, o),
+             onde=lambda cid: PO.onde(cid, o['tipo']), mapa=mapa, faltam=PO.faltam(av['linhas'], o['tipo']))
 
 
 @r.post('/pntp')
@@ -93,6 +98,14 @@ async def pntp_marcar(request: Request):
     return ir(volta, f"Critério {c['id']} marcado.", request)
 
 
+def _onde_txt(w):
+    if w['tipo'] == PO.FALTA:
+        return 'Ainda não existe no portal: ' + w['nota']
+    if w['tipo'] == PO.PAINEL:
+        return '; '.join(f'{t} (/admin{u[6:]})' for u, t in w['links']) + (f" — {w['nota']}" if w['nota'] else '')
+    return w['nota']
+
+
 @r.get('/pntp.csv')
 def pntp_csv(request: Request):
     """Planilha da autoavaliação, na ordem da matriz, para apoiar o preenchimento no Avalia (separador ";", UTF-8 com BOM)."""
@@ -101,7 +114,7 @@ def pntp_csv(request: Request):
     av = P.avaliar(o, rotas=_rotas(request))
     out = io.StringIO()
     w = csv.writer(out, delimiter=';')
-    w.writerow(['Critério', 'Dimensão', 'Classificação', 'Pergunta'] + [P.NOME_ITEM[i] for i in P.ITENS] + ['Nota do critério (%)', 'Origem', 'Evidência', 'Detalhe', 'Onde no portal (checklist)'])
+    w.writerow(['Critério', 'Dimensão', 'Classificação', 'Pergunta'] + [P.NOME_ITEM[i] for i in P.ITENS] + ['Nota do critério (%)', 'Origem', 'Evidência', 'Detalhe', 'Onde no portal (checklist)', 'Onde preencher no painel'])
     for l in av['linhas']:
         c = l['c']
         vals = ['Não se aplica' if not c['itens'][i] else ('Sim' if l['itens'] and l['itens'].get(i) else 'Não') for i in P.ITENS]
@@ -109,6 +122,6 @@ def pntp_csv(request: Request):
         link = l['link'] or ''
         if link.startswith('/'):
             link = f"https://{o['dominio']}{link}"
-        w.writerow([c['id'], c['dimensao'], P.NOME_CLASSE[c['classe']], c['texto']] + vals + [f"{100 * l['nota']:.0f}", origem, link, l['det'] or l['dica'], P.texto_locais(l)])
+        w.writerow([c['id'], c['dimensao'], P.NOME_CLASSE[c['classe']], c['texto']] + vals + [f"{100 * l['nota']:.0f}", origem, link, l['det'] or l['dica'], P.texto_locais(l), _onde_txt(PO.onde(c['id'], o['tipo']))])
     nome = f"autoavaliacao-pntp-{P.CICLO}-{o['slug']}.csv"
     return Response('﻿' + out.getvalue(), media_type='text/csv; charset=utf-8', headers={'Content-Disposition': f'attachment; filename="{nome}"'})

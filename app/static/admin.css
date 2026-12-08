@@ -606,3 +606,6 @@ pre.trecho{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;overflow-x
 /* 07/12/2026: escolha do ícone do tema com prévia */
 .icone-escolha{display:flex;align-items:center;gap:10px}.icone-escolha select{flex:1 1 auto}
 .icone-prev{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#E7F0F3;color:#0E4D64}
+/* 08/12/2026: autoavaliação PNTP — mapa de preenchimento e "onde preencher" */
+.pntp-mapa details{border-top:1px solid var(--linha,#E3E6EA);padding:6px 0}.pntp-mapa summary{cursor:pointer;padding:4px 0}.pntp-mapa .pntp-mini{margin:6px 0 4px 4px}
+.pntp-ir{padding:2px 10px;min-height:0;font-size:.9em}.pntp-onde{margin:8px 0 0}

@@ -1,0 +1,147 @@
+"""Autoavaliação PNTP — onde preencher cada critério no painel (08/12/2026).
+
+Para cada critério da matriz: o lugar do painel onde se cadastra o que o critério pede (um ou mais links), ou o aviso de que
+o recurso já vem pronto no modelo do portal, ou o aviso de que o portal AINDA NÃO TEM onde publicar aquilo (lista "a
+implementar" na tela da autoavaliação). Não muda menus nem telas: só leva ao lugar certo. Quem diz se o critério foi
+atendido continua sendo a medição automática (pntp_auto.py) ou a marcação do controle interno (pntp.py)."""
+
+PAINEL, PRONTO, FALTA = 'painel', 'pronto', 'falta'
+
+
+def _p(txt):
+    return (PRONTO, [], txt)
+
+
+def _f(txt):
+    return (FALTA, [], txt)
+
+
+def _l(*links, nota=''):
+    return (PAINEL, list(links), nota)
+
+
+COLETA = ('/admin/integracoes', 'Integrações (coleta dos dados)')
+SERIE = ('/admin/serie-historica', 'Série histórica (anos anteriores)')
+LEG = ('/admin/legislacao/novo', 'Legislação → novo ato')
+ATD = ('/admin/atendimento/configuracao', 'e-SIC e Ouvidoria → Configuração')
+IDENT = ('/admin/identidade', 'Dados do órgão')
+LIC = ('/admin/licitacoes', 'Licitações')
+CTR = ('/admin/licitacoes/contratos', 'Contratos')
+DADOS = 'Os dados vêm da coleta automática; anos anteriores entram pela carga da série histórica.'
+DOC = 'O portal ainda não tem área para publicar este documento.'
+
+ONDE = {
+    '1.1': _p('Vem pronto: o sítio próprio é o próprio portal.'),
+    '1.2': _p('Vem pronto: o portal da transparência fica dentro do sítio.'),
+    '1.3': _p('Vem pronto: link no menu e no rodapé de todas as páginas.'),
+    '1.4': _p('Vem pronto: busca geral do portal (/busca).'),
+    '2.1': _l(('/admin/estrutura/configuracao', 'Estrutura → Norma e organograma'), ('/admin/estrutura', 'Estrutura organizacional')),
+    '2.2': _l(('/admin/estrutura', 'Estrutura organizacional (competências de cada unidade)')),
+    '2.3': _l(('/admin/estrutura', 'Estrutura organizacional (responsável de cada unidade)')),
+    '2.4': _l(IDENT, ('/admin/estrutura', 'Estrutura organizacional (contatos das unidades)')),
+    '2.5': _l(IDENT, ('/admin/estrutura', 'Estrutura organizacional (horário das unidades)')),
+    '2.6': _l(LEG, ('/admin/legislacao', 'Legislação'), nota='Decretos, portarias, resoluções e instruções normativas do órgão.'),
+    '2.7': _l(('/admin/estrutura/perguntas', 'Estrutura → Perguntas frequentes')),
+    '2.8': _l(('/admin/redes-sociais', 'Redes sociais')),
+    '2.9': _p('Vem pronto: botão do Radar da Transparência no rodapé.'),
+    '3.1': {'executivo': _l(COLETA, SERIE, nota=DADOS), 'legislativo': _l(COLETA, SERIE, nota='Duodécimos recebidos, da coleta automática.')},
+    '3.2': _l(COLETA, SERIE, nota=DADOS),
+    '3.3': _f('Lista da dívida ativa (nome do inscrito e valor).'),
+    '4.1': _l(COLETA, SERIE, nota=DADOS),
+    '4.2': _l(COLETA, SERIE, nota=DADOS + ' A fonte atual não traz a subfunção.'),
+    '4.3': _l(COLETA, SERIE, nota=DADOS + ' A fonte atual não traz o objeto (bem ou serviço) do empenho.'),
+    '5.1': _f('Convênios e transferências recebidas.'),
+    '5.2': _f('Convênios e transferências realizadas.'),
+    '5.3': _f('Acordos sem transferência de recursos.'),
+    '6.1': _l(COLETA, SERIE, nota=DADOS + ' A fonte atual não traz carga horária nem data de desligamento.'),
+    '6.2': _l(COLETA, SERIE, nota=DADOS),
+    '6.3': _f('Tabela do padrão remuneratório dos cargos e funções.'),
+    '6.4': _f('Lista de estagiários.'),
+    '6.5': _f('Lista de terceirizados.'),
+    '6.6': _f('Editais de concursos e processos seletivos.'),
+    '6.7': _f('Demais atos dos concursos e processos seletivos.'),
+    '7.1': {'executivo': _l(COLETA, SERIE, nota=DADOS + ' A fonte atual não traz número de diárias, período e destino.'),
+            'legislativo': _l(('/admin/diarias', 'Diárias'))},
+    '7.2': _l(LEG, nota='Publique a norma com a tabela de valores das diárias na Legislação.'),
+    '8.1': _l(LIC, COLETA),
+    '8.2': _l(LIC, nota='No cadastro de cada licitação, anexe o edital (ou use o link do PNCP).'),
+    '8.3': _l(LIC, nota='No cadastro de cada licitação, anexe os documentos de cada fase.'),
+    '8.4': _l(LIC, nota='Dispensas e inexigibilidades: cadastre o processo e anexe os documentos.'),
+    '8.5': _l(LIC, nota='Atas de registro de preços (adesão): anexe no processo.'),
+    '8.6': _f('Plano de Contratações Anual (PCA).'),
+    '8.7': _f('Licitantes e contratados sancionados.'),
+    '9.1': _l(CTR, COLETA),
+    '9.2': _l(CTR, nota='No cadastro de cada contrato, anexe a íntegra e os aditivos.'),
+    '9.3': _f('Fiscais de cada contrato.'),
+    '9.4': _l(COLETA, SERIE, nota=DADOS),
+    '10.1': _f('Obras (objeto, situação, datas, empresa, valores).'),
+    '10.2': _f('Quantitativos e preços contratados das obras.'),
+    '10.3': _f('Quantitativos executados e preços pagos das obras.'),
+    '10.4': _f('Obras paralisadas.'),
+    '11.1': _f('Prestação de contas do ano anterior (Balanço Geral). ' + DOC),
+    '11.2': _f('Relatório de gestão ou de atividades. ' + DOC),
+    '11.3': _f('Decisão do Tribunal de Contas sobre as contas. ' + DOC),
+    '11.4': {'executivo': _f('Julgamento das contas do Prefeito pela Câmara. ' + DOC), 'legislativo': _l(('/admin/contas', 'Julgamento de contas'))},
+    '11.5': _l(COLETA, nota='Os números do RGF vêm do Siconfi; o relatório completo ainda não tem área de publicação.'),
+    '11.6': _l(COLETA, nota='Os números do RREO vêm do Siconfi; o relatório completo ainda não tem área de publicação.'),
+    '11.7': _f('Plano estratégico institucional. ' + DOC),
+    '11.8': _l(LEG, nota='Publique a lei do PPA com os anexos na Legislação.'),
+    '11.9': _l(LEG, nota='Publique a LDO com os anexos na Legislação.'),
+    '11.10': _l(LEG, nota='Publique a LOA com os anexos na Legislação.'),
+    '12.1': _l(ATD),
+    '12.2': _l(IDENT, ATD),
+    '12.3': _p('Vem pronto: formulário eletrônico do e-SIC.'),
+    '12.4': _p('Vem pronto: o pedido exige só nome e e-mail.'),
+    '12.5': _l(ATD, nota='Nome e endereço da norma local que regulamenta a LAI.'),
+    '12.6': _l(ATD, nota='Autoridades de recurso (1ª e 2ª instância).'),
+    '12.7': _p('Vem pronto: relatório estatístico calculado dos pedidos.'),
+    '12.8': _l(('/admin/atendimento/classificadas', 'Informações classificadas'), ATD),
+    '12.9': _l(('/admin/atendimento/classificadas', 'Informações classificadas'), ATD),
+    '13.1': _p('Vem pronto no modelo do portal.'),
+    '13.2': _p('Vem pronto no modelo do portal.'),
+    '13.3': _p('Vem pronto no modelo do portal.'),
+    '13.4': _p('Vem pronto no modelo do portal.'),
+    '13.5': _p('Vem pronto: mapa do site no rodapé.'),
+    '14.1': _l(IDENT, ATD),
+    '14.2': _p('Vem pronto: formulário eletrônico da Ouvidoria.'),
+    '14.3': _l(('/admin/carta', 'Carta de Serviços')),
+    '15.1': _l(IDENT, nota='Nome e e-mail do encarregado de dados.'),
+    '15.2': _p('Vem pronto: política de privacidade.'),
+    '15.3': _l(('/admin/carta', 'Carta de Serviços'), nota='Informe o link do atendimento digital em cada serviço.'),
+    '15.4': _p('Vem pronto: dados abertos em CSV e JSON, com API.'),
+    '15.5': _l(LEG, nota='Publique a norma local do Governo Digital (Lei 14.129/2021) na Legislação.'),
+    '15.6': _l(('/admin/ouvidoria', 'Ouvidoria'), nota='A Ouvidoria publica as avaliações dos atendimentos.'),
+    '16.1': _f('Desonerações tributárias e fundamentação legal.'),
+    '16.2': _f('Renúncia fiscal prevista e realizada.'),
+    '16.3': _f('Beneficiários das desonerações tributárias.'),
+    '16.4': _f('Projetos de incentivo à cultura e ao esporte.'),
+    '17.1': _l(('/admin/emendas', 'Emendas parlamentares')),
+    '17.2': _l(('/admin/emendas', 'Emendas parlamentares')),
+    '17.3': _l(('/admin/emendas', 'Emendas parlamentares')),
+    '18.1': _f('Plano de saúde, programação anual e relatório de gestão.'),
+    '18.2': _f('Serviços de saúde (horários, profissionais).'),
+    '18.3': _f('Lista de espera da regulação (consultas e exames).'),
+    '18.4': _f('Lista de medicamentos do SUS.'),
+    '18.5': _f('Estoque de medicamentos das farmácias públicas.'),
+    '18.6': _f('Conselho de Saúde (composição e funcionamento).'),
+    '19.1': _f('Plano de educação e relatório de resultados.'),
+    '19.2': _f('Lista de espera das creches e critérios.'),
+    '19.3': _f('Conselho do Fundeb (composição e funcionamento).'),
+    '19.4': _f('Conselho de Assistência Social (composição e funcionamento).'),
+}
+
+
+def onde(cid, tipo):
+    """{'tipo': painel|pronto|falta|'', 'links': [(url, rótulo)], 'nota': texto} do critério para o tipo de órgão."""
+    v = ONDE.get(cid)
+    if isinstance(v, dict):
+        v = v.get(tipo)
+    if not v:
+        return dict(tipo='', links=[], nota='')
+    t, links, nota = v
+    return dict(tipo=t, links=links, nota=nota)
+
+
+def faltam(linhas, tipo):
+    """Critérios cujo conteúdo o portal ainda não tem onde publicar (para implementar), na ordem da matriz."""
+    return [l for l in linhas if onde(l['c']['id'], tipo)['tipo'] == FALTA]
