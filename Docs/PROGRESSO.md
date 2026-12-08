@@ -3520,3 +3520,9 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Legislação: número do ato com algarismos e letras (ex.: 12-A), no cadastro, na importação CSV, nas relações (altera:Decreto 16A/2026), no Diário e na busca (fase8.num_ato/num_ato_ok).
 - Diárias: período e destino seguem no texto da descrição do sistema contábil (QUANT vem vazio na API).
 - Teste novo pntp_fontes; legislacao_cadastro, pntp, pntp_onde, empenhos_classificacao, série histórica, govbr ok; fase8 com as 8 de sempre.
+
+## 08/12/2026 — Emendas parlamentares da Prefeitura (PNTP 17)
+- Pedido do usuário: emendas federais, estaduais e municipais recebidas pela Prefeitura.
+- Migração 070 (emendas.esfera, tipo_emenda, transferencia, beneficiario). Coletor do Fiorilli: na Prefeitura lê as três esferas do CadEmendasImpositivas (numeração F12/2026 federal, E12/2026 estadual, 12/2026 municipal; federal e estadual com a execução do cadastro); na Câmara segue só a municipal. Prefeitura que já lê empenhos passa a ler emendas automaticamente.
+- Portal: /emendas da Prefeitura ("Emendas parlamentares", com esfera e autor) sem depender do módulo nem de menu; cartão na central da Transparência quando houver emendas. Autoavaliação: dica com a contagem por esfera em 17.1 a 17.3.
+- Teste novo emendas_prefeitura; pntp, pntp_onde, pntp_fontes, vitrine, cadastro_orgao, legislativo ok (transparencia e fluxos com as faltas de amostras de sempre).
