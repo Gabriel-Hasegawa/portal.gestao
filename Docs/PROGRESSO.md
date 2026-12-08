@@ -3495,3 +3495,9 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 07/12/2026 — Página da unidade em cadastro simplificado
 - Pedido do usuário: no cadastro simplificado o portal não mostra mais o card do responsável (com espaço de biografia nem responsáveis anteriores); nome e cargo do responsável aparecem no card de atendimento, junto com os dados da unidade. Unidades em cadastro completo seguem como antes. Teste novo portal_simples; estrutura e estrutura_simples ok, fase8 com as 8 de sempre.
 - Manutenção: disco da VPS chegou a 100% (449 volumes anônimos de bancos de teste, ~45 GB; o banco de produção teve PANIC e falhas de gravação entre 16h04 e 16h09). Com autorização do usuário os volumes foram apagados (disco em 25%) e /root/rodar1.sh passou a usar docker rm -fv.
+
+## 08/12/2026 — Reanálise da autoavaliação PNTP (pmbora)
+- Pedido do usuário: reanalisar os parâmetros com o que já foi preenchido no pmbora. Autoavaliação rodada só para leitura no nó: índice estimado 27,65% (Inicial), 43 critérios automáticos, 0 marcados, 53 sem marcação; essenciais 2 de 12.
+- Correção: o critério 1.4 (ferramenta de pesquisa) não reconhecia a busca geral, porque as rotas do portal ficam sob /_p (/_p/busca); agora atende (índice estimado do pmbora sobe para cerca de 28,8%).
+- Empenhos: a busca da base passa a achar pelo CNPJ do credor (item filtro do 4.3). O 4.3 continua sem disponibilidade: a fonte não traz o objeto do empenho.
+- Teste pntp atualizado; pntp, atendimento, estrutura e série histórica ok (transparencia com a falta de amostras de sempre).
