@@ -3552,3 +3552,10 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Painel: Transparência → Planejamento e LRF (abas PPA, LDO, LOA, RREO, RGF; Câmara só RGF). Sugestões de PPA/LDO/LOA tiradas da Legislação, cadastráveis de uma vez. Relatório completo (PDF) opcional por período do RREO/RGF.
 - Portal: /transparencia/planejamento (novo cartão na Transparência) e /transparencia/relatorios-fiscais com escolha de relatório, ano, período e anexo.
 - Autoavaliação mede 11.5, 11.6 e 11.8 a 11.10. Migração 072. Testes planejamento, pntp, pntp_onde, pntp_explica, serie_historica e fase9 ok (teste_transparencia não roda no ambiente de teste por falta das amostras, como antes).
+
+## 08/12/2026 — Convênios e parcerias (PNTP 5.1 a 5.3)
+- Pesquisa a pedido do usuário: a API de dados abertos da Fiorilli não tem convênios; o catálogo dela tem só Receitas, Despesas, Transferências (duodécimo e emendas), Licitações/Contratos e Pessoal. Fontes externas existem só para os recebidos: Transferegov (aberta), CGU (com chave) e Governo de SP (dados abertos). TCE-SP só traz valores.
+- Painel: Transparência → Convênios e parcerias, com abas Recebidos, Concedidos e Sem repasse. Inclui inteiro teor, aditivos, ato da Legislação, a lista do que falta e a declaração de inexistência por ano. A chave da CGU é cadastrada na aba Recebidos e fica cifrada.
+- Coleta diária (fonte "convenios", criada para cada Prefeitura com IBGE): na leitura real de Borá vieram 3 repasses fundo a fundo e 3 transferências especiais do Transferegov, e 6 convênios do Governo de SP. Correções feitas no painel não são desfeitas pela coleta.
+- Portal: base Convênios e parcerias na Transparência, com página de cada convênio. A autoavaliação mede 5.1 a 5.3. Migração 073; a lista de fontes permitidas foi atualizada nas migrações.
+- Testes ok: convênios, pntp, pntp_onde, pntp_explica, fase9, planejamento, integrações simplificadas.
