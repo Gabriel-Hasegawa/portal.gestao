@@ -33,9 +33,8 @@ ok "nenhum órgão neste nó"
 
 # 2. backup final, conferido
 mkdir -p "$BK" && chmod 700 "$(dirname "$BK")" "$BK" || para "não consegui criar a pasta do backup $BK"
-bash "$PROJ/deploy/backup.sh" >> "$BK/backup.log" 2>&1 || para "o backup final falhou (veja $BK/backup.log): nada foi apagado"
-D=$(date +%F)
-cp -p "$PROJ"/backups/*-"$D".dump "$PROJ/backups/dados-$D.tgz" "$BK/" 2>/dev/null || para "backup final incompleto: nada foi apagado"
+BACKUP_SAIDA="$BK" bash "$PROJ/deploy/backup.sh" >> "$BK/backup.log" 2>&1 || para "o backup final falhou (veja $BK/backup.log): nada foi apagado"
+ls "$BK"/*.dump "$BK/dados.tgz" >/dev/null 2>&1 || para "backup final incompleto: nada foi apagado"
 cp -p "$PROJ/.env" "$BK/env" && chmod 600 "$BK"/* || para "não consegui guardar a configuração: nada foi apagado"
 (cd "$BK" && sha256sum -- *.dump *.tgz env > sha256.txt && sha256sum -c --quiet sha256.txt) || para "o backup final não confere: nada foi apagado"
 ok "backup final conferido em $BK ($(du -sh "$BK" | cut -f1))"

@@ -626,6 +626,24 @@ async def email_cfg_post(request: Request):
     log(g, f"E-mail de saída configurado: {d['servidor']}:{d['porta']} ({d['seguranca']}), remetente {d['remetente']}" + (' — senha trocada' if d['senha'] else ''))
     return ir('/email', 'E-mail de saída gravado. A senha não é exibida. Mande um teste para conferir.', request)
 
+# ---------- política de backup (08/12/2026): completo a cada N dias, incremental diário, guarda M completos ----------
+@r.get('/backup')
+def backup_cfg(request: Request):
+    gestor(request)
+    from . import backup_politica as BP
+    return T('backup', request, pol=BP.atual(db.PLATAFORMA))
+
+@r.post('/backup')
+async def backup_cfg_post(request: Request):
+    g = gestor(request); f = await ler_form(request)
+    from . import backup_politica as BP
+    d, erros = BP.validar(f)
+    if erros:
+        return ir('/backup', 'Não gravado: ' + ' '.join(erros), request)
+    BP.salvar(d, g['nome'], db.PLATAFORMA)
+    log(g, f"Política de backup: completo a cada {d['dias_completo']} dias, guarda {d['completos']} completos")
+    return ir('/backup', 'Política de backup gravada. Os nós recebem em até 5 minutos; vale a partir do próximo backup.', request)
+
 # ---------- instalação de nó pelo console (pacotes por link de uso único) ----------
 @r.get('/instalar/{token}')
 def instalar_baixar(request: Request, token: str):

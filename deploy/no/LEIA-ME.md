@@ -66,7 +66,7 @@ O instalador confere o servidor, **pergunta só o que falta** e pede confirmaç�
 
      O ativador grava **só** o arquivo `portal-orgaos.yml` nessa pasta, e o próprio Traefik emite os certificados. Não use certbot nem nginx. Os arquivos do Dokploy e dos outros sistemas não são tocados. Não edite `portal-orgaos.yml` à mão (nem pelo painel do Dokploy): ele é regerado a cada publicação. Para desfazer, basta apagá-lo;
 8. banco, app e worker (a senha do banco do nó é gerada na hora);
-9. ativador (a cada minuto) e backup diário (02h00);
+9. ativador (a cada minuto) e backup (02h00: completo a cada 30 dias e incremental nos outros dias, guarda 3 completos; a política se muda no console da gestão → Backup);
 10. conferência com a gestão (licenças e relatório).
 
 ### VPS compartilhada (outros sistemas já no ar)

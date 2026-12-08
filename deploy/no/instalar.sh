@@ -630,12 +630,13 @@ if confirma "Gerar a imagem e subir banco, app e worker (com os limites de memó
 else para "o nó precisa do portal no ar"; fi
 
 # =====================================================================================================================
-#  9. Ativador (systemd, a cada minuto: cria bancos e publica domínios pedidos pela gestão) e backup diário (cron 02h00).
+#  9. Ativador (systemd, a cada minuto: cria bancos e publica domínios pedidos pela gestão) e backup (cron 02h00): completo a
+#     cada 30 dias e incremental nos outros dias, guardando 3 completos (a política vem do console da gestão → Backup).
 #     O ativador recebe por um "drop-in" do systemd as pastas e containers do nginx escolhidos na etapa 7.
 # =====================================================================================================================
-etapa 9 "Ativador de domínios e backup diário"
-explica "Tarefas automáticas: a cada minuto, publicar os endereços que você pedir no console; todo dia às 02h, backup. Responda s."
-if confirma "Instalar o ativador (a cada minuto) e o backup diário (02h00, guarda 14 dias)?"; then
+etapa 9 "Ativador de domínios e backup"
+explica "Tarefas automáticas: a cada minuto, publicar os endereços que você pedir no console; todo dia às 02h, backup (completo a cada 30 dias, incremental nos outros). Responda s."
+if confirma "Instalar o ativador (a cada minuto) e o backup (02h00: completo a cada 30 dias, incremental diário, guarda 3 completos)?"; then
   for u in service timer; do   # unidades da instância: portal-ativador[-INST].service/.timer, apontando para o ativador desta pasta
     sed -e "s#/opt/portal_web/deploy/ativador.sh#$PROJ/deploy/ativador.sh#" -e "s#Ativador dos Portais#Ativador dos Portais${INST:+ (instância $INST)}#;s#o ativador dos Portais#o ativador dos Portais${INST:+ (instância $INST)}#" \
         -e "s#^Unit=.*#Unit=$ATIV.service#" "$PROJ/deploy/systemd/portal-ativador.$u" > "/etc/systemd/system/$ATIV.$u"; chmod 644 "/etc/systemd/system/$ATIV.$u"
@@ -651,7 +652,7 @@ if confirma "Instalar o ativador (a cada minuto) e o backup diário (02h00, guar
   HORA=2; case "$(timedatectl show -p Timezone --value 2>/dev/null)" in UTC|Etc/UTC|Etc/UCT|UCT|Universal|Zulu) HORA=5 ;; esac
   [ -n "$INST" ] && MIN=20 || MIN=0   # instância: 20 min depois, para os backups não rodarem juntos
   echo "$MIN $HORA * * * root $PROJ/deploy/backup.sh >> $PROJ/backups/backup.log 2>&1" > "/etc/cron.d/portal-backup$SUF"; chmod 644 "/etc/cron.d/portal-backup$SUF"
-  mkdir -p "$PROJ/backups"; c_ok "backup diário agendado às 02h00 de Brasília (copie $PROJ/backups para fora da VPS — combine o destino)"
+  mkdir -p "$PROJ/backups"; c_ok "backup agendado às 02h00 de Brasília: completo a cada 30 dias, incremental diário, guarda 3 completos (copie $PROJ/backups para fora da VPS — combine o destino)"
 else c_av "etapa pulada: sem ativador, nenhum domínio é publicado"; fi
 
 # =====================================================================================================================

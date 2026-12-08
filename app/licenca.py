@@ -141,8 +141,9 @@ def entregar(no, ip='', versao=''):
     # (sem isso, a licença antiga ficava no cache e o nó antigo seguia servindo o portal até ela vencer). Nó antigo ignora.
     inv = assinar({'tipo': 'inventario', 'no': no['nome'], 'orgaos': ids, 'emitido_em': agora.isoformat()})
     from . import integracao   # diretório dos órgãos parceiros do município e tokens dos pares (23/11/2026); nó antigo ignora
+    from . import backup_politica   # política de backup (08/12/2026); nó antigo ignora
     return {'chave': chave_publica(), 'impressao': impressao(chave_publica()), 'licencas': out, 'inventario': inv,
-            'diretorio': integracao.diretorio_para(no), 'gerado_em': agora.isoformat()}
+            'diretorio': integracao.diretorio_para(no), 'backup': backup_politica.para_no(), 'gerado_em': agora.isoformat()}
 
 # ---------- lado do nó ----------
 def guardar(pacotes, publica):
@@ -189,9 +190,14 @@ def puxar():
     saiu = esquecer(d.get('inventario'), config.LICENCA_CHAVE_PUBLICA)
     from . import integracao
     nd = integracao.guardar_diretorio(d.get('diretorio'), config.LICENCA_CHAVE_PUBLICA) if d.get('diretorio') else None
+    from . import backup_politica
+    try:
+        bk = backup_politica.guardar_no(d.get('backup')) if d.get('backup') else False
+    except Exception:  # banco local ainda sem a migração 007
+        bk = False
     return (f'{ok} licença(s) aceitas' + (f', {ruim} RECUSADA(S) (assinatura não confere)' if ruim else '')
             + (f'; {saiu} órgão(s) que saíram deste nó (licença removida)' if saiu else '')
-            + (f'; diretório com {nd} órgão(s) parceiro(s)' if nd is not None else ''))
+            + (f'; diretório com {nd} órgão(s) parceiro(s)' if nd is not None else '') + ('; política de backup atualizada' if bk else ''))
 
 def esquecer(inventario, publica, agora=None):
     """(nó) Remove do cache as licenças dos órgãos que não estão mais no inventário assinado da gestão. Só vale inventário

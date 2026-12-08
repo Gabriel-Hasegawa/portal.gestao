@@ -1,0 +1,16 @@
+{% extends 'console/base.html' %}{% block h1 %}Backup{% endblock %}
+{% block conteudo %}
+<p>Política de backup da gestão e de todos os nós. Cada servidor faz o próprio backup na pasta <code>backups/</code> do portal, às 02h00 de Brasília e antes de cada atualização; os nós recebem esta política junto com as licenças (em até 5 minutos).</p>
+<section class="cx" aria-labelledby="h-pol"><h2 id="h-pol">Política</h2>
+<form class="campos" method="post" action="/backup"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+<div class="grade2"><label>Backup completo a cada (dias)<input name="dias_completo" type="number" min="1" max="365" value="{{ pol.dias_completo }}" required></label>
+<label>Backups completos guardados<input name="completos" type="number" min="1" max="12" value="{{ pol.completos }}" required></label></div>
+<div class="acoes"><button class="btn">Salvar</button></div></form>
+{% if pol.atualizado_em %}<p class="legal">Atualizado em {{ pol.atualizado_em|br }} por {{ pol.atualizado_por }}.</p>{% endif %}</section>
+<section class="cx" aria-labelledby="h-como"><h2 id="h-como">Como funciona</h2><ul>
+<li><strong>Completo</strong> a cada {{ pol.dias_completo }} dia{{ 's' if pol.dias_completo > 1 }}: todos os bancos, todos os arquivos (fotos, PDFs, documentos) e a configuração. Ele abre um novo ciclo.</li>
+<li><strong>Incremental</strong> todo dia e antes de cada atualização: os bancos inteiros (são pequenos) e só os arquivos que mudaram desde o completo do ciclo. É rápido e ocupa pouco.</li>
+<li><strong>Guarda {{ pol.completos }} completo{{ 's' if pol.completos > 1 }}</strong>, cada um com os seus incrementais: quando o {{ pol.completos + 1 }}º completo fica pronto, o ciclo mais antigo é apagado.</li>
+<li>Para voltar a um dia: os bancos do incremental daquele dia e os arquivos do completo do ciclo mais o incremental do dia (as instruções ficam no início do <code>deploy/backup.sh</code>).</li>
+<li>Os backups ficam no mesmo servidor: combine uma cópia para fora da VPS (outro servidor ou armazenamento externo).</li></ul></section>
+{% endblock %}
