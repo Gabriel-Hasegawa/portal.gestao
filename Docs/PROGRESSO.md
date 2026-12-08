@@ -3526,3 +3526,8 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Migração 070 (emendas.esfera, tipo_emenda, transferencia, beneficiario). Coletor do Fiorilli: na Prefeitura lê as três esferas do CadEmendasImpositivas (numeração F12/2026 federal, E12/2026 estadual, 12/2026 municipal; federal e estadual com a execução do cadastro); na Câmara segue só a municipal. Prefeitura que já lê empenhos passa a ler emendas automaticamente.
 - Portal: /emendas da Prefeitura ("Emendas parlamentares", com esfera e autor) sem depender do módulo nem de menu; cartão na central da Transparência quando houver emendas. Autoavaliação: dica com a contagem por esfera em 17.1 a 17.3.
 - Teste novo emendas_prefeitura; pntp, pntp_onde, pntp_fontes, vitrine, cadastro_orgao, legislativo ok (transparencia e fluxos com as faltas de amostras de sempre).
+
+## 08/12/2026 — Autoavaliação: 17.1 a 17.3 automáticos
+- Pedido do usuário: os critérios 17.1 a 17.3 continuavam "para preencher". Agora são medidos pelo portal quando há emendas do ano em /emendas (17.1 federais; 17.2 estaduais ou municipais; 17.3 qualquer, com execução); atualidade pela data da coleta, série pelos anos anteriores. Sem emendas do ano, segue como marcação (com dica).
+- No pmbora o nó já estava atualizado (migrações 068–070), mas a última coleta do Fiorilli (13h03) foi antes; os campos novos e as emendas entram na próxima coleta (de hora em hora, 7h–19h).
+- Testes emendas_prefeitura, pntp e pntp_onde ok.
