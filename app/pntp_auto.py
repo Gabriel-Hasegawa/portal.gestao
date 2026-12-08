@@ -68,7 +68,8 @@ def medir(orgao, hoje, rotas=()):
     R['1.1'] = sim(f"Sítio próprio do órgão ({orgao.get('dominio') or 'domínio do órgão'}).", '/')
     R['1.2'] = sim('Portal da transparência próprio, dentro do sítio.', '/transparencia')
     R['1.3'] = sim('Link “Portal da Transparência” no menu e no rodapé de todas as páginas, inclusive a inicial.', '/')
-    busca = '/busca' in rotas
+    # 08/12/2026: as rotas do portal ficam sob o prefixo /_p (o nginx tira o prefixo); antes só '/busca' contava e a busca geral não era reconhecida
+    busca = bool({'/busca', '/_p/busca'} & set(rotas))
     R['1.4'] = sim('Busca geral no sítio e na transparência.', '/busca') if busca else nao(
         'A busca do topo procura só na ' + ('Carta de Serviços' if exe else 'lista de proposições') + '; o PNTP exige busca no sítio e no portal da transparência.', '/')
 
@@ -118,7 +119,7 @@ def medir(orgao, hoje, rotas=()):
                         det=f"Duodécimos de {hoje.year}: {r['n']} movimentos" + (f"; sem {', '.join(map(str, falta_ano))}" if falta_ano else '') + '.', link='/transparencia/transferencias')
     R['4.1'] = _base(ctx, 'despesas', 'despesas_unidade', 'coletado_em::date', filtro=False, filtro_falta='sem filtro por mês')
     R['4.2'] = _base(ctx, 'empenhos', 'empenhos', 'data', campos='subfunção (há unidade, função, natureza e fonte)')
-    R['4.3'] = _base(ctx, 'empenhos', 'empenhos', 'data', campos='descrição do bem ou serviço (objeto) do empenho', filtro=False, filtro_falta='sem busca por CNPJ do credor')
+    R['4.3'] = _base(ctx, 'empenhos', 'empenhos', 'data', campos='descrição do bem ou serviço (objeto) do empenho')  # 08/12/2026: a busca dos empenhos acha pelo CNPJ do credor
 
     # 6–7. Pessoal e diárias
     R['6.1'] = _base(ctx, 'servidores', 'servidores', 'make_date(ano, mes, 1)', campos='carga horária e data de exoneração/inativação')

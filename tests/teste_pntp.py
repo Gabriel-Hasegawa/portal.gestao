@@ -69,8 +69,9 @@ ind0 = kpi(r, 'Índice estimado')
 av = P.avaliar(db.um('plataforma', "SELECT * FROM orgaos WHERE banco=%s", (PM,)) | {'dominio': 'pmbora.localhost'}, rotas={x.path for x in app.routes})
 L = {l['c']['id']: l for l in av['linhas']}
 checa(L['13.3']['origem'] == 'auto' and L['13.3']['nota'] == 1, 'acessibilidade: medida pelo portal')
-checa(L['1.4']['origem'] == 'auto' and L['1.4']['nota'] == 0, 'busca só na Carta: não atende')
+checa(L['1.4']['origem'] == 'auto' and L['1.4']['nota'] == 1, 'busca geral do portal (/busca, rota /_p/busca): atende')
 checa(L['4.3']['origem'] == 'auto' and L['4.3']['nota'] == 0 and 'objeto' in L['4.3']['det'], '4.3 sem objeto do empenho: não atende (essencial)')
+checa(L['4.3']['itens']['filtro'], '4.3: busca por CNPJ do credor nos empenhos')
 checa(L['2.7']['origem'] == 'sem' and L['2.7']['nota'] == 0, 'perguntas frequentes: sem marcação = zero')
 checa(av['nivel'] not in ('Diamante', 'Ouro', 'Prata'), 'sem os essenciais, sem selo')
 

@@ -33,7 +33,7 @@ BASES = {
         ordem='data DESC NULLS LAST, id DESC', colunas=[('data', 'Data', 'd'), ('numero', 'Empenho', 't'), ('tipo', 'Tipo', 't'), ('credor', 'Credor', 't'), ('credor_cnpj', 'CNPJ', 't'),
                                                      ('unidade', 'Unidade', 't'), ('acao', 'Ação', 't'), ('natureza', 'Natureza', 't'), ('modalidade', 'Modalidade', 't'),
                                                      ('empenhado', 'Empenhado', 'm'), ('liquidado', 'Liquidado', 'm'), ('pago', 'Pago', 'm')],
-        mes='data', unidade='unidade', credor='credor', texto=['credor', 'acao', 'programa', 'natureza', 'vinculo_nome', 'numero'], totais=['empenhado', 'liquidado', 'pago'],
+        mes='data', unidade='unidade', credor='credor', texto=['credor', 'credor_cnpj', 'acao', 'programa', 'natureza', 'vinculo_nome', 'numero'], totais=['empenhado', 'liquidado', 'pago'],
         nota='Empenhado já líquido das anulações (linhas do tipo AN aparecem com valor negativo). Pessoa física aparece sem documento.'),
     'licitacoes': dict(titulo='Licitações', icone='proposicoes', desc='Processos licitatórios da Prefeitura. A página abre nas licitações em aberto; as encerradas e as demais aparecem pelo filtro de situação.', tipos=('executivo',),
         legal=f'{L14133}, arts. 54, 94 e 174; {LAI}, art. 8º, § 1º, IV.', fontes={'manual': 'Cadastro da Prefeitura', 'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema de compras da Prefeitura (Fiorilli)', 'pncp': 'Portal Nacional de Contratações Públicas (PNCP)'},
