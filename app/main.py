@@ -10,6 +10,9 @@ from .web import RoteadorPorDominio, PortalOculto, templates
 app = FastAPI(title=config.NOME_PLATAFORMA, docs_url=None, redoc_url=None, openapi_url=None)
 app.mount('/static', StaticFiles(directory=str(Path(__file__).parent / 'static')), name='static')
 app.include_router(portal_metricas.r)  # antes da transparência: /transparencia/metricas não é uma base
+from . import portal_planejamento, admin_planejamento
+app.include_router(portal_planejamento.r)  # idem: /transparencia/planejamento e a tela própria dos relatórios fiscais
+app.include_router(admin_planejamento.r)
 app.include_router(transparencia.r)
 app.include_router(admin_serie_historica.r)
 app.include_router(portal_atendimento.r)

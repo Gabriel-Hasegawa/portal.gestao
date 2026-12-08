@@ -159,6 +159,12 @@ def legislacao_arquivo(request: Request, nome: str, baixar: str = ''):
         if not e:  # documento de contrato cadastrado no painel
             e = db.um(o['banco'], "SELECT a.tipo, 'contrato' modalidade, c.numero FROM contrato_anexos a JOIN contratos c ON c.id=a.contrato_id WHERE a.url=%s", (LA.PREFIXO + nome,))
         rot = f"{e['tipo']} {e['modalidade']} {e['numero']}" if e else None
+    if f and not rot:  # anexo do PPA, LDO ou LOA, ou relatório completo do RREO/RGF (08/12/2026)
+        try:
+            e = db.um(o['banco'], 'SELECT titulo FROM planejamento_anexos WHERE url=%s', (LA.PREFIXO + nome,))
+        except Exception:
+            e = None
+        rot = e['titulo'] if e else None
     if not rot:
         raise HTTPException(404)
     ext = nome.rsplit('.', 1)[1]

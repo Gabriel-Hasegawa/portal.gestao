@@ -165,12 +165,14 @@ def medir(orgao, hoje, rotas=()):
     R['9.1'] = _base(ctx, 'contratos', 'contratos', 'assinatura', campos='aditivos de cada contrato')
     R['9.4'] = _base(ctx, 'ordem-cronologica', 'ordem_cronologica', 'pagamento')
 
-    # 11. Planejamento e prestação de contas (dica com o que o portal já lê do Siconfi)
-    rgf = um("SELECT max(ano * 10 + periodo) p FROM relatorios_fiscais WHERE demonstrativo='RGF'")['p']
-    rreo = um("SELECT max(ano * 10 + periodo) p FROM relatorios_fiscais WHERE demonstrativo='RREO'")['p']
-    R['11.5'] = dica(f"O portal mostra dados do RGF lidos do Siconfi (último: {rgf % 10}º período de {rgf // 10}); confira se o relatório completo está publicado." if rgf else 'Sem RGF no portal.')
+    # 11. Planejamento e prestação de contas (08/12/2026): RGF e RREO com todos os anexos lidos do Siconfi; PPA, LDO e LOA
+    # cadastrados em Planejamento e LRF
+    from . import planejamento as PL
+    R['11.5'] = PL.pntp_lrf(b, 'RGF', hoje, '/transparencia/relatorios-fiscais?relatorio=RGF')
     if exe:
-        R['11.6'] = dica(f"O portal mostra dados do RREO lidos do Siconfi (último: {rreo % 10}º bimestre de {rreo // 10}); confira se o relatório completo está publicado." if rreo else 'Sem RREO no portal.')
+        R['11.6'] = PL.pntp_lrf(b, 'RREO', hoje, '/transparencia/relatorios-fiscais?relatorio=RREO')
+        for k, t in (('11.8', 'ppa'), ('11.9', 'ldo'), ('11.10', 'loa')):
+            R[k] = PL.pntp_lei(b, t, hoje)
 
     # 12. SIC
     from . import atendimento as AT

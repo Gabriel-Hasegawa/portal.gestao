@@ -90,7 +90,7 @@ BASES = {
                                                          ('motivo', 'Motivo', 't'), ('valor', 'Valor', 'm')],
         mes='inicio', unidade='cargo', unidade_rotulo='Cargo', credor='beneficiario', credor_rotulo='Beneficiário', texto=['beneficiario', 'destino', 'motivo'], totais=['valor']),
     'relatorios-fiscais': dict(titulo='Relatórios fiscais (RREO e RGF)', icone='indicadores', desc='Demonstrativos entregues ao Tesouro Nacional (Siconfi).', tipos=('executivo', 'legislativo'), tabela='relatorios_fiscais',
-        legal=f'{LRF}, arts. 48, 52 a 55; Constituição, art. 165, § 3º.', fontes={'siconfi': 'Siconfi — Tesouro Nacional'}, coletas=['siconfi:rreo_anexo14', 'siconfi:rgf_anexo01'],
+        legal=f'{LRF}, arts. 48, 52 a 55; Constituição, art. 165, § 3º.', fontes={'siconfi': 'Siconfi — Tesouro Nacional'}, coletas=['siconfi:rreo_anexo14', 'siconfi:rgf_anexo01', 'siconfi:rreo', 'siconfi:rgf'],
         ordem='ano DESC, demonstrativo, periodo DESC, id', colunas=[('demonstrativo', 'Relatório', 't'), ('anexo', 'Anexo', 't'), ('ano', 'Ano', 'n'), ('periodo', 'Período', 'n'),
                                                                    ('conta', 'Conta', 't'), ('coluna', 'Coluna', 't'), ('valor', 'Valor', 'n')],
         mes=None, unidade='demonstrativo', unidade_rotulo='Relatório', credor=None, texto=['conta', 'coluna', 'rotulo'], totais=[]),
@@ -211,7 +211,7 @@ def opcoes(o, b):
 TEMA_CARTAO = {'metricas': 'metricas', 'receitas': 'receitas', 'despesas': 'despesas', 'empenhos': 'despesas', 'licitacoes': 'licitacoes',
                'contratos': 'contratos', 'servidores': 'pessoal', 'diarias': 'diarias', 'diarias-camara': 'diarias', 'transferencias': 'repasses',
                'ordem-cronologica': 'pagamentos', 'restos-a-pagar': 'pagamentos', 'relatorios-fiscais': 'relatorios', 'painel': 'metricas',
-               'emendas': 'emendas', 'dados-abertos': 'dados'}
+               'emendas': 'emendas', 'dados-abertos': 'dados', 'planejamento': 'relatorios'}
 NOMES_MES = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
 def fundo(o, chave, cfg=None):
@@ -234,6 +234,9 @@ def cartoes_extras(o, mods):
     elif not leg and db.um(o['banco'], 'SELECT 1 x FROM emendas LIMIT 1'):  # 08/12/2026: emendas recebidas pela Prefeitura (PNTP 17)
         x.append(dict(chave='emendas', href='/emendas', titulo='Emendas parlamentares', icone='emendas', rot='Federais, estaduais e municipais', filtra=False,
                       desc='Emendas recebidas pelo município: autor, objeto, valor e execução de cada uma.'))
+    if not leg:  # 08/12/2026: PPA, LDO e LOA (PNTP 11.8 a 11.10)
+        x.append(dict(chave='planejamento', href='/transparencia/planejamento', titulo='Planejamento orçamentário', icone='indicadores', rot='PPA · LDO · LOA', filtra=False,
+                      desc='Plano Plurianual, Lei de Diretrizes Orçamentárias e Lei Orçamentária Anual de cada período, com os anexos e as alterações.'))
     x.append(dict(chave='dados-abertos', href='/dados-abertos', titulo='Dados abertos', icone='bases', rot='CSV · JSON · API', filtra=False,
                   desc='Todas as bases em formato aberto, com a mesma filtragem das telas.'))
     return x

@@ -1,0 +1,17 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}Planejamento orçamentário — Transparência — {{ ident.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><span aria-current="page">Planejamento orçamentário</span></nav>
+<h1>Planejamento orçamentário (PPA, LDO e LOA)</h1>
+<p class="intro">As leis que planejam o orçamento de {{ ident.nome or orgao.nome }}: o Plano Plurianual (quatro anos), a Lei de Diretrizes Orçamentárias e a Lei Orçamentária Anual de cada exercício, com os anexos e as alterações.</p>
+<p class="legal legal-topo"><strong>Base legal:</strong> {{ legal_txt }}</p>
+<p><a class="btn sec" href="/transparencia/relatorios-fiscais">Relatórios fiscais (RREO e RGF) →</a></p>
+{% for t, nome in P.TIPOS.items() %}<section class="cx plan-grupo" aria-labelledby="h-{{ t }}"><h2 id="h-{{ t }}">{{ nome }}</h2>
+{% if grupos[t] %}<div class="tabela"><table><caption class="sr">{{ nome }}: períodos e atos legais</caption><thead><tr><th scope="col">Período</th><th scope="col">Ato legal</th><th scope="col">Alterações</th><th scope="col">Documentos</th></tr></thead><tbody>
+{% for x in grupos[t] %}<tr><th scope="row">{{ x.periodo_txt|capitalize }}{% if vig[t] == x.id %} <span class="chip ok">em vigor</span>{% endif %}</th>
+<td>{% if x.ato_leg %}<a href="/legislacao/{{ x.ato_leg.id }}">{{ x.ato_txt }}</a>{% else %}{{ x.ato_txt or '—' }}{% endif %}{% if x.ato_leg and x.ato_leg.ementa %}<br><small>{{ x.ato_leg.ementa|truncate(160) }}</small>{% endif %}</td>
+<td>{% for a in x.alteracoes %}<a href="/legislacao/{{ a.id }}">{{ a.tipo }}{% if a.numero %} nº {{ a.numero }}{% endif %}{% if a.ano %}/{{ a.ano }}{% endif %}</a>{{ '<br>'|safe if not loop.last }}{% else %}—{% endfor %}</td>
+<td>{% if x.ato_leg and x.ato_leg.pdf_url %}<a href="{{ x.ato_leg.pdf_url }}">Lei (íntegra)</a>{% endif %}{% for a in x.anexos %}{{ '<br>'|safe if loop.first and x.ato_leg and x.ato_leg.pdf_url or not loop.first }}<a href="{{ a.url }}">{{ a.titulo }}</a>{% endfor %}{% if not x.documento %}—{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p>Nenhum {{ P.CURTO[t] }} publicado ainda.</p>{% endif %}
+<p class="legal">{{ P.LEGAL[t] }}</p></section>{% endfor %}
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, voltar, acoes, vazio with context %}{% from 'admin/_ato.html' import escolha_ato %}
+{% block h1 %}Planejamento e LRF{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}{% set ab = [] %}{% for a in abas %}{% set _ = ab.append(('/admin/planejamento/' ~ a, P.CURTO[a], a == aba)) %}{% endfor %}
+{{ abas_tela('Planejamento e LRF', ab) }}
+{% if aba in P.TIPOS %}{% set nome = P.CURTO[aba] %}
+{% if x %}{# ---------- cadastro do PPA, LDO ou LOA ---------- #}
+{{ voltar('/admin/planejamento/' ~ aba, 'Voltar à lista do ' ~ nome) }}
+<form class="campos" method="post" action="/admin/planejamento/salvar" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="tipo" value="{{ aba }}">{% if x.id %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}
+<fieldset><legend>{{ P.TIPOS[aba] }}: período</legend>
+{% if aba == 'ppa' %}<div class="grade2"><label>Ano de início<input name="ano_inicio" type="number" min="1990" max="2100" value="{{ x.ano_inicio or '' }}" required placeholder="2026"></label>
+<label>Ano de fim<input name="ano_fim" type="number" min="1990" max="2100" value="{{ x.ano_fim or '' }}" required placeholder="2029"><small>O PPA vale por quatro anos.</small></label></div>
+{% else %}<label>Exercício<input name="ano_inicio" type="number" min="1990" max="2100" value="{{ x.ano_inicio or '' }}" required placeholder="{{ hoje.year + 1 }}"><small>Ano em que a {{ nome }} vale.</small></label>{% endif %}</fieldset>
+<fieldset><legend>Ato legal</legend>
+{{ escolha_ato(x.ato_leg, tipos_leg, rotulo='Lei na Legislação do portal (com o PDF, vale como documento)') }}
+<div class="grade2"><label>Ou descreva o ato<input name="ato" value="{{ x.ato }}" maxlength="200" placeholder="Lei nº 902, de 10/12/2025"></label>
+<label>Data do ato<input name="ato_data" type="date" value="{{ x.ato_data or '' }}"></label></div></fieldset>
+<fieldset><legend>Alterações</legend>
+{% if x.alteracoes %}<ul class="lic-docs-adm">{% for a in x.alteracoes %}<li><span><a href="/admin/legislacao/{{ a.id }}">{{ a.tipo }}{% if a.numero %} nº {{ a.numero }}{% endif %}{% if a.ano %}/{{ a.ano }}{% endif %}</a> — {{ a.ementa|truncate(120) }}</span> <label class="marca"><input type="checkbox" name="remover_alt_{{ a.id }}" value="1"> tirar</label></li>{% endfor %}</ul>{% endif %}
+{{ escolha_ato(None, tipos_leg, rotulo='Incluir um ato que altera este ' ~ nome ~ ' (um por vez; salve para incluir outro)', nome='alt_legislacao_id') }}</fieldset>
+<fieldset><legend>Anexos</legend>
+{% if x.anexos %}<ul class="lic-docs-adm">{% for a in x.anexos %}<li><span><a href="{{ a.url }}">{{ a.titulo }}</a>{% if a.tamanho %} · {{ tam(a.tamanho) }}{% endif %}</span> <label class="marca"><input type="checkbox" name="remover_anexo_{{ a.id }}" value="1"> remover</label></li>{% endfor %}</ul>{% endif %}
+<p class="legal">Inclua os anexos que não estão no PDF da lei (ex.: Anexo de Metas Fiscais, Anexo de Riscos Fiscais, quadros da LOA). {{ aceitos }}, até 40 MB cada, ou um link.</p>
+{% for i in range(1, novos + 1) %}<div class="grade2 plan-novo"><label>Título do anexo {{ i }}<input name="novo_titulo_{{ i }}" maxlength="200" placeholder="Anexo de Metas Fiscais"></label>
+<label>Arquivo<input type="file" name="novo_arquivo_{{ i }}"></label><label>ou link<input name="novo_link_{{ i }}" maxlength="500" placeholder="https://…"></label></div>{% endfor %}</fieldset>
+<label>Observação (opcional)<textarea name="obs" rows="2" maxlength="2000">{{ x.obs }}</textarea></label>
+{{ acoes('Salvar', '/admin/planejamento/' ~ aba) }}</form>
+{% if x.id %}<form method="post" action="/admin/planejamento/apagar" class="form-apagar" onsubmit="return confirm('Apagar este cadastro? O ato continua na Legislação.')"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}"><button class="btn perigo">Apagar este cadastro</button></form>{% endif %}
+{% else %}{# ---------- lista ---------- #}
+{{ cab('Cadastre o ' ~ P.TIPOS[aba] ~ ' de cada período, com o ato legal, as alterações e os anexos. A página pública fica em Transparência → Planejamento orçamentário, e a Autoavaliação PNTP mede o critério sozinha.',
+       novo='/admin/planejamento/novo/' ~ aba, novo_rotulo='Cadastrar ' ~ nome, extra=[('/transparencia/planejamento', 'Ver no portal')]) }}
+<p>{% if vig and vig.documento %}<span class="chip ok">em vigor em {{ hoje.year }}</span> {{ nome }} {{ vig.periodo_txt }} — {{ vig.ato_txt }}{% elif vig %}<span class="chip alerta">sem documento</span> o {{ nome }} de {{ hoje.year }} está cadastrado, mas falta o PDF: escolha a lei da Legislação com o documento ou anexe o arquivo.{% else %}<span class="chip alerta">falta</span> nenhum {{ nome }} cadastrado para {{ hoje.year }}.{% endif %}</p>
+{% if itens %}<div class="tabela"><table><caption class="sr">{{ nome }} cadastrados</caption><thead><tr><th scope="col">Período</th><th scope="col">Ato legal</th><th scope="col">Alterações</th><th scope="col">Documentos</th></tr></thead><tbody>
+{% for i in itens %}<tr><th scope="row"><a href="/admin/planejamento/editar/{{ i.id }}">{{ i.periodo_txt|capitalize }}</a></th><td>{{ i.ato_txt or '—' }}</td><td>{{ i.alteracoes|length or '—' }}</td>
+<td>{% if i.documento %}<span class="chip ok">{{ 'PDF da lei' if i.ato_leg and i.ato_leg.pdf_url else '' }}{{ ' + ' if i.ato_leg and i.ato_leg.pdf_url and i.anexos }}{{ (i.anexos|length ~ ' anexo(s)') if i.anexos }}</span>{% else %}<span class="chip alerta">sem documento</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}{{ vazio('Nenhum ' ~ nome ~ ' cadastrado.') }}{% endif %}
+{% if sug %}<section class="cx" aria-labelledby="h-sug"><h2 id="h-sug">Encontrados na Legislação</h2>
+<p>Atos da Legislação do portal que parecem ser {{ 'o' if aba == 'ppa' else 'a' }} {{ nome }} e ainda não estão cadastrados. Confira e cadastre um a um, ou todos os que têm o período na ementa.</p>
+<form method="post" action="/admin/planejamento/sugestoes"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="tipo" value="{{ aba }}"><button class="btn">Cadastrar os {{ sug|selectattr('periodo')|list|length }} com período na ementa</button></form>
+<ul class="plan-sug">{% for s in sug %}<li><strong>{{ s.tipo }}{% if s.numero %} nº {{ s.numero }}{% endif %}{% if s.ano %}/{{ s.ano }}{% endif %}</strong> — {{ s.ementa|truncate(160) }}
+{% if s.periodo %}<span class="chip">{{ s.periodo[0] }}{% if s.periodo[1] != s.periodo[0] %} a {{ s.periodo[1] }}{% endif %}</span>{% endif %}{% if not s.pdf_url %} <span class="chip alerta">sem PDF</span>{% endif %}
+<a class="btn sec pntp-ir" href="/admin/planejamento/novo/{{ aba }}?leg={{ s.id }}">Cadastrar</a></li>{% endfor %}</ul></section>{% endif %}
+{% endif %}
+{% else %}{# ---------- RREO e RGF ---------- #}
+{{ cab(P.LRF[aba] ~ ': os números de todos os anexos vêm do Siconfi (Tesouro Nacional), lidos todo dia. Aqui você confere os períodos publicados e pode juntar o relatório completo em PDF, que aparece no portal ao lado dos números.',
+       extra=[('/transparencia/relatorios-fiscais?relatorio=' ~ dem, 'Ver no portal')]) }}
+{% set dv = devido %}{% set tem = pers|selectattr('ano', 'equalto', dv[0])|selectattr('periodo', 'equalto', dv[1])|selectattr('anexos')|list %}
+<p>{% if tem %}<span class="chip ok">em dia</span> o {{ P.nome_periodo(dem, dv[1]) }} de {{ dv[0] }} (último com prazo vencido) está publicado.{% else %}<span class="chip alerta">atrasado</span> falta o {{ P.nome_periodo(dem, dv[1]) }} de {{ dv[0] }} (prazo: {{ P.prazo(dem, dv[0], dv[1]).strftime('%d/%m/%Y') }}). Se já foi entregue ao Siconfi, ele entra na próxima leitura diária.{% endif %}</p>
+{% if pers %}<div class="tabela"><table><caption class="sr">Períodos do {{ dem }}</caption><thead><tr><th scope="col">Período</th><th scope="col">Anexos lidos do Siconfi</th><th scope="col">Lido em</th><th scope="col">Relatório completo</th></tr></thead><tbody>
+{% for p in pers %}<tr><th scope="row">{{ P.nome_periodo(dem, p.periodo, p.periodicidade) }} de {{ p.ano }}</th><td>{% if p.anexos %}<a href="/transparencia/relatorios-fiscais?relatorio={{ dem }}&ano={{ p.ano }}&periodo={{ p.periodo }}">{{ p.anexos }}</a>{% else %}—{% endif %}</td>
+<td>{{ p.coletado.strftime('%d/%m/%Y') if p.coletado else '—' }}</td>
+<td>{% for a in p.pdfs %}<form method="post" action="/admin/planejamento/lrf" class="inline"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="dem" value="{{ dem }}"><a href="{{ a.url }}">{{ 'PDF' if a.tamanho else 'link' }}</a> <button class="btn sec pntp-ir" name="remover" value="{{ a.id }}">remover</button></form>{% else %}—{% endfor %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}{{ vazio('Nada lido do Siconfi ainda. Confira em Integrações se a fonte Siconfi está ativa; os anos anteriores entram pela carga em Métricas e série histórica.') }}{% endif %}
+<section class="cx" aria-labelledby="h-pdf"><h2 id="h-pdf">Juntar o relatório completo (opcional)</h2>
+<form class="campos" method="post" action="/admin/planejamento/lrf" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="dem" value="{{ dem }}">
+<div class="grade2"><label>Ano<input name="ano" type="number" min="2000" max="{{ hoje.year }}" value="{{ dv[0] }}" required></label>
+<label>{{ P.NOME_PER[aba]|capitalize }}<select name="periodo">{% for i in range(1, 7 if dem == 'RREO' else 4) %}<option value="{{ i }}" {{ 'selected' if i == dv[1] }}>{{ i }}º</option>{% endfor %}</select></label></div>
+<div class="grade2"><label>Arquivo (PDF){{ '' }}<input type="file" name="arquivo" accept="application/pdf"></label><label>ou link<input name="link" maxlength="500" placeholder="https://…"></label></div>
+{{ acoes('Incluir relatório') }}</form></section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}Relatórios fiscais (RREO e RGF) — Transparência — {{ ident.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><span aria-current="page">Relatórios fiscais</span></nav>
+<h1>Relatórios fiscais (RREO e RGF)</h1>
+<p class="intro">{% if orgao.tipo == 'executivo' %}O Relatório Resumido da Execução Orçamentária (RREO, a cada bimestre) e o Relatório de Gestão Fiscal (RGF, a cada quadrimestre){% else %}O Relatório de Gestão Fiscal (RGF){% endif %} de {{ ident.nome or orgao.nome }}, com todos os anexos, como foram entregues ao Tesouro Nacional (Siconfi).</p>
+<p class="legal legal-topo"><strong>Base legal:</strong> {{ legal_txt }}</p>
+<p class="atualizado">Fonte: Siconfi — Tesouro Nacional · {% if lido_em %}atualizado em {{ lido_em.strftime('%d/%m/%Y às %H:%M') }}{% else %}aguardando a primeira leitura (atualizado em —){% endif %}{% if orgao.tipo == 'executivo' %} · <a href="/transparencia/planejamento">PPA, LDO e LOA</a>{% endif %}</p>
+<form class="funil" method="get" action="/transparencia/relatorios-fiscais" role="search" aria-labelledby="funil-t">
+<p class="funil-t" id="funil-t"><span class="funil-ic">{{ icone('funil', 20) }}</span>Escolha o relatório</p>
+<label>Relatório<select name="relatorio">{% for d in dems %}<option {{ 'selected' if d == dem }}>{{ d }}</option>{% endfor %}</select></label>
+{% if anos %}<label>Ano<select name="ano">{% for a in anos %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label>
+<label>Período<select name="periodo">{% for p in pers_ano %}<option value="{{ p.periodo }}" {{ 'selected' if p.periodo == per }}>{{ P.nome_periodo(dem, p.periodo, p.periodicidade) }}</option>{% endfor %}</select></label>
+<label>Anexo<select name="anexo">{% for a in anexos %}<option {{ 'selected' if a == anexo }}>{{ a }}</option>{% endfor %}</select></label>{% endif %}
+<span class="botoes"><button class="btn" type="submit">Mostrar</button>{% if anexo %}<a class="btn sec" href="/transparencia/relatorios-fiscais/anexo.csv?relatorio={{ dem }}&ano={{ ano }}&periodo={{ per }}&anexo={{ anexo|urlencode }}" download>CSV deste anexo</a>{% endif %}<a class="btn sec" href="/transparencia/relatorios-fiscais.csv">Baixar CSV (tudo)</a><a class="btn sec" href="/dados/relatorios-fiscais.json">Baixar JSON</a></span>
+</form>
+{% if pdfs %}<p><strong>Relatório completo:</strong> {% for a in pdfs %}<a href="{{ a.url }}">{{ a.titulo }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
+{% if anexo %}<section class="cx" aria-labelledby="h-anexo"><h2 id="h-anexo">{{ dem }} — {{ anexo }} · {{ P.nome_periodo(dem, per, pdc) }} de {{ ano }}</h2>
+<div class="tabela"><table><caption class="sr">{{ dem }} {{ anexo }}, {{ P.nome_periodo(dem, per, pdc) }} de {{ ano }} (valores em R$)</caption>
+<thead><tr><th scope="col">Conta</th>{% for c in cols %}<th scope="col" class="num">{{ c }}</th>{% endfor %}</tr></thead><tbody>
+{% for conta, v in linhas %}<tr><th scope="row">{{ conta }}</th>{% for c in cols %}<td class="num">{{ num(v.get(c)) }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div><p class="legal">Valores em reais, como declarados no Siconfi. Fonte: Siconfi — Tesouro Nacional.</p></section>
+{% else %}<p>Nenhum {{ dem }} lido do Siconfi ainda.</p>{% endif %}
+{% set outros = pers|selectattr('anexos')|list %}{% if outros|length > 1 %}<section class="cx" aria-labelledby="h-per"><h2 id="h-per">Períodos publicados</h2><ul class="plan-pers">
+{% for p in outros %}<li><a href="/transparencia/relatorios-fiscais?relatorio={{ dem }}&ano={{ p.ano }}&periodo={{ p.periodo }}">{{ P.nome_periodo(dem, p.periodo, p.periodicidade) }} de {{ p.ano }}</a> <small>({{ p.anexos }} anexo{{ 's' if p.anexos > 1 }})</small>{% for a in p.pdfs %} · <a href="{{ a.url }}">PDF</a>{% endfor %}</li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

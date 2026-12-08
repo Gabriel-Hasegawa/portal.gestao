@@ -461,17 +461,12 @@ def carregar_ano(o, ano, hoje=None):
                     passo(f'govbr:{base}', lambda base=base: govbr.via_xml(pt, o, p, base, ano, fim, cache, forcar_completa=True)[0])
         finally:
             pt.fechar()
-    if 'siconfi' in fs and fs['siconfi'].get('rgf_poder') and fs['siconfi'].get('ibge'):
+    if 'siconfi' in fs and fs['siconfi'].get('ibge'):  # 08/12/2026: todos os anexos do RREO e do RGF do ano
         p = fs['siconfi']
-        def rgf():
-            n = 0
-            for per in (1, 2, 3):
-                itens = siconfi._itens('rgf', {'an_exercicio': ano, 'in_periodicidade': 'Q', 'nr_periodo': per, 'co_tipo_demonstrativo': 'RGF', 'no_anexo': 'RGF-Anexo 01',
-                                               'co_esfera': 'M', 'co_poder': p['rgf_poder'], 'id_ente': p['ibge']})
-                if itens:
-                    n += comum.gravar(b, 'relatorios_fiscais', siconfi._linhas(itens, 'RGF', 'Anexo 01', ano, per, p['rgf_poder']))
-            return n
-        passo('siconfi:rgf_anexo01', rgf)
+        if o['tipo'] == 'executivo':
+            passo('siconfi:rreo', lambda: siconfi.lrf(b, p, 'RREO', hoje, anos=[ano], todos=True)[2])
+        if p.get('rgf_poder'):
+            passo('siconfi:rgf', lambda: siconfi.lrf(b, p, 'RGF', hoje, anos=[ano], todos=True)[2])
     for nome, ok, n, msg in res:
         comum.registrar(o['slug'], f'carga:{nome}', ok, n, msg)
     if not res:

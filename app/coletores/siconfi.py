@@ -1,6 +1,10 @@
 """Coletor do Siconfi (Tesouro Nacional): RREO Anexo 14 (saúde e educação), RGF Anexo 01 (pessoal) e extrato de entregas.
+Desde 08/12/2026 (PNTP 11.5 e 11.6) também todos os anexos do RREO (Executivo, bimestres) e do RGF (quadrimestres ou semestres) de
+cada período encerrado: lrf().
 
 Parâmetros (fonte='siconfi'): ibge, rreo (bool: coleta RREO Anexo 14), rgf_poder ('E' Executivo, 'L' Legislativo)."""
+import re
+from datetime import date, timedelta
 from .. import config, db
 from .comum import buscar, num, txt, chave, gravar, guardar_publico
 
@@ -54,7 +58,59 @@ def coletar(orgao, p, hoje=None):
         res.append(('rgf_anexo01', bool(itens), n, f'RGF Anexo 01 ({pod}) de {a}, {per}º quadrimestre: {n} linhas' if itens else 'RGF não encontrado'))
         if itens and orgao['tipo'] == 'legislativo':
             atualizar_financas(b, a, per, itens)
+    # 08/12/2026: todos os anexos (PNTP 11.5 e 11.6); o RREO é só do Executivo
+    if orgao['tipo'] == 'executivo':
+        res.append(lrf(b, p, 'RREO', hoje))
+    if p.get('rgf_poder'):
+        res.append(lrf(b, p, 'RGF', hoje))
     return res
+
+def _fim(ano, meses, per):
+    m = meses * per
+    return date(ano + (m == 12), m % 12 + 1, 1) - timedelta(days=1)
+
+def lrf(b, p, dem, hoje, anos=None, todos=False):
+    """Todos os anexos do RREO ou do RGF dos períodos encerrados (08/12/2026). Sem `anos`: ano corrente e anterior, relendo só
+    os dois últimos períodos e os que ainda não estão completos; com `todos`, relê todos os períodos dos anos dados (carga)."""
+    pod = '' if dem == 'RREO' else p['rgf_poder']
+    anos = anos or [hoje.year - 1, hoje.year]
+    if dem == 'RREO':
+        pdcs = ['B']
+    else:
+        conh = db.um(b, "SELECT periodicidade FROM relatorios_fiscais WHERE demonstrativo='RGF' AND periodicidade IN ('Q','S') ORDER BY ano DESC, coletado_em DESC LIMIT 1")
+        pdcs = [conh['periodicidade']] if conh else ['Q', 'S']
+    # períodos encerrados, do mais antigo para o mais novo
+    cand = []
+    for pdc in pdcs:
+        meses, n = {'B': (2, 6), 'Q': (4, 3), 'S': (6, 2)}[pdc]
+        cand += [(a, per, pdc) for a in anos for per in range(1, n + 1) if _fim(a, meses, per) < hoje]
+    cand.sort(key=lambda c: (c[0], _fim(c[0], {'B': 2, 'Q': 4, 'S': 6}[c[2]], c[1])))
+    feitos = {(r['ano'], r['periodo']): r['n'] for r in db.todos(b, 'SELECT ano, periodo, count(DISTINCT anexo) n FROM relatorios_fiscais WHERE demonstrativo=%s GROUP BY ano, periodo', (dem,))}
+    completo = 1 if pod == 'L' else 2  # a Câmara só tem o Anexo 01 no RGF
+    recentes = set(cand[-2:]) if not todos else set(cand)
+    total, lidos, erros = 0, [], 0
+    for a, per, pdc in cand:
+        if (a, per, pdc) not in recentes and feitos.get((a, per), 0) >= completo:
+            continue
+        prm = {'an_exercicio': a, 'nr_periodo': per, 'co_tipo_demonstrativo': dem, 'id_ente': p['ibge']}
+        if dem == 'RGF':
+            prm.update(in_periodicidade=pdc, co_esfera='M', co_poder=pod)
+        try:
+            itens = _itens(dem.lower(), prm)
+        except Exception:
+            erros += 1
+            continue
+        if not itens:
+            continue
+        grupos = {}
+        for i in itens:
+            grupos.setdefault(re.sub(r'^(RREO|RGF)-', '', i.get('anexo') or '').strip() or 'Anexo', []).append(i)
+        for anexo, its in grupos.items():
+            total += gravar(b, 'relatorios_fiscais', _linhas(its, dem, anexo, a, per, pod))
+        lidos.append(f'{per}º/{a}')
+    nome = 'rreo' if dem == 'RREO' else 'rgf'
+    msg = (f"{dem}: {len(lidos)} período(s) lidos ({', '.join(lidos)}), {total} linhas" if lidos else f'{dem}: nenhum período novo no Siconfi') + (f'; {erros} falha(s) de leitura' if erros else '')
+    return (nome, erros == 0 or bool(lidos), total, msg)
 
 def atualizar_financas(b, ano, per, itens):
     """Atualiza a despesa com pessoal da Câmara (bloco 'Quanto custa a Câmara') a partir do RGF."""
