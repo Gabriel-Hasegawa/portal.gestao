@@ -897,7 +897,7 @@ async def vereador_adm_post(request: Request, vid: int):
 @r.get('/emendas')
 def emendas(request: Request):
     u = exige(request)
-    return T('emendas', request, u, itens=db.todos(request.state.orgao['banco'], 'SELECT * FROM emendas ORDER BY (conferencia=%s) DESC, split_part(numero, %s, 1)::int', ('divergente', '/')))
+    return T('emendas', request, u, itens=db.todos(request.state.orgao['banco'], "SELECT * FROM emendas ORDER BY (conferencia=%s) DESC, esfera DESC, NULLIF(regexp_replace(split_part(numero, '/', 1), '\\D', '', 'g'), '')::bigint NULLS LAST, numero", ('divergente',)))
 
 @r.post('/emendas')
 async def emendas_post(request: Request):

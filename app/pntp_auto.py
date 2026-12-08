@@ -207,6 +207,11 @@ def medir(orgao, hoje, rotas=()):
     R['15.4'] = sim('Dados abertos em CSV e JSON, com API e regras de uso na página.', '/dados-abertos')
     R['15.6'] = dica('A Ouvidoria publica o resultado das avaliações dos atendimentos em /ouvidoria/relatorio; confira se basta como pesquisa de satisfação do órgão.')
 
+    if exe:  # 08/12/2026: emendas lidas do cadastro do sistema contábil (dica para a marcação do 17.1 a 17.3)
+        ne = {x['esfera']: x['n'] for x in db.todos(b, 'SELECT esfera, count(*) n FROM emendas GROUP BY 1')} if db.um(b, "SELECT 1 x FROM information_schema.columns WHERE table_name='emendas' AND column_name='esfera'") else {}
+        R['17.1'] = dica(f"{ne.get('FEDERAL', 0)} emenda(s) federal(is) publicada(s) em /emendas, com autor, objeto, valor e execução do cadastro." if ne.get('FEDERAL') else 'Nenhuma emenda federal no portal (se não houver, registre a declaração na marcação).')
+        R['17.2'] = dica(f"{ne.get('ESTADUAL', 0)} estadual(is) e {ne.get('MUNICIPAL', 0)} municipal(is) publicadas em /emendas." if (ne.get('ESTADUAL') or ne.get('MUNICIPAL')) else 'Nenhuma emenda estadual ou municipal no portal.')
+        R['17.3'] = dica('Execução de cada emenda (empenhado, liquidado e pago) em /emendas.' if ne else 'Sem emendas no portal.')
     if not exe:
         R.update(_dimensao20(ctx))
     return R

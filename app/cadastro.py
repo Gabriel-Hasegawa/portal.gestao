@@ -13,7 +13,7 @@ UFS = {'AC': 'Acre', 'AL': 'Alagoas', 'AP': 'Amapá', 'AM': 'Amazonas', 'BA': 'B
 # sistemas da transparência com coletor pronto; os demais ficam "sem integração" até ganharem adaptador (etapa 4)
 SISTEMAS = {'fiorilli': 'Fiorilli (API pública VersaoJson)', 'govbr': 'GOVBR — TransparênciaBR / Pronim TB (exportação XML)',
             'nenhum': 'Outro sistema / ainda sem integração'}
-BASES_FIORILLI = {'executivo': ['receitas', 'despesas_unidade', 'empenhos', 'diarias', 'restos_pagar', 'ordem_cronologica', 'licitacoes', 'contratos', 'transferencias', 'servidores'],
+BASES_FIORILLI = {'executivo': ['receitas', 'despesas_unidade', 'empenhos', 'diarias', 'restos_pagar', 'ordem_cronologica', 'licitacoes', 'contratos', 'transferencias', 'servidores', 'emendas'],
                   'legislativo': ['transferencias', 'emendas']}
 COR_PADRAO = {'executivo': '#1D4E89', 'legislativo': '#2F5233'}
 DOMINIO = re.compile(r'^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$')

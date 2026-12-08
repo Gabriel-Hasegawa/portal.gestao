@@ -231,6 +231,9 @@ def cartoes_extras(o, mods):
     if leg and mods.get('emend'):
         x.append(dict(chave='emendas', href='/emendas', titulo='Emendas impositivas', icone='emendas', rot='Prefeitura → Câmara', filtra=False,
                       desc='Empenho, liquidação e pagamento de cada emenda, lidos da Prefeitura.'))
+    elif not leg and db.um(o['banco'], 'SELECT 1 x FROM emendas LIMIT 1'):  # 08/12/2026: emendas recebidas pela Prefeitura (PNTP 17)
+        x.append(dict(chave='emendas', href='/emendas', titulo='Emendas parlamentares', icone='emendas', rot='Federais, estaduais e municipais', filtra=False,
+                      desc='Emendas recebidas pelo município: autor, objeto, valor e execução de cada uma.'))
     x.append(dict(chave='dados-abertos', href='/dados-abertos', titulo='Dados abertos', icone='bases', rot='CSV · JSON · API', filtra=False,
                   desc='Todas as bases em formato aberto, com a mesma filtragem das telas.'))
     return x

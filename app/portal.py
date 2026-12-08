@@ -261,7 +261,7 @@ def vereador(request: Request, vid: int):
     from . import legislativo as L
     props = L.proposicoes_do_vereador(b, v)
     atual = v['legislatura'] == db.um(b, 'SELECT max(numero) n FROM legislaturas')['n']
-    emendas = [e for e in db.todos(b, "SELECT * FROM emendas ORDER BY split_part(numero, '/', 1)::int") if _norm(e['autor']) == _norm(v['nome'])] if atual and ctx['mods'].get('emend') else []
+    emendas = [e for e in db.todos(b, "SELECT * FROM emendas ORDER BY esfera DESC, NULLIF(regexp_replace(split_part(numero, '/', 1), '\\D', '', 'g'), '')::bigint NULLS LAST, numero") if _norm(e['autor']) == _norm(v['nome'])] if atual and ctx['mods'].get('emend') else []
     mandatos = db.todos(b, 'SELECT v.*, l.anos FROM vereadores v JOIN legislaturas l ON l.numero=v.legislatura WHERE v.nome=%s ORDER BY v.legislatura DESC', (v['nome'],))
     cargos = db.todos(b, 'SELECT * FROM mesas WHERE nome=%s ORDER BY legislatura DESC, bienio', (v['nome'],))
     pres, votos, resumo_votos = L.estatisticas_vereador(b, vid)
@@ -274,9 +274,11 @@ def vereador(request: Request, vid: int):
 
 @r.get('/emendas')
 def emendas(request: Request):
-    ctx = ctx_orgao(request); precisa(ctx, 'emend')
+    ctx = ctx_orgao(request)
+    if ctx['orgao']['tipo'] != 'executivo':  # 08/12/2026: na Prefeitura a página existe sem o módulo (emendas recebidas, PNTP 17)
+        precisa(ctx, 'emend')
     b = ctx['orgao']['banco']
-    return templates.TemplateResponse(request, 'portal/emendas.html', dict(ctx, emendas=db.todos(b, 'SELECT * FROM emendas ORDER BY split_part(numero, %s, 1)::int', ('/',)),
+    return templates.TemplateResponse(request, 'portal/emendas.html', dict(ctx, emendas=db.todos(b, "SELECT * FROM emendas ORDER BY esfera DESC, NULLIF(regexp_replace(split_part(numero, '/', 1), '\\D', '', 'g'), '')::bigint NULLS LAST, numero"),
         tot=db.um(b, 'SELECT count(*) n, coalesce(sum(valor),0) total, coalesce(sum(pago_cadastro),0) pago, coalesce(sum(pago_empenho),0) pago_emp FROM emendas'), legal='emendas'))
 
 def caminho_emenda(e):
@@ -300,9 +302,11 @@ def caminho_emenda(e):
     return passos, tot
 
 @r.get('/emendas/{ano}/{num}')
-def emenda(request: Request, ano: int, num: int):
-    ctx = ctx_orgao(request); precisa(ctx, 'emend')
-    e = db.um(ctx['orgao']['banco'], 'SELECT * FROM emendas WHERE numero=%s', (f'{num}/{ano}',))
+def emenda(request: Request, ano: int, num: str):
+    ctx = ctx_orgao(request)
+    if ctx['orgao']['tipo'] != 'executivo':
+        precisa(ctx, 'emend')
+    e = db.um(ctx['orgao']['banco'], 'SELECT * FROM emendas WHERE numero=%s', (f'{num[:16]}/{ano}',))
     if not e:
         raise HTTPException(404, 'Emenda não encontrada.')
     passos, tot = caminho_emenda(e)

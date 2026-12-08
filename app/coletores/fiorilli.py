@@ -202,9 +202,20 @@ def _por_empenho(p, ano, numero, tipo, listagem):
                                  'Empresa': p['empresa'], 'IDButton': 'lnkDespesasPor_NotaEmpenho', 'MostrarFornecedor': 'True', 'MostraDadosConsolidado': 'False'})
     return [[_d(r.get('DATAE')), num(r.get('VALOR')) or 0] for r in rows]
 
+PREFIXO_ESFERA = {'MUNICIPAL': '', 'FEDERAL': 'F', 'ESTADUAL': 'E'}
+
+def _esfera(e):
+    return str(e.get('ESFERA_ORIGEM', '')).strip().upper()
+
+def _num_emenda(e, ano):
+    """Municipal: '12/2026' (como sempre); federal 'F12/2026'; estadual 'E12/2026' (a numeração de cada esfera é independente)."""
+    return f"{PREFIXO_ESFERA.get(_esfera(e), 'X')}{e['NUMERO_EMENDA']}/{ano}"
+
 def emendas(b, p, ano, hoje):
+    # 08/12/2026 (PNTP 17.1 a 17.3): na Prefeitura entram as três esferas; na Câmara, só as municipais (impositivas dos vereadores)
+    todas = p.get('_tipo') == 'executivo'
     cad = [e for e in _get(p, 'Transferencias/', {'Listagem': 'CadEmendasImpositivas', 'Empresa': p['empresa'], 'MostraDadosConsolidado': 'False', 'ConectarExercicio': str(ano)})
-           if str(e.get('ESFERA_ORIGEM', '')).strip().upper() == 'MUNICIPAL' and str(e.get('ANO')) == str(ano)]
+           if (todas or _esfera(e) == 'MUNICIPAL') and str(e.get('ANO')) == str(ano)]
     if not cad:
         return 0
     brutos = [r for r in _empenhos_brutos(p, ano, hoje) if 'emenda' in norm(r.get('VINCODIGONOME'))]
@@ -214,7 +225,8 @@ def emendas(b, p, ano, hoje):
         grupos.setdefault(r['CODIGO'], []).append(r)
     por_autor = {}
     for e in cad:
-        por_autor.setdefault(norm(e.get('AUTOR')), []).append(e)
+        if _esfera(e) == 'MUNICIPAL':  # o vínculo "Emenda Ver." dos empenhos só identifica as emendas dos vereadores
+            por_autor.setdefault(norm(e.get('AUTOR')), []).append(e)
     def autor_do_vinculo(v):
         n = norm(v).replace('emenda ver.', '').replace('emenda ver', '').strip()
         return next((a for a in por_autor if a.startswith(n) or n.startswith(a)), None) if n else None
@@ -231,7 +243,7 @@ def emendas(b, p, ano, hoje):
     n = 0
     lida = hoje.strftime('%d/%m/%Y')
     for e in cad:
-        nume = f"{e['NUMERO_EMENDA']}/{ano}"
+        nume = _num_emenda(e, ano)
         det, emp, liq, pag = None, None, None, None
         if nume in exec_emenda:
             empenhos_det, emp, liq, pag = [], 0, 0, 0
@@ -252,22 +264,28 @@ def emendas(b, p, ano, hoje):
                    'contratacao': ' '.join(x for x in (txt(base.get('LICIT')), txt(base.get('NUMLICIT'))) if x), 'credor': txt(sem_cpf(base.get('NOMEFOR'))),
                    'empenhos': empenhos_det, 'pagoCad': num(e.get('PAGO')) or 0}
         pago_cad = num(e.get('PAGO')) or 0
-        if nume in nao_atrib and nume not in exec_emenda:
+        if _esfera(e) != 'MUNICIPAL':
+            conf = 'cadastro'  # federal ou estadual: execução informada no cadastro de emendas
+        elif nume in nao_atrib and nume not in exec_emenda:
             conf = 'nao_atribuivel'
         elif pag is None:
             conf = 'sem_execucao' if not pago_cad else 'divergente'
         else:
             conf = 'conferido' if abs(pag - pago_cad) < 0.01 else 'divergente'
         objeto = txt(e.get('OBJETO') or e.get('RESUMO'), 400)
-        db.exe(b, """INSERT INTO emendas (numero, autor, objeto, valor, pago_cadastro, empenhado_cadastro, liquidado_cadastro, empenhado, liquidado, pago_empenho, empenho, conferencia, detalhe, fonte, atualizado_em, coletado_em)
-                     VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,now(),now())
+        db.exe(b, """INSERT INTO emendas (numero, autor, objeto, valor, pago_cadastro, empenhado_cadastro, liquidado_cadastro, empenhado, liquidado, pago_empenho, empenho, conferencia, detalhe, fonte,
+                     esfera, tipo_emenda, transferencia, beneficiario, atualizado_em, coletado_em)
+                     VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,now(),now())
                      ON CONFLICT (numero) DO UPDATE SET autor=EXCLUDED.autor, objeto=coalesce(nullif(emendas.objeto, ''), EXCLUDED.objeto), valor=EXCLUDED.valor,
                      pago_cadastro=EXCLUDED.pago_cadastro, empenhado_cadastro=EXCLUDED.empenhado_cadastro, liquidado_cadastro=EXCLUDED.liquidado_cadastro,
                      empenhado=EXCLUDED.empenhado, liquidado=EXCLUDED.liquidado, pago_empenho=EXCLUDED.pago_empenho, empenho=EXCLUDED.empenho,
-                     conferencia=EXCLUDED.conferencia, detalhe=EXCLUDED.detalhe, fonte=EXCLUDED.fonte, atualizado_em=now(), coletado_em=now()""",
+                     conferencia=EXCLUDED.conferencia, detalhe=EXCLUDED.detalhe, fonte=EXCLUDED.fonte, esfera=EXCLUDED.esfera, tipo_emenda=EXCLUDED.tipo_emenda,
+                     transferencia=EXCLUDED.transferencia, beneficiario=EXCLUDED.beneficiario, atualizado_em=now(), coletado_em=now()""",
                (nume, txt(e.get('AUTOR'), 120), objeto, num(e.get('VALOR_TOTAL')) or 0, pago_cad, num(e.get('EMPENHADO')), num(e.get('LIQUIDADO')),
                 emp, liq, pag, ', '.join(x['num'] for x in (det or {}).get('empenhos', [])), conf, Jsonb(det) if det else None,
-                f'Fiorilli (Prefeitura), API pública: cadastro de emendas e empenhos, lidos em {lida}'))
+                f'Fiorilli (Prefeitura), API pública: cadastro de emendas e empenhos, lidos em {lida}',
+                _esfera(e) or 'MUNICIPAL', txt(e.get('TIPO_EMENDA'), 60).capitalize(), txt(e.get('TIPO_TRANSFERENCIA_DESCR') or e.get('TIPO_TRANSFERENCIA'), 160),
+                txt(e.get('BENEFICIARIO'), 200)))
         n += 1
     return n
 
@@ -279,7 +297,11 @@ def coletar(orgao, p, hoje=None):
     """Roda as bases configuradas do órgão. Devolve [(base, ok, registros, mensagem)]; a falha de uma base não para as outras."""
     hoje = hoje or config.hoje()
     res = []
-    for base in p.get('bases', []):
+    p = dict(p, _tipo=orgao.get('tipo'))
+    bases = list(p.get('bases', []))
+    if orgao.get('tipo') == 'executivo' and 'empenhos' in bases and 'emendas' not in bases:
+        bases.append('emendas')  # 08/12/2026: Prefeitura que já lê os empenhos passa a ler também o cadastro de emendas (PNTP 17)
+    for base in bases:
         fn = BASES.get(base)
         if not fn:
             continue
