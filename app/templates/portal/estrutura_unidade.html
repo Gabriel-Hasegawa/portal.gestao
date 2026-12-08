@@ -88,7 +88,7 @@
 {% if x.email %}<div><dt>{{ icone('email', 18) }}E-mail</dt><dd><a href="mailto:{{ x.email }}">{{ x.email }}</a></dd></div>{% endif %}
 {% if x.site %}<div><dt>Site</dt><dd><a href="{{ x.site }}" rel="noopener">{{ x.site|replace('https://', '') }}</a></dd></div>{% endif %}
 <div><dt>{{ icone('relogio', 18) }}Horário de atendimento</dt><dd>{% if x.horario_linhas %}<ul class="un-horas">{% for h in x.horario_linhas %}<li>{{ h }}</li>{% endfor %}</ul>{% else %}{{ ident.horario or 'a informar' }}{% if ident.horario %} <small>(horário geral do órgão)</small>{% endif %}{% endif %}
-{% if x.horario_obs %}<p class="sub">{{ x.horario_obs }}</p>{% endif %}</dd></div>
+{% if x.horario_obs and not x.horario_so_texto %}<p class="sub">{{ x.horario_obs }}</p>{% endif %}</dd></div>
 </dl>
 {% if x.redes %}<h3>Redes sociais</h3><ul class="un-redes">{% for r in x.redes %}<li><a href="{{ r.url }}" rel="noopener">{{ icone('rede_' ~ r.tipo, 20) }}{{ r.nome }}</a></li>{% endfor %}</ul>{% endif %}
 </section>

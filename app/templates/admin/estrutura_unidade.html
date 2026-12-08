@@ -34,11 +34,16 @@
 <div class="grade2"><label>Telefone<input name="telefone" value="{{ s.telefone or '' }}" maxlength="80" placeholder="(14) 3333-0000"></label>
 <label>E-mail institucional<input name="email" type="email" value="{{ s.email or '' }}" maxlength="200"></label>
 <label>Endereço<input name="endereco" value="{{ s.endereco or '' }}" maxlength="300"></label>
-<label>Horário de atendimento<input name="horario_obs" value="{{ s.horario_obs or '' }}" maxlength="300" placeholder="ex.: segunda a sexta, das 8h às 17h"></label>
 <label>Responsável (nome)<input name="resp_nome" value="{{ r0.nome or '' }}" maxlength="120"></label>
 <label>Cargo ou função<input name="resp_cargo" value="{{ r0.cargo or '' }}" maxlength="120" placeholder="ex.: Chefe do setor"></label></div>
+<fieldset><legend>Horário de atendimento</legend><div class="linhas-rep">
+{% set hs = s.horarios or [] %}{% for i in range([2, hs|length + 1]|max) %}{% set h = hs[i] if i < hs|length else {} %}<div class="linha-rep">
+<label>Dias{% if i %}<span class="sr"> (linha {{ i + 1 }})</span>{% endif %}<select name="_dias"><option value="">—</option>{% for k, v in dias.items() %}<option value="{{ k }}"{{ ' selected' if h.dias == k }}>{{ v[0] }}</option>{% endfor %}</select></label>
+<label>Início<input name="_inicio" type="time" value="{{ h.inicio or '' }}"></label><label>Fim<input name="_fim" type="time" value="{{ h.fim or '' }}"></label></div>{% endfor %}</div>
+<p class="legal">Para horário partido (ex.: 8h às 11h e 13h às 17h), use duas linhas com os mesmos dias. Salve para ganhar mais uma linha.</p>
+<label>Observação (opcional)<input name="horario_obs" value="{{ s.horario_obs or '' }}" maxlength="300" placeholder="ex.: plantão aos sábados das 8h às 12h; atendimento com agendamento"></label></fieldset>
 <label>O que a unidade faz (competências, em texto simples)<textarea name="competencias" rows="4" maxlength="20000">{{ s.competencias or '' }}</textarea></label>
-<p class="legal">Sem ato de nomeação, o portal mostra só o nome e o cargo. O ato, a foto, a biografia e os horários por dia ficam no cadastro completo.</p></fieldset>{% endif %}
+<p class="legal">Sem ato de nomeação, o portal mostra só o nome e o cargo. O ato, a foto e a biografia ficam no cadastro completo.</p></fieldset>{% endif %}
 {% if x %}<fieldset><legend>Foto da unidade (fachada ou ambiente)</legend>{% if x.foto %}<p><img src="{{ x.foto }}" alt="" width="200" style="border-radius:8px;vertical-align:middle"> foto atual</p>{% endif %}
 <label>{{ 'Trocar a foto' if x.foto else 'Enviar a foto' }} (PNG, JPG ou WEBP, até 3 MB)<input type="file" name="foto" accept="image/png,image/jpeg,image/webp"></label>
 <label>Texto alternativo (o que a foto mostra)<input name="foto_alt" value="{{ x.foto_alt }}" maxlength="300"></label>

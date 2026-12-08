@@ -152,6 +152,10 @@ def aberto_agora(horarios, agora=None):
 def _completar(b, x, defeso=False):
     x['tipo_nome'] = TIPOS.get(x['tipo'], 'Unidade')
     x['horario_linhas'] = horario_texto(x.get('horarios'))
+    # cadastro simplificado grava o horário só como texto livre (horario_obs): ele passa a ser o horário da unidade
+    x['horario_so_texto'] = not x['horario_linhas'] and bool((x.get('horario_obs') or '').strip())
+    if x['horario_so_texto']:
+        x['horario_linhas'] = [x['horario_obs'].strip()]
     x['tel_link'] = tel_link(x.get('telefone'))
     x['telefones'] = telefones(x.get('telefone'))
     x['wa_link'] = whatsapp_link(x.get('whatsapp'))
@@ -353,7 +357,7 @@ def dados_abertos(b, dominio=''):
         out.append({'id': x['id'], 'nome': x['nome'], 'sigla': x['sigla'], 'tipo': x['tipo_nome'], 'superior': nomes.get(x['pai_id'], ''),
                     'responsavel': x['dir_nome'] or '', 'cargo': x['dir_cargo'] or '', 'ato_nomeacao': x['dir_ato'] or '',
                     'competencias': x['competencias'] or x['resumo'], 'norma': x['norma'], 'endereco': x['endereco'], 'telefone': x['telefone'],
-                    'email': x['email'], 'horario': '; '.join(x['horario_linhas']) + (f" ({x['horario_obs']})" if x['horario_obs'] else ''),
+                    'email': x['email'], 'horario': '; '.join(x['horario_linhas']) + (f" ({x['horario_obs']})" if x['horario_obs'] and not x['horario_so_texto'] else ''),
                     'pagina': (f'https://{dominio}' if dominio else '') + x['url'], 'atualizado_em': x['atualizado_em'].date().isoformat(),
                     'exemplo': x['exemplo']})
     return out
@@ -370,7 +374,7 @@ def medida(b):
             'competencias': sum(1 for x in reais if (x['competencias'] or '').strip()),
             'responsavel': sum(1 for x in reais if x['dir_nome'] and not x['dir_exemplo']),
             'contato': sum(1 for x in reais if x['telefone'] and x['email'] and x['endereco']),
-            'horario': sum(1 for x in reais if x['horarios']),
+            'horario': sum(1 for x in reais if x['horarios'] or (x['horario_obs'] or '').strip()),
             'redes': sum(1 for x in reais if x['redes']),
             'faq': db.um(b, 'SELECT count(*) n FROM perguntas_frequentes WHERE publicada')['n']}
 

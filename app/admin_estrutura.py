@@ -226,7 +226,7 @@ def nova(request: Request, pai: int = 0):
     if u['perfil'] not in GERE:
         raise HTTPException(403, 'Só o administrador ou a DTIC criam unidades.')
     return T('estrutura_unidade', request, u, x=None, aba='dados', abas=ABAS, pais=E.arvore(E.unidades(b, publicas=False)), pai_sel=pai, tipos=E.TIPOS,
-             gere=True, icones=_icones(), rotulo_icone=_rotulos())
+             gere=True, icones=_icones(), rotulo_icone=_rotulos(), dias=E.DIAS)
 
 def _icones():
     from . import fase8 as F8
@@ -291,9 +291,12 @@ def _simples(b, sid, f, x):
         raise ValueError('e-mail inválido.')
     comp = str(f.get('competencias') or '').strip()[:20000]
     mudou_comp = comp != ((x or {}).get('competencias') or '')
-    db.exe(b, 'UPDATE secretarias SET telefone=%s, email=%s, endereco=%s, horario_obs=%s' + (', competencias=%s, competencias_html=%s' if mudou_comp else '') +
+    # 08/12/2026: horário estruturado (dias, início e fim) também no simplificado; a observação segue em texto
+    from psycopg.types.json import Jsonb
+    horarios = E.ler_horarios(f.get('_dias', []), f.get('_inicio', []), f.get('_fim', [])) if '_dias' in f else (x or {}).get('horarios') or []
+    db.exe(b, 'UPDATE secretarias SET telefone=%s, email=%s, endereco=%s, horarios=%s, horario_obs=%s' + (', competencias=%s, competencias_html=%s' if mudou_comp else '') +
            ', atualizado_em=now() WHERE id=%s',
-           (tel, email, _txt(f, 'endereco', 300), _txt(f, 'horario_obs', 300)) + ((comp, '') if mudou_comp else ()) + (sid,))
+           (tel, email, _txt(f, 'endereco', 300), Jsonb(horarios), _txt(f, 'horario_obs', 300)) + ((comp, '') if mudou_comp else ()) + (sid,))
     nome, cargo = _txt(f, 'resp_nome', 120), _txt(f, 'resp_cargo', 120)
     if not nome:
         return
