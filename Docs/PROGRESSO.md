@@ -3506,3 +3506,9 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Pedido do usuário: na Autoavaliação PNTP, clicar no critério e ir direto ao lugar do painel onde se preenche (como o quadro 2.1 a 2.8 da Estrutura), sem mexer em menus nem telas; o que o portal ainda não tem deve aparecer para ir sendo implementado.
 - Novo app/pntp_onde.py: para cada critério, os links do painel onde se preenche, ou "vem pronto", ou "ainda não existe no portal". Na tela: seção "Mapa de preenchimento" por dimensão (chip verde quando atende, botão Preencher), "Onde preencher" em cada critério, KPI e lista "Ainda não existe no portal: a implementar"; CSV com a coluna "Onde preencher no painel".
 - Teste novo pntp_onde (todo critério da Prefeitura tem destino e todo link existe); pntp (índice da coluna do CSV ajustado), legislativo e estrutura ok.
+
+## 08/12/2026 — Despesa (PNTP 4.1 a 4.3): empenhos com classificação completa e objeto
+- Pedido do usuário: o portal já não atende 4.1 a 4.3? Análise: a API do Fiorilli (DespesasGerais) já devolvia SUBFUNCAO/SUBFUNCAONOME, CATEC (natureza completa), CFPRO (funcional programática) e PRODU (objeto); o coletor descartava.
+- Migração 068_orgao_empenhos_classificacao (empenhos.subfuncao, natureza_codigo, funcional, objeto); coletor do Fiorilli grava os campos; Transparência → Empenhos mostra Objeto, Subfunção e Cód. natureza e busca por eles e pela funcional.
+- Autoavaliação: 4.1 medido pelos empenhos (totais com filtro por mês); 4.2 e 4.3 valem quando os empenhos do ano trazem os campos. Série histórica (2023–2025) depende da carga histórica no painel.
+- Teste novo empenhos_classificacao; pntp, pntp_onde, govbr (com DATA_SIMULADA=2026-11-10, agora no rodar1.sh), série histórica ok; fase8 com as 8 de sempre.
