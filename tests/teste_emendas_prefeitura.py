@@ -47,7 +47,8 @@ checa(pt.get(f'/emendas/{ANO}/F7').status_code == 200, 'página da emenda federa
 checa('href="/emendas"' in pt.get('/transparencia').text, 'cartão de emendas na Transparência')
 o = db.um('plataforma', 'SELECT * FROM orgaos WHERE banco=%s', (B,))
 R = pntp_auto.medir(o, hoje, rotas={'/_p/busca'})
-checa('1 emenda(s) federal' in R['17.1'].get('dica', ''), f"17.1 dica: {R['17.1']}")
+checa(R['17.1'].get('itens', {}).get('disponibilidade') and '1 emenda(s) federal' in R['17.1']['det'], f"17.1 automático: {R['17.1']}")
+checa(R['17.2'].get('itens', {}).get('disponibilidade') and R['17.3'].get('itens', {}).get('disponibilidade'), f"17.2 e 17.3 automáticos: {R['17.2']} {R['17.3']}")
 ct = TestClient(app, base_url='http://cmbora.localhost').get('/emendas')
 checa(ct.status_code in (200, 404) and 'Emendas parlamentares' not in ct.text, 'Câmara: página como antes')
 for b in (B, CM):

@@ -207,11 +207,25 @@ def medir(orgao, hoje, rotas=()):
     R['15.4'] = sim('Dados abertos em CSV e JSON, com API e regras de uso na página.', '/dados-abertos')
     R['15.6'] = dica('A Ouvidoria publica o resultado das avaliações dos atendimentos em /ouvidoria/relatorio; confira se basta como pesquisa de satisfação do órgão.')
 
-    if exe:  # 08/12/2026: emendas lidas do cadastro do sistema contábil (dica para a marcação do 17.1 a 17.3)
-        ne = {x['esfera']: x['n'] for x in db.todos(b, 'SELECT esfera, count(*) n FROM emendas GROUP BY 1')} if db.um(b, "SELECT 1 x FROM information_schema.columns WHERE table_name='emendas' AND column_name='esfera'") else {}
-        R['17.1'] = dica(f"{ne.get('FEDERAL', 0)} emenda(s) federal(is) publicada(s) em /emendas, com autor, objeto, valor e execução do cadastro." if ne.get('FEDERAL') else 'Nenhuma emenda federal no portal (se não houver, registre a declaração na marcação).')
-        R['17.2'] = dica(f"{ne.get('ESTADUAL', 0)} estadual(is) e {ne.get('MUNICIPAL', 0)} municipal(is) publicadas em /emendas." if (ne.get('ESTADUAL') or ne.get('MUNICIPAL')) else 'Nenhuma emenda estadual ou municipal no portal.')
-        R['17.3'] = dica('Execução de cada emenda (empenhado, liquidado e pago) em /emendas.' if ne else 'Sem emendas no portal.')
+    if exe:  # 08/12/2026: emendas lidas do cadastro do sistema contábil; automático quando o portal tem a emenda publicada
+        def _em(esferas):
+            if not db.um(b, "SELECT 1 x FROM information_schema.columns WHERE table_name='emendas' AND column_name='esfera'"):
+                return None
+            r = um("SELECT count(*) n, max(coletado_em)::date d FROM emendas WHERE esfera = ANY(%s) AND split_part(numero, '/', 2)=%s", esferas, str(hoje.year))
+            anos = {x['a'] for x in db.todos(b, "SELECT DISTINCT split_part(numero, '/', 2) a FROM emendas WHERE esfera = ANY(%s)", (esferas,))}
+            falta = [a for a in range(hoje.year - 3, hoje.year) if str(a) not in anos]
+            return r, falta
+        def _crit(esferas, nome):
+            x = _em(esferas)
+            if not x or not x[0]['n']:
+                return dica(f'Nenhuma emenda {nome} do ano no portal (lidas do cadastro de emendas do sistema contábil). Se não houver, registre a declaração na marcação.')
+            r, falta = x
+            return dict(itens=dict(disponibilidade=True, atualidade=bool(r['d']) and r['d'] >= hoje - timedelta(days=30), serie=not falta, gravacao=True, filtro=True),
+                        det=f"{r['n']} emenda(s) {nome} de {hoje.year} em /emendas, com autor, objeto, valor, forma de repasse e execução" + (f"; sem {', '.join(map(str, falta))} (série histórica)" if falta else '') + '.',
+                        link='/emendas')
+        R['17.1'] = _crit(['FEDERAL'], 'federal(is)')
+        R['17.2'] = _crit(['ESTADUAL', 'MUNICIPAL'], 'estadual(is) ou municipal(is)')
+        R['17.3'] = _crit(['FEDERAL', 'ESTADUAL', 'MUNICIPAL'], 'com execução (empenhado, liquidado e pago)')
     if not exe:
         R.update(_dimensao20(ctx))
     return R
