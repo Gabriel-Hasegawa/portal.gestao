@@ -3501,3 +3501,8 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Correção: o critério 1.4 (ferramenta de pesquisa) não reconhecia a busca geral, porque as rotas do portal ficam sob /_p (/_p/busca); agora atende (índice estimado do pmbora sobe para cerca de 28,8%).
 - Empenhos: a busca da base passa a achar pelo CNPJ do credor (item filtro do 4.3). O 4.3 continua sem disponibilidade: a fonte não traz o objeto do empenho.
 - Teste pntp atualizado; pntp, atendimento, estrutura e série histórica ok (transparencia com a falta de amostras de sempre).
+
+## 08/12/2026 — Autoavaliação PNTP: mapa de preenchimento
+- Pedido do usuário: na Autoavaliação PNTP, clicar no critério e ir direto ao lugar do painel onde se preenche (como o quadro 2.1 a 2.8 da Estrutura), sem mexer em menus nem telas; o que o portal ainda não tem deve aparecer para ir sendo implementado.
+- Novo app/pntp_onde.py: para cada critério, os links do painel onde se preenche, ou "vem pronto", ou "ainda não existe no portal". Na tela: seção "Mapa de preenchimento" por dimensão (chip verde quando atende, botão Preencher), "Onde preencher" em cada critério, KPI e lista "Ainda não existe no portal: a implementar"; CSV com a coluna "Onde preencher no painel".
+- Teste novo pntp_onde (todo critério da Prefeitura tem destino e todo link existe); pntp (índice da coluna do CSV ajustado), legislativo e estrutura ok.
