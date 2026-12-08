@@ -152,7 +152,30 @@ def checklist(l):
     if l['origem'] == 'auto' and l['link'] and not ev.get('disponibilidade'):
         ev['disponibilidade'] = {'pagina': l['link'], 'secao': '', 'auto': True}
     return [{'item': i, 'nome': NOME_ITEM[i], 'atende': bool(l['itens'] and l['itens'].get(i)), 'pagina': (ev.get(i) or {}).get('pagina', ''),
-             'secao': (ev.get(i) or {}).get('secao', ''), 'auto': (ev.get(i) or {}).get('auto', False)} for i in aplicaveis(c)]
+             'secao': (ev.get(i) or {}).get('secao', ''), 'auto': (ev.get(i) or {}).get('auto', False), 'motivo': motivo(l, i)} for i in aplicaveis(c)]
+
+
+# 08/12/2026: ao abrir um critério, o que já está preenchido e o que falta, item a item
+SIM_GERAL = {'disponibilidade': 'publicado no portal', 'atualidade': 'atualizado (até 30 dias)', 'serie': 'série dos 3 anos anteriores publicada',
+             'gravacao': 'dá para baixar em formato aberto (CSV ou JSON)', 'filtro': 'tem filtro de pesquisa'}
+NAO_GERAL = {'disponibilidade': 'não está publicado no portal', 'atualidade': 'não está atualizado (precisa ter dado dos últimos 30 dias)',
+             'serie': 'faltam dados dos 3 anos anteriores', 'gravacao': 'falta baixar em formato aberto (CSV ou JSON)', 'filtro': 'falta filtro de pesquisa'}
+
+def motivo(l, i):
+    """Uma frase sobre o item i do critério: por que atende ou o que falta para atender."""
+    atende = bool(l['itens'] and l['itens'].get(i))
+    if l['origem'] == 'auto':
+        return (l.get('motivos') or {}).get(i) or (SIM_GERAL if atende else NAO_GERAL)[i]
+    if l['origem'] == 'marcacao':
+        if i == 'atualidade' and l.get('vencida'):
+            return 'marcação com mais de 30 dias: confirme a atualidade e salve de novo'
+        return 'marcado pelo controle interno' if atende else 'não marcado como atendido: marque quando o portal atender, com a evidência'
+    return 'aguardando a marcação do controle interno, com a evidência'
+
+def resumo(l):
+    """(feitos, faltas) do checklist, para o descritivo do mapa de preenchimento."""
+    ck = checklist(l)
+    return [x for x in ck if x['atende']], [x for x in ck if not x['atende']]
 
 
 def texto_locais(l):
@@ -193,7 +216,7 @@ def avaliar(orgao, hoje=None, rotas=()):
         else:
             itens, vencida, origem = None, False, 'sem'
         aval[c['id']] = {'itens': itens}
-        linhas.append(dict(c=c, itens=itens, nota=nota(c, itens), origem=origem, vencida=vencida, marcacao=m,
+        linhas.append(dict(c=c, itens=itens, nota=nota(c, itens), origem=origem, vencida=vencida, marcacao=m, motivos=(a or {}).get('motivos') or {},
                            det=(a or {}).get('det', ''), dica=(a or {}).get('dica', ''), link=(a or {}).get('link') or (m['link'] if m else '')))
     ind, por_dim = indice(aval, tipo)
     ess = [l for l in linhas if l['c']['classe'] == 'essencial']

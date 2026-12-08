@@ -38,8 +38,19 @@ def _base(ctx, nome, tabela, data_sql, campos=None, filtro=True, filtro_falta=''
         partes.append('sem ' + ', '.join(map(str, falta_ano)) + ' (série histórica)')
     if not filtro:
         partes.append(f'filtro incompleto: {filtro_falta}')
+    # 08/12/2026: o motivo de cada item (o que já está preenchido e o que falta), mostrado ao abrir o critério
+    serie_ok = [a for a in range(hoje.year - 3, hoje.year) if a not in falta_ano]
+    motivos = {
+        'disponibilidade': (f"faltam campos exigidos: {campos}" if campos and r['n'] else
+                            f"{r['n']} registros de {hoje.year} publicados" if r['n'] else f"nenhum registro de {hoje.year} publicado ainda"),
+        'atualidade': (f"atualizado em {r['d']:%d/%m/%Y} (até 30 dias)" if atual else
+                       f"o dado mais recente é de {r['d']:%d/%m/%Y}; precisa ser dos últimos 30 dias" if r['d'] else 'sem data de atualização: nenhum registro do ano'),
+        'serie': (f"anos anteriores publicados: {', '.join(map(str, serie_ok))}" if not falta_ano else
+                  f"faltam os anos {', '.join(map(str, falta_ano))}" + (f" (já tem {', '.join(map(str, serie_ok))})" if serie_ok else '') + ': carregue a série histórica'),
+        'gravacao': 'botões para baixar em CSV e JSON na página',
+        'filtro': 'filtros por ano, mês e busca' if filtro else f'filtro incompleto: {filtro_falta}'}
     return dict(itens=dict(disponibilidade=disp, atualidade=atual, serie=not falta_ano, gravacao=True, filtro=filtro), det='; '.join(partes) + '.',
-                link=f"/transparencia/{nome}")
+                link=f"/transparencia/{nome}", motivos=motivos)
 
 
 def _dimensao20(ctx):
