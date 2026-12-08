@@ -6,7 +6,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import Response, JSONResponse
-from . import config, db, licitacoes as LIC
+from . import config, db, licitacoes as LIC, convenios as CV
 from .web import templates, ctx_orgao, br
 
 r = APIRouter(prefix='/_p')
@@ -89,6 +89,20 @@ BASES = {
         ordem='inicio DESC NULLS LAST, id DESC', colunas=[('inicio', 'Início', 'd'), ('fim', 'Fim', 'd'), ('beneficiario', 'Beneficiário', 't'), ('cargo', 'Cargo', 't'), ('destino', 'Destino', 't'),
                                                          ('motivo', 'Motivo', 't'), ('valor', 'Valor', 'm')],
         mes='inicio', unidade='cargo', unidade_rotulo='Cargo', credor='beneficiario', credor_rotulo='Beneficiário', texto=['beneficiario', 'destino', 'motivo'], totais=['valor']),
+    # 08/12/2026 (PNTP 5.1 a 5.3): cadastro em Painel → Convênios e parcerias; os recebidos também das fontes públicas
+    'convenios': dict(titulo='Convênios e parcerias', icone='integ', desc='Convênios e transferências recebidos, parcerias concedidas e acordos sem repasse de recursos, com o inteiro teor e os aditivos.',
+        tipos=('executivo', 'legislativo'), tabela='convenios',
+        legal=f'{LAI}, art. 8º, § 1º, II; Lei 13.019/2014, arts. 10 e 11; Decreto 11.531/2023; {LRF}, art. 25.',
+        fontes={'manual': 'Cadastro do órgão', 'transferegov': 'Transferegov (Governo Federal)', 'cgu': 'Portal da Transparência (CGU)', 'sp': 'Governo de SP (dados abertos)'},
+        coletas=['convenios:transferegov', 'convenios:sp', 'convenios:cgu'],
+        ordem='ano DESC, inicio DESC NULLS LAST, id DESC', colunas=[('tipo', 'Tipo', 't'), ('numero', 'Número', 't'), ('ano', 'Ano', 'n'), ('parte', 'Outra parte', 't'),
+                                                                     ('objeto', 'Objeto', 't'), ('inicio', 'Início', 'd'), ('fim', 'Fim', 'd'), ('valor_previsto', 'Previsto', 'm'),
+                                                                     ('valor_realizado', 'Recebido/repassado', 'm'), ('fonte', 'Fonte', 'fonte'), ('link', 'Ver', 'link')],
+        mes=None, unidade='tipo', unidade_rotulo='Tipo', credor='parte', credor_rotulo='Outra parte', texto=['objeto', 'parte', 'numero', 'modalidade'], totais=['valor_previsto', 'valor_realizado'],
+        situacao_filtro=dict(opcoes={'vigentes': 'Vigentes', 'encerrados': 'Encerrados e demais', 'todas': 'Todos'}, padrao='vigentes', sql=CV.VIGENTE_SQL,
+                             vazio='Nenhum convênio vigente no momento', ver_todas='Ver todos os convênios', contagem={'vigentes': 'convênio(s) vigente(s)', 'encerrados': 'convênio(s) encerrado(s) e demais'}),
+        so_fontes=('publicado', []), detalhe='convenio',
+        nota='Inteiro teor e aditivos na página de cada convênio (Detalhes ou Documentos). Ano sem convênio: a declaração de inexistência fica na página de cada tipo.'),
     'relatorios-fiscais': dict(titulo='Relatórios fiscais (RREO e RGF)', icone='indicadores', desc='Demonstrativos entregues ao Tesouro Nacional (Siconfi).', tipos=('executivo', 'legislativo'), tabela='relatorios_fiscais',
         legal=f'{LRF}, arts. 48, 52 a 55; Constituição, art. 165, § 3º.', fontes={'siconfi': 'Siconfi — Tesouro Nacional'}, coletas=['siconfi:rreo_anexo14', 'siconfi:rgf_anexo01', 'siconfi:rreo', 'siconfi:rgf'],
         ordem='ano DESC, demonstrativo, periodo DESC, id', colunas=[('demonstrativo', 'Relatório', 't'), ('anexo', 'Anexo', 't'), ('ano', 'Ano', 'n'), ('periodo', 'Período', 'n'),
@@ -211,7 +225,7 @@ def opcoes(o, b):
 TEMA_CARTAO = {'metricas': 'metricas', 'receitas': 'receitas', 'despesas': 'despesas', 'empenhos': 'despesas', 'licitacoes': 'licitacoes',
                'contratos': 'contratos', 'servidores': 'pessoal', 'diarias': 'diarias', 'diarias-camara': 'diarias', 'transferencias': 'repasses',
                'ordem-cronologica': 'pagamentos', 'restos-a-pagar': 'pagamentos', 'relatorios-fiscais': 'relatorios', 'painel': 'metricas',
-               'emendas': 'emendas', 'dados-abertos': 'dados', 'planejamento': 'relatorios'}
+               'emendas': 'emendas', 'dados-abertos': 'dados', 'planejamento': 'relatorios', 'convenios': 'repasses'}
 NOMES_MES = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
 def fundo(o, chave, cfg=None):

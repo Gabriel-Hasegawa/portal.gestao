@@ -116,6 +116,10 @@ def configurar_youtube(o):
     if o.get('ibge'):
         r = db.exe(db.LOCAL, "INSERT INTO fontes (orgao_id, fonte, params, ativo) VALUES (%s,'tempo',%s,TRUE) ON CONFLICT DO NOTHING RETURNING 1", (o['id'], Jsonb({'ibge': str(o['ibge'])})))
         n += 1 if r else 0
+    # 08/12/2026: convênios recebidos (Transferegov e Governo de SP sem chave; CGU com a chave do órgão), só da Prefeitura
+    if o.get('ibge') and o.get('tipo') == 'executivo':
+        r = db.exe(db.LOCAL, "INSERT INTO fontes (orgao_id, fonte, params, ativo) VALUES (%s,'convenios',%s,TRUE) ON CONFLICT DO NOTHING RETURNING 1", (o['id'], Jsonb({'ibge': str(o['ibge']), 'sp': True})))
+        n += 1 if r else 0
     return n
 
 def completar_identidade(banco, slug, tipo):

@@ -1,0 +1,26 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}{{ x.modalidade or 'Convênio' }} {{ x.numero }} — Convênios e parcerias — {{ ident.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><a href="/transparencia/convenios">Convênios e parcerias</a><span aria-hidden="true">›</span><span aria-current="page">{{ x.numero or 's/nº' }}</span></nav>
+<h1>{{ x.modalidade or 'Convênio' }} {{ x.numero }}{% if x.vigente %} <span class="chip ok">vigente</span>{% endif %}</h1>
+<p class="intro">{{ CV.TITULO[x.tipo] }} · {{ x.objeto|truncate(220) }}</p>
+<p class="legal legal-topo"><strong>Base legal:</strong> {{ legal_txt }}</p>
+<div class="tabela"><table><caption class="sr">Dados do convênio</caption><tbody>
+<tr><th scope="row">Número/ano</th><td>{{ x.numero or '—' }} ({{ x.ano }})</td></tr>
+<tr><th scope="row">{{ CV.PARTE[x.tipo].split(' (')[0] }}</th><td>{{ x.parte }}{% if x.parte_cnpj %} · CNPJ {{ x.parte_cnpj }}{% endif %}</td></tr>
+<tr><th scope="row">Objeto</th><td>{{ x.objeto }}</td></tr>
+<tr><th scope="row">Vigência</th><td>{{ x.inicio.strftime('%d/%m/%Y') if x.inicio else 'não informado' }} a {{ x.fim.strftime('%d/%m/%Y') if x.fim else 'não informado' }}</td></tr>
+{% if x.situacao %}<tr><th scope="row">Situação</th><td>{{ x.situacao }}</td></tr>{% endif %}
+{% if x.tipo != 'Sem repasse' %}<tr><th scope="row">Valor total previsto</th><td>{{ x.valor_previsto|moeda if x.valor_previsto is not none else 'não informado' }}</td></tr>
+{% if x.contrapartida is not none %}<tr><th scope="row">Contrapartida</th><td>{{ x.contrapartida|moeda }}</td></tr>{% endif %}
+<tr><th scope="row">{{ CV.REALIZADO[x.tipo] }}</th><td>{{ x.valor_realizado|moeda if x.valor_realizado is not none else 'não informado' }}</td></tr>
+{% else %}<tr><th scope="row">Obrigações</th><td>{{ x.obrigacoes or 'não informado' }}</td></tr>{% endif %}
+{% if x.ato %}<tr><th scope="row">Ato que autoriza</th><td><a href="/legislacao/{{ x.ato.id }}">{{ x.ato.tipo }}{% if x.ato.numero %} nº {{ x.ato.numero }}{% endif %}{% if x.ato.ano %}/{{ x.ato.ano }}{% endif %}</a></td></tr>{% endif %}
+{% if x.obs %}<tr><th scope="row">Observação</th><td>{{ x.obs }}</td></tr>{% endif %}
+<tr><th scope="row">Fonte</th><td>{{ x.fonte_txt }}{% if x.link %} · <a href="{{ x.link }}" target="_blank" rel="noopener">ver na fonte ↗<span class="sr"> (abre outro site em nova aba)</span></a>{% endif %}</td></tr>
+</tbody></table></div>
+<section class="cx" aria-labelledby="h-doc"><h2 id="h-doc">Documentos</h2>
+<ul>{% if x.documento %}<li><a href="{{ x.documento }}">Inteiro teor do instrumento</a></li>{% else %}<li>Inteiro teor ainda não publicado.</li>{% endif %}
+{% for a in x.aditivos %}<li>{{ a.numero or 'Termo aditivo' }}{% if a.data %} de {{ a.data.strftime('%d/%m/%Y') }}{% endif %}: {{ a.descricao }}{% if a.documento %} · <a href="{{ a.documento }}">documento</a>{% endif %}</li>{% endfor %}</ul></section>
+<p><a class="btn sec" href="/transparencia/convenios?situacao=todas">← Todos os convênios</a></p>
+{% endblock %}

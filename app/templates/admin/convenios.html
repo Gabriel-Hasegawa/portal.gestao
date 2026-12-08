@@ -1,0 +1,75 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, voltar, acoes, vazio with context %}{% from 'admin/_ato.html' import escolha_ato %}
+{% block h1 %}Convênios e parcerias{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}{% set ab = [] %}{% for k, t in CV.TIPOS.items() %}{% set _ = ab.append(('/admin/convenios/' ~ k, {'Recebido': 'Recebidos', 'Concedido': 'Concedidos', 'Sem repasse': 'Sem repasse'}[t], k == aba)) %}{% endfor %}
+{{ abas_tela('Convênios e parcerias', ab) }}
+{% macro moeda_campo(nome, rot, v, ajuda='') %}<label>{{ rot }}<input name="{{ nome }}" inputmode="decimal" value="{{ '{:,.2f}'.format(v).replace(',', 'X').replace('.', ',').replace('X', '.') if v is not none else '' }}" placeholder="0,00">{% if ajuda %}<small>{{ ajuda }}</small>{% endif %}</label>{% endmacro %}
+{% if x %}{# ---------------- cadastro ---------------- #}
+{{ voltar('/admin/convenios/' ~ aba, 'Voltar à lista') }}
+{% if x.fonte != 'manual' %}<p class="aviso">Veio de <strong>{{ x.fonte_txt }}</strong> e é atualizado a cada coleta. O que você corrigir aqui passa a valer sobre a fonte{% if x.editados %} (já corrigido: {{ x.editados|join(', ') }}){% endif %}.</p>{% endif %}
+{% if x.falta %}<p><span class="chip alerta">falta</span> {{ x.falta|join(', ') }}</p>{% elif x.id %}<p><span class="chip ok">completo</span> todos os dados exigidos pelo PNTP ({{ CV.CRITERIO[tipo] }}).</p>{% endif %}
+<form class="campos" method="post" action="/admin/convenios/salvar" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="aba" value="{{ aba }}">{% if x.id %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}
+<fieldset><legend>Identificação</legend>
+<div class="grade2"><label>Número do convênio, termo ou ajuste<input name="numero" value="{{ x.numero }}" maxlength="60" {{ 'required' if x.fonte == 'manual' }} placeholder="12/2026"></label>
+<label>Ano<input name="ano" type="number" min="1990" max="{{ hoje.year + 1 }}" value="{{ x.ano }}" required></label></div>
+<div class="grade2"><label>Modalidade<input name="modalidade" value="{{ x.modalidade }}" list="modalidades" maxlength="60" placeholder="Convênio"></label>
+<label>Situação<input name="situacao" value="{{ x.situacao }}" list="situacoes" maxlength="60" placeholder="Em execução"></label></div>
+<datalist id="modalidades">{% for m in CV.MODALIDADES %}<option>{{ m }}</option>{% endfor %}</datalist>
+<datalist id="situacoes"><option>Em execução</option><option>Vigente</option><option>Concluído</option><option>Encerrado</option><option>Rescindido</option></datalist>
+<div class="grade2"><label>{{ CV.PARTE[tipo] }}<input name="parte" value="{{ x.parte }}" maxlength="200" required></label>
+<label>CNPJ da outra parte (opcional)<input name="parte_cnpj" value="{{ x.parte_cnpj }}" maxlength="20" placeholder="00.000.000/0000-00"></label></div>
+<label>Objeto<textarea name="objeto" rows="3" maxlength="4000" required>{{ x.objeto }}</textarea></label>
+{% if tipo == 'Sem repasse' %}<label>Obrigações de cada parte<textarea name="obrigacoes" rows="4" maxlength="4000" placeholder="Município: ceder o espaço… Entidade: oferecer as oficinas…">{{ x.obrigacoes }}</textarea></label>{% else %}<input type="hidden" name="obrigacoes" value="{{ x.obrigacoes }}">{% endif %}
+<div class="grade2"><label>Início da vigência<input name="inicio" type="date" value="{{ x.inicio or '' }}"></label><label>Fim da vigência<input name="fim" type="date" value="{{ x.fim or '' }}"></label></div></fieldset>
+{% if tipo != 'Sem repasse' %}<fieldset><legend>Valores (R$)</legend><div class="grade2">
+{{ moeda_campo('valor_previsto', 'Valor total previsto', x.valor_previsto) }}{{ moeda_campo('contrapartida', 'Contrapartida do ' ~ ('município' if tipo == 'Recebido' else 'beneficiário') ~ ' (opcional)', x.contrapartida) }}
+{{ moeda_campo('valor_realizado', CV.REALIZADO[tipo], x.valor_realizado, 'Atualize conforme as parcelas forem ' ~ ('recebidas' if tipo == 'Recebido' else 'repassadas') ~ '.') }}</div></fieldset>{% endif %}
+<fieldset><legend>Inteiro teor e ato legal</legend>
+{% if x.documento %}<p>Documento atual: <a href="{{ x.documento }}">{{ 'arquivo' if x.documento_tamanho else 'link' }}</a>{% if x.documento_tamanho %} · {{ tam(x.documento_tamanho) }}{% endif %} <label class="marca"><input type="checkbox" name="remover_documento" value="1"> remover</label></p>{% endif %}
+<div class="grade2"><label>{{ 'Trocar o' if x.documento else 'Inteiro teor do' }} instrumento (arquivo)<input type="file" name="documento_arquivo"><small>{{ aceitos }}, até 40 MB.</small></label>
+<label>ou link do documento<input name="documento_link" maxlength="500" placeholder="https://…"></label></div>
+{{ escolha_ato(x.ato, tipos_leg, rotulo='Lei ou decreto que autoriza (opcional, da Legislação do portal)') }}
+<label>Página na fonte (opcional)<input name="link" value="{{ x.link }}" maxlength="500" placeholder="https://…"></label></fieldset>
+<fieldset><legend>Termos aditivos</legend>
+{% if x.aditivos %}<ul class="lic-docs-adm">{% for a in x.aditivos %}<li><span>{{ a.numero or 'Aditivo' }}{% if a.data %} de {{ a.data.strftime('%d/%m/%Y') }}{% endif %} — {{ a.descricao|truncate(140) }}{% if a.documento %} · <a href="{{ a.documento }}">documento</a>{% endif %}</span> <label class="marca"><input type="checkbox" name="remover_aditivo_{{ a.id }}" value="1"> remover</label></li>{% endfor %}</ul>{% endif %}
+<div class="grade2"><label>Número do aditivo<input name="adt_numero" maxlength="60" placeholder="1º Termo Aditivo"></label><label>Data<input name="adt_data" type="date"></label></div>
+<label>O que muda<input name="adt_descricao" maxlength="2000" placeholder="Prorroga a vigência até 31/12/2027"></label>
+<div class="grade2"><label>Documento do aditivo<input type="file" name="adt_arquivo"></label><label>ou link<input name="adt_link" maxlength="500" placeholder="https://…"></label></div>
+<small>Um aditivo por vez: salve para incluir outro.</small></fieldset>
+<label>Observação (opcional)<textarea name="obs" rows="2" maxlength="2000">{{ x.obs }}</textarea></label>
+<label class="marca"><input type="checkbox" name="publicado" value="1" {{ 'checked' if x.publicado }}> Publicar no portal</label>
+{{ acoes('Salvar', '/admin/convenios/' ~ aba) }}</form>
+{% if x.id and x.fonte == 'manual' %}<form method="post" action="/admin/convenios/apagar" class="form-apagar" onsubmit="return confirm('Apagar este convênio e os documentos guardados?')"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}"><button class="btn perigo">Apagar este convênio</button></form>{% endif %}
+{% else %}{# ---------------- lista ---------------- #}
+{{ cab(CV.TITULO[tipo] ~ ' (PNTP ' ~ CV.CRITERIO[tipo] ~ '): número/ano, ' ~ CV.PARTE[tipo].split(' (')[0].lower() ~ ', objeto, vigência, ' ~ ('obrigações' if tipo == 'Sem repasse' else 'valores') ~ ' e o inteiro teor. A página pública fica em Transparência → Convênios e parcerias.',
+       novo='/admin/convenios/novo/' ~ aba, novo_rotulo='Cadastrar', extra=[('/transparencia/convenios?unidade=' ~ tipo|urlencode ~ '&situacao=todas', 'Ver no portal')]) }}
+<p>{% if pntp.itens.disponibilidade %}<span class="chip ok">em dia</span>{% else %}<span class="chip alerta">falta</span>{% endif %} {{ pntp.motivos.disponibilidade }}.{% if n_falta %} <a href="?falta=1">Ver os {{ n_falta }} incompletos</a>{% endif %}</p>
+{% if not pntp.itens.serie %}<p><span class="chip alerta">série</span> {{ pntp.motivos.serie }}.</p>{% endif %}
+<form class="funil-adm" method="get"><label>Ano<select name="ano"><option value="">Todos</option>{% for a in anos %}<option {{ 'selected' if f.ano == a }}>{{ a }}</option>{% endfor %}</select></label>
+<label>Situação<select name="situacao"><option value="">Todas</option><option value="vigentes" {{ 'selected' if f.situacao == 'vigentes' }}>Vigentes</option><option value="encerrados" {{ 'selected' if f.situacao == 'encerrados' }}>Encerrados</option></select></label>
+<label class="marca"><input type="checkbox" name="falta" value="1" {{ 'checked' if f.falta }}> só incompletos</label><button class="btn sec">Filtrar</button></form>
+{% if itens %}<div class="tabela"><table><caption class="sr">{{ CV.TITULO[tipo] }}</caption><thead><tr><th scope="col">Número/ano</th><th scope="col">{{ CV.PARTE[tipo].split(' (')[0] }}</th><th scope="col">Objeto</th><th scope="col">Vigência</th>{% if tipo != 'Sem repasse' %}<th scope="col" class="num">Previsto</th><th scope="col" class="num">{{ CV.REALIZADO[tipo].split(' até')[0] }}</th>{% endif %}<th scope="col">Origem</th><th scope="col">Situação</th></tr></thead><tbody>
+{% for i in itens %}<tr><th scope="row"><a href="/admin/convenios/editar/{{ i.id }}">{{ i.numero or 's/nº' }}</a><br><small>{{ i.modalidade }} {{ i.ano }}</small></th><td>{{ i.parte }}</td><td>{{ i.objeto|truncate(110) }}</td>
+<td>{{ i.inicio.strftime('%d/%m/%Y') if i.inicio else '?' }} a {{ i.fim.strftime('%d/%m/%Y') if i.fim else '?' }}{% if i.vigente %} <span class="chip ok">vigente</span>{% endif %}</td>
+{% if tipo != 'Sem repasse' %}<td class="num">{{ i.valor_previsto|moeda if i.valor_previsto is not none else '—' }}</td><td class="num">{{ i.valor_realizado|moeda if i.valor_realizado is not none else '—' }}</td>{% endif %}
+<td><span class="chip">{{ i.fonte_txt }}</span>{% if not i.publicado %} <span class="chip">oculto</span>{% endif %}</td>
+<td>{% if i.falta %}<span class="chip alerta">falta {{ i.falta|join(', ') }}</span>{% else %}<span class="chip ok">completo</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}{{ vazio('Nenhum convênio ' ~ ('com esses filtros.' if f.ano or f.situacao or f.falta else 'cadastrado.'), novo='/admin/convenios/novo/' ~ aba, novo_rotulo='Cadastrar') }}{% endif %}
+<section class="cx" aria-labelledby="h-dec"><h2 id="h-dec">Ano sem convênio</h2>
+<p>Se não houve {{ CV.TITULO[tipo]|lower }} em um ano, publique a declaração de inexistência: ela cumpre o critério daquele ano.</p>
+{% if dec %}<ul>{% for a, t in dec|dictsort(reverse=true) %}<li><strong>{{ a }}</strong>: {{ t }} <form method="post" action="/admin/convenios/declarar" class="inline"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="aba" value="{{ aba }}"><input type="hidden" name="ano" value="{{ a }}"><button class="btn sec pntp-ir" name="retirar" value="1">retirar</button></form></li>{% endfor %}</ul>{% endif %}
+<form class="campos" method="post" action="/admin/convenios/declarar"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="aba" value="{{ aba }}">
+<div class="grade2"><label>Ano<select name="ano">{% for a in anos %}<option>{{ a }}</option>{% endfor %}</select></label><label>Texto (opcional)<input name="texto" maxlength="600" placeholder="Não houve {{ CV.TITULO[tipo]|lower }} no exercício."></label></div>
+{{ acoes('Publicar a declaração') }}</form></section>
+{% if sug %}<section class="cx" aria-labelledby="h-sug"><h2 id="h-sug">Na Legislação</h2><p>Leis e decretos que autorizam convênio, acordo ou parceria e ainda não estão ligados a um cadastro.</p>
+<ul class="plan-sug">{% for s in sug %}<li><strong>{{ s.tipo }}{% if s.numero %} nº {{ s.numero }}{% endif %}{% if s.ano %}/{{ s.ano }}{% endif %}</strong> — {{ s.ementa|truncate(160) }} <a class="btn sec pntp-ir" href="/admin/convenios/novo/{{ aba }}?leg={{ s.id }}">Cadastrar</a></li>{% endfor %}</ul></section>{% endif %}
+{% if tipo == 'Recebido' and exe %}<section class="cx" aria-labelledby="h-fontes"><h2 id="h-fontes">Fontes públicas (coleta diária)</h2>
+<ul>{% for nome, txt in (('convenios:transferegov', 'Transferegov — transferências especiais e fundo a fundo (sem chave)'), ('convenios:sp', 'Governo de SP — convênios com municípios (dados abertos)'), ('convenios:cgu', 'Portal da Transparência da CGU — convênios federais (com chave)')) %}{% set c = (coletas or [])|selectattr('fonte', 'equalto', nome)|first %}
+<li>{{ txt }}: {% if c %}{% if c.ok %}<span class="chip ok">ok</span>{% else %}<span class="chip alerta">falhou</span>{% endif %} {{ c.mensagem }} ({{ c.fim.strftime('%d/%m/%Y %H:%M') if c.fim else '' }}){% else %}ainda não lida{% endif %}</li>{% endfor %}</ul>
+<h3>Chave da API do Portal da Transparência (CGU)</h3>
+<p>Gratuita: peça em <a href="https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email" target="_blank" rel="noopener">portaldatransparencia.gov.br/api-de-dados/cadastrar-email</a> e cole aqui. Fica guardada cifrada e nunca é mostrada de novo.</p>
+<p>{% if cgu %}<span class="chip ok">cadastrada</span> por {{ cgu.configurada_por }} em {{ cgu.configurada_em.strftime('%d/%m/%Y') }}{% else %}<span class="chip">não cadastrada</span>{% endif %}</p>
+<form class="campos" method="post" action="/admin/convenios/cgu" autocomplete="off"><input type="hidden" name="csrf" value="{{ C }}">
+<label>{{ 'Trocar a chave' if cgu else 'Chave' }}<input name="chave" type="password" maxlength="1000" autocomplete="off"></label>
+<div class="acoes-form"><button class="btn">Salvar a chave</button>{% if cgu %}<button class="btn sec" name="remover" value="1" formnovalidate>Remover a chave</button>{% endif %}</div></form></section>{% endif %}
+{% endif %}
+{% endblock %}

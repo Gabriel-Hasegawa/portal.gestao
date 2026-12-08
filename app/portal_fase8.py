@@ -165,6 +165,14 @@ def legislacao_arquivo(request: Request, nome: str, baixar: str = ''):
         except Exception:
             e = None
         rot = e['titulo'] if e else None
+    if f and not rot:  # inteiro teor e aditivos de convênio publicado (08/12/2026)
+        try:
+            e = db.um(o['banco'], """SELECT 'Convênio ' || numero t FROM convenios WHERE documento=%s AND publicado
+                                     UNION ALL SELECT 'Aditivo do convênio ' || c.numero FROM convenio_aditivos a JOIN convenios c ON c.id=a.convenio_id
+                                     WHERE a.documento=%s AND c.publicado LIMIT 1""", (LA.PREFIXO + nome, LA.PREFIXO + nome))
+        except Exception:
+            e = None
+        rot = e['t'] if e else None
     if not rot:
         raise HTTPException(404)
     ext = nome.rsplit('.', 1)[1]

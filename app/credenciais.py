@@ -27,6 +27,9 @@ FONTES_ORGAO = {
              'explica': 'Cole o token gerado no Explorador da Graph API (botão “Generate Access Token”) junto com o ID e a chave secreta do app: o portal o torna '
                         'permanente, lista as páginas que você administra para escolher a do órgão e descobre sozinho o Instagram vinculado. Também aceita o token '
                         'da página já pronto. Usado só para mostrar no portal as últimas publicações; as miniaturas ficam no próprio portal.'},
+    'cgu': {'nome': 'Portal da Transparência da CGU (API de dados)', 'so_chave': True,
+            'explica': 'Chave gratuita da API do Portal da Transparência (portaldatransparencia.gov.br/api-de-dados/cadastrar-email). Usada só para ler os '
+                       'convênios federais do município (Convênios e parcerias → Recebidos).'},
 }
 
 class SemChave(Exception):
@@ -119,6 +122,13 @@ def _http_teste(fonte, auth):
             return r.status_code, 'id' in r.json()
         except ValueError:
             return r.status_code, False
+    if fonte == 'cgu':  # consulta mínima: uma página de convênios do município de teste
+        from .coletores.convenios import pagina_cgu
+        try:
+            st, d = pagina_cgu(auth[1], '3550308', 1)
+            return st, isinstance(d, list)
+        except Exception:
+            return 0, False
     raise ValueError('fonte sem teste previsto')
 
 def testar(fonte, quem):

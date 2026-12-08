@@ -49,6 +49,8 @@ ESQUEMA = {
                             ('link', 'Página pública do portal da Prefeitura (opcional)', 'url_opc', 'mostrada como “ver a fonte” no painel'),
                             ('nome', 'Nome da Prefeitura (opcional)', 'texto', 'como aparece no painel; o Siconfi já informa')],
     'siconfi': [_IBGE, ('rreo', 'Coletar o RREO (Anexo 14)', 'sn', 'só o Executivo publica o RREO'), ('rgf_poder', 'Poder do RGF (E ou L)', 'poder', 'E = Executivo, L = Legislativo')],
+    'convenios': [_IBGE, ('cnpj', 'CNPJ do município', 'texto', 'Administração → Dados do órgão; o fundo a fundo do Transferegov também informa'),
+                  ('sp', 'Ler os convênios do Governo de SP (dados abertos)', 'sn', 'arquivo “Convênios com Municípios” da Secretaria de Governo')],
     'tcesp': [('municipio', 'Município no portal do TCESP', 'slug', 'nome do município no endereço do TCESP'), ('anos', 'Anos fechados a buscar', 'anos', 'anos anteriores sem dado no sistema contábil')],
     'ibge': [_IBGE], 'cnes': [_IBGE], 'inep': [_IBGE], 'iegm': [_IBGE], 'mds': [_IBGE], 'pni': [_IBGE], 'painel': [_IBGE],
     'youtube': [], 'redes': [],
@@ -56,12 +58,12 @@ ESQUEMA = {
 }
 ESCOLHAS = {'financas_prefeitura': {'modo': {'auto': 'Automático', 'siconfi': 'Siconfi (Tesouro Nacional), por bimestre', 'portal': 'Portal de dados abertos da Prefeitura, mês a mês'}}}
 NOMES = {'financas_prefeitura': 'Finanças da Prefeitura (fonte pública)', 'fiorilli': 'Sistema contábil (Fiorilli)', 'govbr': 'Portal da transparência (GOVBR — TransparênciaBR)', 'financas': 'Sistema contábil — série mensal (Fiorilli)', 'pncp': 'PNCP (contratações públicas)',
-         'siconfi': 'Siconfi (Tesouro Nacional)', 'tcesp': 'TCESP — Transparência', 'ibge': 'IBGE', 'cnes': 'CNES (Ministério da Saúde)', 'inep': 'INEP',
+         'siconfi': 'Siconfi (Tesouro Nacional)', 'convenios': 'Convênios recebidos (Transferegov, CGU e Governo de SP)', 'tcesp': 'TCESP — Transparência', 'ibge': 'IBGE', 'cnes': 'CNES (Ministério da Saúde)', 'inep': 'INEP',
          'iegm': 'TCESP — IEG-M', 'mds': 'MDS', 'pni': 'Ministério da Saúde (vacinação)', 'painel': 'Cálculo do painel (dados já coletados + Siconfi)',
          'youtube': 'YouTube (transmissões)', 'redes': 'Redes sociais (últimas publicações)', 'tempo': 'Previsão do tempo (Open-Meteo)', 'portal': 'Este portal (e-SIC e Ouvidoria)', 'manual': 'Lançamento manual'}
 FORMATO = {'redes': 'JSON (Meta) e XML/Atom (feed do YouTube)', 'govbr': 'XML dentro de ZIP (exportação do portal; sem login e sem captcha)', 'inep': 'planilha (ZIP com XLSX)', 'painel': 'cálculo interno + JSON', 'portal': 'banco do próprio portal', 'manual': '—'}
 CREDENCIAL = {'iegm': 'iegm'}                          # da plataforma (console)
-CREDENCIAL_ORGAO = {'youtube': ('youtube',), 'redes': ('meta',)}  # do órgão (admin do portal); o feed do YouTube nas redes não usa chave (04/12/2026)
+CREDENCIAL_ORGAO = {'youtube': ('youtube',), 'redes': ('meta',), 'convenios': ('cgu',)}  # do órgão (admin do portal); o feed do YouTube nas redes não usa chave (04/12/2026)
 
 # Como a consulta é montada (endpoints), com o significado de cada parâmetro
 def endpoints(fonte, p):
@@ -107,6 +109,12 @@ def endpoints(fonte, p):
         return [('Extrato de entregas', 'GET', T + 'extrato_entregas', {'id_ente': ib, 'an_referencia': ano}, ''),
                 ('RREO — Anexo 14', 'GET', T + 'rreo', {'an_exercicio': '{ano}', 'nr_periodo': '{bimestre}', 'co_tipo_demonstrativo': 'RREO', 'no_anexo': 'RREO-Anexo 14', 'id_ente': ib}, ''),
                 ('RGF — Anexo 01', 'GET', T + 'rgf', {'an_exercicio': '{ano}', 'in_periodicidade': 'Q', 'nr_periodo': '{quadrimestre}', 'co_tipo_demonstrativo': 'RGF', 'co_poder': p.get('rgf_poder', 'E'), 'id_ente': ib}, '')]
+    if fonte == 'convenios':
+        TG = 'https://api.transferegov.gestao.gov.br/'
+        return [('Transferegov — fundo a fundo', 'GET', TG + 'fundoafundo/plano_acao', {'codigo_ibge_municipio_ente_recebedor_plano_acao': f'eq.{ib}'}, ''),
+                ('Transferegov — transferências especiais', 'GET', TG + 'transferenciasespeciais/plano_acao_especial', {'cnpj_beneficiario_plano_acao': 'eq.{cnpj}'}, ''),
+                ('Governo de SP — convênios com municípios (CSV)', 'GET', 'https://dadosabertos.sp.gov.br/ (Convênios com Municípios)', {}, ''),
+                ('CGU — convênios (com a chave do órgão)', 'GET', 'https://api.portaldatransparencia.gov.br/api-de-dados/convenios', {'codigoIBGE': ib, 'pagina': '{n}'}, '')]
     if fonte == 'tcesp':
         return [('Receitas do mês', 'GET', f"https://transparencia.tce.sp.gov.br/api/json/receitas/{p.get('municipio', '{municipio}')}/{{ano}}/{{mês}}", {}, '')]
     if fonte == 'ibge':

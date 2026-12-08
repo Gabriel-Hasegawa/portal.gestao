@@ -156,6 +156,11 @@ def medir(orgao, hoje, rotas=()):
         else:
             R['7.1'] = dict(_base(ctx, 'diarias-camara', 'diarias_legislativo', 'inicio'), link='/transparencia/diarias-camara')
 
+    # 5. Convênios e transferências (08/12/2026): Painel → Convênios e parcerias (recebidos também das fontes públicas)
+    from . import convenios as CV
+    for k, t in (('5.1', 'Recebido'), ('5.2', 'Concedido'), ('5.3', 'Sem repasse')):
+        R[k] = CV.pntp(b, t, hoje)
+
     # 8–9. Licitações e contratos
     R['8.1'] = _base(ctx, 'licitacoes', 'licitacoes', 'data')
     n_pncp = um("SELECT count(*) n FROM licitacoes WHERE fonte='pncp' AND link<>''")['n']

@@ -13,6 +13,9 @@ app.include_router(portal_metricas.r)  # antes da transparência: /transparencia
 from . import portal_planejamento, admin_planejamento
 app.include_router(portal_planejamento.r)  # idem: /transparencia/planejamento e a tela própria dos relatórios fiscais
 app.include_router(admin_planejamento.r)
+from . import portal_convenios, admin_convenios
+app.include_router(portal_convenios.r)
+app.include_router(admin_convenios.r)
 app.include_router(transparencia.r)
 app.include_router(admin_serie_historica.r)
 app.include_router(portal_atendimento.r)
