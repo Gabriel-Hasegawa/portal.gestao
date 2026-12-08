@@ -3531,3 +3531,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Pedido do usuário: os critérios 17.1 a 17.3 continuavam "para preencher". Agora são medidos pelo portal quando há emendas do ano em /emendas (17.1 federais; 17.2 estaduais ou municipais; 17.3 qualquer, com execução); atualidade pela data da coleta, série pelos anos anteriores. Sem emendas do ano, segue como marcação (com dica).
 - No pmbora o nó já estava atualizado (migrações 068–070), mas a última coleta do Fiorilli (13h03) foi antes; os campos novos e as emendas entram na próxima coleta (de hora em hora, 7h–19h).
 - Testes emendas_prefeitura, pntp e pntp_onde ok.
+
+## 08/12/2026 — Horário estruturado no cadastro simplificado
+- Pedido do usuário: no simplificado o horário (texto livre) aparecia como faltando e não saía no Fale conosco. Agora o simplificado tem as mesmas linhas de horário do completo (dias, início e fim) mais a observação. Unidades que já tinham só o texto: ele vale como horário da unidade (conta no 2.5 e aparece no Fale conosco, estrutura, CSV e página).
+- Testes horario_simples, portal_simples, estrutura_simples e estrutura ok.
