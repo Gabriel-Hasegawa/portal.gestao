@@ -210,6 +210,14 @@ def legislacao_tick():
     except Exception:
         traceback.print_exc()
 
+def licitacoes_docs_tick():
+    """Licitações por planilha (09/12/2026): cópia dos documentos para o repositório do portal (até 30 s a cada minuto)."""
+    try:
+        from . import licitacoes
+        licitacoes.tick(30)
+    except Exception:
+        traceback.print_exc()
+
 def concursos_tick():
     """Concursos (09/12/2026): importação do site antigo pedida no painel e cópia dos documentos (até 40 s a cada minuto)."""
     try:
@@ -285,6 +293,7 @@ def main():
         portal_antigo_tick()
         legislacao_tick()
         concursos_tick()
+        licitacoes_docs_tick()
         cameras_tick(cam)
         serie_tick(ser)
         time.sleep(60)

@@ -82,3 +82,23 @@ Concursos públicos, processos seletivos e outras seleções (PNTP 6.6 e 6.7). *
 | texto | texto do ato, quando não há documento |
 
 Mesma chave da importação "direto do site antigo" (Concursos e seleções → Importar): as duas formas se completam sem duplicar o concurso.
+
+## licitacoes.csv (Prefeitura e Câmara, 09/12/2026)
+
+Licitações dos anos que o sistema de compras ou o PNCP não entregam (ex.: exercícios antigos). **Uma linha por documento**. As linhas com o mesmo ano, número e modalidade formam uma licitação; uma linha sem link registra só a licitação. Painel → Dados antigos → Planilha (CSV), modelo `licitacoes`: simule antes de gravar.
+
+**Atenção:** ao gravar, todas as licitações já armazenadas **dos anos que estão na planilha** são descartadas, de qualquer fonte (sistema de compras, PNCP ou cadastro do painel), e substituídas pelas da planilha. Depois disso, as coletas automáticas deixam de gravar nesses anos. Os outros anos não mudam.
+
+| coluna | conteúdo |
+|---|---|
+| ano | ano do processo |
+| numero | número do processo ou da licitação (ex.: 766/2023) |
+| modalidade | ex.: Pregão Eletrônico, Dispensa, Tomada de Preço. Concurso público e processo seletivo vão no modelo concursos |
+| objeto | objeto da licitação (obrigatório na primeira linha de cada uma) |
+| situacao | ex.: Concluído, Homologado, Revogado |
+| data | dd/mm/aaaa (realização ou publicação) |
+| valor | 1.234,56 (opcional) |
+| documento_tipo | Aviso de licitação, Edital, Anexo do edital, Retificação / errata, Esclarecimento / impugnação, Ata da sessão, Adjudicação, Homologação, Ratificação, Ata de registro de preços, Contrato, Extrato do contrato, Aditivo, Revogação / anulação ou Outros |
+| documento_titulo | nome do documento |
+| documento_data | dd/mm/aaaa |
+| link | https:// do documento. Ele é copiado para o portal, e a origem fica registrada |

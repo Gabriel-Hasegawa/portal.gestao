@@ -145,6 +145,9 @@ def consulta_licitacoes(p):
     return re.sub(r'/versaojson/?.*$', '/InformacoesLicitacoes.aspx', base, flags=re.I) if '/versaojson' in base.lower() and base.startswith('https://') else ''
 
 def licitacoes(b, p, ano, hoje):
+    from .. import licitacoes as LIC
+    if ano in LIC.anos_planilha(b):  # 09/12/2026: ano substituído pela planilha importada no painel
+        return 0
     rows = _get(p, 'LicitacoesEContratos/', {'Listagem': 'Licitacoes', 'Ano': str(ano), 'Empresa': p['empresa'], 'MostraDadosConsolidado': 'False', 'ConectarExercicio': str(ano)})
     link = consulta_licitacoes(p)
     L = [{'chave': chave('lic', ano, r.get('NLICITACAO'), r.get('PROCLIC')), 'fonte': FONTE, 'ano': ano, 'numero': txt(r.get('PROCLIC'), 30),

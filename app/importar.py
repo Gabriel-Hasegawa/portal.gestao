@@ -24,7 +24,8 @@ MODELOS = {
 # Prefeitura (Fase 8): acervo de legislação anterior ao Diário eletrônico — opcional, a partir de planilha (nada de raspagem)
 MODELOS_EXECUTIVO = {'legislacao': ['tipo', 'numero', 'ano', 'data', 'ementa', 'link', 'relacoes']}
 # 09/12/2026: concursos e seleções (Prefeitura e Câmara), uma linha por ato; os documentos dos links vão para o portal
-MODELOS_COMUNS = {'concursos': ['tipo', 'numero', 'ano', 'titulo', 'situacao', 'ato_tipo', 'ato_titulo', 'ato_data', 'link', 'texto']}
+MODELOS_COMUNS = {'licitacoes': ['ano', 'numero', 'modalidade', 'objeto', 'situacao', 'data', 'valor', 'documento_tipo', 'documento_titulo', 'documento_data', 'link'],
+                  'concursos': ['tipo', 'numero', 'ano', 'titulo', 'situacao', 'ato_tipo', 'ato_titulo', 'ato_data', 'link', 'texto']}
 MODELOS_TODOS = {**MODELOS, **MODELOS_EXECUTIVO, **MODELOS_COMUNS}
 
 def modelos_do(tipo):
@@ -41,6 +42,11 @@ DESCRICAO = {
     'diarias': 'valor com vírgula decimal; inicio e fim dd/mm/aaaa',
     'legislacao': 'numero com algarismos e letras (ex.: 1234, 12A ou 12-A); tipo: Lei, Lei Complementar, Decreto, Decreto Legislativo, Portaria ou Resolução; data dd/mm/aaaa (ou vazia); link https:// do texto oficial; relacoes: revoga:Lei 3/2001|altera:Lei 5/2002 (atos já importados ou de linhas anteriores)',
 }
+DESCRICAO['licitacoes'] = ('uma linha por documento (ou só a licitação, sem link); as linhas com o mesmo ano, numero e modalidade formam uma licitação; '
+                           'ao gravar, as licitações já armazenadas dos anos da planilha (de qualquer fonte) são descartadas e substituídas, e as coletas '
+                           'automáticas deixam de gravar esses anos; data e documento_data dd/mm/aaaa; valor 1.234,56; documento_tipo: Aviso de licitação, Edital, '
+                           'Anexo do edital, Retificação / errata, Esclarecimento / impugnação, Ata da sessão, Adjudicação, Homologação, Ratificação, '
+                           'Ata de registro de preços, Contrato, Extrato do contrato, Aditivo, Revogação / anulação ou Outros; link https:// (copiado para o portal)')
 DESCRICAO['concursos'] = ('uma linha por ato (edital, retificação, gabarito, resultado, convocação...); as linhas do mesmo tipo/numero/ano formam um concurso; '
                           'tipo: Concurso público, Processo seletivo ou Outra seleção pública; situacao (opcional): Em andamento, Homologado, Encerrado, Suspenso, Anulado ou Revogado; '
                           'ato_tipo (opcional, deduzido do título): Edital de abertura, Retificação, Inscrições, Convocação para provas, Gabarito, Resultado e classificação, Homologação, '
@@ -78,9 +84,16 @@ def importar(banco, modelo, dados: bytes, simular=True, quem='linha de comando',
         return _registrar(banco, modelo, arquivo, 0, 0, [{'linha': 0, 'erro': 'arquivo não está em UTF-8'}], simular, quem)
     if linhas and set(cols) - set(linhas[0].keys()):
         return _registrar(banco, modelo, arquivo, len(linhas), 0, [{'linha': 1, 'erro': f'cabeçalho deve ter as colunas: {";".join(cols)}'}], simular, quem)
+    descarte = {}
     try:
         with db.conn(banco) as c:
             with c.transaction():
+                if modelo == 'licitacoes':  # 09/12/2026: a planilha substitui o que havia nos anos dela
+                    anos = sorted({int(l['ano'].strip()) for l in linhas if str(l.get('ano') or '').strip().isdigit()})
+                    if anos:
+                        arqs = [r['url'] for r in c.execute("SELECT a.url FROM licitacao_anexos a JOIN licitacoes l ON l.id=a.licitacao_id WHERE l.ano = ANY(%s)", (anos,)).fetchall()]
+                        n = c.execute('DELETE FROM licitacoes WHERE ano = ANY(%s)', (anos,)).rowcount
+                        descarte = {'anos': anos, 'registros': n, 'arquivos': arqs}
                 for i, l in enumerate(linhas, start=2):
                     l = {k: (v or '').strip() for k, v in l.items() if k}
                     try:
@@ -95,7 +108,10 @@ def importar(banco, modelo, dados: bytes, simular=True, quem='linha de comando',
                     raise _Simulacao()
     except _Simulacao:
         pass
-    return _registrar(banco, modelo, arquivo, len(linhas), 0 if (simular or erros) else n_ok, erros, simular, quem, validas=n_ok)
+    rel = _registrar(banco, modelo, arquivo, len(linhas), 0 if (simular or erros) else n_ok, erros, simular, quem, validas=n_ok)
+    if descarte:
+        rel['descarte'] = descarte
+    return rel
 
 def _registrar(banco, modelo, arquivo, n, gravadas, erros, simular, quem, validas=0):
     db.exe(banco, 'INSERT INTO importacoes (modelo, arquivo, linhas, gravadas, erros, simulacao, quem) VALUES (%s,%s,%s,%s,%s,%s,%s)',
@@ -151,6 +167,48 @@ def _legislacao(c, l):
         if not d:
             raise ValueError(f'ato citado "{alvo.strip()}" não está na lista (coloque-o em linha anterior)')
         c.execute('INSERT INTO legislacao_relacoes (origem_id, destino_id, tipo) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING', (novo['id'], d['id'], t.strip()))
+
+def _valor(s):
+    s = (s or '').strip()
+    if not s:
+        return None
+    if not re.match(r'^-?[\d.]*\d(,\d{1,2})?$', s):
+        raise ValueError(f'valor inválido "{s}" (use 1.234,56)')
+    return float(s.replace('.', '').replace(',', '.'))
+
+
+def _licitacao(c, l):
+    """Uma linha = um documento de uma licitação, ou só a licitação (09/12/2026). Grava como cadastro do painel (fonte manual)."""
+    from . import concursos as CC, legis_arquivos as LA, licitacoes as LI
+    ano = _int(l.get('ano', ''), 'ano')
+    if not 1990 <= ano <= date.today().year + 1:
+        raise ValueError(f'ano fora do intervalo: {ano}')
+    num, mod = l.get('numero', '')[:30], l.get('modalidade', '')[:60]
+    if not num or not mod:
+        raise ValueError('numero e modalidade são obrigatórios')
+    if re.search(r'concurso p|seletiv', CC.sem_acento(mod)):
+        raise ValueError('concurso público e processo seletivo vão no modelo concursos')
+    dt = _data(l['data']) if l.get('data') else None
+    valor = _valor(l.get('valor'))
+    tipo = l.get('documento_tipo', '')
+    if tipo:
+        tipo = next((t for t in LI.TIPOS_ANEXO if CC.sem_acento(t) == CC.sem_acento(tipo)), None)
+        if not tipo:
+            raise ValueError(f'documento_tipo desconhecido: {l["documento_tipo"]}')
+    link = LA.validar_link(l['link']) if l.get('link') else ''
+    ddoc = _data(l['documento_data']) if l.get('documento_data') else dt
+    chave = 'plan:' + re.sub(r'[^a-z0-9/]+', '-', CC.sem_acento(f'{ano}:{mod}:{num}'))[:200]
+    x = _um(c, 'SELECT id FROM licitacoes WHERE chave=%s', (chave,))
+    if not x:
+        if not l.get('objeto'):
+            raise ValueError('objeto vazio (obrigatório na primeira linha de cada licitação)')
+        x = _um(c, """INSERT INTO licitacoes (chave, fonte, ano, numero, modalidade, objeto, situacao, data, valor, link, criado_por, atualizado_em)
+                      VALUES (%s,'manual',%s,%s,%s,%s,%s,%s,%s,'','planilha',now()) RETURNING id""",
+                (chave, ano, num, mod, l['objeto'][:800], l.get('situacao', '')[:60], dt, valor))
+    if link and not _um(c, 'SELECT 1 x FROM licitacao_anexos WHERE licitacao_id=%s AND origem_url=%s', (x['id'], link)):
+        c.execute("""INSERT INTO licitacao_anexos (licitacao_id, tipo, titulo, url, data, criado_por, origem_url, baixar)
+                     VALUES (%s,%s,%s,%s,%s,'planilha',%s,TRUE)""", (x['id'], tipo or 'Outros', l.get('documento_titulo', '')[:300], link, ddoc, link))
+
 
 def _concurso(c, l):
     """Uma linha = um ato de um concurso (09/12/2026). Mesma chave da importação do site antigo: tipo:numero/ano."""
@@ -215,6 +273,8 @@ def _linha(c, modelo, l):
         return _legislacao(c, l)
     if modelo == 'concursos':
         return _concurso(c, l)
+    if modelo == 'licitacoes':
+        return _licitacao(c, l)
     if modelo == 'legislaturas':
         if not re.match(r'^\d{4}\s*[–-]\s*\d{4}$', l['anos']):
             raise ValueError('anos no formato 2021–2024')

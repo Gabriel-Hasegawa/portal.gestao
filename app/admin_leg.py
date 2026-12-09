@@ -881,6 +881,16 @@ async def importar_post(request: Request):
         rel['fila_docs'] = LA.marcar_externos(b)
         rel['baixados'], rel['falhas_docs'] = await run_in_threadpool(LA.processar, request.state.orgao, 40)
         rel['resta_docs'] = LA.pendentes(b)
+    if f['modelo'] == 'licitacoes' and rel['gravadas'] and not rel['simulacao']:
+        from . import licitacoes as LIC, legis_arquivos as LA  # 09/12/2026: anos substituídos; documentos para o portal
+        d = rel.get('descarte') or {}
+        LIC.marcar_anos_planilha(b, d.get('anos') or [])
+        for u_ in d.get('arquivos') or []:
+            if LA.local(u_):
+                LA.apagar(request.state.orgao, u_)
+        rel['fila_docs'] = LIC.pendentes(b)
+        rel['baixados'], rel['falhas_docs'] = await run_in_threadpool(LIC.processar, request.state.orgao, 40)
+        rel['resta_docs'] = LIC.pendentes(b)
     if f['modelo'] == 'concursos' and rel['gravadas'] and not rel['simulacao']:
         from . import concursos as CC  # 09/12/2026: documentos dos links vão para o repositório do portal
         rel['fila_docs'] = db.um(b, 'SELECT count(*) n FROM concurso_atos WHERE baixar')['n']

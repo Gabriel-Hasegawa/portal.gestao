@@ -105,3 +105,59 @@ def anexos(banco, lid, tipo='licitacao'):
     t = 'contrato' if tipo == 'contrato' else 'licitacao'
     xs = db.todos(banco, f'SELECT * FROM {t}_anexos WHERE {t}_id=%s', (lid,))
     return sorted(xs, key=lambda x: (ordem.get(x['tipo'], 99), x['data'] or date.min, x['id']))
+
+
+
+# ---- 09/12/2026: licitações por planilha (Dados antigos → Planilha, modelo licitacoes) ----
+CHAVE_ANOS_PLANILHA = 'licitacoes_anos_planilha'
+TENTATIVAS = 3
+
+
+def anos_planilha(b):
+    """Anos substituídos pela planilha: as coletas automáticas (sistema de compras e PNCP) não gravam mais nesses anos."""
+    try:
+        return {int(a) for a in (db.cfg(b, CHAVE_ANOS_PLANILHA, []) or [])}
+    except Exception:
+        return set()
+
+
+def marcar_anos_planilha(b, anos):
+    db.set_cfg(b, CHAVE_ANOS_PLANILHA, sorted(anos_planilha(b) | {int(a) for a in anos}))
+
+
+def pendentes(b):
+    return db.um(b, 'SELECT count(*) n FROM licitacao_anexos WHERE baixar')['n']
+
+
+def processar(o, segundos=30):
+    """Copia para o repositório do portal os documentos das licitações importadas que ainda são link externo."""
+    import time
+    from . import legis_arquivos as LA, concursos as CC
+    b = o['banco']; fim = time.monotonic() + segundos; ok = falhas = 0
+    while time.monotonic() < fim:
+        x = db.um(b, 'SELECT id, url, baixar_tentativas FROM licitacao_anexos WHERE baixar ORDER BY baixar_tentativas, id LIMIT 1')
+        if not x:
+            break
+        if not x['url'].startswith('https://'):
+            db.exe(b, 'UPDATE licitacao_anexos SET baixar=FALSE WHERE id=%s', (x['id'],)); continue
+        time.sleep(CC.PAUSA)
+        try:
+            url, tam = LA.guardar(o, CC.baixar(x['url']))
+            db.exe(b, "UPDATE licitacao_anexos SET url=%s, tamanho=%s, baixar=FALSE, baixar_erro='' WHERE id=%s", (url, tam, x['id']))
+            ok += 1
+        except Exception as e:
+            t = x['baixar_tentativas'] + 1
+            msg = str(e) if isinstance(e, ValueError) else f'falha de conexão ({type(e).__name__})'
+            db.exe(b, 'UPDATE licitacao_anexos SET baixar_tentativas=%s, baixar=%s, baixar_erro=%s WHERE id=%s', (t, t < TENTATIVAS, msg[:200], x['id']))
+            falhas += 1
+    return ok, falhas
+
+
+def tick(segundos=30):
+    from . import orgaos
+    for o in orgaos.todos():
+        try:
+            if pendentes(o['banco']):
+                processar(o, segundos)
+        except Exception:
+            pass

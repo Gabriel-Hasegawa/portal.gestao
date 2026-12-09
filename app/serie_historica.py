@@ -180,7 +180,7 @@ def c_contratacao_direta(b, ano, hoje):
     return [_L(0, (_f(t['vd']) or 0) / float(t['v']) * 100, t['qd'], origem='Contratos por dispensa ou inexigibilidade ÷ total contratado')]
 
 def c_licitacoes(b, ano, hoje):
-    f = _fonte_pref(b, 'licitacoes', ano, ('fiorilli', 'govbr', 'pncp'))
+    f = _fonte_pref(b, 'licitacoes', ano, ('fiorilli', 'govbr', 'pncp', 'manual'))
     if not f:
         return None
     o = f'Licitações — pela data do processo (fonte: {f})'
