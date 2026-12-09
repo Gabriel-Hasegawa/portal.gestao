@@ -3574,3 +3574,9 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Informações classificadas por ano: a declaração de inexistência agora é por ano (cfg atendimento.classificadas_decl), com o botão "O rol está em dia". No portal, /e-sic/informacoes-classificadas ganhou um filtro de ano e mostra a declaração do órgão e o aviso de que não houve desclassificação no período. O CSV é por ano. Cadastrar uma classificada retira a declaração dos anos em que ela vale. A declaração antiga ("desde") continua valendo até a primeira declaração por ano.
 - PNTP 12.8/12.9: disponibilidade = rol ou declaração do ano; atualidade = conferido ou alterado em até 30 dias; série = três anos anteriores com rol ou declaração.
 - Testes ok: teste_sic (novo), teste_atendimento (ajustado), teste_pntp, teste_pntp_onde, teste_pntp_explica, teste_ato_busca, teste_painel_admin, teste_mapa_site e teste_pessoal_diarias.
+
+## 09/12/2026 — Emendas parlamentares: exercícios anteriores e filtros (PNTP 17)
+- Análise a pedido do usuário: o portal de Borá tinha só as emendas de 2026, porque a coleta lia apenas o exercício corrente e só as emendas com ANO igual ao exercício. A API da Fiorilli tem emendas de 2023, 2024 e 2025 (federais e estaduais). Emendas antigas ainda em execução reaparecem nos exercícios seguintes.
+- Coleta (fiorilli.emendas): na Prefeitura, lê o exercício corrente e os três anteriores. Cada emenda leva o próprio ano (F5/2024) e fica com os dados do exercício mais recente em que aparece. Os empenhos só são lidos quando há emenda de vereador do exercício. Na Câmara, nada mudou.
+- /emendas: filtros de ano e esfera, totais do filtro e aviso quando o filtro não tem resultado.
+- Testes ok: teste_emendas_prefeitura (ampliado), teste_pntp, teste_legislativo, teste_mapa_site e teste_painel_admin.
