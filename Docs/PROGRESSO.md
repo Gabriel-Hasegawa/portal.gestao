@@ -3658,3 +3658,10 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Documentos: copiados para o repositório do portal (migração 077, fila em licitacao_anexos e tick no worker). A série histórica passa a usar a fonte 'manual' quando é a única do ano.
 - Planilha de Borá gerada a partir do site antigo (2018 a 2024), entregue ao usuário para importar no nó.
 - Testes ok: teste_importar_licitacoes (novo), teste_importar_concursos, teste_licitacoes_manual, teste_concursos, teste_serie_historica, teste_painel_admin e teste_portal_simples. teste_fase8 mantém as 8 falhas de legislação que já existiam.
+
+## 09/12/2026 — PNTP 8.2 a 8.5 pelos documentos das licitações
+- Pedido do usuário: o 8.2 (íntegra do edital) não subiu depois de importar a planilha de licitações no pmbora.
+- Causas: (1) 8.2 a 8.5 eram só dica pelos links do PNCP; (2) no pmbora as fontes por modalidade publicam só o PNCP, então as licitações importadas (fonte manual) não aparecem no portal.
+- Agora licitacoes.pntp() mede 8.2 (edital ou link do PNCP), 8.3 (documentos das fases), 8.4 (dispensa/inexigibilidade) e 8.5 (ata de registro de preços) nas licitações publicadas, com série histórica e atualidade, e avisa quantas com documentos estão fora das fontes publicadas.
+- A gravação da planilha passa a marcar "Cadastro no painel" em todas as modalidades quando o órgão já tinha escolhido as fontes.
+- Testes ok: teste_importar_licitacoes, teste_pntp, teste_licitacoes_manual, teste_painel_admin e teste_portal_simples.
