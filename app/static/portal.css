@@ -1221,3 +1221,9 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 
 /* 07/12/2026: sem foto, o círculo do organograma e o cartão mostram o ícone do tema da unidade */
 .org-foto.vazio{background:var(--cor-clara);color:var(--cor)}.un-thumb-ic{display:flex;color:var(--cor)}
+
+/* 09/12/2026: tabela compacta (colunas agrupadas) sem barra de rolagem; no celular, uma ficha por linha */
+.tabela.compacta{overflow-x:visible}.tabela.compacta table{width:100%;table-layout:auto}.tabela.compacta td{overflow-wrap:anywhere;vertical-align:top}.tabela.compacta td small{color:var(--sub)}
+@media (max-width:640px){.tabela.compacta thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.tabela.compacta tr{display:block;padding:10px 12px;border-bottom:1px solid var(--bd)}
+.tabela.compacta td{display:block;border:0;padding:2px 0;text-align:left}.tabela.compacta td::before{content:attr(data-rotulo);display:block;font-size:var(--fs-etq);text-transform:uppercase;color:var(--sub);letter-spacing:.04em}}
+.valores-diarias .tabela{margin:8px 0}

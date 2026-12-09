@@ -73,7 +73,12 @@ BASES = {
                                                        ('quantidade', 'Diárias', 'n'), ('finalidade', 'Motivo', 't'), ('motivo', 'Histórico', 't'), ('valor', 'Valor', 'm')],
         mes='data', unidade='unidade', credor='favorecido', credor_rotulo='Favorecido', texto=['favorecido', 'motivo', 'cargo', 'destino', 'finalidade'], totais=['valor'],
         # 09/12/2026 (PNTP 7.1): quantidade, período, destino e motivo lidos do histórico ou completados no painel
-        nota='Quantidade, período, destino e motivo: lidos do histórico de cada pagamento no sistema contábil ou completados pela Prefeitura. Valor de cada diária: Transparência → Valores das diárias.'),
+        nota='Quantidade, período, destino e motivo: lidos do histórico de cada pagamento no sistema contábil ou completados pela Prefeitura.',
+        # 09/12/2026: na tela, colunas agrupadas (sem barra de rolagem); o CSV e o JSON trazem todas as colunas separadas
+        compacta=[('Pagamento', [('data', 'd', ''), ('empenho', 't', 'Empenho ')]), ('Favorecido', [('favorecido', 't', ''), ('cargo', 't', ''), ('unidade', 't', '')]),
+                  ('Período', [('saida', 'd', ''), ('retorno', 'd', 'até '), ('quantidade', 'n', 'Diárias: ')]),
+                  ('Destino e motivo', [('destino', 't', ''), ('finalidade', 't', ''), ('motivo', 't', 'Histórico: ')]), ('Valor', [('valor', 'm', '')])],
+        valores_diarias=True),
     'transferencias': dict(titulo='Repasses e transferências', icone='integ', desc='Repasses entre órgãos (ex.: duodécimo da Câmara).', tipos=('executivo', 'legislativo'),
         legal=f'{LRF}, art. 48-A, I; Constituição, art. 168 (duodécimo).', fontes={'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema contábil da Prefeitura (Fiorilli)'}, coletas=['fiorilli:transferencias', 'govbr:transferencias'],
         ordem='data DESC NULLS LAST, id DESC', colunas=[('data', 'Data', 'd'), ('mes', 'Mês', 'mes'), ('pagadora', 'Pagadora', 't'), ('recebedora', 'Recebedora', 't'),
@@ -93,7 +98,8 @@ BASES = {
         legal=f'PNTP 2026, critério 20.10; {LAI}, art. 8º; Constituição, art. 37, caput (publicidade).', fontes={'cadastro': 'Secretaria da Câmara (cadastro ou planilha importada)'}, coletas=[],
         ordem='inicio DESC NULLS LAST, id DESC', colunas=[('inicio', 'Início', 'd'), ('fim', 'Fim', 'd'), ('beneficiario', 'Beneficiário', 't'), ('cargo', 'Cargo', 't'), ('destino', 'Destino', 't'),
                                                          ('motivo', 'Motivo', 't'), ('valor', 'Valor', 'm')],
-        mes='inicio', unidade='cargo', unidade_rotulo='Cargo', credor='beneficiario', credor_rotulo='Beneficiário', texto=['beneficiario', 'destino', 'motivo'], totais=['valor']),
+        mes='inicio', unidade='cargo', unidade_rotulo='Cargo', credor='beneficiario', credor_rotulo='Beneficiário', texto=['beneficiario', 'destino', 'motivo'], totais=['valor'],
+        valores_diarias=True),
     # 08/12/2026 (PNTP 5.1 a 5.3): cadastro em Painel → Convênios e parcerias; os recebidos também das fontes públicas
     'convenios': dict(titulo='Convênios e parcerias', icone='integ', desc='Convênios e transferências recebidos, parcerias concedidas e acordos sem repasse de recursos, com o inteiro teor e os aditivos.',
         tipos=('executivo', 'legislativo'), tabela='convenios',
@@ -421,7 +427,13 @@ def pagina(request: Request, nome: str, pagina: int = 1):
     qs = urlencode({k: v for k, v in request.query_params.items() if k != 'pagina' and v})
     qs_sit = urlencode({k: v for k, v in request.query_params.items() if k not in ('pagina', 'situacao') and v})
     decl = PS.declaracao(o['banco'], b['declaracao'], f['ano'] or config.hoje().year) if b.get('declaracao') and not n else ''
-    return templates.TemplateResponse(request, 'portal/base_dados.html', dict(ctx, nome=nome, b=b, linhas=linhas, n=n, tot=tot or {}, f=f, anos=anos, uni=uni, decl=decl,
+    vd = None
+    if b.get('valores_diarias'):  # 09/12/2026 (PNTP 7.2): a tabela de valores aparece antes da relação das diárias pagas
+        from . import diarias as DI
+        xs = DI.tabelas(o['banco'])
+        hj = config.hoje()
+        vd = (next((x for x in xs if DI.cobre_ano([x], f['ano'])), None) if f['ano'] and f['ano'] != hj.year else None) or DI.vigente_em(xs, hj) or (xs[0] if xs else None)
+    return templates.TemplateResponse(request, 'portal/base_dados.html', dict(ctx, nome=nome, b=b, linhas=linhas, n=n, tot=tot or {}, f=f, anos=anos, uni=uni, decl=decl, vd=vd, hoje_d=config.hoje(),
         pagina=pagina, paginas=max(1, -(-n // POR_PAGINA)), qs=qs, qs_sit=qs_sit, sit_filtro=(b.get('situacao_filtro') or {}).get('opcoes', {}), st=situacao(o, b), meses=MESES, legal_txt=b['legal']))
 
 @r.get('/dados-abertos')

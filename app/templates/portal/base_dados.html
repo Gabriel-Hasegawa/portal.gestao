@@ -10,6 +10,15 @@
 {% if st.falhou %}<p class="nota" role="note">A última tentativa de coleta ({{ st.falhou.inicio|br }}) falhou. Os dados abaixo são da última coleta válida{% if st.atualizado %}, de {{ st.atualizado|br }}{% endif %}.</p>{% endif %}
 {% if b.nota %}<p class="legal" style="margin-top:6px">{{ b.nota }}</p>{% endif %}
 {% if b.relacionados %}<p style="margin-top:6px">Veja também: {% for h, t in b.relacionados %}<a href="{{ h }}">{{ t }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+{% if b.valores_diarias %}<section class="cx valores-diarias" aria-labelledby="h-vd"><h2 id="h-vd">Valores das diárias</h2>
+{% if vd %}<p>Tabela {% if vd.inicio <= hoje_d and (not vd.fim or vd.fim >= hoje_d) %}vigente{% else %}que valeu{% endif %} de {{ vd.inicio|br }} {% if vd.fim %}a {{ vd.fim|br }}{% else %}até hoje{% endif %}{% if vd.norma_txt %}, fixada por {% if vd.ato %}<a href="/legislacao/{{ vd.ato.id }}">{{ vd.norma_txt }}</a>{% else %}{{ vd.norma_txt }}{% endif %}{% endif %}.</p>
+{% if vd.simples %}<div class="tabela"><table><caption class="sr">{{ vd.simples_titulo or 'Valores das diárias' }}</caption><thead><tr><th scope="col">Local ou distância de deslocamento</th><th scope="col" class="num">{{ vd.simples_col1 }}</th><th scope="col" class="num">{{ vd.simples_col2 }}</th></tr></thead>
+<tbody>{% for v in vd.simples %}<tr><td>{{ v.descricao }}</td><td class="num">{{ v.valor1|moeda if v.valor1 is not none else '—' }}</td><td class="num">{{ v.valor2|moeda if v.valor2 is not none else '—' }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="tabela"><table><caption class="sr">Valores das diárias</caption><thead><tr><th scope="col">Cargo ou categoria</th><th scope="col" class="num">Dentro do Estado</th><th scope="col" class="num">Fora do Estado</th><th scope="col" class="num">Fora do país</th></tr></thead>
+<tbody>{% for v in vd.valores %}<tr><td>{{ v.categoria }}</td><td class="num">{{ v.dentro_estado|moeda if v.dentro_estado is not none else '—' }}</td><td class="num">{{ v.fora_estado|moeda if v.fora_estado is not none else '—' }}</td><td class="num">{{ v.fora_pais|moeda if v.fora_pais is not none else 'não previsto' }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<p class="legal"><a href="/transparencia/diarias-valores">Tabela completa, norma e tabelas de outros períodos</a></p>
+{% else %}<p>A tabela de valores das diárias ainda não foi publicada. <a href="/transparencia/diarias-valores">Valores das diárias</a></p>{% endif %}</section>
+<h2>Diárias pagas</h2>{% endif %}
 
 <form class="filtros" method="get" action="/transparencia/{{ nome }}" role="search" aria-label="Filtrar {{ b.titulo }}">
 {% if anos %}<label>Ano<select name="ano"><option value="">Todos</option>{% for a in anos %}<option value="{{ a }}" {{ 'selected' if f.ano == a }}>{{ a }}</option>{% endfor %}</select></label>{% endif %}
@@ -24,7 +33,12 @@
 <div class="cab" style="margin:16px 0 10px"><p style="margin:0" role="status"><strong>{{ '{:,}'.format(n).replace(',', '.') }}</strong> {{ b.situacao_filtro.contagem.get(f.situacao, 'registro(s)') if b.situacao_filtro else 'registro(s)' }}{% for c in b.totais %}{% if tot[c] is not none %} · {{ (b.colunas|selectattr(0, 'equalto', c)|first)[1] }}: <strong>{{ tot[c]|moeda }}</strong>{% endif %}{% endfor %}</p>
 <span class="botoes"><a class="btn sec" href="/transparencia/{{ nome }}.csv{{ '?' ~ qs if qs }}" download>Baixar CSV</a><a class="btn sec" href="/transparencia/{{ nome }}.json{{ '?' ~ qs if qs }}">Baixar JSON</a></span></div>
 
-{% if linhas %}
+{% if linhas and b.compacta %}
+<div class="tabela compacta"><table><caption class="sr">{{ b.titulo }}{% if f.ano %} de {{ f.ano }}{% endif %}, página {{ pagina }} de {{ paginas }}</caption>
+<thead><tr>{% for rot, cs in b.compacta %}<th scope="col"{% if cs[0][1] in ('m', 'n') %} class="num"{% endif %}>{{ rot }}</th>{% endfor %}</tr></thead>
+<tbody>{% for l in linhas %}<tr>{% for rot, cs in b.compacta %}<td data-rotulo="{{ rot }}"{% if cs[0][1] in ('m', 'n') %} class="num"{% endif %}>{% for c, fmt, pre in cs %}{% set v = l[c] %}{% if v is not none and v != '' %}{% if loop.first %}{{ pre }}{{ celula(v, fmt, l) }}{% else %}<br><small>{{ pre }}{{ celula(v, fmt, l) }}</small>{% endif %}{% elif loop.first %}—{% endif %}{% endfor %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+{% if paginas > 1 %}<nav class="paginacao" aria-label="Páginas">{% if pagina > 1 %}<a class="btn sec" href="?{{ qs ~ '&' if qs }}pagina={{ pagina - 1 }}" rel="prev">‹ Anterior</a>{% endif %}<span>Página {{ pagina }} de {{ paginas }}</span>{% if pagina < paginas %}<a class="btn sec" href="?{{ qs ~ '&' if qs }}pagina={{ pagina + 1 }}" rel="next">Próxima ›</a>{% endif %}</nav>{% endif %}
+{% elif linhas %}
 <div class="tabela"><table><caption class="sr">{{ b.titulo }}{% if f.ano %} de {{ f.ano }}{% endif %}, página {{ pagina }} de {{ paginas }}</caption>
 <thead><tr>{% for c in b.colunas %}<th scope="col"{% if c[2] in ('m', 'n') %} class="num"{% endif %}>{{ c[1] }}</th>{% endfor %}</tr></thead>
 <tbody>{% for l in linhas %}<tr>{% for c in b.colunas %}<td{% if c[2] in ('m', 'n') %} class="num"{% endif %}>{{ celula(l[c[0]], c[2], l) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
