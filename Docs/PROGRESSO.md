@@ -3609,3 +3609,13 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - PNTP 6.6 e 6.7 automáticos.
 - teste_pntp: o exemplo de marcação manual passou do 6.6 (agora automático) para o 9.3.
 - Testes ok: teste_concursos (novo), teste_pntp, teste_pntp_onde, teste_pntp_explica, teste_painel_admin, teste_mapa_site, teste_estrutura, teste_renuncias, teste_pessoal_diarias, teste_legislacao_cadastro, teste_legislativo e teste_ato_busca.
+
+## 09/12/2026 — Cartões de "Publicações oficiais" na página inicial
+- Pedido do usuário: o cartão de Concursos entra no lugar de Comunicados na Prefeitura, e o órgão escolhe no painel quais cartões aparecem, até 4.
+- app/pub_cartoes.py: cartões possíveis (Comunicados, Concursos e seleções, Contas públicas, Licitações, Legislação), guardados em cfg 'home_publicacoes'.
+  - Padrão da Prefeitura: Concursos, Contas, Licitações e Legislação.
+  - Padrão da Câmara: Comunicados, Contas, Licitações e Legislação.
+- Painel → Página inicial: seção "Cartões de Publicações oficiais" com 4 posições, mais o botão "Voltar ao padrão" (POST /admin/pagina-inicial/publicacoes, perfil config).
+- O cartão de Concursos traz quantos estão em andamento e o filtro de tipo.
+- teste_diario_fontes passou a fixar o cartão de Comunicados antes de conferi-lo.
+- Testes ok: teste_pub_cartoes (novo), teste_diario_fontes, teste_ajustes_portal, teste_portal_simples, teste_painel_admin, teste_mapa_site, teste_estrutura e teste_concursos.
