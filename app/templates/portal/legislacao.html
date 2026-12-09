@@ -3,7 +3,7 @@
 {% block conteudo %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><span aria-current="page">Legislação</span></nav>
 <h1>Legislação municipal</h1>
-<p class="intro" style="margin-bottom:6px">{% if externo %}Leis, decretos e demais atos publicados no Diário Oficial da {{ externo.nome }}, lidos pela API pública da Prefeitura.{% else %}Leis, leis complementares, decretos, portarias e resoluções publicados no Diário Oficial. Cada ato publicado entra sozinho nesta lista.{% endif %}</p>
+<p class="intro" style="margin-bottom:6px">{% if camara %}Resoluções, decretos legislativos, portarias e demais atos da Câmara{% if tipos_pref %}; da base da {{ camara.pm_nome or 'Prefeitura' }}, os atos do tipo {{ tipos_pref|join(', ') }}, lidos pela API pública da Prefeitura{% endif %}.{% else %}Leis, leis complementares, decretos, portarias e resoluções publicados no Diário Oficial. Cada ato publicado entra sozinho nesta lista.{% endif %}</p>
 <p class="legal legal-topo"><strong>Base legal:</strong> {{ legal_txt }}</p>
 {% if falhou %}<p class="nota" role="note">Não foi possível consultar a legislação da Prefeitura agora. Tente de novo em alguns minutos.</p>{% endif %}
 <form class="filtros" method="get" action="/legislacao" role="search" aria-label="Filtrar legislação">
@@ -13,9 +13,9 @@
 <label>Número ou assunto<input name="q" type="search" value="{{ f.q }}"></label>
 <span class="botoes"><button class="btn" type="submit">Filtrar</button><a class="btn sec" href="/legislacao">Limpar</a></span></form>
 <div class="cab" style="margin:16px 0 8px"><p style="margin:0" role="status"><strong>{{ itens|length }}</strong> ato(s)</p>
-<span class="botoes">{% if not externo %}<a class="btn sec" href="/legislacao.csv" download>Baixar CSV</a><a class="btn sec" href="/legislacao.json">JSON</a>{% endif %}{% if acervo %}<a class="btn sec" href="{{ acervo }}">Acervo anterior ao Diário eletrônico</a>{% endif %}</span></div>
+<span class="botoes"><a class="btn sec" href="/legislacao.csv" download>Baixar CSV{% if camara %} (atos da Câmara){% endif %}</a><a class="btn sec" href="/legislacao.json">JSON</a>{% if acervo %}<a class="btn sec" href="{{ acervo }}">Acervo anterior ao Diário eletrônico</a>{% endif %}</span></div>
 {% if itens %}<div class="tabela"><table><caption class="sr">Atos da legislação municipal</caption><thead><tr><th scope="col">Ato</th><th scope="col">Ementa</th><th scope="col">Data</th><th scope="col">Situação</th><th scope="col">Publicação</th></tr></thead><tbody>
-{% for x in itens %}<tr><th scope="row">{% if externo %}{{ rotulo(x) }}{% else %}<a href="/legislacao/{{ x.id }}">{{ rotulo(x) }}</a>{% endif %}</th><td>{{ x.ementa }}</td><td>{{ x.data|br if x.data }}</td><td><span class="chip {{ 'ok' if x.situacao == 'vigente' else 'erro' if x.situacao == 'revogada' else 'alerta' }}">{{ x.situacao }}</span></td>
-<td>{% if x.edicao %}{% if externo %}Diário nº {{ x.edicao }}{% else %}<a href="{{ x.pdf_url }}">Diário nº {{ x.edicao }}{% if x.pagina %}, p. {{ x.pagina }}{% endif %}</a>{% endif %}{% else %}acervo importado{% endif %}</td></tr>{% endfor %}
-</tbody></table></div>{% else %}<p class="vazio">Nenhum ato {{ 'com esses filtros' if f.tipo or f.situacao or f.ano or f.q else 'publicado no Diário Oficial ainda' }}.</p>{% endif %}
+{% for x in itens %}<tr><th scope="row">{% if x.ext_url %}<a href="{{ x.ext_url }}" rel="noopener">{{ rotulo(x) }}</a><br><small>da Prefeitura</small>{% else %}<a href="/legislacao/{{ x.id }}">{{ rotulo(x) }}</a>{% endif %}</th><td>{{ x.ementa }}</td><td>{{ x.data|br if x.data }}</td><td><span class="chip {{ 'ok' if x.situacao == 'vigente' else 'erro' if x.situacao == 'revogada' else 'alerta' }}">{{ x.situacao }}</span></td>
+<td>{% if x.edicao %}{% if x.ext_url %}Diário nº {{ x.edicao }}{% else %}<a href="{{ x.pdf_url }}">Diário nº {{ x.edicao }}{% if x.pagina %}, p. {{ x.pagina }}{% endif %}</a>{% endif %}{% elif x.ext_url %}base da Prefeitura{% else %}acervo importado{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="vazio">Nenhum ato {{ 'com esses filtros' if f.tipo or f.situacao or f.ano or f.q else 'publicado ainda' }}.</p>{% endif %}
 {% endblock %}

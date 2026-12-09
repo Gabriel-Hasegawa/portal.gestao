@@ -110,12 +110,31 @@ def _leg_prefeitura(o):
 @r.get('/legislacao')
 def legislacao(request: Request, tipo: str = '', situacao: str = '', ano: str = '', q: str = ''):
     ctx = ctx_orgao(request); o = ctx['orgao']
-    if o['tipo'] == 'legislativo':
-        regs, pm = _leg_prefeitura(o)
-        itens = [x for x in (regs or []) if (not tipo or x['tipo'] == tipo) and (not situacao or x['situacao'] == situacao) and (not ano or str(x['ano']) == ano)
-                 and (not q or q.lower() in (x['ementa'] + ' ' + x['numero']).lower())]
-        return templates.TemplateResponse(request, 'portal/legislacao.html', dict(ctx, itens=itens, externo=pm, falhou=regs is None, tipos=F.TIPOS_LEGISLACAO,
-            f=dict(tipo=tipo, situacao=situacao, ano=ano, q=q), anos=sorted({x['ano'] for x in (regs or []) if x.get('ano')}, reverse=True), legal_txt=LEG_BASE, acervo=None, rotulo=lambda x: f"{x['tipo']} nº {x['numero']}/{x['ano']}"))
+    if o['tipo'] == 'legislativo':  # 09/12/2026: atos da Câmara (banco próprio) + os tipos escolhidos da base da Prefeitura
+        b = o['banco']
+        F.sincronizar(b)
+        tp = tipo if tipo in F.TIPOS_LEGISLACAO else ''
+        sit = situacao if situacao in ('vigente', 'alterada', 'revogada') else ''
+        proprios = [dict(x) for x in F.lista_legislacao(b, tp, sit, ano, q.strip()[:80])]
+        tipos_pref = F.tipos_da_prefeitura(b)
+        regs, pm = _leg_prefeitura(o) if tipos_pref else ([], None)
+        chaves = {(x['tipo'].lower(), x['numero'], x['ano']) for x in db.todos(b, 'SELECT tipo, numero, ano FROM legislacao')}
+        dom = (pm or {}).get('dominio') or ''
+        de_fora = []
+        for x in regs or []:
+            if x.get('tipo') not in tipos_pref or (str(x.get('tipo', '')).lower(), x.get('numero'), x.get('ano')) in chaves:
+                continue
+            if (tp and x['tipo'] != tp) or (sit and x.get('situacao') != sit) or (ano and str(x.get('ano')) != ano) or (q and q.lower() not in (x.get('ementa', '') + ' ' + x.get('numero', '')).lower()):
+                continue
+            de_fora.append(dict(x, ext_url=(f"https://{dom}/legislacao/{x['id']}" if dom and x.get('id') else (f"https://{dom}/legislacao" if dom else '#'))))
+        from datetime import date as _d
+        chave_ord = lambda x: (str(x.get('data') or ''), x.get('ano') or 0)
+        itens = sorted(proprios + de_fora, key=chave_ord, reverse=True)
+        anos = sorted({x['ano'] for x in itens if x.get('ano')} | {x['ano'] for x in db.todos(b, 'SELECT DISTINCT ano FROM legislacao WHERE ano IS NOT NULL')}, reverse=True)
+        return templates.TemplateResponse(request, 'portal/legislacao.html', dict(ctx, itens=itens, externo=None, falhou=regs is None, tipos=F.TIPOS_LEGISLACAO,
+            f=dict(tipo=tipo, situacao=situacao, ano=ano, q=q), anos=anos, legal_txt=LEG_BASE, acervo=(db.cfg(b, 'legislacao_acervo') or {}).get('url'),
+            camara=dict(pm_nome=(pm or {}).get('nome', '')), tipos_pref=tipos_pref,
+            rotulo=lambda x: f"{x['tipo']} nº {x['numero']}/{x['ano']}" if x.get('numero') else x['tipo']))
     b = o['banco']
     F.sincronizar(b)
     itens = F.lista_legislacao(b, tipo if tipo in F.TIPOS_LEGISLACAO else '', situacao if situacao in ('vigente', 'alterada', 'revogada') else '', ano, q.strip()[:80])
@@ -131,15 +150,11 @@ def _registros(b):
 @r.get('/legislacao.json')
 def legislacao_json(request: Request):
     o = request.state.orgao
-    if o['tipo'] != 'executivo':
-        raise HTTPException(404)
     return JSONResponse({'orgao': o['nome'], 'base_legal': LEG_BASE, 'registros': _registros(o['banco'])}, headers={'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=300'})
 
 @r.get('/legislacao.csv')
 def legislacao_csv(request: Request):
     o = request.state.orgao
-    if o['tipo'] != 'executivo':
-        raise HTTPException(404)
     regs = _registros(o['banco'])
     buf = io.StringIO(); w = csv.DictWriter(buf, fieldnames=['tipo', 'numero', 'ano', 'data', 'ementa', 'situacao', 'origem', 'edicao', 'pagina', 'pdf'], extrasaction='ignore')
     w.writeheader(); [w.writerow(x) for x in regs]
@@ -154,7 +169,7 @@ def legislacao_arquivo(request: Request, nome: str, baixar: str = ''):
     f = LA.caminho(o, nome)
     x = db.um(o['banco'], 'SELECT tipo, numero, ano FROM legislacao WHERE pdf_url=%s', (LA.PREFIXO + nome,)) if f else None
     rot = F.rotulo(x) if x else None
-    if f and not x and o['tipo'] == 'executivo':  # documento de licitação cadastrada no painel (04/12/2026), no mesmo repositório
+    if f and not x:  # documento de licitação (Prefeitura e Câmara, 09/12/2026) cadastrada no painel (04/12/2026), no mesmo repositório
         e = db.um(o['banco'], "SELECT a.tipo, l.modalidade, l.numero FROM licitacao_anexos a JOIN licitacoes l ON l.id=a.licitacao_id WHERE a.url=%s", (LA.PREFIXO + nome,))
         if not e:  # documento de contrato cadastrado no painel
             e = db.um(o['banco'], "SELECT a.tipo, 'contrato' modalidade, c.numero FROM contrato_anexos a JOIN contratos c ON c.id=a.contrato_id WHERE a.url=%s", (LA.PREFIXO + nome,))
@@ -203,8 +218,6 @@ def legislacao_arquivo(request: Request, nome: str, baixar: str = ''):
 @r.get('/legislacao/{lid}')
 def ato(request: Request, lid: int):
     ctx = ctx_orgao(request); b = ctx['orgao']['banco']
-    if ctx['orgao']['tipo'] != 'executivo':
-        raise HTTPException(404)
     x = db.um(b, 'SELECT * FROM legislacao WHERE id=%s', (lid,))
     if not x:
         raise HTTPException(404, 'Ato não encontrado.')

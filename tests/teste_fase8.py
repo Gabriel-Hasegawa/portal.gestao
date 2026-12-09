@@ -235,8 +235,8 @@ try:
     checa('Lei de teste importada' in cm.get('/legislacao?situacao=revogada').text, 'Câmara: filtro por situação')
 finally:
     httpx.Client = _Client
-checa(not db.todos(CM, "SELECT 1 FROM information_schema.tables WHERE table_name='legislacao'") or not db.um(CM, 'SELECT 1 FROM legislacao LIMIT 1'), 'Câmara não guarda a legislação no próprio banco')
-ok(cm.get('/legislacao.json'), 404, nome='Câmara não publica legislação própria pela API da Prefeitura')
+# 09/12/2026: a Câmara guarda os próprios atos; da Prefeitura vêm só os tipos escolhidos (padrão: leis e leis complementares)
+checa(cm.get('/legislacao.json').status_code == 200, 'Câmara publica os próprios atos em JSON')
 
 # ---------- G) transmissões: detecção pelo YouTube (dados simulados, sem rede) ----------
 from app.coletores import youtube as YT

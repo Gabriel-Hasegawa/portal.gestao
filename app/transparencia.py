@@ -25,19 +25,19 @@ BASES = {
         # 08/12/2026: sem mês escolhido, o ano que tem o acumulado mostra só ele (as linhas de cada mês aparecem no filtro Mês)
         sem_mes_sql='(mes=0 OR NOT EXISTS (SELECT 1 FROM receitas r0 WHERE r0.ano=receitas.ano AND r0.mes=0))',
         nota='Total arrecadado: soma das receitas correntes e de capital, menos as deduções (sem dupla contagem). Fiorilli: acumulado do ano (Mês = acumulado) e o arrecadado de cada mês no filtro Mês. 2025: TCESP, mês a mês, porque a API da Prefeitura devolve 2025 zerado.'),
-    'despesas': dict(titulo='Despesas por unidade', icone='lista', desc='Dotação, empenhado, liquidado e pago por unidade orçamentária.', tipos=('executivo',), tabela='despesas_unidade',
+    'despesas': dict(titulo='Despesas por unidade', icone='lista', desc='Dotação, empenhado, liquidado e pago por unidade orçamentária.', tipos=('executivo', 'legislativo'), tabela='despesas_unidade',
         legal=f'{LRF}, arts. 48 e 48-A, I; {LAI}, art. 8º, § 1º, III.', fontes={'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema contábil da Prefeitura (Fiorilli)'}, coletas=['fiorilli:despesas_unidade', 'govbr:despesas_unidade'],
         ordem='ano DESC, codigo', colunas=[('codigo', 'Código', 't'), ('unidade', 'Unidade orçamentária', 't'), ('dotacao_atualizada', 'Dotação atualizada', 'm'),
                                           ('empenhado', 'Empenhado', 'm'), ('liquidado', 'Liquidado', 'm'), ('pago', 'Pago', 'm')],
         mes=None, unidade=None, credor=None, texto=['unidade'], totais=['dotacao_atualizada', 'empenhado', 'liquidado', 'pago']),
-    'empenhos': dict(titulo='Despesas — empenhos', icone='lista', desc='Cada empenho com credor, unidade, ação, liquidado e pago.', tipos=('executivo',),
+    'empenhos': dict(titulo='Despesas — empenhos', icone='lista', desc='Cada empenho com credor, unidade, ação, liquidado e pago.', tipos=('executivo', 'legislativo'),
         legal=f'{LRF}, art. 48-A, I; {LAI}, art. 8º, § 1º, III; Lei 4.320/1964, arts. 58 a 65.', fontes={'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema contábil da Prefeitura (Fiorilli)'}, coletas=['fiorilli:empenhos', 'govbr:empenhos'],
         ordem='data DESC NULLS LAST, id DESC', colunas=[('data', 'Data', 'd'), ('numero', 'Empenho', 't'), ('tipo', 'Tipo', 't'), ('credor', 'Credor', 't'), ('credor_cnpj', 'CNPJ', 't'), ('objeto', 'Objeto', 't'),
                                                      ('unidade', 'Unidade', 't'), ('subfuncao', 'Subfunção', 't'), ('acao', 'Ação', 't'), ('natureza_codigo', 'Cód. natureza', 't'), ('natureza', 'Natureza', 't'), ('modalidade', 'Modalidade', 't'),
                                                      ('empenhado', 'Empenhado', 'm'), ('liquidado', 'Liquidado', 'm'), ('pago', 'Pago', 'm')],
         mes='data', unidade='unidade', credor='credor', texto=['credor', 'credor_cnpj', 'objeto', 'acao', 'programa', 'funcao', 'subfuncao', 'natureza', 'natureza_codigo', 'funcional', 'vinculo_nome', 'numero'], totais=['empenhado', 'liquidado', 'pago'],
         nota='Empenhado já líquido das anulações (linhas do tipo AN aparecem com valor negativo). Pessoa física aparece sem documento.'),
-    'licitacoes': dict(titulo='Licitações', icone='proposicoes', desc='Processos licitatórios da Prefeitura. A página abre nas licitações em aberto; as encerradas e as demais aparecem pelo filtro de situação.', tipos=('executivo',),
+    'licitacoes': dict(titulo='Licitações', icone='proposicoes', desc='Processos licitatórios da Prefeitura. A página abre nas licitações em aberto; as encerradas e as demais aparecem pelo filtro de situação.', tipos=('executivo', 'legislativo'),
         legal=f'{L14133}, arts. 54, 94 e 174; {LAI}, art. 8º, § 1º, IV.', fontes={'manual': 'Cadastro da Prefeitura', 'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema de compras da Prefeitura (Fiorilli)', 'pncp': 'Portal Nacional de Contratações Públicas (PNCP)'},
         coletas=['fiorilli:licitacoes', 'govbr:licitacoes', 'pncp:licitacoes_pncp'], ordem='data DESC NULLS LAST, id DESC',
         colunas=[('data', 'Data', 'd'), ('numero', 'Processo / nº PNCP', 't'), ('modalidade', 'Modalidade', 't'), ('objeto', 'Objeto', 't'), ('situacao', 'Situação', 't'), ('encerramento', 'Propostas até', 'd'),
@@ -48,7 +48,7 @@ BASES = {
         ano_sql=LIC.ANO_SQL,
         nota='Em aberto: licitações com prazo de propostas ainda não vencido ou em andamento. Valor: estimado ou homologado, conforme a fonte.',
         relacionados=[('/transparencia/plano-de-contratacoes', 'Plano de contratações anual'), ('/transparencia/sancoes', 'Licitantes e contratados sancionados')]),
-    'contratos': dict(titulo='Contratos', icone='diario', desc='Contratos da Prefeitura, com contratado, vigência e valor. A página abre nos contratos vigentes; os encerrados e os demais aparecem pelo filtro de situação.', tipos=('executivo',),
+    'contratos': dict(titulo='Contratos', icone='diario', desc='Contratos da Prefeitura, com contratado, vigência e valor. A página abre nos contratos vigentes; os encerrados e os demais aparecem pelo filtro de situação.', tipos=('executivo', 'legislativo'),
         legal=f'{L14133}, arts. 94 e 174; {LAI}, art. 8º, § 1º, IV.', fontes={'manual': 'Cadastro da Prefeitura', 'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema de compras da Prefeitura (Fiorilli)', 'pncp': 'Portal Nacional de Contratações Públicas (PNCP)'},
         coletas=['fiorilli:contratos', 'govbr:contratos', 'pncp:contratos_pncp'],
         ordem='assinatura DESC NULLS LAST, id DESC', colunas=[('assinatura', 'Assinatura', 'd'), ('numero', 'Contrato', 't'), ('fornecedor', 'Contratado', 't'), ('objeto', 'Objeto', 't'),
@@ -59,7 +59,7 @@ BASES = {
         ano_sql=LIC.ANO_CONTRATO_SQL, detalhe='contrato',
         nota='Vigentes: contratos não encerrados nem rescindidos, com o fim da vigência ainda por vir (ou não informado). Empenhado e documentos, na página de cada contrato.',
         relacionados=[('/transparencia/sancoes', 'Licitantes e contratados sancionados'), ('/transparencia/plano-de-contratacoes', 'Plano de contratações anual')]),
-    'servidores': dict(titulo='Pessoal e remuneração', icone='users', desc='Servidores com cargo, vínculo, lotação e remuneração bruta do mês.', tipos=('executivo',),
+    'servidores': dict(titulo='Pessoal e remuneração', icone='users', desc='Servidores com cargo, vínculo, lotação e remuneração bruta do mês.', tipos=('executivo', 'legislativo'),
         legal=f'{LAI}, art. 8º; STF, ARE 652.777 (Tema 483); LGPD, art. 7º, II e III.', fontes={'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Folha de pagamento (Fiorilli)'}, coletas=['fiorilli:servidores', 'govbr:servidores'],
         ordem='ano DESC, mes DESC, nome', colunas=[('mes', 'Mês', 'mes'), ('nome', 'Nome', 't'), ('cargo', 'Cargo', 't'), ('vinculo', 'Vínculo', 't'), ('lotacao', 'Lotação', 't'),
                                                    ('admissao', 'Admissão', 'd'), ('carga_horaria', 'Carga horária (h/semana)', 'n'), ('provimento', 'Provimento', 't'),
@@ -141,6 +141,10 @@ def _fontes_visiveis(fontes, do_orgao):
 def bases_do(o):
     do_orgao = {f['fonte'] for f in db.todos(db.LOCAL, 'SELECT fonte FROM fontes WHERE orgao_id=%s', (o['id'],))} if o.get('id') else set()
     out = {k: dict(v, fontes=_fontes_visiveis(v['fontes'], do_orgao)) for k, v in BASES.items() if o['tipo'] in v['tipos']}
+    if o['tipo'] == 'legislativo':  # 09/12/2026: na Câmara, os mesmos textos falam da Câmara (os dados são só dela)
+        tr = lambda t: t.replace('da Prefeitura', 'da Câmara').replace('Prefeitura', 'Câmara') if isinstance(t, str) else t
+        for v in out.values():
+            v['desc'] = tr(v.get('desc')); v['fontes'] = {f: tr(n) for f, n in v['fontes'].items()}
     if o.get('banco'):
         for nome, chave in (('licitacoes', LIC.CHAVE), ('contratos', LIC.CHAVE_CONTRATOS)):
             if nome in out:

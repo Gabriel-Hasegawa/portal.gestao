@@ -38,7 +38,8 @@ r = cm.get('/mapa-do-site'); checa(r.status_code == 200, 'cm: mapa abre')
 lc = links(r.text)
 for u in ['/vereadores', '/sessoes', '/proposicoes', '/comissoes', '/contas', '/estrutura', '/legislacao', '/transparencia', '/e-sic']:
     checa(u in lc, f'cm: {u} no mapa')
-for u in ['/conheca', '/transparencia/licitacoes', '/diario/verificar']:
+checa('/transparencia/licitacoes' in lc, 'cm: licitações da Câmara no mapa')
+for u in ['/conheca', '/diario/verificar']:
     checa(u not in lc, f'cm: {u} fora do mapa')
 for u in lc:
     if u.startswith('/') and not u.endswith('.pdf'):

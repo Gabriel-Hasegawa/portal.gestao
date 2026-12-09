@@ -108,8 +108,8 @@ r = cadastrar(tipo='legislativo', dominio='cmteste.localhost', email_admin='admi
 checa('Órgão criado' in r.text and 'Prefeitura Municipal de Município Fictício de Teste' in r.text, 'Câmara criada e ligada à Prefeitura do mesmo IBGE')
 c = db.um(db.PLATAFORMA, "SELECT * FROM orgaos WHERE dominio='cmteste.localhost'")
 FC = {x['fonte']: x['params'] for x in db.todos(db.PLATAFORMA, 'SELECT fonte, params FROM fontes WHERE orgao_id=%s', (c['id'],))}
-checa(c['slug'] == 'cm-municipio-ficticio-de-teste' and FC.get('siconfi', {}).get('rgf_poder') == 'L' and 'pncp' not in FC and 'tcesp' not in FC
-      and FC.get('fiorilli', {}).get('bases') == ['transferencias', 'emendas'] and FC['fiorilli'].get('recebedora') == 'Câmara Municipal', f'integrações da Câmara ({sorted(FC)})')
+checa(c['slug'] == 'cm-municipio-ficticio-de-teste' and FC.get('siconfi', {}).get('rgf_poder') == 'L' and 'tcesp' not in FC
+      and 'licitacoes' in FC.get('fiorilli', {}).get('bases', []) and 'receitas' not in FC['fiorilli']['bases'] and FC['fiorilli'].get('recebedora') == 'Câmara Municipal', f'integrações da Câmara ({sorted(FC)})')
 checa(db.cfg(c['banco'], 'identidade', {}).get('nome_curto') == 'Câmara Municipal de Município Fictício de Teste', 'identidade da Câmara')
 checa('cmteste.localhost' in pt.get('/').text or 'Câmara Municipal de Município Fictício de Teste' in pt.get('/').text, 'portal da Prefeitura aponta para a Câmara do mesmo município')
 

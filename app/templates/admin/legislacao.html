@@ -1,6 +1,12 @@
 {% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, vazio with context %}{% block h1 %}Legislação{% endblock %}
 {% block conteudo %}{% set C = csrf_token(request) %}
 {{ cab('Leis, decretos, portarias e resoluções da página /legislacao. Os atos publicados no Diário Oficial do portal entram sozinhos. Aqui você cadastra os demais — por exemplo, quando o Diário é de outra plataforma — e o acervo antigo trazido em Dados antigos (importar). O documento de cada ato fica guardado no próprio portal.', '/admin/legislacao/novo', 'Cadastrar ato') }}
+{% if pref %}<section class="cx"><h2>Bases da Prefeitura</h2>
+<p>Marque os tipos de ato que a página /legislacao da Câmara lê da base da {{ pref.pm.nome if pref.pm else 'Prefeitura' }}, pela API pública dela. Os demais (resoluções, decretos legislativos, portarias da Câmara) são cadastrados aqui ou entram pelo Diário. Um ato cadastrado na Câmara com o mesmo tipo, número e ano tem prioridade. Decretos e portarias da Prefeitura são do Executivo e ficam no portal da Prefeitura.</p>
+{% if not pref.pm %}<p><span class="chip alerta">sem Prefeitura</span> A Prefeitura do município não está ligada a este portal: os tipos marcados não terão de onde vir.</p>{% endif %}
+<form class="campos" method="post" action="/admin/legislacao/prefeitura"><input type="hidden" name="csrf" value="{{ C }}">
+<fieldset><legend>Usar a base da Prefeitura para</legend>{% for t in tipos %}<label class="marca"><input type="checkbox" name="pref_{{ t }}" value="1" {{ 'checked' if t in pref.tipos }}> {{ t }}</label>{% endfor %}</fieldset>
+<div class="acoes-form"><button class="btn">Salvar</button></div></form></section>{% endif %}
 <section class="cx"><form class="campos" method="get" action="/admin/legislacao" role="search"><div class="grade2">
 <label>Buscar (ementa ou número)<input name="q" value="{{ f.q }}" maxlength="80"></label>
 <label>Tipo<select name="tipo"><option value="">Todos</option>{% for t in tipos %}<option {{ 'selected' if f.tipo == t }}>{{ t }}</option>{% endfor %}</select></label>

@@ -15,8 +15,8 @@ r = APIRouter(prefix='/_a')
 NOVOS = 4  # linhas para incluir documentos de uma vez
 
 def _so_executivo(request):
-    if request.state.orgao['tipo'] != 'executivo':
-        raise HTTPException(404)
+    """09/12/2026: licitações e contratos valem para a Prefeitura e para a Câmara (nome mantido por compatibilidade)."""
+    return None
 
 def _arquivo(f, k):
     a = f.get(k)

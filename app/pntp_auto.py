@@ -174,7 +174,7 @@ def medir(orgao, hoje, rotas=()):
     R['8.1'] = _base(ctx, 'licitacoes', 'licitacoes', 'data')
     n_pncp = um("SELECT count(*) n FROM licitacoes WHERE fonte='pncp' AND link<>''")['n']
     from . import licitacoes as LIC  # 09/12/2026: documentos anexados (painel e planilha) medem 8.2 a 8.5
-    R8 = LIC.pntp(b, hoje) if exe else {}
+    R8 = LIC.pntp(b, hoje)  # Prefeitura e Câmara
     for k in ('8.2', '8.3', '8.4', '8.5'):
         if R8.get(k) and (R8[k]['itens']['disponibilidade'] or not n_pncp):
             R[k] = R8[k]; continue

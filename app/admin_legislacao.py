@@ -14,8 +14,8 @@ ORIGENS = {'diario': 'Diário Oficial do portal', 'importado': 'Importado (acerv
 EDITAVEIS = ('importado', 'cadastro')
 
 def _so_executivo(request):
-    if request.state.orgao['tipo'] != 'executivo':
-        raise HTTPException(404)
+    """09/12/2026: a Legislação vale para a Prefeitura e para a Câmara (nome mantido por compatibilidade)."""
+    return None
 
 def _arquivo(f, k):
     a = f.get(k)
@@ -36,8 +36,26 @@ def lista(request: Request, q: str = '', origem: str = '', tipo: str = ''):
     cont = {k: v for k, v in ((x['origem'], x['n']) for x in db.todos(b, 'SELECT origem, count(*) n FROM legislacao GROUP BY origem'))}
     externos = db.um(b, "SELECT count(*) n FROM legislacao WHERE origem IN ('importado','cadastro') AND pdf_url LIKE 'https://%%'")['n']
     falhas = db.todos(b, "SELECT id, tipo, numero, ano, baixar_erro FROM legislacao WHERE NOT baixar AND baixar_erro <> '' AND pdf_url LIKE 'https://%%' ORDER BY id LIMIT 50")
+    pref = None
+    if request.state.orgao['tipo'] == 'legislativo':  # 09/12/2026: tipos que vêm da base da Prefeitura
+        from . import orgaos
+        pm = orgaos.executivo_do(request.state.orgao['ibge'])
+        pref = dict(tipos=F.tipos_da_prefeitura(b), pm=pm)
     return T('legislacao', request, u, itens=itens, cont=cont, origens=ORIGENS, tipos=F.TIPOS_LEGISLACAO, f=dict(q=q, origem=origem, tipo=tipo),
-             externos=externos, pendentes=LA.pendentes(b), falhas=falhas, rotulo=F.rotulo, tam=LA.tamanho_txt)
+             externos=externos, pendentes=LA.pendentes(b), falhas=falhas, rotulo=F.rotulo, tam=LA.tamanho_txt, pref=pref)
+
+
+@r.post('/legislacao/prefeitura')
+async def usar_prefeitura(request: Request):
+    """Câmara: quais tipos de ato vêm da base da Prefeitura (os demais são cadastrados na Câmara)."""
+    u = exige(request, 'editar'); b = request.state.orgao['banco']
+    if request.state.orgao['tipo'] != 'legislativo':
+        raise HTTPException(404)
+    f = await ler_form(request)
+    tipos = [t for t in F.TIPOS_LEGISLACAO if f.get(f'pref_{t}') == '1']
+    db.set_cfg(b, F.CHAVE_PREF, {'tipos': tipos})
+    auditar(request, 'Legislação: tipos da base da Prefeitura — ' + (', '.join(tipos) or 'nenhum'))
+    return ir('/admin/legislacao', 'Escolha salva: ' + (f"{', '.join(tipos)} vêm da base da Prefeitura." if tipos else 'nenhum tipo vem da Prefeitura; todos os atos são da Câmara.'), request)
 
 def _relacoes_txt(b, lid):
     rs = db.todos(b, 'SELECT r.tipo rel, l.tipo, l.numero, l.ano FROM legislacao_relacoes r JOIN legislacao l ON l.id=r.destino_id WHERE r.origem_id=%s ORDER BY r.tipo, l.ano, l.numero', (lid,))

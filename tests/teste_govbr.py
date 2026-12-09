@@ -189,7 +189,7 @@ checa(g.get('base') == 'https://portal-exemplo.invalid/pronimtb/' and g.get('uni
 r = cadastrar(tipo='legislativo', dominio='cmgov.localhost', email_admin='admin@cmgov.localhost', gov_unidades='')
 c = db.um(db.PLATAFORMA, "SELECT * FROM orgaos WHERE dominio='cmgov.localhost'")
 gc = (db.um(db.PLATAFORMA, "SELECT params FROM fontes WHERE orgao_id=%s AND fonte='govbr'", (c['id'],)) or {}).get('params', {}) if c else {}
-checa(gc.get('bases') == ['transferencias'] and gc.get('recebedora') == 'PODER LEGISLATIVO' and gc.get('unidades') == 'CAMARA', f'Câmara com GOVBR: só transferências, recebedora Poder Legislativo ({gc})')
+checa('licitacoes' in gc.get('bases', []) and 'transferencias' in gc.get('bases', []) and 'receitas' not in gc.get('bases', []) and gc.get('recebedora') == 'PODER LEGISLATIVO' and gc.get('unidades') == 'CAMARA', f'Câmara com GOVBR: dados da Câmara (sem receitas), recebedora Poder Legislativo ({gc})')
 
 # ---------- 4. coleta completa (pelo worker) ----------
 b = o['banco']

@@ -17,8 +17,6 @@ def _link_doc(ctx, x):
 @r.get('/licitacao/{lid}')
 def licitacao(request: Request, lid: int):
     ctx = ctx_orgao(request); o = ctx['orgao']
-    if o['tipo'] != 'executivo':
-        raise HTTPException(404)
     b = o['banco']
     w, p = L.onde(b)
     x = db.um(b, f"SELECT *, {L.ABERTA_SQL} aberta, {L.ANO_SQL} ano_proc FROM licitacoes WHERE id=%s" + (f' AND {w}' if w else ''), [lid] + p)
@@ -36,8 +34,6 @@ def licitacao(request: Request, lid: int):
 def contrato(request: Request, cid: int):
     """Página de cada contrato (04/12/2026): dados, vigência e documentos (cadastro no painel) ou o link da fonte."""
     ctx = ctx_orgao(request); o = ctx['orgao']
-    if o['tipo'] != 'executivo':
-        raise HTTPException(404)
     b = o['banco']
     w, p = L.onde(b, chave=L.CHAVE_CONTRATOS)
     x = db.um(b, f"SELECT *, {L.VIGENTE_SQL} vigente FROM contratos WHERE id=%s" + (f' AND {w}' if w else ''), [cid] + p)

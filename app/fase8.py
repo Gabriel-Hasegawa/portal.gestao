@@ -130,6 +130,16 @@ def migrar_conheca(banco, ident):
 
 # ---------- legislação (montada a partir dos atos publicados no Diário) ----------
 TIPOS_LEGISLACAO = ['Lei', 'Lei Complementar', 'Decreto', 'Decreto Legislativo', 'Portaria', 'Resolução']
+# 09/12/2026: na Câmara, os atos próprios ficam no banco da Câmara; os tipos marcados aqui (padrão: leis e leis complementares)
+# vêm da base da Prefeitura do mesmo município, pela API pública dela. Decretos e portarias da Prefeitura ficam só na Prefeitura.
+CHAVE_PREF = 'legislacao_prefeitura'
+TIPOS_PREF_PADRAO = ['Lei', 'Lei Complementar']
+
+def tipos_da_prefeitura(banco):
+    v = db.cfg(banco, CHAVE_PREF, None)
+    if not isinstance(v, dict):
+        return list(TIPOS_PREF_PADRAO)
+    return [t for t in TIPOS_LEGISLACAO if t in (v.get('tipos') or [])]
 RELACOES = {'altera': ('altera', 'é alterado por'), 'revoga': ('revoga', 'é revogado por'), 'regulamenta': ('regulamenta', 'é regulamentado por')}
 
 def num_ato(s):

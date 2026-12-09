@@ -153,7 +153,7 @@ checa('id="c-20-11"' in r.text and 'Atividades Finalísticas - PL' in r.text, 'C
 checa('href="/admin/pntp"' in cm.get('/admin/').text, 'item no menu da Câmara')
 oc = db.um('plataforma', "SELECT * FROM orgaos WHERE banco=%s", (CM,))
 Lc = {l['c']['id']: l for l in P.avaliar(oc, rotas=set())['linhas']}
-checa(Lc['4.3']['nota'] == 0 and 'não oferece' in Lc['4.3']['det'], 'Câmara: empenhos ainda não oferecidos')
+checa('não oferece' not in Lc['4.3']['det'], 'Câmara: empenhos da própria Câmara medidos (09/12/2026)')
 checa(Lc['20.1']['origem'] == 'auto', 'Câmara: 20.x medidos pelo portal')
 checa(not db.um(CM, 'SELECT 1 x FROM pntp_marcacoes'), 'marcações da Prefeitura não vão para a Câmara')
 r = cm.get('/admin/pntp?sit=essenciais')

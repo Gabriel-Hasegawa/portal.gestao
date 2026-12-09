@@ -14,7 +14,7 @@ UFS = {'AC': 'Acre', 'AL': 'Alagoas', 'AP': 'Amapá', 'AM': 'Amazonas', 'BA': 'B
 SISTEMAS = {'fiorilli': 'Fiorilli (API pública VersaoJson)', 'govbr': 'GOVBR — TransparênciaBR / Pronim TB (exportação XML)',
             'nenhum': 'Outro sistema / ainda sem integração'}
 BASES_FIORILLI = {'executivo': ['receitas', 'despesas_unidade', 'empenhos', 'diarias', 'restos_pagar', 'ordem_cronologica', 'licitacoes', 'contratos', 'transferencias', 'servidores', 'emendas'],
-                  'legislativo': ['transferencias', 'emendas']}
+                  'legislativo': ['empenhos', 'despesas_unidade', 'licitacoes', 'contratos', 'servidores', 'transferencias', 'emendas']}  # 09/12/2026: dados da Câmara
 COR_PADRAO = {'executivo': '#1D4E89', 'legislativo': '#2F5233'}
 DOMINIO = re.compile(r'^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$')
 COR = re.compile(r'^#[0-9A-Fa-f]{6}$')
@@ -134,7 +134,7 @@ def montar(f, ibge_api=None, ocupados=()):
         ident['conheca'] = {'rotulo': f'Conheça {municipio}', 'titulo': '', 'texto': ''}
     # integrações: só as que fazem sentido com os dados informados
     fontes = {'siconfi': {'ibge': ibge, 'rgf_poder': 'E' if tipo == 'executivo' else 'L', **({'rreo': True} if tipo == 'executivo' else {})}}
-    if tipo == 'executivo' and cnpj:
+    if cnpj:  # 09/12/2026: Câmara também (licitações do próprio CNPJ)
         fontes['pncp'] = {'ibge': ibge, 'cnpj': cnpj_formatado(cnpj)}
     if tipo == 'executivo' and uf == 'SP':
         fontes['tcesp'] = {'municipio': (f.get('tcesp') or '').strip().lower() or slug_municipio(municipio), 'anos': [config.hoje().year - 1]}

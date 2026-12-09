@@ -22,9 +22,10 @@ MODELOS = {
     'diarias': ['beneficiario', 'cargo', 'destino', 'motivo', 'inicio', 'fim', 'valor'],
 }
 # Prefeitura (Fase 8): acervo de legislação anterior ao Diário eletrônico — opcional, a partir de planilha (nada de raspagem)
-MODELOS_EXECUTIVO = {'legislacao': ['tipo', 'numero', 'ano', 'data', 'ementa', 'link', 'relacoes']}
+MODELOS_EXECUTIVO = {}  # 09/12/2026: legislação passou a valer também para a Câmara (MODELOS_COMUNS)
 # 09/12/2026: concursos e seleções (Prefeitura e Câmara), uma linha por ato; os documentos dos links vão para o portal
-MODELOS_COMUNS = {'licitacoes': ['ano', 'numero', 'modalidade', 'objeto', 'situacao', 'data', 'valor', 'documento_tipo', 'documento_titulo', 'documento_data', 'link'],
+MODELOS_COMUNS = {'legislacao': ['tipo', 'numero', 'ano', 'data', 'ementa', 'link', 'relacoes'],
+                  'licitacoes': ['ano', 'numero', 'modalidade', 'objeto', 'situacao', 'data', 'valor', 'documento_tipo', 'documento_titulo', 'documento_data', 'link'],
                   'concursos': ['tipo', 'numero', 'ano', 'titulo', 'situacao', 'ato_tipo', 'ato_titulo', 'ato_data', 'link', 'texto']}
 MODELOS_TODOS = {**MODELOS, **MODELOS_EXECUTIVO, **MODELOS_COMUNS}
 

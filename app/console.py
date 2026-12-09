@@ -361,10 +361,10 @@ async def orgao_cadastro(request: Request, oid: int):
             novos['nome_curto'] = nome  # na Câmara o nome curto do cabeçalho é o próprio nome
         mudou += [k for k in ('cnpj', 'endereco', 'telefone', 'email', 'horario') if (ident.get(k) or '') != novos[k]]
         ident.update(novos)
-        if o['tipo'] == 'executivo' and 'pncp' in (carga.get('fontes') or {}):
+        if 'pncp' in (carga.get('fontes') or {}):
             if novos['cnpj']:
                 carga['fontes']['pncp']['cnpj'] = novos['cnpj']
-        elif o['tipo'] == 'executivo' and novos['cnpj']:
+        elif novos['cnpj']:  # 09/12/2026: Câmara também
             carga.setdefault('fontes', {})['pncp'] = {'ibge': o['ibge'], 'cnpj': novos['cnpj']}
         carga.setdefault('orgao', {}).update({'nome': nome, 'cor': cor})
         r_ = db.um(db.PLATAFORMA, "UPDATE ordens SET payload=%s WHERE id=%s AND situacao='pendente' RETURNING id", (Jsonb(carga), p['id']))

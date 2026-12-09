@@ -98,7 +98,7 @@ FORA = [('Ordem cronológica de pagamentos', 'a GOVBR não oferece essa tela em 
         ('Salários por colaborador', 'tela protegida por reCAPTCHA no portal: não é coletada'),
         ('Lançamento das receitas', 'a exportação devolve “Não há dados a serem exportados” neste portal')]
 PADRAO_BASES = {'executivo': ['receitas', 'despesas_unidade', 'empenhos', 'diarias', 'restos_pagar', 'licitacoes', 'contratos', 'servidores', 'transferencias'],
-                'legislativo': ['transferencias']}
+                'legislativo': ['empenhos', 'despesas_unidade', 'licitacoes', 'contratos', 'servidores', 'transferencias']}  # 09/12/2026: dados da própria Câmara (unidade CAMARA)
 
 # ---------- conversões ----------
 def norm(s):
