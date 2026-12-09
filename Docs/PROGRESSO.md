@@ -3693,3 +3693,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 09/12/2026 — uni76: página de diárias sem rolagem e com os valores antes
 - Base com opção `compacta` (colunas agrupadas na tela) e `valores_diarias` (tabela 7.2 no topo). Aplicado em diarias e diarias-camara.
 - Testes: teste_diarias_tela, teste_diarias_simples, teste_pessoal_diarias, teste_portal_simples, teste_legislativo, teste_mapa_site ok (teste_transparencia depende de /srv/amostras, ausente no ambiente de teste).
+
+## 09/12/2026 — uni77: Governo digital (PNTP 15.5)
+- /admin/governo-digital vincula o ato da Legislação que regulamenta a Lei 14.129/2021 (cfg governo_digital); aparece em /servicos#governo-digital; PNTP 15.5 automático.
+- Testes: teste_governo_digital, teste_pntp, teste_pntp_onde, teste_pntp_explica, teste_painel_admin, teste_servicos_cadastro, teste_legislacao_cadastro, teste_mapa_site ok.
