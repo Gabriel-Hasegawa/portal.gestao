@@ -3665,3 +3665,13 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Agora licitacoes.pntp() mede 8.2 (edital ou link do PNCP), 8.3 (documentos das fases), 8.4 (dispensa/inexigibilidade) e 8.5 (ata de registro de preços) nas licitações publicadas, com série histórica e atualidade, e avisa quantas com documentos estão fora das fontes publicadas.
 - A gravação da planilha passa a marcar "Cadastro no painel" em todas as modalidades quando o órgão já tinha escolhido as fontes.
 - Testes ok: teste_importar_licitacoes, teste_pntp, teste_licitacoes_manual, teste_painel_admin e teste_portal_simples.
+
+## 09/12/2026 — Plano de contratações anual e sancionados (PNTP 8.6 e 8.7)
+- Pedido do usuário: analisar o 8.6 no PNCP e permitir cadastrar o 8.7, com a declaração de que não houve no período; tudo publicado no portal, não só no painel.
+- PNCP: Borá (CNPJ 44.544.906/0001-42) tem o PCA de 2025 (2.486 itens, R$ 12.455.011,19, publicado em 13/12/2024). Não há PCA de 2024, 2026 nem 2027.
+- Novo Painel → Transparência → Plano de contratações e sanções (Prefeitura e Câmara), com migração 078 (tabelas pca e sancoes) e declarações em config 'contratacoes':
+  - PCA: consulta diária ao PNCP pelo CNPJ de Dados do órgão, botão para consultar na hora, documento (arquivo ou link), norma de aprovação e declaração de não elaboração com justificativa;
+  - Sancionados: nome, CNPJ/CPF (CPF mascarado), condição, sanção (art. 156 da Lei 14.133), fundamento, processo, multa, vigência e decisão; declaração de inexistência por ano e "A lista está em dia".
+- Portal: /transparencia/plano-de-contratacoes e /transparencia/sancoes, com CSV, cartões na Transparência e "Veja também" nas páginas de licitações e contratos.
+- PNTP: 8.6 mede o PCA do ano corrente; 8.7 mede o cadastro ou a declaração do ano, a conferência mensal e a série dos 3 anos anteriores.
+- Testes ok: teste_contratacoes (novo), teste_pntp, teste_mapa_site, teste_painel_admin, teste_portal_simples, teste_licitacoes_manual, teste_importar_licitacoes, teste_ajustes_portal, teste_renuncias e teste_legislativo. teste_fase8 mantém as 8 falhas antigas.
