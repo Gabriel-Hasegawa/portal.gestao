@@ -1,0 +1,19 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, acoes with context %}{% block h1 %}Ouvidoria: página da Ouvidoria{% endblock %}
+{% block conteudo %}{{ abas_tela(svc.nome, abas) }}{% set C = csrf_token(request) %}
+{{ cab('O que a página da Ouvidoria mostra ao cidadão: a unidade, o responsável, as normas locais, os prazos e os contatos (PNTP 14.1 a 14.3).' ~ (' O atendimento em si é feito no sistema externo cadastrado.' if externo else ''), extra=[('/ouvidoria', 'Ver a página da Ouvidoria')]) }}
+{% set falta_id = [] %}{% for k, n in (('endereco', 'endereço'), ('telefone', 'telefone'), ('horario', 'horário')) %}{% if not ident[k] %}{% set _ = falta_id.append(n) %}{% endif %}{% endfor %}
+<section class="cx"><h2>Situação</h2><ul class="lista-pntp">
+<li>{% if not falta_id %}<span class="chip ok">14.1 atende</span> Endereço, telefone e horário vêm dos dados do órgão.{% else %}<span class="chip alerta">14.1 falta</span> Falta nos <a href="/admin/identidade">dados do órgão</a>: {{ falta_id|join(', ') }}.{% endif %}</li>
+<li><span class="chip ok">14.2 atende</span> {% if externo %}Canal eletrônico: botão para o sistema da Ouvidoria ({{ externo.url }}).{% else %}Formulário eletrônico na página da Ouvidoria.{% endif %}</li></ul></section>
+<form class="campos" method="post" action="/admin/ouvidoria/pagina"><input type="hidden" name="csrf" value="{{ C }}">
+<section class="cx"><h2>Unidade e responsável</h2>
+<label>Unidade responsável pela Ouvidoria <small>(vazio = a mesma do SIC{% if c.unidade %}: {{ c.unidade }}{% endif %})</small><input name="unidade_ouvidoria" value="{{ c.unidade_ouvidoria }}" maxlength="300"></label>
+<label>Responsável (ouvidor ou ouvidora) <small>— cargo e ato de designação, sem dado pessoal além do nome</small><input name="ouvidor" value="{{ c.ouvidor }}" maxlength="300" placeholder="Ex.: Ouvidor(a)-Geral, designado(a) pela Portaria nº …"></label></section>
+{{ acoes('Salvar') }}</form>
+<section class="cx"><h2>Normas locais da Ouvidoria</h2>
+{% if escolhidas %}<ul>{% for a in escolhidas %}<li><strong>{{ a.rotulo }}</strong> — {{ a.ementa|truncate(160) }}
+<form method="post" action="/admin/ouvidoria/pagina" class="inline"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="retirar_norma"><input type="hidden" name="legislacao_id" value="{{ a.id }}"><button class="btn sec">Retirar</button></form></li>{% endfor %}</ul>
+{% else %}<p class="vazio">Nenhuma norma escolhida.</p>{% endif %}
+{% if sugestoes %}<h3>Encontradas na Legislação do portal</h3><ul>{% for a in sugestoes %}<li><strong>{{ a.rotulo }}</strong> — {{ a.ementa|truncate(160) }}
+<form method="post" action="/admin/ouvidoria/pagina" class="inline"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="incluir_norma"><input type="hidden" name="legislacao_id" value="{{ a.id }}"><button class="btn sec">Incluir</button></form></li>{% endfor %}</ul>{% endif %}</section>
+<p class="legal"><strong>Base legal:</strong> Lei 13.460/2017, arts. 10 a 17; PNTP 2026, critérios 14.1 a 14.3.</p>{% endblock %}

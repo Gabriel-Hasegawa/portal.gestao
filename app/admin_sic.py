@@ -31,8 +31,9 @@ def pagina(request: Request):
     c = A.conf(b)
     nome, url, ato = SIC.norma(b, c)
     sug = [] if ato else SIC.sugestoes_norma(b)
+    from . import sistemas as SIS
     return T('esic_pagina', request, u, A=A, abas=_abas('pagina', 'esic'), c=c, ato=ato, norma_nome=nome, norma_url=url, sugestoes=sug,
-             tipos_leg=_tipos(b), autoridades=_autoridades(b), ident=_ident(b), **_ctx('esic'))
+             tipos_leg=_tipos(b), autoridades=_autoridades(b), ident=_ident(b), externo=SIS.conf(b).get('esic'), **_ctx('esic'))
 
 
 @r.post('/esic/pagina')
@@ -48,8 +49,14 @@ async def pagina_post(request: Request):
         db.set_cfg(b, 'atendimento', c)
         auditar(request, 'e-SIC: norma local da LAI vinculada à Legislação')
         return ir(VOLTA, 'Norma vinculada. Ela já aparece na página do e-SIC.', request)
-    for k in ('unidade', 'autoridade1_cargo', 'autoridade2_cargo', 'norma_nome', 'norma_url'):
+    for k in ('unidade', 'autoridade1_cargo', 'autoridade2_cargo', 'norma_nome', 'norma_url', 'autoridade_monitoramento'):
         c[k] = (f.get(k) or '').strip()[:300]
+    for k, padrao in A.PRAZOS_PADRAO.items():  # 09/12/2026: prazos da norma local (só aparecem com o e-SIC em sistema externo)
+        if k in f:
+            v = str(f.get(k) or '').strip()
+            if not v.isdigit() or not 1 <= int(v) <= 60:
+                return ir(VOLTA, 'Os prazos são números de dias, de 1 a 60.', request)
+            c[k] = int(v)
     if c['norma_url'] and not c['norma_url'].startswith(('https://', 'http://', '/')):
         return ir(VOLTA, 'O endereço da norma precisa começar com https:// (ou /).', request)
     lid = int(f['legislacao_id']) if str(f.get('legislacao_id') or '').isdigit() else None
@@ -93,3 +100,97 @@ async def conferir(request: Request):
     SIC.conferir(request.state.orgao['banco'])
     auditar(request, 'Informações classificadas: rol conferido')
     return ir(VOLTA_CL, 'Rol marcado como conferido hoje.', request)
+
+
+# ---------- 09/12/2026: página da Ouvidoria (unidade, responsável, normas locais) ----------
+VOLTA_OUV = '/admin/ouvidoria/pagina'
+
+
+@r.get('/ouvidoria/pagina')
+def ouvidoria_pagina(request: Request):
+    u = exige(request, 'atendimento_config')
+    b = request.state.orgao['banco']
+    c = A.conf(b)
+    from . import sistemas as SIS
+    escolhidas = SIC.normas_ouvidoria(b, c)
+    ids = {a['id'] for a in escolhidas}
+    sug = [a for a in SIC.sugestoes_ouvidoria(b) if a['id'] not in ids]
+    return T('ouvidoria_pagina', request, u, A=A, abas=_abas('pagina', 'ouvidoria'), c=c, escolhidas=escolhidas, sugestoes=sug, ident=_ident(b),
+             externo=SIS.conf(b).get('ouvidoria'), **_ctx('ouvidoria'))
+
+
+@r.post('/ouvidoria/pagina')
+async def ouvidoria_pagina_post(request: Request):
+    u = exige(request, 'atendimento_config'); f = await ler_form(request)
+    b = request.state.orgao['banco']
+    c = A.conf(b)
+    if f.get('acao') in ('incluir_norma', 'retirar_norma'):
+        lid = int(f['legislacao_id']) if str(f.get('legislacao_id') or '').isdigit() else None
+        if not lid or not db.um(b, 'SELECT 1 x FROM legislacao WHERE id=%s', (lid,)):
+            return ir(VOLTA_OUV, 'Ato não encontrado na Legislação.', request)
+        lista = [i for i in (c.get('ouv_normas') or []) if i != lid]
+        if f['acao'] == 'incluir_norma':
+            if len(lista) >= 8:
+                return ir(VOLTA_OUV, 'Até 8 normas na página da Ouvidoria.', request)
+            lista.append(lid)
+        c['ouv_normas'] = lista
+        db.set_cfg(b, 'atendimento', c)
+        auditar(request, 'Ouvidoria: normas locais da página alteradas')
+        return ir(VOLTA_OUV, 'Norma incluída na página da Ouvidoria.' if f['acao'] == 'incluir_norma' else 'Norma retirada da página da Ouvidoria.', request)
+    for k in ('unidade_ouvidoria', 'ouvidor'):
+        c[k] = (f.get(k) or '').strip()[:300]
+    db.set_cfg(b, 'atendimento', c)
+    auditar(request, 'Ouvidoria: página da Ouvidoria salva')
+    return ir(VOLTA_OUV, 'Página da Ouvidoria salva.', request)
+
+
+# ---------- 09/12/2026: números do relatório informados quando o serviço funciona em sistema externo ----------
+def _volta_num(s, ano):
+    return f'/admin/atendimento/numeros?s={s}&ano={ano}'
+
+
+@r.get('/atendimento/numeros')
+def numeros(request: Request, s: str = 'esic', ano: int = 0):
+    u = exige(request, 'atendimento_config')
+    b = request.state.orgao['banco']
+    s = 'ouvidoria' if s == 'ouvidoria' else 'esic'
+    hoje = A.hoje()
+    ano = ano if 2000 <= ano <= hoje.year else hoje.year - 1
+    from . import sistemas as SIS
+    man = A.numeros_manuais(b, s)
+    campos = A.ROTULOS_EST if s == 'esic' else A.NUMEROS_OUV
+    return T('atendimento_numeros_manuais', request, u, A=A, abas=_abas('numeros', s), s=s, ano=ano, anos=list(range(hoje.year, hoje.year - 8, -1)),
+             campos=campos, valores=man.get(str(ano)) or {}, informados=sorted(man, reverse=True), externo=SIS.conf(b).get(s), **_ctx(s))
+
+
+@r.post('/atendimento/numeros')
+async def numeros_post(request: Request):
+    u = exige(request, 'atendimento_config'); f = await ler_form(request)
+    b = request.state.orgao['banco']
+    s = 'ouvidoria' if f.get('s') == 'ouvidoria' else 'esic'
+    a = str(f.get('ano') or '')
+    if not a.isdigit() or not 2000 <= int(a) <= A.hoje().year:
+        return ir(_volta_num(s, A.hoje().year - 1), 'Ano inválido.', request)
+    ano = int(a)
+    if f.get('acao') == 'apagar':
+        A.salvar_numeros(b, s, ano, None)
+        auditar(request, f'{s}: números informados de {ano} apagados')
+        return ir(_volta_num(s, ano), f'Números de {ano} apagados.', request)
+    campos = A.ROTULOS_EST if s == 'esic' else A.NUMEROS_OUV
+    val = {}
+    for k, nome in campos:
+        v = str(f.get(k) or '').strip().replace(',', '.')
+        if v == '':
+            continue
+        try:
+            n = float(v)
+        except ValueError:
+            return ir(_volta_num(s, ano), f'{nome}: use só números.', request)
+        if n < 0:
+            return ir(_volta_num(s, ano), f'{nome}: o número não pode ser negativo.', request)
+        val[k] = (round(n, 1) if k == 'dias_medios' else int(n))
+    if not val:
+        return ir(_volta_num(s, ano), 'Preencha pelo menos um número.', request)
+    A.salvar_numeros(b, s, ano, val, (f.get('fonte') or '').strip())
+    auditar(request, f'{s}: números de {ano} informados ({len(val)} indicadores)')
+    return ir(_volta_num(s, ano), f'Números de {ano} salvos. Já aparecem no relatório do portal.', request)

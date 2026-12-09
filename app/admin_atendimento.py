@@ -52,6 +52,9 @@ def _abas(atual, s='esic'):
     if s == 'esic':
         ab.append(('/admin/esic/pagina', 'Página do e-SIC', atual == 'pagina'))
         ab.append(('/admin/atendimento/classificadas', 'Informações classificadas', atual == 'classificadas'))
+    else:
+        ab.append(('/admin/ouvidoria/pagina', 'Página da Ouvidoria', atual == 'pagina'))
+    ab.append((f'/admin/atendimento/numeros{q}', 'Números do sistema externo', atual == 'numeros'))
     return ab + [(f'/admin/atendimento/configuracao{q}', 'Configuração', atual == 'config')]
 
 

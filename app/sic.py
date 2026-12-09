@@ -209,3 +209,27 @@ def limpar_conflitos(b):
     c['classificadas_conferido'] = hoje().isoformat()
     _salvar(b, c)
     return tirar
+
+
+def sugestoes_ouvidoria(b, limite=8):
+    """Atos da Legislação sobre Ouvidoria, Lei 13.460 e Carta de Serviços (09/12/2026), para a página da Ouvidoria."""
+    try:
+        return [dict(a, rotulo=rotulo_ato(a)) for a in db.todos(b, """
+            SELECT id, tipo, numero, ano, ementa FROM legislacao
+             WHERE lower(translate(coalesce(ementa, ''), 'áàâãéêíóôõúç', 'aaaaeeiooouc')) ~ '(ouvidori|13\\.?460|usuario de servico|carta de servico|e-ouv)'
+             ORDER BY data DESC NULLS LAST, id DESC LIMIT %s""", (limite,))]
+    except Exception:
+        return []
+
+
+def normas_ouvidoria(b, c=None):
+    """Atos escolhidos para a página da Ouvidoria, na ordem da escolha."""
+    c = c or A.conf(b)
+    ids = [i for i in (c.get('ouv_normas') or []) if isinstance(i, int)]
+    if not ids:
+        return []
+    try:
+        por = {a['id']: dict(a, rotulo=rotulo_ato(a)) for a in db.todos(b, 'SELECT id, tipo, numero, ano, ementa FROM legislacao WHERE id = ANY(%s)', (ids,))}
+    except Exception:
+        return []
+    return [por[i] for i in ids if i in por]

@@ -1,4 +1,5 @@
 {% extends 'portal/base.html' %}
+{% from 'partials/externo.html' import abre, aviso %}
 {% block titulo %}{{ titulo_pag }} — {{ ident.nome }}{% endblock %}
 {% block conteudo %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/fale-conosco">Atendimento</a><span aria-hidden="true">›</span><span aria-current="page">{{ titulo_pag }}</span></nav>
@@ -11,22 +12,35 @@
 <section class="secao cartao" aria-labelledby="h-como"><h2 id="h-como">Como funciona</h2>
 <ul>
 <li><strong>Unidade responsável pelo SIC:</strong> {{ unidade or 'não informada' }}.</li>
-<li><strong>Resposta:</strong> em até 20 dias, prorrogáveis uma vez por mais 10, com justificativa (LAI, art. 11). Se precisarmos de um complemento, você terá 20 dias para enviá-lo e o prazo fica suspenso.</li>
+{% if externo %}<li><strong>Resposta:</strong> em até {{ at.prazo_resposta }} dias, prorrogáveis por mais {{ at.prazo_prorrogacao }}, com justificativa ao requerente (LAI, art. 11).</li>
+<li><strong>Recurso:</strong> se o acesso for negado ou parcial, recorra em até {{ at.prazo_recurso }} dias contados da ciência da decisão; a decisão do recurso sai em até {{ at.prazo_decisao }} dias (LAI, art. 15).
+ {% if at.autoridade1_cargo %}1ª instância: {{ at.autoridade1_cargo }}.{% endif %}{% if at.autoridade2_cargo %} 2ª instância: {{ at.autoridade2_cargo }}.{% endif %}</li>
+<li><strong>Procedimento:</strong> faça o pedido no sistema e-SIC {{ 'da Câmara' if leg else 'da Prefeitura' }}{% if externo.empresa %} ({{ externo.empresa }}){% endif %}, pelo botão abaixo, informando nome, um contato para a resposta e a informação desejada; não é preciso dizer o motivo. O sistema dá um protocolo para acompanhar a resposta e apresentar recurso. O pedido também pode ser feito presencialmente na unidade responsável.</li>
+{% else %}<li><strong>Resposta:</strong> em até 20 dias, prorrogáveis uma vez por mais 10, com justificativa (LAI, art. 11). Se precisarmos de um complemento, você terá 20 dias para enviá-lo e o prazo fica suspenso.</li>
 <li><strong>Recurso:</strong> se o acesso for negado ou parcial, ou se você não concordar, recorra em até 10 dias depois da resposta; a decisão sai em até 5 dias (LAI, art. 15).
  {% if at.autoridade1_cargo %}1ª instância: {{ at.autoridade1_cargo }}.{% endif %}{% if at.autoridade2_cargo %} 2ª instância: {{ at.autoridade2_cargo }}, também em 10 dias para recorrer e 5 para decidir.{% endif %}</li>
 <li><strong>Identificação:</strong> identificado (a equipe vê seu nome e contato), <strong>com sigilo</strong> (você recebe os avisos, mas o órgão não sabe quem pediu) ou anônimo. O pedido anônimo é aceito, mas não é pedido formal da LAI (art. 10) e não cabe recurso.</li>
-<li><strong>Procedimento:</strong> preencha o formulário; você recebe um protocolo e um código de acesso (também por e-mail). Com eles, acompanhe, veja a resposta, envie complemento e apresente recurso nesta mesma página.</li>
+<li><strong>Procedimento:</strong> preencha o formulário; você recebe um protocolo e um código de acesso (também por e-mail). Com eles, acompanhe, veja a resposta, envie complemento e apresente recurso nesta mesma página.</li>{% endif %}
+{% if at.autoridade_monitoramento %}<li><strong>Autoridade de monitoramento da LAI (art. 40):</strong> {{ at.autoridade_monitoramento }}.</li>{% endif %}
 {% set nl = norma_lai(at) %}{% if nl[0] %}<li><strong>Regulamentação local da LAI:</strong> {% if nl[1] %}<a href="{{ nl[1] }}">{{ nl[0] }}</a>{% else %}{{ nl[0] }}{% endif %}{% if nl[2] and nl[2].ementa %} — {{ nl[2].ementa|truncate(160) }}{% endif %}.</li>{% endif %}
 </ul>
 <p><a href="/e-sic/estatisticas">Relatório estatístico de pedidos</a> · <a href="/e-sic/informacoes-classificadas">Informações classificadas e desclassificadas</a></p></section>
 {% else %}
 <section class="secao cartao" aria-labelledby="h-como"><h2 id="h-como">Como funciona</h2>
 <ul>{% if unidade %}<li><strong>Unidade responsável:</strong> {{ unidade }}.</li>{% endif %}
+{% if at.ouvidor %}<li><strong>Responsável pela Ouvidoria:</strong> {{ at.ouvidor }}.</li>{% endif %}
 <li><strong>Resposta:</strong> em até 30 dias, prorrogáveis uma vez por mais 30, com justificativa (Lei 13.460/2017, art. 16).</li>
-<li><strong>Identificação:</strong> identificado (a equipe da Ouvidoria vê seu nome e contato), <strong>com sigilo</strong> (você recebe os avisos, mas o órgão não sabe quem você é) ou <strong>anônimo</strong> (só para denúncia). Em todos, você recebe protocolo e código para acompanhar — anote os dois.</li>
-<li><strong>Sua identidade</strong> fica restrita à equipe da Ouvidoria; com sigilo, não aparece para ninguém do órgão (Lei 13.460/2017, art. 10, § 7º).</li></ul>
-<p><a href="/ouvidoria/relatorio">Relatório da Ouvidoria e resultado das avaliações</a></p></section>
+{% if normas_ouv %}<li><strong>Normas locais:</strong> {% for a in normas_ouv %}<a href="/legislacao/{{ a.id }}">{{ a.rotulo }}</a>{% if a.ementa %} ({{ a.ementa|truncate(110) }}){% endif %}{{ '; ' if not loop.last else '.' }}{% endfor %}</li>{% endif %}
+{% if externo %}<li><strong>Procedimento:</strong> registre a manifestação no sistema da Ouvidoria{% if externo.empresa %} ({{ externo.empresa }}){% endif %}, pelo botão abaixo; ele dá um protocolo para acompanhar a resposta. Também é possível registrar presencialmente na unidade responsável.</li>
+{% else %}<li><strong>Identificação:</strong> identificado (a equipe da Ouvidoria vê seu nome e contato), <strong>com sigilo</strong> (você recebe os avisos, mas o órgão não sabe quem você é) ou <strong>anônimo</strong> (só para denúncia). Em todos, você recebe protocolo e código para acompanhar — anote os dois.</li>
+<li><strong>Sua identidade</strong> fica restrita à equipe da Ouvidoria; com sigilo, não aparece para ninguém do órgão (Lei 13.460/2017, art. 10, § 7º).</li>{% endif %}</ul>
+<p><a href="/ouvidoria/relatorio">Relatório da Ouvidoria</a>{% if mods.carta %} · <a href="/servicos">Carta de Serviços ao Usuário</a>{% endif %}</p></section>
 {% endif %}
+{% if externo %}<section class="caixa externo-cx" aria-labelledby="pedido"><h2 id="pedido">{{ 'Registrar uma manifestação' if tipo_fixo == 'manifestacao' else 'Fazer um pedido de informação' }}</h2>
+<p>{{ 'A Ouvidoria' if tipo_fixo == 'manifestacao' else 'O e-SIC' }} {{ 'da Câmara' if leg else 'da Prefeitura' }} funciona em sistema próprio{% if externo.empresa %} ({{ externo.empresa }}){% endif %}, fora deste portal.</p>
+<p><a class="btn" href="{{ externo.url }}"{{ abre(externo.nova_aba) }}>{{ 'Acessar a Ouvidoria' if tipo_fixo == 'manifestacao' else 'Acessar o e-SIC' }} <span aria-hidden="true">↗</span>{{ aviso(externo.nova_aba) }}</a></p>
+<p class="legal">Endereço: {{ externo.url }} · <strong>Base legal:</strong> {{ externo.base }}.</p></section>
+{% else %}
 <h2 id="pedido">{{ 'Registrar uma manifestação' if tipo_fixo == 'manifestacao' else 'Fazer um pedido de informação' }}</h2>
 <form class="campos" method="post" action="/acesso"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
 <input type="hidden" name="tipo" value="{{ tipo_fixo }}">
@@ -48,10 +62,11 @@
 <script>(function(){var an=document.getElementById('modo-an'),c=document.getElementById('categoria'),i=document.getElementById('identificacao');if(!an||!i)return;
 function f(){if(an.checked&&c){c.value='Denúncia';}i.hidden=an.checked;}document.querySelectorAll('input[name=modo]').forEach(function(r){r.addEventListener('change',f);});
 if(c){c.addEventListener('change',function(){if(c.value!=='Denúncia'&&an.checked){document.getElementById('modo-id').checked=true;f();}});}f();})();</script>
+{% endif %}
 </div>
 <aside class="atend-lado" aria-labelledby="h-canais"><h2 id="h-canais">Outros canais</h2>
 <ul>{% if unidade %}<li>{{ unidade }}</li>{% endif %}{% if ident.telefone %}<li>Telefone: {{ ident.telefone }}</li>{% endif %}{% if ident.whatsapp %}<li>WhatsApp: {{ ident.whatsapp }}</li>{% endif %}{% if ident.email %}<li>E-mail: <a href="mailto:{{ ident.email }}">{{ ident.email }}</a></li>{% endif %}{% if ident.endereco %}<li>Presencial: {{ ident.endereco }}{% if ident.horario %}, {{ ident.horario }}{% endif %}</li>{% endif %}</ul>
-<h3>Consultar protocolo</h3><form class="campos" action="/acesso"><label>Número do protocolo<input name="protocolo" value="{{ protocolo }}" placeholder="Ex.: OUV-2026-ABC123"></label><button class="btn sec" type="submit">Consultar</button></form>
+{% if not externo %}<h3>Consultar protocolo</h3><form class="campos" action="/acesso"><label>Número do protocolo<input name="protocolo" value="{{ protocolo }}" placeholder="Ex.: OUV-2026-ABC123"></label><button class="btn sec" type="submit">Consultar</button></form>{% endif %}
 </aside>
 </div>
 {% endblock %}

@@ -8,7 +8,7 @@
 {% else %}<p class="intro">Manifestações recebidas pela Ouvidoria, por categoria e serviço, prazos e o resultado das avaliações feitas pelos cidadãos. Números calculados na hora, sem dado pessoal.</p>{% endif %}
 {{ legal_topo(legal) }}
 {% if anos %}<form class="campos" style="flex-direction:row;align-items:end;gap:8px"><label>Ano<select name="ano">{% for a in anos %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label><button class="btn sec">Ver</button></form>{% endif %}
-{% if pagina == 'estatisticas' %}
+{% if pagina == 'estatisticas' %}{% if manual %}<p class="legal" role="note">Números informados pelo órgão a partir do sistema e-SIC em que os pedidos são registrados{% if manual._fonte %} ({{ manual._fonte }}){% endif %}.</p>{% endif %}
 <div class="tabela"><table><caption>Relatório estatístico de {{ ano }}</caption><thead><tr><th scope="col">Indicador</th><th scope="col">{{ ano }}</th></tr></thead><tbody>
 {% for k, n in A.ROTULOS_EST %}<tr><td>{{ n }}</td><td>{{ (e[k] if e[k] is not none else '—')|string|replace('.', ',') }}</td></tr>{% endfor %}</tbody></table></div>
 <p>Baixar: <a href="/e-sic/estatisticas?ano={{ ano }}&formato=csv">CSV</a> · <a href="/e-sic/estatisticas?ano={{ ano }}&formato=json">JSON</a></p>
@@ -24,14 +24,14 @@
 {% elif ativas or dec_ano %}<p class="vazio declaracao" role="note"><strong>Aviso:</strong> não houve informação desclassificada {{ rotulo_descl }}{% if dec_ano and not ativas %}, porque o órgão não possuía informação classificada no período (declaração acima){% endif %}.</p>
 {% else %}<p class="vazio">Nenhuma informação desclassificada cadastrada {{ rotulo_descl }}.</p>{% endif %}
 <p>Baixar: <a href="/e-sic/informacoes-classificadas?ano={{ ano }}&formato=csv">CSV</a></p>
-{% else %}{% set t = rel.totais %}
+{% else %}{% set t = rel.totais %}{% if rel.manual %}<p class="legal" role="note">Números informados pelo órgão a partir do sistema da Ouvidoria em que as manifestações são registradas{% if rel.manual._fonte %} ({{ rel.manual._fonte }}){% endif %}.</p>{% endif %}
 <div class="tabela"><table><caption>Manifestações de {{ ano }}</caption><tbody>
 <tr><th scope="row">Recebidas</th><td>{{ t.recebidas }}</td></tr><tr><th scope="row">Respondidas</th><td>{{ t.respondidas }}</td></tr><tr><th scope="row">Respondidas no prazo</th><td>{{ t.no_prazo }}</td></tr>
 <tr><th scope="row">Em aberto</th><td>{{ t.em_aberto }}</td></tr><tr><th scope="row">Com prazo prorrogado</th><td>{{ t.prorrogadas }}</td></tr><tr><th scope="row">Denúncias anônimas</th><td>{{ t.anonimas }}</td></tr>
 <tr><th scope="row">Tempo médio de resposta (dias)</th><td>{{ (t.dias_medios if t.dias_medios is not none else '—')|string|replace('.', ',') }}</td></tr></tbody></table></div>
-<h2>Por categoria</h2>{% if rel.categorias %}<ul>{% for c in rel.categorias %}<li>{{ c.categoria }}: {{ c.n }}</li>{% endfor %}</ul>{% else %}<p class="vazio">Nenhuma manifestação em {{ ano }}.</p>{% endif %}
+{% if not rel.manual %}<h2>Por categoria</h2>{% if rel.categorias %}<ul>{% for c in rel.categorias %}<li>{{ c.categoria }}: {{ c.n }}</li>{% endfor %}</ul>{% else %}<p class="vazio">Nenhuma manifestação em {{ ano }}.</p>{% endif %}
 {% if rel.servicos %}<h2>Serviços mais citados</h2><ul>{% for s in rel.servicos %}<li>{{ s.nome }}: {{ s.n }}</li>{% endfor %}</ul>{% endif %}
-<h2>Avaliação dos cidadãos</h2>{% if t.avaliacoes %}<p>{{ t.avaliacoes }} avaliação(ões); nota média {{ t.nota_media|string|replace('.', ',') }} de 5; a resposta resolveu para {{ t.resolveu }} e não resolveu para {{ t.nao_resolveu }}.</p>{% else %}<p class="vazio">Nenhuma avaliação em {{ ano }}.</p>{% endif %}
+<h2>Avaliação dos cidadãos</h2>{% if t.avaliacoes %}<p>{{ t.avaliacoes }} avaliação(ões); nota média {{ t.nota_media|string|replace('.', ',') }} de 5; a resposta resolveu para {{ t.resolveu }} e não resolveu para {{ t.nao_resolveu }}.</p>{% else %}<p class="vazio">Nenhuma avaliação em {{ ano }}.</p>{% endif %}{% endif %}
 <p>Baixar: <a href="/ouvidoria/relatorio?ano={{ ano }}&formato=csv">CSV</a> · <a href="/ouvidoria/relatorio?ano={{ ano }}&formato=json">JSON</a></p>
 {% endif %}
 {% endblock %}

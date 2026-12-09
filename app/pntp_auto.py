@@ -194,16 +194,29 @@ def medir(orgao, hoje, rotas=()):
     R['12.1'] = sim(f"Página do e-SIC com a unidade responsável: {at['unidade']}.", '/e-sic') if at['unidade'] else nao('Unidade responsável pelo SIC não informada (Painel → e-SIC → Página do e-SIC).', '/admin/esic/pagina')
     falta = [n for k, n in (('endereco', 'endereço'), ('telefone', 'telefone'), ('email', 'e-mail'), ('horario', 'horário')) if _vazio(ident.get(k))]
     R['12.2'] = nao('Falta no cadastro do órgão: ' + ', '.join(falta) + '.', '/e-sic') if falta else sim('Endereço, telefone, e-mail e horário na página do e-SIC.', '/e-sic')
-    R['12.3'] = sim('Formulário eletrônico de pedido de informação, com protocolo e código de acesso para acompanhar.', '/e-sic')
-    R['12.4'] = sim('O pedido exige só nome e e-mail para a resposta, sem documentos nem motivo.', '/e-sic')
+    from . import sistemas as _SIS
+    _ext = _SIS.conf(b)  # 09/12/2026: e-SIC ou Ouvidoria em sistema externo
+    if _ext.get('esic'):
+        R['12.3'] = sim(f"Pedido eletrônico no e-SIC externo ({_ext['esic']['url']}), com o botão na página do e-SIC.", '/e-sic')
+        R['12.4'] = dica(f"O pedido é feito no sistema externo ({_ext['esic']['url']}): confira se ele não exige documentos, assinatura, declaração ou maioridade.")
+    else:
+        R['12.3'] = sim('Formulário eletrônico de pedido de informação, com protocolo e código de acesso para acompanhar.', '/e-sic')
+        R['12.4'] = sim('O pedido exige só nome e e-mail para a resposta, sem documentos nem motivo.', '/e-sic')
     from . import sic as SIC
     _nn, _nu, _na = SIC.norma(b, at)
     R['12.5'] = sim(f"Norma local da LAI na página do e-SIC: {_nn}" + (' (vinculada à Legislação do portal).' if _na else '.'), '/e-sic') if _nn and _nu else nao('Norma local que regulamenta a LAI não vinculada (Painel → e-SIC → Página do e-SIC).', '/admin/esic/pagina')
     if at['autoridade1_cargo']:
-        R['12.6'] = sim(f"Prazos (20 + 10 dias; recurso em 10, decisão em 5), procedimento e autoridades ({at['autoridade1_cargo']}" + (f"; 2ª instância: {at['autoridade2_cargo']}" if at['autoridade2_cargo'] else '') + ') na página do e-SIC.', '/e-sic')
+        _pz = (at['prazo_resposta'], at['prazo_prorrogacao'], at['prazo_recurso'], at['prazo_decisao']) if _ext.get('esic') else (20, 10, 10, 5)
+        R['12.6'] = sim(f"Prazos ({_pz[0]} + {_pz[1]} dias; recurso em {_pz[2]}, decisão em {_pz[3]}), procedimento e autoridades ({at['autoridade1_cargo']}" + (f"; 2ª instância: {at['autoridade2_cargo']}" if at['autoridade2_cargo'] else '') + ') na página do e-SIC.', '/e-sic')
     else:
         R['12.6'] = nao('A página mostra prazos e procedimento, mas falta a autoridade de recurso (Painel → e-SIC → Página do e-SIC).', '/admin/esic/pagina')
-    R['12.7'] = sim('Relatório estatístico (recebidos, atendidos, indeferidos, recursos, perfil dos solicitantes) calculado dos registros, com CSV e JSON.', '/e-sic/estatisticas')
+    if _ext.get('esic'):
+        _man = AT.numeros_manuais(b, 'esic')
+        _anos_ok = sorted((a for a in _man if int(a) >= hoje.year - 1), reverse=True)
+        R['12.7'] = (sim(f"Relatório estatístico com os números informados do sistema externo ({', '.join(_anos_ok)}), com CSV e JSON.", '/e-sic/estatisticas') if _anos_ok else
+                     nao(f'O e-SIC funciona em sistema externo: informe os números de {hoje.year - 1} (Painel → e-SIC → Números do sistema externo).', '/admin/atendimento/numeros?s=esic'))
+    else:
+        R['12.7'] = sim('Relatório estatístico (recebidos, atendidos, indeferidos, recursos, perfil dos solicitantes) calculado dos registros, com CSV e JSON.', '/e-sic/estatisticas')
     R['12.8'], R['12.9'] = SIC.pntp(b, hoje)
 
     # 13. Acessibilidade (recursos do modelo do portal, em todas as páginas)
@@ -215,7 +228,8 @@ def medir(orgao, hoje, rotas=()):
 
     # 14. Ouvidoria
     R['14.1'] = nao('Falta no cadastro do órgão: ' + ', '.join(falta) + '.', '/ouvidoria') if falta else sim('Endereço, telefone e horário na página da Ouvidoria.', '/ouvidoria')
-    R['14.2'] = sim('Formulário eletrônico de manifestação (reclamação, sugestão, elogio, denúncia, solicitação).', '/ouvidoria')
+    R['14.2'] = (sim(f"Canal eletrônico da Ouvidoria em sistema externo ({_ext['ouvidoria']['url']}), com o botão na página da Ouvidoria.", '/ouvidoria') if _ext.get('ouvidoria') else
+                 sim('Formulário eletrônico de manifestação (reclamação, sugestão, elogio, denúncia, solicitação).', '/ouvidoria'))
     try:
         ns = um("SELECT count(*) n FROM servicos WHERE publicado_dados IS NOT NULL AND situacao<>'arquivado'")['n']
     except Exception:

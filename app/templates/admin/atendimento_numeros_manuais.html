@@ -1,0 +1,12 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, acoes with context %}{% block h1 %}{{ svc.nome }}: números do sistema externo{% endblock %}
+{% block conteudo %}{{ abas_tela(svc.nome, abas) }}{% set C = csrf_token(request) %}
+{{ cab(('Quando ' ~ ('os pedidos de informação' if s == 'esic' else 'as manifestações') ~ ' são registrados em sistema externo, o portal não tem como contar. Informe aqui os números de cada ano, tirados do relatório do sistema: eles passam a aparecer no ' ~ ('relatório estatístico do e-SIC (PNTP 12.7)' if s == 'esic' else 'relatório da Ouvidoria') ~ ', com CSV e JSON.'), extra=[(('/e-sic/estatisticas' if s == 'esic' else '/ouvidoria/relatorio'), 'Ver no portal')]) }}
+{% if not externo %}<p class="aviso" role="note">{{ svc.nome }} não está cadastrado como sistema externo: o portal já conta os números sozinho. Os números informados aqui valem no lugar dos contados, no ano informado.</p>{% endif %}
+<form class="campos" style="flex-direction:row;align-items:end;gap:8px"><input type="hidden" name="s" value="{{ s }}"><label>Ano<select name="ano">{% for a in anos %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label><button class="btn sec">Abrir</button></form>
+{% if informados %}<p>Anos já informados: {{ informados|join(', ') }}.</p>{% endif %}
+<form class="campos" method="post" action="/admin/atendimento/numeros"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="s" value="{{ s }}"><input type="hidden" name="ano" value="{{ ano }}">
+<section class="cx"><h2>Números de {{ ano }}</h2><div class="grade2">
+{% for k, nome in campos %}<label>{{ nome }}<input name="{{ k }}" inputmode="decimal" value="{{ valores[k] if valores[k] is defined else '' }}"></label>{% endfor %}</div>
+<label>Fonte dos números (opcional, aparece no portal)<input name="fonte" maxlength="300" value="{{ valores._fonte if valores._fonte is defined else '' }}" placeholder="Ex.: relatório anual do sistema 1Doc, emitido em 15/01/{{ ano + 1 }}"></label></section>
+<div class="acoes-form"><button class="btn">Salvar os números de {{ ano }}</button>{% if valores %} <button class="btn sec" name="acao" value="apagar">Apagar os números de {{ ano }}</button>{% endif %}</div></form>
+<p class="legal"><strong>Base legal:</strong> {% if s == 'esic' %}LAI, art. 30, III; PNTP 2026, critério 12.7{% else %}Lei 13.460/2017, arts. 14, II, e 15{% endif %}.</p>{% endblock %}

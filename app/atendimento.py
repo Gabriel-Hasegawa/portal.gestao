@@ -53,7 +53,36 @@ def conf(b):
         c.setdefault(k, '')
     for k in ('autoridade1_id', 'autoridade2_id'):
         c.setdefault(k, None)
+    # 09/12/2026: com e-SIC em sistema externo, a página mostra os prazos da norma local; autoridade de monitoramento (LAI, art. 40);
+    # Ouvidoria: responsável e normas locais
+    for k, v in PRAZOS_PADRAO.items():
+        c.setdefault(k, v)
+    for k in ('autoridade_monitoramento', 'ouvidor'):
+        c.setdefault(k, '')
+    c.setdefault('ouv_normas', [])
     return c
+
+
+PRAZOS_PADRAO = {'prazo_resposta': 20, 'prazo_prorrogacao': 10, 'prazo_recurso': 10, 'prazo_decisao': 5}
+NUMEROS_OUV = [('recebidas', 'Recebidas'), ('respondidas', 'Respondidas'), ('no_prazo', 'Respondidas no prazo'), ('em_aberto', 'Em aberto'),
+               ('prorrogadas', 'Com prazo prorrogado'), ('anonimas', 'Denúncias anônimas'), ('dias_medios', 'Tempo médio de resposta (dias)')]
+
+
+def numeros_manuais(b, s):
+    """Números do relatório informados pelo órgão quando o e-SIC ou a Ouvidoria funcionam em sistema externo (09/12/2026):
+    {'2025': {'recebidos': 12, ...}} — s é 'esic' ou 'ouvidoria'."""
+    d = db.cfg(b, 'atendimento_numeros', {}) or {}
+    return {a: v for a, v in (d.get(s) or {}).items() if str(a).isdigit()}
+
+
+def salvar_numeros(b, s, ano, valores, fonte=''):
+    d = db.cfg(b, 'atendimento_numeros', {}) or {}
+    d.setdefault(s, {})
+    if valores is None:
+        d[s].pop(str(ano), None)
+    else:
+        d[s][str(ano)] = dict(valores, _fonte=fonte[:300])
+    db.set_cfg(b, 'atendimento_numeros', d)
 
 
 def tem_cpf(*textos):

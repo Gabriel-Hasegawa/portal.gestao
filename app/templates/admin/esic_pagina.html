@@ -29,6 +29,13 @@
 <div class="grade2"><label>Autoridade de recurso — 1ª instância (cargo, aparece no portal)<input name="autoridade1_cargo" value="{{ c.autoridade1_cargo }}" maxlength="300" placeholder="Ex.: Secretário(a) de Administração"></label>
 <label>Quem decide a 1ª instância no painel<select name="autoridade1_id"><option value="">Qualquer autoridade de recurso</option>{% for a in autoridades %}<option value="{{ a.id }}" {{ 'selected' if c.autoridade1_id == a.id }}>{{ a.nome }}</option>{% endfor %}</select></label>
 <label>Autoridade de recurso — 2ª instância (cargo)<input name="autoridade2_cargo" value="{{ c.autoridade2_cargo }}" maxlength="300" placeholder="Ex.: Prefeito(a) / Presidente da Câmara"></label>
-<label>Quem decide a 2ª instância no painel<select name="autoridade2_id"><option value="">Qualquer autoridade de recurso</option>{% for a in autoridades %}<option value="{{ a.id }}" {{ 'selected' if c.autoridade2_id == a.id }}>{{ a.nome }}</option>{% endfor %}</select></label></div></section>
+<label>Quem decide a 2ª instância no painel<select name="autoridade2_id"><option value="">Qualquer autoridade de recurso</option>{% for a in autoridades %}<option value="{{ a.id }}" {{ 'selected' if c.autoridade2_id == a.id }}>{{ a.nome }}</option>{% endfor %}</select></label></div>
+<label>Autoridade de monitoramento da LAI (art. 40; opcional, aparece no portal)<input name="autoridade_monitoramento" value="{{ c.autoridade_monitoramento }}" maxlength="300" placeholder="Ex.: Controlador(a) Interno(a), designado(a) pela Portaria nº …"></label>
+{% if externo %}<h3>Prazos da norma local</h3>
+<p>O e-SIC funciona em sistema externo ({{ externo.url }}). A página do portal mostra estes prazos e o procedimento, com o botão para o sistema. Confira com a norma local.</p>
+<div class="grade2"><label>Resposta (dias)<input name="prazo_resposta" type="number" min="1" max="60" value="{{ c.prazo_resposta }}"></label>
+<label>Prorrogação (dias)<input name="prazo_prorrogacao" type="number" min="1" max="60" value="{{ c.prazo_prorrogacao }}"></label>
+<label>Prazo para recorrer (dias)<input name="prazo_recurso" type="number" min="1" max="60" value="{{ c.prazo_recurso }}"></label>
+<label>Decisão do recurso (dias)<input name="prazo_decisao" type="number" min="1" max="60" value="{{ c.prazo_decisao }}"></label></div>{% endif %}</section>
 {{ acoes('Salvar') }}</form>
 <p class="legal"><strong>Base legal:</strong> LAI, arts. 9º, 11, 15 e 45; PNTP 2026, critérios 12.1, 12.2, 12.5 e 12.6.</p>{% endblock %}

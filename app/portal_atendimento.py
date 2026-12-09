@@ -13,6 +13,11 @@ r = APIRouter(prefix='/_p')
 def _pagina(request, tipo, **kw):
     ctx = ctx_orgao(request)
     b = ctx['orgao']['banco']
+    # 09/12/2026: com o serviço num sistema externo, a página continua mostrando unidade, contatos, norma, prazos,
+    # procedimento e autoridades (PNTP 12.1–12.6 e 14.1); só o formulário dá lugar ao botão para o sistema externo
+    kw.setdefault('externo', ctx['externos'].get('esic' if tipo == 'pedido' else 'ouvidoria'))
+    from . import sic as SIC
+    kw.setdefault('normas_ouv', SIC.normas_ouvidoria(b) if tipo == 'manifestacao' else [])
     sc = []
     if tipo == 'manifestacao' and ctx['mods'].get('carta'):
         from . import carta as CT
@@ -28,14 +33,12 @@ def _pagina(request, tipo, **kw):
 
 @r.get('/ouvidoria')
 def ouvidoria(request: Request):
-    from . import sistemas as SIS
-    return SIS.pagina(request, 'ouvidoria') or _pagina(request, 'manifestacao')
+    return _pagina(request, 'manifestacao')
 
 
 @r.get('/e-sic')
 def esic(request: Request):
-    from . import sistemas as SIS
-    return SIS.pagina(request, 'esic') or _pagina(request, 'pedido')
+    return _pagina(request, 'pedido')
 
 
 @r.post('/acesso')
@@ -110,8 +113,10 @@ def _csv(linhas, cab, nome):
     return Response('﻿' + buf.getvalue(), media_type='text/csv; charset=utf-8', headers={'Content-Disposition': f'attachment; filename="{nome}.csv"'})
 
 
-def _ano(request, b):
+def _ano(request, b, s=None):
     anos = A.anos(b)
+    if s:  # anos com números informados (sistema externo)
+        anos = sorted(set(anos) | {int(a) for a in A.numeros_manuais(b, s)}, reverse=True)
     a = request.query_params.get('ano', '')
     return (int(a) if a.isdigit() and 2000 <= int(a) <= 2100 else anos[0]), anos
 
@@ -119,14 +124,17 @@ def _ano(request, b):
 @r.get('/e-sic/estatisticas')
 def estatisticas(request: Request, formato: str = ''):
     o = request.state.orgao; b = o['banco']
-    ano, anos = _ano(request, b)
+    ano, anos = _ano(request, b, 'esic')
     e = A.estatisticas(b, ano)
+    man = A.numeros_manuais(b, 'esic').get(str(ano))
+    if man:
+        e = {k: man.get(k) for k, _ in A.ROTULOS_EST}
     if formato == 'json':
         return JSONResponse({'orgao': o['nome'], 'ano': ano, 'base_legal': 'LAI, art. 30, III', 'indicadores': {k: e[k] for k, _ in A.ROTULOS_EST},
                              'rotulos': dict(A.ROTULOS_EST)}, headers={'Access-Control-Allow-Origin': '*'})
     if formato == 'csv':
         return _csv([[ano, k, n, e[k]] for k, n in A.ROTULOS_EST], ['ano', 'indicador', 'descricao', 'valor'], f"{o['slug']}-esic-estatisticas-{ano}")
-    return templates.TemplateResponse(request, 'portal/atendimento_numeros.html', dict(ctx_orgao(request), legal='esic_estatisticas', pagina='estatisticas', ano=ano, anos=anos, e=e, A=A,
+    return templates.TemplateResponse(request, 'portal/atendimento_numeros.html', dict(ctx_orgao(request), legal='esic_estatisticas', pagina='estatisticas', ano=ano, anos=anos, e=e, A=A, manual=man,
                                       titulo_pag='Estatísticas do e-SIC'))
 
 
@@ -153,8 +161,11 @@ def classificadas(request: Request, formato: str = ''):
 @r.get('/ouvidoria/relatorio')
 def relatorio(request: Request, formato: str = ''):
     o = request.state.orgao; b = o['banco']
-    ano, anos = _ano(request, b)
+    ano, anos = _ano(request, b, 'ouvidoria')
     rel = A.relatorio_ouvidoria(b, ano)
+    man = A.numeros_manuais(b, 'ouvidoria').get(str(ano))
+    if man:
+        rel = dict(ano=ano, totais=dict({k: man.get(k) for k, _ in A.NUMEROS_OUV}, avaliacoes=0), categorias=[], servicos=[], manual=man)
     if formato == 'json':
         return JSONResponse(json.loads(json.dumps(dict(rel, orgao=o['nome']), default=str)), headers={'Access-Control-Allow-Origin': '*'})
     if formato == 'csv':
