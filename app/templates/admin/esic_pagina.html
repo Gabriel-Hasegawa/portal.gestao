@@ -1,0 +1,34 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, acoes with context %}{% from 'admin/_ato.html' import escolha_ato %}{% block h1 %}e-SIC: página do e-SIC{% endblock %}
+{% block conteudo %}{{ abas_tela(svc.nome, abas) }}{% set C = csrf_token(request) %}
+{{ cab('O que a página do e-SIC mostra ao cidadão e o PNTP confere na seção do SIC: a unidade responsável (12.1), os contatos (12.2), a norma local que regulamenta a LAI (12.5) e os prazos, o procedimento e as autoridades de recurso (12.6).', extra=[('/e-sic', 'Ver a página do e-SIC')]) }}
+{% set falta_id = [] %}{% for k, n in (('endereco', 'endereço'), ('telefone', 'telefone'), ('email', 'e-mail'), ('horario', 'horário')) %}{% if not ident[k] %}{% set _ = falta_id.append(n) %}{% endif %}{% endfor %}
+<section class="cx"><h2>Situação no PNTP</h2><ul class="lista-pntp">
+<li>{% if c.unidade %}<span class="chip ok">12.1 atende</span> Unidade responsável: {{ c.unidade }}.{% else %}<span class="chip alerta">12.1 falta</span> Informe a unidade responsável pelo SIC (abaixo). Sem ela, o critério vale zero mesmo com o e-SIC funcionando.{% endif %}</li>
+<li>{% if not falta_id %}<span class="chip ok">12.2 atende</span> Endereço, telefone, e-mail e horário vêm dos dados do órgão.{% else %}<span class="chip alerta">12.2 falta</span> Falta nos <a href="/admin/identidade">dados do órgão</a>: {{ falta_id|join(', ') }}.{% endif %}</li>
+<li>{% if norma_nome and norma_url %}<span class="chip ok">12.5 atende</span> Norma local: {{ norma_nome }}.{% else %}<span class="chip alerta">12.5 falta</span> Vincule a norma local que regulamenta a LAI (abaixo).{% endif %}</li>
+<li>{% if c.autoridade1_cargo %}<span class="chip ok">12.6 atende</span> Prazos e procedimento já aparecem; autoridade de recurso: {{ c.autoridade1_cargo }}{% if c.autoridade2_cargo %}; 2ª instância: {{ c.autoridade2_cargo }}{% endif %}.{% else %}<span class="chip alerta">12.6 falta</span> Os prazos e o procedimento já aparecem; falta informar a autoridade de recurso (abaixo).{% endif %}</li></ul></section>
+
+{% if sugestoes %}<section class="cx"><h2>Sugestão para a norma local da LAI</h2>
+<p>Encontramos na Legislação do portal {{ 'este ato' if sugestoes|length == 1 else 'estes atos' }} sobre acesso à informação. Se for a regulamentação local da LAI, vincule com um clique:</p>
+<ul>{% for a in sugestoes %}<li><strong>{{ a.rotulo }}</strong> — {{ a.ementa|truncate(200) }}
+<form method="post" action="/admin/esic/pagina" class="inline"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="usar_norma"><input type="hidden" name="legislacao_id" value="{{ a.id }}"><button class="btn sec pntp-ir">Usar este</button></form></li>{% endfor %}</ul></section>{% endif %}
+
+<form class="campos" method="post" action="/admin/esic/pagina"><input type="hidden" name="csrf" value="{{ C }}">
+<section class="cx"><h2>Unidade responsável pelo SIC (12.1)</h2>
+<label>Unidade ou setor<input name="unidade" value="{{ c.unidade }}" maxlength="300" placeholder="Ex.: Serviço de Informação ao Cidadão — Secretaria de Administração"></label>
+<p class="legal">Aparece no topo da página do e-SIC. O endereço, o telefone, o e-mail e o horário vêm dos <a href="/admin/identidade">dados do órgão</a>.</p></section>
+
+<section class="cx"><h2>Norma local que regulamenta a LAI (12.5)</h2>
+{% if tipos_leg %}{{ escolha_ato(ato, tipos_leg, rotulo='Procure o decreto ou a lei na Legislação do portal') }}
+<p class="legal">O ato escolhido vale mais que o nome e o endereço escritos abaixo; a página do e-SIC leva para a íntegra dele na Legislação.</p>{% endif %}
+<div class="grade2"><label>{{ 'ou escreva o nome da norma' if tipos_leg else 'Nome da norma' }}<input name="norma_nome" value="{{ c.norma_nome }}" maxlength="300" placeholder="Ex.: Decreto nº 1.419, de 2013"></label>
+<label>Endereço da norma<input name="norma_url" value="{{ c.norma_url }}" maxlength="300" placeholder="https://… ou /legislacao/…"></label></div></section>
+
+<section class="cx"><h2>Prazos, procedimento e autoridades de recurso (12.6)</h2>
+<p>A página do e-SIC já mostra os prazos da LAI (resposta em 20 dias, prorrogáveis por mais 10; recurso em 10 dias e decisão em 5) e o procedimento para pedir e recorrer. Informe aqui quem decide os recursos.</p>
+<div class="grade2"><label>Autoridade de recurso — 1ª instância (cargo, aparece no portal)<input name="autoridade1_cargo" value="{{ c.autoridade1_cargo }}" maxlength="300" placeholder="Ex.: Secretário(a) de Administração"></label>
+<label>Quem decide a 1ª instância no painel<select name="autoridade1_id"><option value="">Qualquer autoridade de recurso</option>{% for a in autoridades %}<option value="{{ a.id }}" {{ 'selected' if c.autoridade1_id == a.id }}>{{ a.nome }}</option>{% endfor %}</select></label>
+<label>Autoridade de recurso — 2ª instância (cargo)<input name="autoridade2_cargo" value="{{ c.autoridade2_cargo }}" maxlength="300" placeholder="Ex.: Prefeito(a) / Presidente da Câmara"></label>
+<label>Quem decide a 2ª instância no painel<select name="autoridade2_id"><option value="">Qualquer autoridade de recurso</option>{% for a in autoridades %}<option value="{{ a.id }}" {{ 'selected' if c.autoridade2_id == a.id }}>{{ a.nome }}</option>{% endfor %}</select></label></div></section>
+{{ acoes('Salvar') }}</form>
+<p class="legal"><strong>Base legal:</strong> LAI, arts. 9º, 11, 15 e 45; PNTP 2026, critérios 12.1, 12.2, 12.5 e 12.6.</p>{% endblock %}

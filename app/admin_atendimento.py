@@ -50,6 +50,7 @@ def _abas(atual, s='esic'):
     ab = [(f'/admin/{s}', SVC[s]['lista'], atual == 'lista'), (f'/admin/atendimento/novo{q}', 'Registro presencial', atual == 'novo'),
           (f'/admin/atendimento/relatorio{q}', 'Relatório', atual == 'relatorio')]
     if s == 'esic':
+        ab.append(('/admin/esic/pagina', 'Página do e-SIC', atual == 'pagina'))
         ab.append(('/admin/atendimento/classificadas', 'Informações classificadas', atual == 'classificadas'))
     return ab + [(f'/admin/atendimento/configuracao{q}', 'Configuração', atual == 'config')]
 
@@ -221,7 +222,11 @@ def classificadas(request: Request, id: int = 0):
     ativas, descl = A.classificadas(b)
     todas = db.todos(b, 'SELECT * FROM info_classificadas ORDER BY desclassificada_em NULLS FIRST, classificada_em DESC')
     x = db.um(b, 'SELECT * FROM info_classificadas WHERE id=%s', (id,)) if id else None
-    return T('atendimento_classificadas', request, u, A=A, abas=_abas('classificadas', 'esic'), todas=todas, x=x, c=A.conf(b), **_ctx('esic'))
+    from . import sic as SIC
+    p8, p9 = SIC.pntp(b)
+    anos = SIC.anos(b)
+    return T('atendimento_classificadas', request, u, A=A, abas=_abas('classificadas', 'esic'), todas=todas, x=x, c=A.conf(b), p8=p8, p9=p9,
+             dec=SIC.declaracoes(b), anos=anos, com_rol=[a for a in anos if SIC.tem_no_ano(b, a)], **_ctx('esic'))
 
 
 def _data(s):
@@ -242,6 +247,8 @@ async def classificadas_post(request: Request):
             return ir(f'{volta}?id={xid}', 'Informe o motivo da desclassificação.', request)
         db.exe(b, 'UPDATE info_classificadas SET desclassificada_em=%s, motivo_desclassificacao=%s, atualizado_por=%s WHERE id=%s AND desclassificada_em IS NULL',
                (_data(f.get('desclassificada_em')) or A.hoje(), f['motivo'][:500], u['nome'], xid))
+        from . import sic as SIC
+        SIC.conferir(b)
         auditar(request, f'Informações classificadas: desclassificou o item {xid}')
         return ir(volta, 'Informação desclassificada (aparece por 12 meses na lista pública de desclassificadas).', request)
     grau = f.get('grau')
@@ -259,8 +266,10 @@ async def classificadas_post(request: Request):
                      WHERE id=%s""", v + (xid,))
     else:
         db.exe(b, 'INSERT INTO info_classificadas (referencia, assunto, categoria, grau, fundamento, classificada_em, prazo_ate, autoridade, atualizado_por) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)', v)
+    from . import sic as SIC
+    tirou = SIC.limpar_conflitos(b)
     auditar(request, 'Informações classificadas: ' + ('alterou' if xid else 'cadastrou') + f' ({A.GRAUS[grau][0]})')
-    return ir(volta, 'Informação classificada gravada.', request)
+    return ir(volta, 'Informação classificada gravada.' + (f" A declaração de inexistência de {', '.join(sorted(tirou))} foi retirada." if tirou else ''), request)
 
 
 # ---------- ficha ----------

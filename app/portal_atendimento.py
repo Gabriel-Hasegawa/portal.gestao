@@ -20,7 +20,7 @@ def _pagina(request, tipo, **kw):
             sc = CT.publicados(b)
         except Exception:
             sc = []
-    return templates.TemplateResponse(request, 'portal/acesso.html', dict(ctx, legal='acesso', tipo_fixo=tipo, servicos_carta=sc, at=A.conf(b), A=A,
+    return templates.TemplateResponse(request, 'portal/acesso.html', dict(ctx, legal='acesso', tipo_fixo=tipo, servicos_carta=sc, at=A.conf(b), A=A, norma_lai=lambda at_: __import__('app.sic', fromlist=['norma']).norma(b, at_),
         titulo_pag='Ouvidoria' if tipo == 'manifestacao' else 'Acesso à informação (e-SIC)', protocolo='',
         intro_pag='Reclamações, sugestões, elogios, denúncias e solicitações sobre os serviços públicos.' if tipo == 'manifestacao' else 'Peça qualquer informação pública. Você não precisa explicar o motivo do pedido.',
         servico_sel=request.query_params.get('servico', ''), **kw))
@@ -133,13 +133,21 @@ def estatisticas(request: Request, formato: str = ''):
 @r.get('/e-sic/informacoes-classificadas')
 def classificadas(request: Request, formato: str = ''):
     o = request.state.orgao; b = o['banco']
-    ativas, descl = A.classificadas(b)
+    from . import sic as SIC
+    anos = SIC.anos(b)
+    a = request.query_params.get('ano', '')
+    ano = int(a) if a.isdigit() and int(a) in anos else anos[0]
+    ativas, descl, rotulo_descl = SIC.periodo(b, ano)
+    dec = SIC.declaracoes(b)
     if formato == 'csv':
         cab = ['situacao', 'referencia', 'grau', 'assunto', 'categoria', 'fundamento', 'classificada_em', 'prazo_ate', 'autoridade', 'desclassificada_em']
         linhas = [['classificada' if x['desclassificada_em'] is None else 'desclassificada'] + [str(x[c] or '') for c in cab[1:]] for x in ativas + descl]
-        return _csv(linhas, cab, f"{o['slug']}-informacoes-classificadas")
+        if not linhas and str(ano) in dec:
+            linhas = [['declaracao_de_inexistencia'] + [''] * (len(cab) - 1)]
+        return _csv(linhas, cab, f"{o['slug']}-informacoes-classificadas-{ano}")
     return templates.TemplateResponse(request, 'portal/atendimento_numeros.html', dict(ctx_orgao(request), legal='esic_classificadas', pagina='classificadas', ativas=ativas, descl=descl,
-                                      at=A.conf(b), A=A, titulo_pag='Informações classificadas'))
+                                      at=A.conf(b), A=A, titulo_pag='Informações classificadas', ano=ano, anos=anos, ano_corrente=A.hoje().year,
+                                      dec=dec, rotulo_descl=rotulo_descl, texto_decl=lambda ano_, d_: SIC.texto_declaracao(o['nome'], ano_, d_)))
 
 
 @r.get('/ouvidoria/relatorio')

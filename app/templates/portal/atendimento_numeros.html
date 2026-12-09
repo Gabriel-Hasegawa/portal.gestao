@@ -4,7 +4,7 @@
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/fale-conosco">Atendimento</a><span aria-hidden="true">›</span>{% if pagina == 'ouvidoria' %}<a href="/ouvidoria">Ouvidoria</a>{% else %}<a href="/e-sic">Acesso à informação</a>{% endif %}<span aria-hidden="true">›</span><span aria-current="page">{{ titulo_pag }}</span></nav>
 <h1>{{ titulo_pag }}</h1>
 {% if pagina == 'estatisticas' %}<p class="intro">Pedidos de acesso à informação recebidos, atendidos e indeferidos, recursos e informações genéricas sobre os solicitantes. Números calculados na hora a partir dos registros do e-SIC, sem dado pessoal.</p>
-{% elif pagina == 'classificadas' %}<p class="intro">Informações classificadas em cada grau de sigilo e as desclassificadas nos últimos 12 meses.</p>
+{% elif pagina == 'classificadas' %}<p class="intro">Informações classificadas em cada grau de sigilo e as desclassificadas. Escolha o ano: no ano corrente, a lista mostra as classificadas hoje e as desclassificadas nos últimos 12 meses.</p>
 {% else %}<p class="intro">Manifestações recebidas pela Ouvidoria, por categoria e serviço, prazos e o resultado das avaliações feitas pelos cidadãos. Números calculados na hora, sem dado pessoal.</p>{% endif %}
 {{ legal_topo(legal) }}
 {% if anos %}<form class="campos" style="flex-direction:row;align-items:end;gap:8px"><label>Ano<select name="ano">{% for a in anos %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label><button class="btn sec">Ver</button></form>{% endif %}
@@ -12,17 +12,18 @@
 <div class="tabela"><table><caption>Relatório estatístico de {{ ano }}</caption><thead><tr><th scope="col">Indicador</th><th scope="col">{{ ano }}</th></tr></thead><tbody>
 {% for k, n in A.ROTULOS_EST %}<tr><td>{{ n }}</td><td>{{ (e[k] if e[k] is not none else '—')|string|replace('.', ',') }}</td></tr>{% endfor %}</tbody></table></div>
 <p>Baixar: <a href="/e-sic/estatisticas?ano={{ ano }}&formato=csv">CSV</a> · <a href="/e-sic/estatisticas?ano={{ ano }}&formato=json">JSON</a></p>
-{% elif pagina == 'classificadas' %}
-<h2>Informações classificadas</h2>
+{% elif pagina == 'classificadas' %}{% set dec_ano = dec.get(ano|string) %}{% set corrente = (ano == ano_corrente) %}
+<h2>Informações classificadas {{ 'hoje' if corrente else 'em ' ~ ano }}</h2>
 {% if ativas %}<div class="tabela"><table><caption class="sr">Classificadas</caption><thead><tr><th scope="col">Grau</th><th scope="col">Assunto</th><th scope="col">Categoria</th><th scope="col">Fundamento</th><th scope="col">Classificada em</th><th scope="col">Sigilo até</th><th scope="col">Autoridade</th><th scope="col">Referência</th></tr></thead><tbody>
 {% for x in ativas %}<tr><td>{{ A.GRAUS[x.grau][0] }}</td><td>{{ x.assunto }}</td><td>{{ x.categoria }}</td><td>{{ x.fundamento }}</td><td>{{ x.classificada_em|br }}</td><td>{{ x.prazo_ate|br }}</td><td>{{ x.autoridade }}</td><td>{{ x.referencia }}</td></tr>{% endfor %}</tbody></table></div>
-{% elif at.sem_classificadas %}<p>Declaração do órgão ({{ at.sem_classificadas|br }}): não há informação classificada em nenhum grau de sigilo.</p>
-{% else %}<p class="vazio">Nenhuma informação classificada cadastrada.</p>{% endif %}
-<h2>Desclassificadas nos últimos 12 meses</h2>
+{% elif dec_ano %}<p class="vazio declaracao" role="note"><strong>Declaração do órgão</strong>{% if dec_ano.em %} ({{ dec_ano.em[8:10] }}/{{ dec_ano.em[5:7] }}/{{ dec_ano.em[:4] }}){% endif %}: {{ texto_decl(ano, dec_ano) }}</p>
+{% else %}<p class="vazio">Nenhuma informação classificada cadastrada para {{ ano }}.</p>{% endif %}
+<h2>Desclassificadas {{ rotulo_descl }}</h2>
 {% if descl %}<div class="tabela"><table><caption class="sr">Desclassificadas</caption><thead><tr><th scope="col">Grau anterior</th><th scope="col">Assunto</th><th scope="col">Desclassificada em</th><th scope="col">Motivo</th><th scope="col">Referência</th></tr></thead><tbody>
 {% for x in descl %}<tr><td>{{ A.GRAUS[x.grau][0] }}</td><td>{{ x.assunto }}</td><td>{{ x.desclassificada_em|br }}</td><td>{{ x.motivo_desclassificacao }}</td><td>{{ x.referencia }}</td></tr>{% endfor %}</tbody></table></div>
-{% else %}<p class="vazio">Nenhuma informação desclassificada nos últimos 12 meses{% if at.sem_classificadas %} (declaração de {{ at.sem_classificadas|br }}){% endif %}.</p>{% endif %}
-<p>Baixar: <a href="/e-sic/informacoes-classificadas?formato=csv">CSV</a></p>
+{% elif ativas or dec_ano %}<p class="vazio declaracao" role="note"><strong>Aviso:</strong> não houve informação desclassificada {{ rotulo_descl }}{% if dec_ano and not ativas %}, porque o órgão não possuía informação classificada no período (declaração acima){% endif %}.</p>
+{% else %}<p class="vazio">Nenhuma informação desclassificada cadastrada {{ rotulo_descl }}.</p>{% endif %}
+<p>Baixar: <a href="/e-sic/informacoes-classificadas?ano={{ ano }}&formato=csv">CSV</a></p>
 {% else %}{% set t = rel.totais %}
 <div class="tabela"><table><caption>Manifestações de {{ ano }}</caption><tbody>
 <tr><th scope="row">Recebidas</th><td>{{ t.recebidas }}</td></tr><tr><th scope="row">Respondidas</th><td>{{ t.respondidas }}</td></tr><tr><th scope="row">Respondidas no prazo</th><td>{{ t.no_prazo }}</td></tr>

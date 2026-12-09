@@ -63,7 +63,7 @@ r = ouv.post('/admin/atendimento/configuracao', data={'csrf': tok(ouv, '/admin/a
              'email_equipe': 'equipe@pmbora.invalid', 'sem_classificadas': '1'}, follow_redirects=True)
 checa('Configuração salva' in r.text and A.conf(B)['autoridade2_id'] == UID['aut2@pmbora.localhost'], 'Ouvidoria/SIC salva a configuração')
 med = pntp_auto.medir(PM, hoje)
-checa(all(med[k]['itens'] and all(med[k]['itens'].values()) for k in ('12.1', '12.3', '12.5', '12.6', '12.7', '12.8', '12.9')), 'PNTP 12.1, 12.3, 12.5–12.9 atendidos pela configuração')
+checa(all(med[k]['itens'] and all(med[k]['itens'].values()) for k in ('12.1', '12.3', '12.5', '12.6', '12.7')) and all(med[k]['itens']['disponibilidade'] and med[k]['itens']['atualidade'] for k in ('12.8', '12.9')), 'PNTP 12.1, 12.3, 12.5–12.7 atendidos pela configuração; 12.8 e 12.9 disponíveis pela declaração (série por ano: tests/teste_sic.py)')
 t = pub.get('/e-sic').text
 checa('SIC — Secretaria de Administração (exemplo)' in t and 'Prefeito(a) (exemplo)' in t and 'Decreto de exemplo' in t and '10 dias depois da resposta' in t and 'Base legal:' in t, 'página do e-SIC: unidade, autoridades, norma, prazo recursal')
 

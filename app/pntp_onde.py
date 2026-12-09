@@ -24,6 +24,8 @@ COLETA = ('/admin/integracoes', 'Integrações (coleta dos dados)')
 SERIE = ('/admin/serie-historica', 'Série histórica (anos anteriores)')
 LEG = ('/admin/legislacao/novo', 'Legislação → novo ato')
 ATD = ('/admin/atendimento/configuracao', 'e-SIC e Ouvidoria → Configuração')
+SICP = ('/admin/esic/pagina', 'e-SIC → Página do e-SIC')
+CLAS = ('/admin/atendimento/classificadas', 'e-SIC → Informações classificadas')
 IDENT = ('/admin/identidade', 'Dados do órgão')
 LIC = ('/admin/licitacoes', 'Licitações')
 CTR = ('/admin/licitacoes/contratos', 'Contratos')
@@ -89,15 +91,15 @@ ONDE = {
     '11.8': _l(('/admin/planejamento/ppa', 'Planejamento e LRF → PPA'), nota='Cadastre o PPA com o período, a lei, as alterações e os anexos.'),
     '11.9': _l(('/admin/planejamento/ldo', 'Planejamento e LRF → LDO'), nota='Cadastre a LDO de cada exercício com a lei, as alterações e os anexos.'),
     '11.10': _l(('/admin/planejamento/loa', 'Planejamento e LRF → LOA'), nota='Cadastre a LOA de cada exercício com a lei, as alterações e os anexos.'),
-    '12.1': _l(ATD),
-    '12.2': _l(IDENT, ATD),
+    '12.1': _l(SICP),
+    '12.2': _l(IDENT, SICP),
     '12.3': _p('Vem pronto: formulário eletrônico do e-SIC.'),
     '12.4': _p('Vem pronto: o pedido exige só nome e e-mail.'),
-    '12.5': _l(ATD, nota='Nome e endereço da norma local que regulamenta a LAI.'),
-    '12.6': _l(ATD, nota='Autoridades de recurso (1ª e 2ª instância).'),
+    '12.5': _l(SICP, nota='Vincule o ato da Legislação do portal que regulamenta a LAI (ou escreva o nome e o endereço).'),
+    '12.6': _l(SICP, nota='Autoridades de recurso (1ª e 2ª instância).'),
     '12.7': _p('Vem pronto: relatório estatístico calculado dos pedidos.'),
-    '12.8': _l(('/admin/atendimento/classificadas', 'Informações classificadas'), ATD),
-    '12.9': _l(('/admin/atendimento/classificadas', 'Informações classificadas'), ATD),
+    '12.8': _l(CLAS, nota='Cadastre as classificadas ou publique a declaração de inexistência de cada ano; confira o rol todo mês.'),
+    '12.9': _l(CLAS, nota='Sai junto com o 12.8: sem desclassificação no período, o portal publica o aviso.'),
     '13.1': _p('Vem pronto no modelo do portal.'),
     '13.2': _p('Vem pronto no modelo do portal.'),
     '13.3': _p('Vem pronto no modelo do portal.'),

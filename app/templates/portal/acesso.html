@@ -16,7 +16,7 @@
  {% if at.autoridade1_cargo %}1ª instância: {{ at.autoridade1_cargo }}.{% endif %}{% if at.autoridade2_cargo %} 2ª instância: {{ at.autoridade2_cargo }}, também em 10 dias para recorrer e 5 para decidir.{% endif %}</li>
 <li><strong>Identificação:</strong> identificado (a equipe vê seu nome e contato), <strong>com sigilo</strong> (você recebe os avisos, mas o órgão não sabe quem pediu) ou anônimo. O pedido anônimo é aceito, mas não é pedido formal da LAI (art. 10) e não cabe recurso.</li>
 <li><strong>Procedimento:</strong> preencha o formulário; você recebe um protocolo e um código de acesso (também por e-mail). Com eles, acompanhe, veja a resposta, envie complemento e apresente recurso nesta mesma página.</li>
-{% if at.norma_nome %}<li><strong>Regulamentação local da LAI:</strong> {% if at.norma_url %}<a href="{{ at.norma_url }}">{{ at.norma_nome }}</a>{% else %}{{ at.norma_nome }}{% endif %}.</li>{% endif %}
+{% set nl = norma_lai(at) %}{% if nl[0] %}<li><strong>Regulamentação local da LAI:</strong> {% if nl[1] %}<a href="{{ nl[1] }}">{{ nl[0] }}</a>{% else %}{{ nl[0] }}{% endif %}{% if nl[2] and nl[2].ementa %} — {{ nl[2].ementa|truncate(160) }}{% endif %}.</li>{% endif %}
 </ul>
 <p><a href="/e-sic/estatisticas">Relatório estatístico de pedidos</a> · <a href="/e-sic/informacoes-classificadas">Informações classificadas e desclassificadas</a></p></section>
 {% else %}
