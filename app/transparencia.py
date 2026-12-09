@@ -6,7 +6,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import Response, JSONResponse
-from . import config, db, licitacoes as LIC, convenios as CV
+from . import config, db, licitacoes as LIC, convenios as CV, pessoal as PS
 from .web import templates, ctx_orgao, br
 
 r = APIRouter(prefix='/_p')
@@ -64,11 +64,14 @@ BASES = {
                                                    ('desligamento', 'Desligamento', 'd'), ('proventos', 'Remuneração bruta', 'm')],
         mes='mes', unidade='lotacao', unidade_rotulo='Lotação', credor='nome', credor_rotulo='Nome', texto=['nome', 'cargo', 'vinculo', 'lotacao', 'provimento', 'local_trabalho'], totais=['proventos'],
         nota='LGPD: o portal não mostra CPF, descontos pessoais nem valor líquido. Quando houver nome social, ele é usado.'),
-    'diarias': dict(titulo='Diárias', icone='relogio', desc='Diárias pagas, com favorecido, cargo, motivo e valor.', tipos=('executivo',),
+    'diarias': dict(titulo='Diárias', icone='relogio', desc='Diárias pagas, com favorecido, cargo, período, destino, motivo e valor.', tipos=('executivo',),
         legal=f'{LAI}, art. 8º; {LRF}, art. 48-A, I.', fontes={'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema contábil da Prefeitura (Fiorilli)'}, coletas=['fiorilli:diarias', 'govbr:diarias'],
-        ordem='data DESC NULLS LAST, id DESC', colunas=[('data', 'Data', 'd'), ('empenho', 'Empenho', 't'), ('favorecido', 'Favorecido', 't'), ('cargo', 'Cargo', 't'),
-                                                       ('unidade', 'Unidade', 't'), ('motivo', 'Motivo', 't'), ('valor', 'Valor', 'm')],
-        mes='data', unidade='unidade', credor='favorecido', credor_rotulo='Favorecido', texto=['favorecido', 'motivo', 'cargo'], totais=['valor']),
+        ordem='data DESC NULLS LAST, id DESC', colunas=[('data', 'Pago em', 'd'), ('empenho', 'Empenho', 't'), ('favorecido', 'Favorecido', 't'), ('cargo', 'Cargo', 't'),
+                                                       ('unidade', 'Unidade', 't'), ('destino', 'Destino', 't'), ('saida', 'Saída', 'd'), ('retorno', 'Retorno', 'd'),
+                                                       ('quantidade', 'Diárias', 'n'), ('finalidade', 'Motivo', 't'), ('motivo', 'Histórico', 't'), ('valor', 'Valor', 'm')],
+        mes='data', unidade='unidade', credor='favorecido', credor_rotulo='Favorecido', texto=['favorecido', 'motivo', 'cargo', 'destino', 'finalidade'], totais=['valor'],
+        # 09/12/2026 (PNTP 7.1): quantidade, período, destino e motivo lidos do histórico ou completados no painel
+        nota='Quantidade, período, destino e motivo: lidos do histórico de cada pagamento no sistema contábil ou completados pela Prefeitura. Valor de cada diária: Transparência → Valores das diárias.'),
     'transferencias': dict(titulo='Repasses e transferências', icone='integ', desc='Repasses entre órgãos (ex.: duodécimo da Câmara).', tipos=('executivo', 'legislativo'),
         legal=f'{LRF}, art. 48-A, I; Constituição, art. 168 (duodécimo).', fontes={'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema contábil da Prefeitura (Fiorilli)'}, coletas=['fiorilli:transferencias', 'govbr:transferencias'],
         ordem='data DESC NULLS LAST, id DESC', colunas=[('data', 'Data', 'd'), ('mes', 'Mês', 'mes'), ('pagadora', 'Pagadora', 't'), ('recebedora', 'Recebedora', 't'),
@@ -103,6 +106,20 @@ BASES = {
                              vazio='Nenhum convênio vigente no momento', ver_todas='Ver todos os convênios', contagem={'vigentes': 'convênio(s) vigente(s)', 'encerrados': 'convênio(s) encerrado(s) e demais'}),
         so_fontes=('publicado', []), detalhe='convenio',
         nota='Inteiro teor e aditivos na página de cada convênio (Detalhes ou Documentos). Ano sem convênio: a declaração de inexistência fica na página de cada tipo.'),
+    # 09/12/2026 (PNTP 6.4 e 6.5): cadastro em Painel → Pessoal; ano sem ninguém: declaração de inexistência no lugar da lista
+    'estagiarios': dict(titulo='Estagiários', icone='users', desc='Estudantes em estágio no órgão, com instituição de ensino, curso, lotação e as datas de contratação e de término do contrato.',
+        tipos=('executivo', 'legislativo'), legal=f'{LAI}, art. 8º; Lei 11.788/2008 (estágio).', fontes={'manual': 'Cadastro do órgão'}, coletas=[],
+        ordem='inicio DESC, nome', colunas=[('nome', 'Nome', 't'), ('instituicao', 'Instituição de ensino', 't'), ('curso', 'Curso', 't'), ('lotacao', 'Lotação', 't'),
+                                           ('inicio', 'Contratação', 'd'), ('fim', 'Término do contrato', 'd'), ('desligamento', 'Desligamento', 'd'),
+                                           ('carga_horaria', 'Carga horária (h/semana)', 'n'), ('bolsa', 'Bolsa mensal', 'm')],
+        mes=None, unidade='lotacao', unidade_rotulo='Lotação', credor='nome', credor_rotulo='Nome', texto=['nome', 'instituicao', 'curso', 'lotacao'], totais=[],
+        periodo=True, declaracao='estagiarios', nota='Ano: estagiários com contrato em algum momento do ano escolhido. Ano sem estagiários: a declaração de inexistência aparece no lugar da lista.'),
+    'terceirizados': dict(titulo='Terceirizados', icone='users', desc='Trabalhadores de empresas contratadas que prestam serviço ao órgão, com a função e a empresa empregadora.',
+        tipos=('executivo', 'legislativo'), legal=f'{LAI}, art. 8º; {L14133}, art. 121.', fontes={'manual': 'Cadastro do órgão'}, coletas=[],
+        ordem='inicio DESC, nome', colunas=[('nome', 'Nome completo', 't'), ('funcao', 'Função ou atividade', 't'), ('empresa', 'Empresa empregadora', 't'), ('empresa_cnpj', 'CNPJ', 't'),
+                                           ('contrato', 'Contrato', 't'), ('lotacao', 'Local de trabalho', 't'), ('inicio', 'Início', 'd'), ('fim', 'Fim', 'd')],
+        mes=None, unidade='empresa', unidade_rotulo='Empresa', credor='nome', credor_rotulo='Nome', texto=['nome', 'funcao', 'empresa', 'lotacao', 'contrato'], totais=[],
+        periodo=True, declaracao='terceirizados', nota='Ano: terceirizados que prestaram serviço em algum momento do ano escolhido. Ano sem terceirizados: a declaração de inexistência aparece no lugar da lista.'),
     'relatorios-fiscais': dict(titulo='Relatórios fiscais (RREO e RGF)', icone='indicadores', desc='Demonstrativos entregues ao Tesouro Nacional (Siconfi).', tipos=('executivo', 'legislativo'), tabela='relatorios_fiscais',
         legal=f'{LRF}, arts. 48, 52 a 55; Constituição, art. 165, § 3º.', fontes={'siconfi': 'Siconfi — Tesouro Nacional'}, coletas=['siconfi:rreo_anexo14', 'siconfi:rgf_anexo01', 'siconfi:rreo', 'siconfi:rgf'],
         ordem='ano DESC, demonstrativo, periodo DESC, id', colunas=[('demonstrativo', 'Relatório', 't'), ('anexo', 'Anexo', 't'), ('ano', 'Ano', 'n'), ('periodo', 'Período', 'n'),
@@ -154,7 +171,9 @@ def filtros(b, q):
         f['ano'] = int(q.get('ano')) if q.get('ano') else None
     except ValueError:
         f['ano'] = None
-    if f['ano']:
+    if f['ano'] and b.get('periodo'):  # 09/12/2026: cadastro com início e fim vale em todos os anos do período
+        w.append(PS.ATIVO_SQL); p += [f['ano'], f['ano']]
+    elif f['ano']:
         w.append(f"{b.get('ano_sql', 'ano')}=%s"); p.append(f['ano'])
     try:
         f['mes'] = int(q.get('mes')) if q.get('mes') not in (None, '') else None
@@ -216,6 +235,9 @@ def consulta(o, b, q, limite=POR_PAGINA, pagina=1):
 def opcoes(o, b):
     w, p = (' AND ' + b['so_fontes'][0], list(b['so_fontes'][1])) if b.get('so_fontes') else ('', [])
     anos = [x['ano'] for x in db.todos(o['banco'], f"SELECT DISTINCT {b.get('ano_sql', 'ano')} ano FROM {b['tabela']} WHERE TRUE{w} ORDER BY 1 DESC", p)]
+    if b.get('periodo'):  # 09/12/2026: todos os anos em que algum cadastro valeu, os anos com declaração e o ano corrente
+        anos = sorted({x['a'] for x in db.todos(o['banco'], f"SELECT DISTINCT generate_series(extract(year from inicio)::int, extract(year from coalesce(desligamento, fim, now()))::int) a FROM {b['tabela']}")}
+                      | {int(a) for a in PS.declaracoes(o['banco'], b['declaracao'])} | {config.hoje().year}, reverse=True)
     uni = [x['v'] for x in db.todos(o['banco'], f"SELECT DISTINCT {b['unidade']} v FROM {b['tabela']} WHERE coalesce({b['unidade']},'')<>''{w} ORDER BY 1 LIMIT 200", p)] if b.get('unidade') else []
     return anos, uni
 
@@ -225,7 +247,8 @@ def opcoes(o, b):
 TEMA_CARTAO = {'metricas': 'metricas', 'receitas': 'receitas', 'despesas': 'despesas', 'empenhos': 'despesas', 'licitacoes': 'licitacoes',
                'contratos': 'contratos', 'servidores': 'pessoal', 'diarias': 'diarias', 'diarias-camara': 'diarias', 'transferencias': 'repasses',
                'ordem-cronologica': 'pagamentos', 'restos-a-pagar': 'pagamentos', 'relatorios-fiscais': 'relatorios', 'painel': 'metricas',
-               'emendas': 'emendas', 'dados-abertos': 'dados', 'planejamento': 'relatorios', 'convenios': 'repasses'}
+               'emendas': 'emendas', 'dados-abertos': 'dados', 'planejamento': 'relatorios', 'convenios': 'repasses',
+               'estagiarios': 'pessoal', 'terceirizados': 'pessoal', 'padrao-remuneratorio': 'pessoal', 'diarias-valores': 'diarias'}
 NOMES_MES = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
 def fundo(o, chave, cfg=None):
@@ -251,6 +274,11 @@ def cartoes_extras(o, mods):
     if not leg:  # 08/12/2026: PPA, LDO e LOA (PNTP 11.8 a 11.10)
         x.append(dict(chave='planejamento', href='/transparencia/planejamento', titulo='Planejamento orçamentário', icone='indicadores', rot='PPA · LDO · LOA', filtra=False,
                       desc='Plano Plurianual, Lei de Diretrizes Orçamentárias e Lei Orçamentária Anual de cada período, com os anexos e as alterações.'))
+    if not leg:  # 09/12/2026: padrão remuneratório dos cargos (PNTP 6.3), montado da folha
+        x.append(dict(chave='padrao-remuneratorio', href='/transparencia/padrao-remuneratorio', titulo='Padrão remuneratório', icone='users', rot='Cargos e valores iniciais', filtra=False,
+                      desc='Cargos e funções da folha de pagamento com a referência salarial, o valor inicial e a carga horária.'))
+    x.append(dict(chave='diarias-valores', href='/transparencia/diarias-valores', titulo='Valores das diárias', icone='relogio', rot='Conforme a legislação', filtra=False,
+                  desc='Valor da diária dentro do Estado, fora do Estado e fora do país, com a norma que o fixa.'))
     x.append(dict(chave='dados-abertos', href='/dados-abertos', titulo='Dados abertos', icone='bases', rot='CSV · JSON · API', filtra=False,
                   desc='Todas as bases em formato aberto, com a mesma filtragem das telas.'))
     return x
@@ -376,7 +404,8 @@ def pagina(request: Request, nome: str, pagina: int = 1):
     from urllib.parse import urlencode
     qs = urlencode({k: v for k, v in request.query_params.items() if k != 'pagina' and v})
     qs_sit = urlencode({k: v for k, v in request.query_params.items() if k not in ('pagina', 'situacao') and v})
-    return templates.TemplateResponse(request, 'portal/base_dados.html', dict(ctx, nome=nome, b=b, linhas=linhas, n=n, tot=tot or {}, f=f, anos=anos, uni=uni,
+    decl = PS.declaracao(o['banco'], b['declaracao'], f['ano'] or config.hoje().year) if b.get('declaracao') and not n else ''
+    return templates.TemplateResponse(request, 'portal/base_dados.html', dict(ctx, nome=nome, b=b, linhas=linhas, n=n, tot=tot or {}, f=f, anos=anos, uni=uni, decl=decl,
         pagina=pagina, paginas=max(1, -(-n // POR_PAGINA)), qs=qs, qs_sit=qs_sit, sit_filtro=(b.get('situacao_filtro') or {}).get('opcoes', {}), st=situacao(o, b), meses=MESES, legal_txt=b['legal']))
 
 @r.get('/dados-abertos')

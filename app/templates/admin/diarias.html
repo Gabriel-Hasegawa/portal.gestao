@@ -1,5 +1,6 @@
 {% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, voltar, acoes, vazio with context %}{% block h1 %}{% if request.query_params.get('novo') %}Novo lançamento{% else %}Diárias e verbas{% endif %}{% endblock %}
 {% block conteudo %}{% set C = csrf_token(request) %}
+{{ abas_tela('Diárias', [('/admin/diarias', 'Lançamentos', true), ('/admin/diarias/valores', 'Tabela de valores', false)]) }}
 {% if request.query_params.get('novo') %}
 {{ voltar('/admin/diarias') }}
 <section class="cx form-tela"><form class="campos" method="post" action="/admin/diarias"><input type="hidden" name="csrf" value="{{ C }}"><div class="grade2">

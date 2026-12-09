@@ -144,10 +144,17 @@ def medir(orgao, hoje, rotas=()):
         ch = um('SELECT count(*) FILTER (WHERE carga_horaria IS NOT NULL) n FROM servidores WHERE ano=%s', hoje.year)['n']
     except Exception:
         ch = 0
-    R['6.1'] = _base(ctx, 'servidores', 'servidores', 'make_date(ano, mes, 1)', campos=None if ch else 'carga horária e data de exoneração/inativação')
+    # 09/12/2026: a folha de um mês vale até o fim dele (era o dia 1º, e a folha do mês anterior aparecia como atrasada)
+    R['6.1'] = _base(ctx, 'servidores', 'servidores', "(make_date(ano, mes, 1) + interval '1 month' - interval '1 day')::date", campos=None if ch else 'carga horária e data de exoneração/inativação')
     R['6.2'] = _base(ctx, 'servidores', 'servidores', "(make_date(ano, mes, 1) + interval '1 month' - interval '1 day')::date")
+    from . import pessoal as PS, diarias as DI
     if exe:
-        R['7.1'] = _base(ctx, 'diarias', 'diarias', 'data', campos='número de diárias, período do afastamento e destino')
+        R['6.3'] = PS.pntp_63(b, hoje)  # 09/12/2026: padrão remuneratório montado da folha
+    R['6.4'] = PS.pntp(b, 'estagiarios', hoje)
+    R['6.5'] = PS.pntp(b, 'terceirizados', hoje)
+    R['7.2'] = DI.pntp_72(b, hoje)
+    if exe:  # 09/12/2026: disponibilidade medida pelos pagamentos recentes (antes era sempre "falta")
+        R['7.1'] = DI.pntp_71(b, hoje, _base(ctx, 'diarias', 'diarias', 'data'))
     else:
         decl = (db.cfg(b, 'diarias_declaracao') or {}).get(str(hoje.year))
         r = um('SELECT count(*) n, max(inicio) d FROM diarias_legislativo WHERE ano=%s', hoje.year)

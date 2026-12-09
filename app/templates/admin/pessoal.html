@@ -1,0 +1,54 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, voltar, acoes, vazio with context %}
+{% block h1 %}Pessoal{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ abas_tela('Pessoal', [('/admin/pessoal/estagiarios', 'Estagiários', aba == 'estagiarios'), ('/admin/pessoal/terceirizados', 'Terceirizados', aba == 'terceirizados'), ('/admin/pessoal/folha', 'Folha de pagamento', aba == 'folha')]) }}
+{% if aba == 'folha' %}{# ---------------- folha (Fiorilli) ---------------- #}
+<div class="tela-cab"><p>Servidores, cargos, carga horária e remuneração vêm do sistema de folha (Fiorilli) na coleta automática. Os meses do ano que faltarem são buscados sozinhos; os anos anteriores entram pela <a href="/admin/serie-historica">carga da série histórica</a>.</p></div>
+{% if coletas %}{% set c = coletas[0] %}<p>Última coleta da folha: {% if c.ok %}<span class="chip ok">ok</span>{% else %}<span class="chip alerta">falhou</span>{% endif %} {{ c.mensagem }} ({{ c.fim.strftime('%d/%m/%Y %H:%M') if c.fim else '' }})</p>{% endif %}
+<div class="tabela"><table><caption>Meses da folha publicados no portal</caption><thead><tr><th scope="col">Ano</th>{% for m in range(1, 13) %}<th scope="col">{{ '%02d'|format(m) }}</th>{% endfor %}</tr></thead><tbody>
+{% for a in anos[:5] %}{% set ms = cob.get(a, []) %}<tr><th scope="row">{{ a }}</th>{% for m in range(1, 13) %}<td>{% if m in ms %}<span class="chip ok" title="publicado">✓</span>{% elif a < hoje.year or m < hoje.month %}<span class="chip alerta" title="falta">falta</span>{% else %}·{% endif %}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+<p>Padrão remuneratório (PNTP 6.3): {{ n_cargos }} cargo(s) na folha de {{ '%02d'|format(ult[1]) if ult[1] }}/{{ ult[0] }}{% if sem_valor %}, {{ sem_valor }} sem o valor inicial cadastrado no sistema de folha (complete no cadastro do cargo no Fiorilli){% endif %}. <a href="/transparencia/padrao-remuneratorio">Ver no portal</a>.</p>
+{% elif x %}{# ---------------- cadastro ---------------- #}
+{% set L = PS.LISTAS[aba] %}
+{{ voltar('/admin/pessoal/' ~ aba, 'Voltar à lista') }}
+{% if x.falta %}<p><span class="chip alerta">falta</span> {{ x.falta|join(', ') }}</p>{% endif %}
+<form class="campos" method="post" action="/admin/pessoal/salvar"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="aba" value="{{ aba }}">{% if x.id %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}
+<label>Nome completo<input name="nome" value="{{ x.nome or '' }}" maxlength="200" required></label>
+{% if aba == 'estagiarios' %}
+<div class="grade2"><label>Instituição de ensino<input name="instituicao" value="{{ x.instituicao or '' }}" maxlength="200"></label><label>Curso<input name="curso" value="{{ x.curso or '' }}" maxlength="200"></label></div>
+<div class="grade2"><label>Lotação (onde estagia)<input name="lotacao" value="{{ x.lotacao or '' }}" maxlength="200"></label><label>Carga horária (h/semana)<input name="carga_horaria" type="number" min="1" max="44" value="{{ x.carga_horaria or '' }}"></label></div>
+<div class="grade2"><label>Data de contratação (início do contrato)<input name="inicio" type="date" value="{{ x.inicio or '' }}" required></label><label>Data de término do contrato<input name="fim" type="date" value="{{ x.fim or '' }}"></label></div>
+<div class="grade2"><label>Desligamento antecipado (se houve)<input name="desligamento" type="date" value="{{ x.desligamento or '' }}"></label><label>Bolsa mensal (R$, opcional)<input name="bolsa" inputmode="decimal" value="{{ '{:,.2f}'.format(x.bolsa).replace(',', 'X').replace('.', ',').replace('X', '.') if x.bolsa is not none else '' }}" placeholder="0,00"></label></div>
+{% else %}
+<div class="grade2"><label>Função ou atividade exercida<input name="funcao" value="{{ x.funcao or '' }}" maxlength="200" required placeholder="Vigilante, auxiliar de limpeza…"></label><label>Local onde presta o serviço<input name="lotacao" value="{{ x.lotacao or '' }}" maxlength="200"></label></div>
+<div class="grade2"><label>Empresa empregadora<input name="empresa" value="{{ x.empresa or '' }}" maxlength="200" required></label><label>CNPJ da empresa (opcional)<input name="empresa_cnpj" value="{{ x.empresa_cnpj or '' }}" maxlength="20" placeholder="00.000.000/0000-00"></label></div>
+<div class="grade2"><label>Contrato com a empresa (nº, opcional)<input name="contrato" value="{{ x.contrato or '' }}" maxlength="60" placeholder="12/2026"></label><span></span></div>
+<div class="grade2"><label>Início da prestação<input name="inicio" type="date" value="{{ x.inicio or '' }}" required></label><label>Fim da prestação (se já saiu)<input name="fim" type="date" value="{{ x.fim or '' }}"></label></div>
+{% endif %}
+<label>Observação (opcional)<input name="obs" value="{{ x.obs or '' }}" maxlength="1000"></label>
+<div class="acoes-form"><button class="btn">Salvar</button>{% if not x.id %}<button class="btn sec" name="mais" value="1">Salvar e cadastrar outro</button>{% endif %}<a class="btn sec" href="/admin/pessoal/{{ aba }}">Cancelar</a></div></form>
+{% if x.id %}<form method="post" action="/admin/pessoal/apagar" class="form-apagar" onsubmit="return confirm('Apagar este cadastro?')"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="aba" value="{{ aba }}"><input type="hidden" name="id" value="{{ x.id }}"><button class="btn perigo">Apagar</button></form>{% endif %}
+{% else %}{# ---------------- lista ---------------- #}
+{% set L = PS.LISTAS[aba] %}
+{{ cab(L.titulo ~ ' (PNTP ' ~ L.criterio ~ '): ' ~ (L.exige|map(attribute=1)|join(', ')) ~ '. A página pública fica em Transparência → ' ~ L.titulo ~ '.',
+       novo='/admin/pessoal/novo/' ~ aba, novo_rotulo='Cadastrar', extra=[('/transparencia/' ~ aba, 'Ver no portal')]) }}
+<p>{% if pntp.itens.disponibilidade %}<span class="chip ok">ano em dia</span>{% else %}<span class="chip alerta">falta</span>{% endif %} {{ pntp.motivos.disponibilidade }}.{% if n_falta %} <a href="?falta=1">Ver os incompletos ({{ n_falta }})</a>{% endif %}</p>
+<form method="post" action="/admin/pessoal/conferir"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="aba" value="{{ aba }}">
+<p>{% if pntp.em_dia %}<span class="chip ok">conferida</span>{% else %}<span class="chip alerta">conferir</span>{% endif %} {{ pntp.motivos.atualidade }}. <button class="btn sec pntp-ir">A lista está em dia</button></p></form>
+{% if not pntp.itens.serie %}<p><span class="chip alerta">série</span> {{ pntp.motivos.serie }}.</p>{% endif %}
+<form class="funil-adm" method="get"><label>Ativos no ano<select name="ano"><option value="">Todos</option>{% for a in anos %}<option {{ 'selected' if f.ano == a }}>{{ a }}</option>{% endfor %}</select></label>
+<label class="marca"><input type="checkbox" name="falta" value="1" {{ 'checked' if f.falta }}> só incompletos</label><button class="btn sec">Filtrar</button></form>
+{% if itens %}<div class="tabela"><table><caption class="sr">{{ L.titulo }}</caption><thead><tr><th scope="col">Nome</th>{% if aba == 'estagiarios' %}<th scope="col">Instituição / curso</th>{% else %}<th scope="col">Função</th><th scope="col">Empresa</th>{% endif %}<th scope="col">Lotação</th><th scope="col">Início</th><th scope="col">Término</th><th scope="col">Situação</th></tr></thead><tbody>
+{% for i in itens %}{% set saiu = i.desligamento or i.fim %}<tr><th scope="row"><a href="/admin/pessoal/editar/{{ aba }}/{{ i.id }}">{{ i.nome }}</a></th>{% if aba == 'estagiarios' %}<td>{{ i.instituicao }}{% if i.curso %}<br><small>{{ i.curso }}</small>{% endif %}</td>{% else %}<td>{{ i.funcao }}</td><td>{{ i.empresa }}</td>{% endif %}
+<td>{{ i.lotacao }}</td><td>{{ i.inicio.strftime('%d/%m/%Y') }}</td><td>{{ i.fim.strftime('%d/%m/%Y') if i.fim else '—' }}{% if i.desligamento %}<br><small>desligado em {{ i.desligamento.strftime('%d/%m/%Y') }}</small>{% endif %}</td>
+<td>{% if i.falta %}<span class="chip alerta">falta {{ i.falta|join(', ') }}</span>{% elif saiu and saiu < hoje %}<span class="chip">encerrado</span>{% else %}<span class="chip ok">ativo</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}{{ vazio('Nenhum cadastro ' ~ ('com esses filtros.' if f.ano or f.falta else 'ainda.'), novo='/admin/pessoal/novo/' ~ aba, novo_rotulo='Cadastrar') }}{% endif %}
+<section class="cx" aria-labelledby="h-dec"><h2 id="h-dec">Ano sem {{ L.titulo|lower }}</h2>
+<p>Se o órgão não teve {{ L.titulo|lower }} em um ano, publique a declaração de inexistência. No portal, quem escolher esse ano vê a declaração no lugar da lista.</p>
+{% if dec %}<ul>{% for a, t in dec|dictsort(reverse=true) %}<li><strong>{{ a }}</strong>: {{ t }} <form method="post" action="/admin/pessoal/declarar" class="inline"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="aba" value="{{ aba }}"><input type="hidden" name="ano" value="{{ a }}"><button class="btn sec pntp-ir" name="retirar" value="1">retirar</button></form></li>{% endfor %}</ul>{% endif %}
+<form class="campos" method="post" action="/admin/pessoal/declarar"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="aba" value="{{ aba }}">
+<div class="grade2"><label>Ano<select name="ano">{% for a in anos %}<option>{{ a }}</option>{% endfor %}</select></label><label>Texto (opcional)<input name="texto" maxlength="600" placeholder="Não houve {{ L.titulo|lower }} no órgão no exercício."></label></div>
+{{ acoes('Publicar a declaração') }}</form></section>
+{% endif %}
+{% endblock %}

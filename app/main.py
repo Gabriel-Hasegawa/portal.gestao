@@ -16,6 +16,10 @@ app.include_router(admin_planejamento.r)
 from . import portal_convenios, admin_convenios
 app.include_router(portal_convenios.r)
 app.include_router(admin_convenios.r)
+from . import portal_pessoal, admin_pessoal, admin_diarias
+app.include_router(portal_pessoal.r)  # antes da transparência: páginas próprias em /transparencia/
+app.include_router(admin_pessoal.r)
+app.include_router(admin_diarias.r)
 app.include_router(transparencia.r)
 app.include_router(admin_serie_historica.r)
 app.include_router(portal_atendimento.r)

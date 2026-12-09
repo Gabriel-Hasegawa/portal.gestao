@@ -1,0 +1,17 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}Valores das diárias — Transparência — {{ ident.nome }}{% endblock %}
+{% macro tab(t) %}<section class="cx" aria-labelledby="h-t{{ t.id }}"><h2 id="h-t{{ t.id }}">Vigente de {{ t.inicio|br }} {% if t.fim %}a {{ t.fim|br }}{% else %}até hoje{% endif %}{% if not t.fim or t.fim >= hoje %}{% if t.inicio <= hoje %} <span class="chip ok">vigente</span>{% endif %}{% endif %}</h2>
+<p><strong>Norma:</strong> {% if t.ato %}<a href="/legislacao/{{ t.ato.id }}">{{ t.norma_txt }}</a>{% if t.ato.ementa %} — {{ t.ato.ementa|truncate(200) }}{% endif %}{% if t.ato.pdf_url %} · <a href="{{ t.ato.pdf_url }}">íntegra</a>{% endif %}{% else %}{{ t.norma or '—' }}{% endif %}{% if t.documento %} · <a href="{{ t.documento }}">documento</a>{% endif %}</p>
+<div class="tabela"><table><caption class="sr">Valores das diárias vigentes de {{ t.inicio|br }}</caption><thead><tr><th scope="col">Cargo ou categoria</th><th scope="col" class="num">Dentro do Estado</th><th scope="col" class="num">Fora do Estado</th><th scope="col" class="num">Fora do país</th><th scope="col">Observação</th></tr></thead>
+<tbody>{% for v in t.valores %}<tr><td>{{ v.categoria }}</td><td class="num">{{ v.dentro_estado|moeda if v.dentro_estado is not none else '—' }}</td><td class="num">{{ v.fora_estado|moeda if v.fora_estado is not none else '—' }}</td><td class="num">{{ v.fora_pais|moeda if v.fora_pais is not none else 'não previsto' }}</td><td>{{ v.obs or '' }}</td></tr>{% endfor %}</tbody></table></div>
+{% if t.obs %}<p class="legal">{{ t.obs }}</p>{% endif %}</section>{% endmacro %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><span aria-current="page">Valores das diárias</span></nav>
+<h1>Valores das diárias</h1>
+<p class="intro" style="margin-bottom:6px">Valor de cada diária dentro do Estado, fora do Estado e fora do país, conforme a legislação local. Os pagamentos feitos estão em <a href="{{ base_diarias }}">Diárias</a>.</p>
+<p class="legal legal-topo"><strong>Base legal:</strong> {{ legal_txt }}</p>
+<p class="atualizado" style="margin-bottom:6px">Fonte: cadastro do órgão · {% if atualizado %}atualizado em {{ atualizado|br }}{% else %}sem tabela cadastrada{% endif %}</p>
+{% if anos %}<form class="filtros" method="get" action="/transparencia/diarias-valores" aria-label="Escolher o ano"><label>Ano<select name="ano"><option value="">Vigente hoje</option>{% for a in anos %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label><span class="botoes"><button class="btn" type="submit">Ver</button></span></form>{% endif %}
+{% for t in mostrar %}{{ tab(t) }}{% else %}<p class="vazio">Nenhuma tabela de valores publicada{% if ano %} para {{ ano }}{% endif %}.</p>{% endfor %}
+{% if outras %}<h2>Tabelas de outros períodos</h2><ul>{% for t in outras %}<li><a href="?ano={{ t.inicio.year }}">{{ t.inicio|br }} a {{ t.fim|br if t.fim else 'hoje' }}</a> — {{ t.norma_txt or 'sem norma' }}</li>{% endfor %}</ul>{% endif %}
+{% endblock %}

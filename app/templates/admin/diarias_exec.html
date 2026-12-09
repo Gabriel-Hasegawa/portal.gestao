@@ -1,0 +1,75 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, voltar, acoes, vazio with context %}{% from 'admin/_ato.html' import escolha_ato %}
+{% block h1 %}Diárias{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ abas_tela('Diárias', abas) }}
+{% macro din(nome, v) %}<input name="{{ nome }}" inputmode="decimal" value="{{ '{:,.2f}'.format(v).replace(',', 'X').replace('.', ',').replace('X', '.') if v is not none else '' }}" placeholder="0,00" aria-label="{{ nome }}">{% endmacro %}
+{% if aba == 'pagamentos' and x %}{# ---------------- completar um pagamento ---------------- #}
+{{ voltar('/admin/diarias/pagamentos?falta=1', 'Voltar aos pagamentos') }}
+<div class="tabela"><table><caption class="sr">Pagamento</caption><tbody>
+<tr><th scope="row">Empenho</th><td>{{ x.empenho }} · pago em {{ x.data.strftime('%d/%m/%Y') if x.data else '?' }}</td></tr>
+<tr><th scope="row">Favorecido</th><td>{{ x.favorecido }}</td></tr><tr><th scope="row">Unidade</th><td>{{ x.unidade }}</td></tr>
+<tr><th scope="row">Valor</th><td>{{ x.valor|moeda }}</td></tr><tr><th scope="row">Histórico (sistema contábil)</th><td>{{ x.motivo }}</td></tr>
+</tbody></table></div>
+{% if x.falta %}<p><span class="chip alerta">falta</span> {{ x.falta|join(', ') }}</p>{% else %}<p><span class="chip ok">completo</span></p>{% endif %}
+<p>Preencha só o que falta. O que for preenchido aqui fica guardado e a coleta não apaga; o resto continua vindo do sistema contábil.</p>
+{% set c = x.comp or {} %}
+<form class="campos" method="post" action="/admin/diarias/completar"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}">
+<div class="grade2"><label>Cargo ou função<input name="cargo" value="{{ c.cargo or '' }}" maxlength="120" placeholder="{{ x.cargo or 'Motorista' }}"></label>
+<label>Quantidade de diárias<input name="quantidade" inputmode="decimal" value="{{ c.quantidade if c.quantidade is not none else '' }}" placeholder="{{ x.quantidade if x.quantidade is not none else '2' }}"></label></div>
+<div class="grade2"><label>Saída<input name="saida" type="date" value="{{ c.saida or '' }}"></label><label>Retorno<input name="retorno" type="date" value="{{ c.retorno or '' }}"></label></div>
+<label>Destino (cidade/UF)<input name="destino" value="{{ c.destino or '' }}" maxlength="200" placeholder="{{ x.destino or 'Bauru/SP' }}"></label>
+<label>Motivo do afastamento<input name="finalidade" value="{{ c.finalidade or '' }}" maxlength="600" placeholder="{{ x.finalidade or 'Levar pacientes para consulta no Hospital Estadual' }}"></label>
+{% if x.saida %}<small>Lido do histórico: {{ x.saida.strftime('%d/%m/%Y') }}{% if x.retorno and x.retorno != x.saida %} a {{ x.retorno.strftime('%d/%m/%Y') }}{% endif %}{% if x.quantidade %}, {{ x.quantidade|int if x.quantidade == x.quantidade|int else x.quantidade }} diária(s){% endif %}{% if x.destino %}, {{ x.destino }}{% endif %}.</small>{% endif %}
+{{ acoes('Salvar', '/admin/diarias/pagamentos?falta=1') }}</form>
+{% elif aba == 'pagamentos' %}{# ---------------- pagamentos ---------------- #}
+{{ cab('Diárias pagas (PNTP 7.1): vêm do sistema contábil todo dia. O PNTP pede nome, cargo, valor, quantidade de diárias, período, motivo e destino de cada pagamento.', extra=[('/transparencia/diarias', 'Ver no portal')]) }}
+<p>{% if rs.ok %}<span class="chip ok">em dia</span>{% else %}<span class="chip alerta">falta</span>{% endif %} {{ rs.completos }} de {{ rs.n }} pagamentos {{ rs.janela }} completos{% if rs.n %}:{% for rot, v in rs.por.items() %} {{ rot }} {{ (100 * v / rs.n)|round|int }}%{{ ',' if not loop.last else '.' }}{% endfor %}{% endif %}</p>
+<section class="cx" aria-labelledby="h-modelo"><h2 id="h-modelo">Como escrever o histórico no sistema contábil</h2>
+<p>O portal lê do histórico (descrição) do empenho as datas, a quantidade, o destino e o motivo. Peça ao setor que escreve o empenho para usar este modelo:</p>
+<p><code>{{ DI.MODELO }}</code></p>
+<p>Também funcionam frases como “diárias dos dias 27 e 30 de novembro”, com “Destino:” e “Motivo:” no fim. O cargo vem do cadastro do favorecido ou da folha de pagamento (mesmo nome). Os pagamentos antigos podem ser completados aqui, um a um, no botão Completar.</p></section>
+<form class="funil-adm" method="get"><label>Ano<select name="ano">{% for a in anos %}<option {{ 'selected' if f.ano == a }}>{{ a }}</option>{% endfor %}</select></label>
+<label>Mês<select name="mes"><option value="0">Todos</option>{% for m in range(1, 13) %}<option value="{{ m }}" {{ 'selected' if f.mes == m }}>{{ '%02d'|format(m) }}</option>{% endfor %}</select></label>
+<label>Favorecido ou histórico<input name="q" value="{{ f.q }}" maxlength="80"></label>
+<label class="marca"><input type="checkbox" name="falta" value="1" {{ 'checked' if f.falta }}> só incompletos</label><button class="btn sec">Filtrar</button></form>
+{% if itens %}<div class="tabela"><table><caption class="sr">Diárias pagas</caption><thead><tr><th scope="col">Pago em</th><th scope="col">Favorecido / cargo</th><th scope="col">Período</th><th scope="col">Destino / motivo</th><th scope="col" class="num">Valor</th><th scope="col">Situação</th></tr></thead><tbody>
+{% for i in itens %}<tr><td>{{ i.data.strftime('%d/%m/%Y') if i.data else '?' }}<br><small>{{ i.empenho }}</small></td><td>{{ i.favorecido }}<br><small>{{ i.cargo or 'sem cargo' }}</small></td>
+<td>{% if i.saida %}{{ i.saida.strftime('%d/%m') }}{% if i.retorno and i.retorno != i.saida %} a {{ i.retorno.strftime('%d/%m') }}{% endif %}{% else %}—{% endif %}{% if i.quantidade %}<br><small>{{ i.quantidade|int if i.quantidade == i.quantidade|int else i.quantidade }} diária(s)</small>{% endif %}</td>
+<td>{{ i.destino or '—' }}<br><small>{{ (i.finalidade or i.motivo)|truncate(90) }}</small></td><td class="num">{{ i.valor|moeda }}</td>
+<td>{% if i.falta %}<span class="chip alerta">falta {{ i.falta|join(', ') }}</span> <a class="btn sec pntp-ir" href="/admin/diarias/completar/{{ i.id }}">Completar</a>{% else %}<span class="chip ok">completo</span> <a href="/admin/diarias/completar/{{ i.id }}">corrigir</a>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% if itens|length >= 400 %}<p class="legal">Mostrando os 400 mais recentes: use o filtro de mês.</p>{% endif %}
+{% else %}{{ vazio('Nenhum pagamento com esses filtros.') }}{% endif %}
+{% elif x %}{# ---------------- tabela de valores: cadastro ---------------- #}
+{{ voltar('/admin/diarias/valores', 'Voltar às tabelas') }}
+<form class="campos" method="post" action="/admin/diarias/valores/salvar" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}">{% if x.id %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}
+<fieldset><legend>Vigência</legend><div class="grade2"><label>Vale desde<input name="inicio" type="date" value="{{ x.inicio or '' }}" required></label><label>Vale até (deixe em branco se ainda vale)<input name="fim" type="date" value="{{ x.fim or '' }}"></label></div>
+{% if not x.id %}<small>Ao salvar, a tabela anterior que ainda estava valendo passa a terminar na véspera desta.</small>{% endif %}</fieldset>
+<fieldset><legend>Norma que fixa os valores (legislação vigente)</legend>
+{{ escolha_ato(x.ato, tipos_leg, rotulo='Procure a lei ou o decreto na Legislação do portal') }}
+<label>ou escreva a norma<input name="norma" value="{{ x.norma }}" maxlength="200" placeholder="Decreto nº 1.234, de 10/01/2025"></label>
+{% if x.documento %}<p>Documento atual: <a href="{{ x.documento }}">{{ 'arquivo' if x.documento_tamanho else 'link' }}</a>{% if x.documento_tamanho %} · {{ tam(x.documento_tamanho) }}{% endif %} <label class="marca"><input type="checkbox" name="remover_documento" value="1"> remover</label></p>{% endif %}
+<div class="grade2"><label>{{ 'Trocar o documento' if x.documento else 'Texto da norma (arquivo, opcional)' }}<input type="file" name="documento_arquivo"><small>{{ aceitos }}, até 40 MB. Não precisa se a norma já está na Legislação.</small></label>
+<label>ou link do documento<input name="documento_link" maxlength="500" placeholder="https://…"></label></div></fieldset>
+<fieldset><legend>Valores por diária (R$)</legend>
+<p>Uma linha por cargo ou categoria. Deixe em branco o que a norma não prevê (por exemplo, fora do país).</p>
+<div class="tabela"><table><thead><tr><th scope="col">Cargo ou categoria</th><th scope="col">Dentro do Estado</th><th scope="col">Fora do Estado</th><th scope="col">Fora do país</th><th scope="col">Observação</th></tr></thead><tbody>
+{% for v in x.valores %}<tr><td><input name="cat_{{ loop.index0 }}" value="{{ v.categoria }}" maxlength="160" aria-label="Cargo ou categoria"></td><td>{{ din('de_' ~ loop.index0, v.dentro_estado) }}</td><td>{{ din('fe_' ~ loop.index0, v.fora_estado) }}</td><td>{{ din('fp_' ~ loop.index0, v.fora_pais) }}</td><td><input name="ob_{{ loop.index0 }}" value="{{ v.obs }}" maxlength="300" aria-label="Observação" placeholder="com pernoite"></td></tr>{% endfor %}
+{% for k in range(x.valores|length, x.valores|length + novas) %}<tr><td><input name="cat_{{ k }}" maxlength="160" aria-label="Cargo ou categoria" placeholder="{{ 'Prefeito, secretários' if k == 0 else ('Demais servidores' if k == 1 else '') }}"></td><td>{{ din('de_' ~ k, none) }}</td><td>{{ din('fe_' ~ k, none) }}</td><td>{{ din('fp_' ~ k, none) }}</td><td><input name="ob_{{ k }}" maxlength="300" aria-label="Observação"></td></tr>{% endfor %}
+</tbody></table></div><small>Para apagar uma linha, limpe o nome e os valores dela. Precisa de mais linhas? Salve e edite de novo.</small></fieldset>
+<label>Observação geral (opcional)<input name="obs" value="{{ x.obs }}" maxlength="1000" placeholder="Meia diária quando não há pernoite."></label>
+{{ acoes('Salvar', '/admin/diarias/valores') }}</form>
+{% if x.id %}<form method="post" action="/admin/diarias/valores/apagar" class="form-apagar" onsubmit="return confirm('Apagar esta tabela de valores?')"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}"><button class="btn perigo">Apagar esta tabela</button></form>{% endif %}
+{% else %}{# ---------------- tabela de valores: lista ---------------- #}
+{{ cab('Tabela de valores das diárias (PNTP 7.2): valores dentro do Estado, fora do Estado e fora do país, conforme a legislação local. Cadastre também as tabelas que valeram nos anos anteriores (série histórica).',
+       novo='/admin/diarias/valores?novo=1', novo_rotulo='Nova tabela', extra=[('/transparencia/diarias-valores', 'Ver no portal')]) }}
+<p>{% if pntp.itens.disponibilidade %}<span class="chip ok">em dia</span>{% else %}<span class="chip alerta">falta</span>{% endif %} {{ pntp.motivos.disponibilidade }}.</p>
+{% if not pntp.itens.serie %}<p><span class="chip alerta">série</span> {{ pntp.motivos.serie }}.</p>{% endif %}
+{% if tabelas %}<div class="tabela"><table><caption class="sr">Tabelas de valores</caption><thead><tr><th scope="col">Vigência</th><th scope="col">Norma</th><th scope="col">Valores</th><th scope="col">Situação</th></tr></thead><tbody>
+{% for t in tabelas %}{% set ft = DI.falta_tabela(t) %}<tr><th scope="row"><a href="/admin/diarias/valores?editar={{ t.id }}">{{ t.inicio.strftime('%d/%m/%Y') }} a {{ t.fim.strftime('%d/%m/%Y') if t.fim else 'hoje' }}</a>{% if vig and vig.id == t.id %} <span class="chip ok">vigente</span>{% endif %}</th>
+<td>{{ t.norma_txt or '—' }}{% if t.documento %} · <a href="{{ t.documento }}">documento</a>{% endif %}</td>
+<td>{% for v in t.valores %}{{ v.categoria }}: {{ v.dentro_estado|moeda if v.dentro_estado is not none else '—' }} / {{ v.fora_estado|moeda if v.fora_estado is not none else '—' }} / {{ v.fora_pais|moeda if v.fora_pais is not none else '—' }}{{ '<br>'|safe if not loop.last }}{% endfor %}</td>
+<td>{% if ft %}<span class="chip alerta">falta {{ ft|join(', ') }}</span>{% else %}<span class="chip ok">completa</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div><p class="legal">Valores: dentro do Estado / fora do Estado / fora do país.</p>
+{% else %}{{ vazio('Nenhuma tabela cadastrada.', novo='/admin/diarias/valores?novo=1', novo_rotulo='Nova tabela') }}{% endif %}
+{% endif %}
+{% endblock %}

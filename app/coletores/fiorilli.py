@@ -11,7 +11,7 @@ A Câmara usa a mesma API pública da Prefeitura (nunca o banco da Prefeitura).
 import re, unicodedata
 from datetime import date, datetime, timedelta
 from psycopg.types.json import Jsonb
-from .. import config, db
+from .. import config, db, diarias as DI
 from .comum import buscar, num, data_br, txt, sem_cpf, doc_pj, eh_pessoa_fisica, chave, gravar
 
 FONTE = 'fiorilli'
@@ -85,9 +85,14 @@ def diarias(b, p, ano, hoje):
     rows = _get(p, 'Despesas/', dict(_per(p, ano, hoje), Listagem='Diarias'))
     L = [{'chave': chave('dia', ano, r.get('PKEMP'), r.get('NUMEROLIQUIDACAO'), r.get('ORDEMPAGAMENTO'), r.get('DATA')), 'fonte': FONTE, 'ano': ano,
           'empenho': f"{txt(r.get('NEMPG'), 12)}/{ano}", 'data': data_br(r.get('DATA')), 'favorecido': txt(sem_cpf(r.get('FAVORECIDO')), 200),
-          'cargo': txt(r.get('CARGO'), 120), 'unidade': txt(r.get('NOMEUNIDADE') or r.get('NOMEORGAO'), 200), 'motivo': txt(r.get('DESCRICAO'), 600),
-          'valor': num(r.get('VALOR')), 'anulado': num(r.get('VALORANULADO'))} for r in rows]
-    return gravar(b, 'diarias', L, {'ano': ano}, FONTE)
+          'cargo': txt(r.get('CARGO'), 120), 'cargo_origem': 'fonte' if str(r.get('CARGO') or '').strip() else '',
+          'unidade': txt(r.get('NOMEUNIDADE') or r.get('NOMEORGAO'), 200), 'motivo': txt(r.get('DESCRICAO'), 600),
+          'valor': num(r.get('VALOR')), 'anulado': num(r.get('VALORANULADO')),
+          # 09/12/2026 (PNTP 7.1): quantidade, período, destino e motivo lidos do histórico
+          **DI.analisar(r.get('DESCRICAO'), data_br(r.get('DATA')), r.get('QUANT'))} for r in rows]
+    n = gravar(b, 'diarias', L, {'ano': ano}, FONTE)
+    DI.completar(b, ano)  # cargo pela folha e complementos feitos no painel
+    return n
 
 def restos_pagar(b, p, ano, hoje):
     rows = _get(p, 'Despesas/', dict(_per(p, ano, hoje), Listagem='DespesasRestosPagar', ApresentaNomeFavorecido='True'))
@@ -186,8 +191,18 @@ def servidores(b, p, ano, hoje, mes_fixo=None):
           'lotacao': txt(r.get('UNIDADE') or r.get('DIVISAO'), 200), 'admissao': data_br(r.get('DATAADMISSAO')), 'proventos': num(r.get('PROVENTOS')),
           # 08/12/2026 (PNTP 6.1): carga horária, desligamento, término, forma de provimento e local de trabalho
           'carga_horaria': int(num(r.get('HORASEMANAL'))) if num(r.get('HORASEMANAL')) else None, 'desligamento': data_br(r.get('DATADESLIGAMENTO')),
-          'termino': data_br(r.get('DTTERMINO')), 'provimento': txt(r.get('FORMAPROVIMENTO'), 80), 'local_trabalho': txt(r.get('LOCALDETRABALHO'), 200)} for r in rows]
-    return gravar(b, 'servidores', L, {'ano': ano, 'mes': mes}, FONTE)
+          'termino': data_br(r.get('DTTERMINO')), 'provimento': txt(r.get('FORMAPROVIMENTO'), 80), 'local_trabalho': txt(r.get('LOCALDETRABALHO'), 200),
+          # 09/12/2026 (PNTP 6.3): referência salarial, valor inicial do cargo e ato de criação, para o padrão remuneratório
+          'referencia': txt(' · '.join(x for x in (str(r.get('REFSALATUAL') or '').strip(), str(r.get('NOMEREFSALATUAL') or '').strip()) if x), 120),
+          'valor_inicial': num(r.get('VALORINICIALCARGO')) if str(r.get('VALORINICIALCARGO') or '').strip() else None,
+          'ato_cargo': '' if str(r.get('NUMDOCCRIACAOCARGO') or '').strip() in ('', '0/0') else txt(r.get('NUMDOCCRIACAOCARGO'), 40)} for r in rows]
+    n = gravar(b, 'servidores', L, {'ano': ano, 'mes': mes}, FONTE)
+    if not mes_fixo and ano == hoje.year and rows:  # 09/12/2026: busca os meses do ano que ainda não estão no portal
+        tem = {x['mes'] for x in db.todos(b, 'SELECT DISTINCT mes FROM servidores WHERE ano=%s', (ano,))}
+        for m in range(1, mes):
+            if m not in tem:
+                n += servidores(b, p, ano, hoje, mes_fixo=m)
+    return n
 
 # ---------- emendas (banco da Câmara, lidas da API pública da Prefeitura) ----------
 TIPOS = {'OR': 'Ordinário', 'GL': 'Global', 'ES': 'Estimativo'}

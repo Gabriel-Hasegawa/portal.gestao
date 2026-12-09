@@ -29,6 +29,7 @@
 <tbody>{% for l in linhas %}<tr>{% for c in b.colunas %}<td{% if c[2] in ('m', 'n') %} class="num"{% endif %}>{{ celula(l[c[0]], c[2], l) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
 {% if paginas > 1 %}<nav class="paginacao" aria-label="Páginas">{% if pagina > 1 %}<a class="btn sec" href="?{{ qs ~ '&' if qs }}pagina={{ pagina - 1 }}" rel="prev">‹ Anterior</a>{% endif %}<span>Página {{ pagina }} de {{ paginas }}</span>{% if pagina < paginas %}<a class="btn sec" href="?{{ qs ~ '&' if qs }}pagina={{ pagina + 1 }}" rel="next">Próxima ›</a>{% endif %}</nav>{% endif %}
 {% elif b.situacao_filtro and f.situacao == b.situacao_filtro.padrao %}<p class="vazio">{{ b.situacao_filtro.vazio }}{% if f.q or f.unidade or f.mes is not none or f.ano or f.fonte %} com esses filtros{% endif %}. <a href="?{{ qs_sit ~ '&' if qs_sit }}situacao=todas">{{ b.situacao_filtro.ver_todas }}</a>.</p>
-{% else %}<p class="vazio">Nenhum registro{% if f.q or f.credor or f.unidade or f.mes is not none %} com esses filtros{% endif %}.{% if not st.atualizado %} A base ainda não foi coletada.{% endif %}</p>{% endif %}
+{% elif decl %}<p class="vazio declaracao" role="note"><strong>Declaração de inexistência{% if f.ano %} ({{ f.ano }}){% endif %}:</strong> {{ decl }}</p>
+{% else %}<p class="vazio">Nenhum registro{% if f.q or f.credor or f.unidade or f.mes is not none %} com esses filtros{% endif %}.{% if not st.atualizado %}{{ ' A base ainda não foi coletada.' if b.coletas else ' Nada cadastrado ainda.' }}{% endif %}</p>{% endif %}
 <p class="legal" style="margin-top:16px">Dados abertos: <a href="/dados/{{ nome }}.json{{ '?' ~ qs if qs }}">/dados/{{ nome }}.json</a> · documentação em <a href="/dados-abertos">Dados abertos</a>.</p>
 {% endblock %}

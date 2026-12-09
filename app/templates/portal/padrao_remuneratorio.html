@@ -1,0 +1,20 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}Padrão remuneratório — Transparência — {{ ident.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><span aria-current="page">Padrão remuneratório</span></nav>
+<h1>Padrão remuneratório dos cargos</h1>
+<p class="intro" style="margin-bottom:6px">Cargos e funções da folha de pagamento com a referência salarial, o valor inicial do cargo, a carga horária e quantas pessoas ocupam cada um. A remuneração de cada servidor está em <a href="/transparencia/servidores">Pessoal e remuneração</a>.</p>
+<p class="legal legal-topo"><strong>Base legal:</strong> {{ legal_txt }}</p>
+<p class="atualizado" style="margin-bottom:6px">Fonte: Folha de pagamento (Fiorilli) · {% if atualizado %}atualizado em {{ atualizado|br }}{% else %}aguardando a primeira coleta{% endif %}</p>
+{% if cob %}<form class="filtros" method="get" action="/transparencia/padrao-remuneratorio" aria-label="Escolher a folha">
+<label>Ano<select name="ano">{% for a in cob|sort(reverse=true) %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label>
+<label>Mês<select name="mes">{% for m in cob.get(ano, []) %}<option value="{{ m }}" {{ 'selected' if m == mes }}>{{ meses[m] }}</option>{% endfor %}</select></label>
+<span class="botoes"><button class="btn" type="submit">Ver</button></span></form>{% endif %}
+<div class="cab" style="margin:16px 0 10px"><p style="margin:0" role="status"><strong>{{ linhas|length }}</strong> cargo(s){% if ano %} na folha de {{ meses[mes] }} de {{ ano }}{% endif %}</p>
+<span class="botoes"><a class="btn sec" href="/transparencia/padrao-remuneratorio.csv?ano={{ ano or '' }}&mes={{ mes or '' }}" download>Baixar CSV</a></span></div>
+{% if linhas %}<div class="tabela"><table><caption class="sr">Padrão remuneratório{% if ano %} de {{ meses[mes] }} de {{ ano }}{% endif %}</caption>
+<thead><tr><th scope="col">Cargo ou função</th><th scope="col">Referência salarial</th><th scope="col" class="num">Valor inicial do cargo</th><th scope="col" class="num">Carga horária (h/semana)</th><th scope="col">Vínculo</th><th scope="col">Ato de criação</th><th scope="col" class="num">Ocupantes</th></tr></thead>
+<tbody>{% for l in linhas %}<tr><td>{{ l.cargo }}</td><td>{{ l.referencia or '—' }}</td><td class="num">{{ l.valor_inicial|moeda if l.valor_inicial is not none else '—' }}</td><td class="num">{{ l.carga_horaria or '—' }}</td><td>{{ l.vinculos or '—' }}</td><td>{{ l.atos or '—' }}</td><td class="num">{{ l.ocupantes }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="legal" style="margin-top:10px">Valor inicial: vencimento do primeiro nível do cargo no plano de cargos, como cadastrado no sistema de folha. “—”: o sistema de folha não tem o valor desse cargo.</p>
+{% else %}<p class="vazio">A folha de pagamento ainda não foi coletada.</p>{% endif %}
+{% endblock %}
