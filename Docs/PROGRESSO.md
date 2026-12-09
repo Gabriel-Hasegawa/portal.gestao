@@ -3619,3 +3619,14 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - O cartão de Concursos traz quantos estão em andamento e o filtro de tipo.
 - teste_diario_fontes passou a fixar o cartão de Comunicados antes de conferi-lo.
 - Testes ok: teste_pub_cartoes (novo), teste_diario_fontes, teste_ajustes_portal, teste_portal_simples, teste_painel_admin, teste_mapa_site, teste_estrutura e teste_concursos.
+
+## 09/12/2026 — Concursos por planilha (mesmo princípio da legislação)
+- Pedido do usuário: ao atualizar o nó pmbora, os concursos não vieram, porque a importação é um passo do painel. A importação de concursos passa a seguir o mesmo princípio da legislação: planilha em Dados antigos → Planilha (CSV), com simulação, gravação tudo ou nada e documentos dos links copiados para o portal.
+- importar.py: modelo `concursos` (Prefeitura e Câmara), uma linha por ato: tipo;numero;ano;titulo;situacao;ato_tipo;ato_titulo;ato_data;link;texto.
+  - A chave tipo:numero/ano é a mesma da importação direta do site antigo; reimportar não duplica.
+  - O tipo do ato é deduzido do título quando vem vazio.
+  - Linhas com CPF são recusadas.
+- admin_leg (importar): depois de gravar concursos, baixa os documentos por 40 s; o resto fica com o worker.
+- Docs/modelos/concursos.csv e seção no README.
+- Planilha de Borá gerada a partir do bora.sp.gov.br (181 atos, com os links diretos dos PDFs): a simulação deu 181 linhas válidas.
+- Testes ok: teste_importar_concursos (novo), teste_concursos, teste_legislacao_cadastro e teste_legislativo.
