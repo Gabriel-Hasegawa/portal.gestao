@@ -3675,3 +3675,9 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Portal: /transparencia/plano-de-contratacoes e /transparencia/sancoes, com CSV, cartões na Transparência e "Veja também" nas páginas de licitações e contratos.
 - PNTP: 8.6 mede o PCA do ano corrente; 8.7 mede o cadastro ou a declaração do ano, a conferência mensal e a série dos 3 anos anteriores.
 - Testes ok: teste_contratacoes (novo), teste_pntp, teste_mapa_site, teste_painel_admin, teste_portal_simples, teste_licitacoes_manual, teste_importar_licitacoes, teste_ajustes_portal, teste_renuncias e teste_legislativo. teste_fase8 mantém as 8 falhas antigas.
+
+## 09/12/2026 — uni73: Câmara com os próprios dados; legislação com bases da Prefeitura configuráveis
+- Bases da transparência da Câmara (empenhos, despesas por unidade, pessoal, licitações, contratos) com dados da própria Câmara; GOVBR padrão da Câmara ampliado; PNCP pelo CNPJ da Câmara. Receitas e itens fiscais seguem só na Prefeitura.
+- Painel da Câmara ganha Legislação e Licitações e contratos. Em Legislação, "Bases da Prefeitura": tipos (padrão Lei e Lei Complementar) lidos da API pública da Prefeitura; demais atos cadastrados na Câmara.
+- Migrações 079_plataforma_camara_bases e local 008: Câmaras com lista antiga (só repasses) ampliadas.
+- Testes: teste_camara_bases e suítes de legislação, licitações, PNTP, mapa do site, GOVBR, cadastro ok (teste_fase8 com as 8 falhas antigas).
