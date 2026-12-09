@@ -1,0 +1,18 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab with context %}
+{% block h1 %}LGPD e governo digital{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ cab('Encarregado de dados e normas locais de proteção de dados e governo digital (PNTP 15.1, 15.2 e 15.5). Tudo aparece na Política de privacidade do portal; a norma do Governo Digital também na Carta de Serviços.', extra=[('/privacidade', 'Ver a Política de privacidade')]) }}
+<form class="campos" method="post" action="/admin/lgpd"><input type="hidden" name="csrf" value="{{ C }}">
+<section class="cx" aria-labelledby="h-enc"><h2 id="h-enc">Encarregado de dados (PNTP 15.1)</h2>
+<div class="grade2"><label>Nome do encarregado<input name="encarregado" value="{{ ident.encarregado or '' }}" maxlength="160"></label>
+<label>E-mail do encarregado<input name="encarregado_email" type="email" value="{{ ident.encarregado_email or '' }}" maxlength="160"></label></div>
+<p class="legal">Os mesmos campos de Dados do órgão: mudar aqui muda lá.</p></section>
+{% for n in normas %}<section class="cx" id="{{ n.chave }}" aria-labelledby="h-{{ n.chave }}"><h2 id="h-{{ n.chave }}">{{ n.titulo }}</h2>
+<p>Norma do município que regulamenta a {{ n.lei }}.</p>
+<p>{% if n.ato %}<span class="chip ok">vinculada</span> <a href="/legislacao/{{ n.ato.id }}" target="_blank" rel="noopener">{{ n.ato.rotulo }}</a> — {{ n.ato.ementa|truncate(160) }}{% else %}<span class="chip alerta">não vinculada</span>{% endif %}</p>
+<div class="grade2"><label>Atos da Legislação que citam essa lei<select name="ato_{{ n.chave }}"><option value="">— nenhum —</option>{% for a in n.candidatos %}<option value="{{ a.id }}" {{ 'selected' if n.ato and n.ato.id == a.id }}>{{ a.rotulo }} — {{ a.ementa|truncate(90) }}</option>{% endfor %}</select></label>
+<label>ou informe o ato<input name="num_{{ n.chave }}" maxlength="80" placeholder="Decreto 1891/2024"></label></div>
+{% if not n.candidatos %}<p class="legal">Nenhum ato da Legislação cita essa lei na ementa. Informe o número do ato ou cadastre-o em <a href="/admin/legislacao/novo">Legislação → Cadastrar ato</a>.</p>{% endif %}</section>{% endfor %}
+<section class="cx"><h2>Política de privacidade (PNTP 15.2)</h2><p>Vem pronta e fica em <a href="/privacidade" target="_blank" rel="noopener">/privacidade</a>, com o encarregado e as normas acima.</p></section>
+<div class="acoes-form"><button class="btn">Salvar</button></div></form>
+{% endblock %}

@@ -24,6 +24,7 @@
 <section class="caixa" id="encarregado" tabindex="-1"><h2>Encarregado de dados (LGPD, art. 41)</h2>
 <p>{{ ident.encarregado or '[a designar]' }}{% if ident.encarregado_email %} · <a href="mailto:{{ ident.encarregado_email }}">{{ ident.encarregado_email }}</a>{% endif %}</p>
 <p>Para pedir acesso, correção ou exclusão dos seus dados, use o <a href="/e-sic">e-SIC</a> ou a <a href="/ouvidoria">Ouvidoria</a> ou escreva ao encarregado.</p></section>
+{% if normas_lgpd %}<section class="caixa" id="normas" tabindex="-1"><h2>Normas do município</h2><ul>{% for n in normas_lgpd %}<li><strong>{{ n.titulo }}:</strong> <a href="/legislacao/{{ n.id }}">{{ n.rotulo }}</a> — regulamenta a {{ n.lei }}.{% if n.ementa %} <small>{{ n.ementa|truncate(160) }}</small>{% endif %}</li>{% endfor %}</ul></section>{% endif %}
 {% elif pagina == 'acessibilidade' %}
 <p class="intro">Este portal segue o Modelo de Acessibilidade em Governo Eletrônico (eMAG) e as diretrizes WCAG 2.1, nível AA.</p>{{ legal_topo(legal) }}
 <div class="duas-col">

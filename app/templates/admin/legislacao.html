@@ -23,6 +23,6 @@
 <td>{% if x.pdf_url.startswith('/legislacao/arquivo/') %}<span class="chip ok">no portal</span> <small>{{ tam(x.arquivo_tamanho) }}</small>{% elif x.pdf_url.startswith('/diario/') %}<span class="chip ok">edição do Diário</span>{% elif x.pdf_url %}<span class="chip alerta">{{ 'na fila' if x.baixar else 'link externo' }}</span>{% else %}<span class="chip">sem documento</span>{% endif %}</td></tr>{% endfor %}
 </tbody></table></div>{% if itens|length == 300 %}<p class="legal">Mostrando os 300 mais recentes: use a busca.</p>{% endif %}
 {% else %}{{ vazio('Nenhum ato encontrado.', '/admin/legislacao/novo', 'Cadastrar ato') }}{% endif %}
-<p class="legal">Normas pedidas no PNTP: <a href="/admin/governo-digital">Governo digital (Lei 14.129/2021)</a> · <a href="/admin/esic/pagina">LAI (página do e-SIC)</a>.</p>
+<p class="legal">Normas pedidas no PNTP: <a href="/admin/lgpd">LGPD e governo digital</a> · <a href="/admin/esic/pagina">LAI (página do e-SIC)</a>.</p>
 <p class="legal">Para trazer muitos atos de uma vez, use <a href="/admin/importar">Dados antigos (importar)</a>, modelo “legislacao”, e marque “Baixar os documentos para o portal”.</p>
 {% endblock %}

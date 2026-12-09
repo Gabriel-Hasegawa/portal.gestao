@@ -415,7 +415,11 @@ def busca(request: Request, q: str = ''):
 
 @r.get('/privacidade')
 def privacidade(request: Request):
-    return templates.TemplateResponse(request, 'portal/pagina.html', dict(ctx_orgao(request), pagina='privacidade', titulo='Política de privacidade', legal='acesso', prazo_aval=AVAL.prazo(request.state.orgao['banco'])))
+    from . import governo_digital as GD  # 09/12/2026: normas de LGPD e governo digital escolhidas no painel
+    b = request.state.orgao['banco']
+    esc = GD.escolhidas(b)
+    normas = [dict(a, titulo=GD.NORMAS[k][0], lei=GD.NORMAS[k][1].split(' — ')[0]) for k, a in esc.items()]
+    return templates.TemplateResponse(request, 'portal/pagina.html', dict(ctx_orgao(request), pagina='privacidade', titulo='Política de privacidade', legal='acesso', prazo_aval=AVAL.prazo(b), normas_lgpd=normas))
 
 @r.get('/acessibilidade')
 def acessibilidade(request: Request):
