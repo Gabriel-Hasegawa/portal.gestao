@@ -3630,3 +3630,23 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Docs/modelos/concursos.csv e seção no README.
 - Planilha de Borá gerada a partir do bora.sp.gov.br (181 atos, com os links diretos dos PDFs): a simulação deu 181 linhas válidas.
 - Testes ok: teste_importar_concursos (novo), teste_concursos, teste_legislacao_cadastro e teste_legislativo.
+
+## 09/12/2026 — e-SIC e Ouvidoria em sistema externo com as informações do PNTP
+- Pedido do usuário: em pmbora.sp.gov.br faltavam informações do SIC (12.1 a 12.9). O e-SIC e a Ouvidoria de Borá funcionam no 1Doc, e nesse modo a página do portal só mostrava o link.
+- Agora /e-sic e /ouvidoria continuam com a página completa, e só o formulário vira o botão para o sistema externo:
+  - e-SIC: unidade, contatos, norma local, prazos, procedimento, autoridades de recurso, autoridade de monitoramento (art. 40) e links do relatório e das classificadas;
+  - Ouvidoria: unidade, responsável, normas locais, prazos, relatório e Carta de Serviços.
+- Painel → e-SIC → Página do e-SIC:
+  - prazos da norma local (resposta, prorrogação, recurso e decisão), que só aparecem com sistema externo;
+  - autoridade de monitoramento.
+- Painel → Ouvidoria → Página da Ouvidoria (nova):
+  - unidade e responsável;
+  - normas escolhidas da Legislação, com sugestão automática (Ouvidoria, Lei 13.460, Carta de Serviços).
+- Aba "Números do sistema externo" (e-SIC e Ouvidoria): números anuais tirados do relatório do sistema externo, que aparecem nas estatísticas e no relatório do portal (CSV e JSON). Ficam na configuração 'atendimento_numeros'.
+- PNTP com sistema externo:
+  - 12.3 e 14.2 apontam para o sistema externo;
+  - 12.4 vai para conferência manual;
+  - 12.6 usa os prazos da norma local;
+  - 12.7 exige os números do ano anterior.
+- Testes ok: teste_sic_externo (novo), teste_sic, teste_atendimento, teste_pntp, teste_painel_admin, teste_mapa_site, teste_ajustes_portal e teste_portal_simples.
+- teste_fase8 tem 8 falhas de legislação que já existiam no main, com o mesmo número.
