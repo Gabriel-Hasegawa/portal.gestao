@@ -3697,3 +3697,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 09/12/2026 — uni77: Governo digital (PNTP 15.5)
 - /admin/governo-digital vincula o ato da Legislação que regulamenta a Lei 14.129/2021 (cfg governo_digital); aparece em /servicos#governo-digital; PNTP 15.5 automático.
 - Testes: teste_governo_digital, teste_pntp, teste_pntp_onde, teste_pntp_explica, teste_painel_admin, teste_servicos_cadastro, teste_legislacao_cadastro, teste_mapa_site ok.
+
+## 09/12/2026 — uni78: área "LGPD e governo digital" no painel
+- /admin/lgpd (menu Administração): encarregado + normas LGPD, Governo Digital (15.5) e assinatura eletrônica, por lista de atos que citam a lei ou pelo número; cfg lgpd.normas. /privacidade#normas lista as normas.
+- Testes: teste_governo_digital, teste_pntp, teste_pntp_onde, teste_pntp_explica, teste_painel_admin, teste_portal_simples, teste_rodape, teste_legislacao_cadastro, teste_mapa_site ok (teste_painel_layout: 2 falhas de data já existentes).
