@@ -3580,3 +3580,14 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Coleta (fiorilli.emendas): na Prefeitura, lê o exercício corrente e os três anteriores. Cada emenda leva o próprio ano (F5/2024) e fica com os dados do exercício mais recente em que aparece. Os empenhos só são lidos quando há emenda de vereador do exercício. Na Câmara, nada mudou.
 - /emendas: filtros de ano e esfera, totais do filtro e aviso quando o filtro não tem resultado.
 - Testes ok: teste_emendas_prefeitura (ampliado), teste_pntp, teste_legislativo, teste_mapa_site e teste_painel_admin.
+
+## 09/12/2026 — Renúncia de receitas (PNTP 16.1 a 16.4)
+- Análise a pedido do usuário: a API de dados abertos da Fiorilli não tem listagem de renúncia. O portal da Fiorilli (Receitas → Renúncia Fiscal, HomeRenunciaFiscalRelatorio.aspx) monta um relatório das deduções da receita, que em 2026 diz que não há renúncia prevista nem realizada.
+- Migração 075: tabelas renuncias, renuncia_beneficiarios e incentivos_cultura. As declarações de inexistência por ano e a conferência ficam em cfg 'renuncias'.
+- Painel → Renúncia de receitas (só na Prefeitura; app/admin_renuncias.py e app/renuncias.py), com duas abas:
+  - Desonerações: tributo, espécie, benefício, fundamentação legal (ato da Legislação ou texto), previsto, realizado e beneficiários; o CPF é mascarado no portal.
+  - Incentivo à cultura e ao esporte: projeto, beneficiário e valor aprovado.
+  - Nas duas abas: "A lista está em dia" e a declaração de inexistência por ano. Um cadastro retira a declaração do ano.
+- Portal: /transparencia/renuncia-de-receitas?ano=, com as desonerações, os totais por tributo e espécie, os beneficiários e os projetos; ano sem cadastro mostra a declaração. Há CSV por parte e um cartão na Transparência.
+- PNTP 16.1 a 16.4 automáticos: disponibilidade pelo cadastro completo ou pela declaração; atualidade pela conferência em até 30 dias; série pelos três anos anteriores.
+- Testes ok: teste_renuncias (novo), teste_pntp, teste_pntp_onde, teste_pntp_explica, teste_painel_admin, teste_mapa_site, teste_estrutura, teste_pessoal_diarias, teste_sic, teste_emendas_prefeitura e teste_ato_busca.
