@@ -178,6 +178,7 @@ def tabelas(b):
     xs = db.todos(b, 'SELECT * FROM diarias_tabelas ORDER BY inicio DESC, id DESC')
     for x in xs:
         x['valores'] = db.todos(b, 'SELECT * FROM diarias_valores WHERE tabela_id=%s ORDER BY ordem, id', (x['id'],))
+        x['simples'] = db.todos(b, 'SELECT * FROM diarias_simples WHERE tabela_id=%s ORDER BY ordem, id', (x['id'],))  # formato da norma (09/12/2026)
         x['ato'] = db.um(b, 'SELECT id, tipo, numero, ano, ementa, data, pdf_url FROM legislacao WHERE id=%s', (x['legislacao_id'],)) if x['legislacao_id'] else None
         x['norma_txt'] = (f"{x['ato']['tipo']}{' nº ' + x['ato']['numero'] if x['ato']['numero'] else ''}{'/' + str(x['ato']['ano']) if x['ato']['ano'] else ''}"
                           if x['ato'] else x['norma'])
@@ -198,9 +199,9 @@ def cobre_ano(xs, ano):
 
 def falta_tabela(x):
     f = []
-    if not x['valores']:
+    if not x['valores'] and not x.get('simples'):
         f.append('valores')
-    elif not any(v['dentro_estado'] is not None for v in x['valores']):
+    elif x['valores'] and not any(v['dentro_estado'] is not None for v in x['valores']):
         f.append('valor dentro do Estado')
     if not (x['ato'] or x['norma'] or x['documento']):
         f.append('norma que fixa os valores')
@@ -214,7 +215,7 @@ def pntp_72(b, hoje):
     if v:
         fv = falta_tabela(v)
         disp = not fv
-        txt = (f"tabela vigente desde {v['inicio']:%d/%m/%Y} ({v['norma_txt'] or 'sem norma'}), {len(v['valores'])} linha(s) de valores" if disp else
+        txt = (f"tabela vigente desde {v['inicio']:%d/%m/%Y} ({v['norma_txt'] or 'sem norma'}), {len(v['valores']) or len(v.get('simples') or [])} linha(s) de valores" if disp else
                f"tabela vigente desde {v['inicio']:%d/%m/%Y} incompleta: falta {', '.join(fv)}")
     else:
         disp, txt = False, 'nenhuma tabela de valores vigente hoje cadastrada'

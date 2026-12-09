@@ -140,7 +140,10 @@ def valores(request: Request, editar: int = 0, novo: int = 0):
     elif novo:
         base = xs[0] if xs else None  # nova tabela parte da última (muda só o que mudou)
         x = dict(id=None, inicio=None, fim=None, legislacao_id=None, ato=None, norma='', documento='', documento_tamanho=None, obs='',
-                 valores=[dict(v, id=None) for v in (base['valores'] if base else [])])
+                 valores=[dict(v, id=None) for v in (base['valores'] if base else [])],
+                 simples=[dict(v, id=None) for v in (base['simples'] if base else [])],
+                 simples_titulo=base['simples_titulo'] if base else '', simples_col1=base['simples_col1'] if base else 'Sem pernoite',
+                 simples_col2=base['simples_col2'] if base else 'Com pernoite')
     return T('diarias_exec', request, u, aba='valores', abas=_abas(request, 'valores'), DI=DI, tabelas=xs, x=x, hoje=hoje, novas=LINHAS_NOVAS,
              vig=DI.vigente_em(xs, hoje), pntp=DI.pntp_72(b, hoje), tam=LA.tamanho_txt, aceitos=LA.ACEITOS, tipos_leg=F.TIPOS_LEGISLACAO)
 
@@ -176,8 +179,26 @@ async def valores_salvar(request: Request):
             if all(v is None for v in vs):
                 raise ValueError(f'informe ao menos um valor para {cat}')
             linhas.append((cat, *vs, ob))
-        if not linhas:
-            raise ValueError('informe ao menos uma linha de valores')
+        # 09/12/2026: tabela como está na norma (opcional): código, local ou distância e dois valores
+        simples = []
+        for k in sorted({m.group(1) for m in (re.match(r'sd_(\d+)$', c) for c in f.keys()) if m}, key=int):
+            cod = ' '.join(str(f.get(f'sc_{k}') or '').split())[:20]
+            dsc = ' '.join(str(f.get(f'sd_{k}') or '').split())[:200]
+            v1 = _valor(f.get(f's1_{k}'), f'valor 1 ({dsc or "linha " + k})')
+            v2 = _valor(f.get(f's2_{k}'), f'valor 2 ({dsc or "linha " + k})')
+            sob = ' '.join(str(f.get(f'so_{k}') or '').split())[:300]
+            if not dsc and v1 is None and v2 is None and not cod:
+                continue
+            if not dsc:
+                raise ValueError('na tabela da norma, escreva o local ou a distância de cada linha com valores')
+            if v1 is None and v2 is None:
+                raise ValueError(f'na tabela da norma, informe ao menos um valor para {dsc}')
+            simples.append((cod, dsc, v1, v2, sob))
+        d['simples_titulo'] = ' '.join(str(f.get('simples_titulo') or '').split())[:200]
+        d['simples_col1'] = ' '.join(str(f.get('simples_col1') or '').split())[:60] or 'Sem pernoite'
+        d['simples_col2'] = ' '.join(str(f.get('simples_col2') or '').split())[:60] or 'Com pernoite'
+        if not linhas and not simples:
+            raise ValueError('informe ao menos uma linha de valores (na tabela completa ou na tabela como está na norma)')
         arq = f.get('documento_arquivo')
         arq = arq if arq is not None and not isinstance(arq, str) and getattr(arq, 'filename', '') else None
         dlink = _link(f.get('documento_link'))
@@ -199,6 +220,7 @@ async def valores_salvar(request: Request):
             LA.apagar(o, atual['documento'])
         db.exe(b, 'UPDATE diarias_tabelas SET ' + ', '.join(f'{k}=%s' for k in d) + ', alterado_em=now() WHERE id=%s', (*d.values(), tid))
         db.exe(b, 'DELETE FROM diarias_valores WHERE tabela_id=%s', (tid,))
+        db.exe(b, 'DELETE FROM diarias_simples WHERE tabela_id=%s', (tid,))
     else:
         d['criado_por'] = u['nome']
         tid = db.exe(b, f"INSERT INTO diarias_tabelas ({', '.join(d)}) VALUES ({', '.join(['%s'] * len(d))}) RETURNING id", tuple(d.values()))['id']
@@ -206,6 +228,8 @@ async def valores_salvar(request: Request):
         db.exe(b, "UPDATE diarias_tabelas SET fim=%s - 1 WHERE id<>%s AND fim IS NULL AND inicio < %s", (d['inicio'], tid, d['inicio']))
     for i, (cat, de, fe, fp, ob) in enumerate(linhas):
         db.exe(b, 'INSERT INTO diarias_valores (tabela_id, ordem, categoria, dentro_estado, fora_estado, fora_pais, obs) VALUES (%s,%s,%s,%s,%s,%s,%s)', (tid, i, cat, de, fe, fp, ob))
+    for i, (cod, dsc, v1, v2, sob) in enumerate(simples):
+        db.exe(b, 'INSERT INTO diarias_simples (tabela_id, ordem, codigo, descricao, valor1, valor2, obs) VALUES (%s,%s,%s,%s,%s,%s,%s)', (tid, i, cod, dsc, v1, v2, sob))
     x = DI.tabela(b, tid)
     fl = DI.falta_tabela(x)
     auditar(request, f"Diárias: tabela de valores desde {x['inicio']:%d/%m/%Y} {'editada' if atual else 'cadastrada'}")
