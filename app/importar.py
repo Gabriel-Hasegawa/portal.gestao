@@ -23,10 +23,12 @@ MODELOS = {
 }
 # Prefeitura (Fase 8): acervo de legislação anterior ao Diário eletrônico — opcional, a partir de planilha (nada de raspagem)
 MODELOS_EXECUTIVO = {'legislacao': ['tipo', 'numero', 'ano', 'data', 'ementa', 'link', 'relacoes']}
-MODELOS_TODOS = {**MODELOS, **MODELOS_EXECUTIVO}
+# 09/12/2026: concursos e seleções (Prefeitura e Câmara), uma linha por ato; os documentos dos links vão para o portal
+MODELOS_COMUNS = {'concursos': ['tipo', 'numero', 'ano', 'titulo', 'situacao', 'ato_tipo', 'ato_titulo', 'ato_data', 'link', 'texto']}
+MODELOS_TODOS = {**MODELOS, **MODELOS_EXECUTIVO, **MODELOS_COMUNS}
 
 def modelos_do(tipo):
-    return MODELOS_EXECUTIVO if tipo == 'executivo' else MODELOS
+    return {**(MODELOS_EXECUTIVO if tipo == 'executivo' else MODELOS), **MODELOS_COMUNS}
 DESCRICAO = {
     'legislaturas': 'numero inteiro; anos no formato 2021–2024 (ou 2021-2024)',
     'vereadores': 'legislatura já cadastrada; votos inteiro ou vazio',
@@ -39,6 +41,11 @@ DESCRICAO = {
     'diarias': 'valor com vírgula decimal; inicio e fim dd/mm/aaaa',
     'legislacao': 'numero com algarismos e letras (ex.: 1234, 12A ou 12-A); tipo: Lei, Lei Complementar, Decreto, Decreto Legislativo, Portaria ou Resolução; data dd/mm/aaaa (ou vazia); link https:// do texto oficial; relacoes: revoga:Lei 3/2001|altera:Lei 5/2002 (atos já importados ou de linhas anteriores)',
 }
+DESCRICAO['concursos'] = ('uma linha por ato (edital, retificação, gabarito, resultado, convocação...); as linhas do mesmo tipo/numero/ano formam um concurso; '
+                          'tipo: Concurso público, Processo seletivo ou Outra seleção pública; situacao (opcional): Em andamento, Homologado, Encerrado, Suspenso, Anulado ou Revogado; '
+                          'ato_tipo (opcional, deduzido do título): Edital de abertura, Retificação, Inscrições, Convocação para provas, Gabarito, Resultado e classificação, Homologação, '
+                          'Convocação e nomeação, Atribuição de aulas, Anexo ou Outro; ato_data dd/mm/aaaa ou dd/mm/aaaa hh:mm; link https:// do documento (copiado para o portal) '
+                          'ou texto; importar de novo não duplica')
 CPF = re.compile(r'\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b')
 
 class _Simulacao(Exception):
@@ -145,9 +152,69 @@ def _legislacao(c, l):
             raise ValueError(f'ato citado "{alvo.strip()}" não está na lista (coloque-o em linha anterior)')
         c.execute('INSERT INTO legislacao_relacoes (origem_id, destino_id, tipo) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING', (novo['id'], d['id'], t.strip()))
 
+def _concurso(c, l):
+    """Uma linha = um ato de um concurso (09/12/2026). Mesma chave da importação do site antigo: tipo:numero/ano."""
+    import hashlib
+    from datetime import datetime
+    from . import concursos as CC, legis_arquivos as LA
+    t = CC.sem_acento(l.get('tipo'))
+    tipo = 'seletivo' if 'seletiv' in t else 'concurso' if 'concurso' in t else 'outro' if t else None
+    if not tipo:
+        raise ValueError('tipo vazio (Concurso público, Processo seletivo ou Outra seleção pública)')
+    ano = _int(l.get('ano', ''), 'ano')
+    if not 1990 <= ano <= date.today().year + 1:
+        raise ValueError(f'ano fora do intervalo: {ano}')
+    num = _int(l['numero'], 'numero') if l.get('numero') else None
+    if tipo != 'outro' and not num:
+        num = 1
+    titulo = l.get('titulo') or CC.identificar({'titulo': '', 'modalidade': CC.TIPOS[tipo], 'processo': f'{num or 1}/{ano}'})[3]
+    if tipo == 'outro' and not l.get('titulo'):
+        raise ValueError('outra seleção pública: informe o titulo')
+    sit = next((s for s in CC.SITUACOES if CC.sem_acento(s) == CC.sem_acento(l.get('situacao'))), None)
+    if l.get('situacao') and not sit:
+        raise ValueError(f'situacao desconhecida: {l["situacao"]}')
+    at_t = l.get('ato_titulo', '')[:400]
+    if not at_t:
+        raise ValueError('ato_titulo vazio')
+    ato = next((a for a in CC.ATOS if CC.sem_acento(a) == CC.sem_acento(l.get('ato_tipo'))), None)
+    if l.get('ato_tipo') and not ato:
+        raise ValueError(f'ato_tipo desconhecido: {l["ato_tipo"]}')
+    ato = ato or CC.classificar('', at_t)
+    dt = None
+    if l.get('ato_data'):
+        m = re.match(r'^\s*(\d{2})/(\d{2})/(\d{4})(?:\s+(\d{1,2})[:h](\d{2}))?\s*$', l['ato_data'])
+        if not m:
+            raise ValueError(f'ato_data inválida "{l["ato_data"]}" (dd/mm/aaaa ou dd/mm/aaaa hh:mm)')
+        try:
+            dt = datetime(int(m.group(3)), int(m.group(2)), int(m.group(1)), int(m.group(4) or 0), int(m.group(5) or 0))
+        except ValueError:
+            raise ValueError(f'ato_data inválida "{l["ato_data"]}"')
+    link = l.get('link', '')
+    if link:
+        link = LA.validar_link(link)
+    if not link and not l.get('texto'):
+        raise ValueError('informe o link do documento ou o texto do ato')
+    chave = f'{tipo}:{num or 0}/{ano}' if tipo != 'outro' else f"outro:{re.sub(r'[^a-z0-9]+', '-', CC.sem_acento(titulo))[:80]}:{num or 0}/{ano}"
+    x = _um(c, 'SELECT id FROM concursos WHERE origem_chave=%s', (chave,))
+    if x:
+        cid = x['id']
+        if sit:
+            c.execute('UPDATE concursos SET situacao=%s, alterado_em=now() WHERE id=%s', (sit, cid))
+        if l.get('titulo'):
+            c.execute('UPDATE concursos SET titulo=%s WHERE id=%s', (l['titulo'][:300], cid))
+    else:
+        cid = _um(c, """INSERT INTO concursos (tipo, numero, ano, titulo, situacao, publicado_em, origem_chave, criado_por)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,'planilha') RETURNING id""", (tipo, num, ano, titulo[:300], sit or 'Em andamento', dt.date() if dt else None, chave))['id']
+    origem = link or 'planilha:' + hashlib.sha1(f'{chave}|{at_t}|{l.get("ato_data", "")}'.encode()).hexdigest()[:20]
+    c.execute("""INSERT INTO concurso_atos (concurso_id, tipo, titulo, data, texto, url, origem_url, baixar) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+                 ON CONFLICT (origem_url) DO NOTHING""", (cid, ato, at_t, dt, l.get('texto', '')[:20000], link, origem, bool(link)))
+    c.execute('UPDATE concursos SET publicado_em=LEAST(publicado_em, %s), alterado_em=now() WHERE id=%s', (dt.date() if dt else None, cid))
+
 def _linha(c, modelo, l):
     if modelo == 'legislacao':
         return _legislacao(c, l)
+    if modelo == 'concursos':
+        return _concurso(c, l)
     if modelo == 'legislaturas':
         if not re.match(r'^\d{4}\s*[–-]\s*\d{4}$', l['anos']):
             raise ValueError('anos no formato 2021–2024')

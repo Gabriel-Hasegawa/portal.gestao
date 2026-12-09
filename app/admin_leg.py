@@ -881,6 +881,11 @@ async def importar_post(request: Request):
         rel['fila_docs'] = LA.marcar_externos(b)
         rel['baixados'], rel['falhas_docs'] = await run_in_threadpool(LA.processar, request.state.orgao, 40)
         rel['resta_docs'] = LA.pendentes(b)
+    if f['modelo'] == 'concursos' and rel['gravadas'] and not rel['simulacao']:
+        from . import concursos as CC  # 09/12/2026: documentos dos links vão para o repositório do portal
+        rel['fila_docs'] = db.um(b, 'SELECT count(*) n FROM concurso_atos WHERE baixar')['n']
+        rel['baixados'], rel['falhas_docs'] = await run_in_threadpool(CC.processar, request.state.orgao, 40)
+        rel['resta_docs'] = db.um(b, 'SELECT count(*) n FROM concurso_atos WHERE baixar')['n']
     if f['modelo'] == 'votos' and rel['gravadas']:
         importar.votacoes_importadas_tramitar(b)
     auditar(request, f"Importação {f['modelo']}: {rel['gravadas']} de {rel['linhas']} ({'simulação' if rel['simulacao'] else 'gravado'})")

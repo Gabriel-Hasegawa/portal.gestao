@@ -63,3 +63,22 @@ Inventário dos serviços de cada secretaria (etapa 1 do fluxo). Painel → Cart
 | legislacao, sinonimos | opcionais; sinônimos separados por vírgula ajudam a busca |
 
 Não use CPF nem dados pessoais. Linhas com formato de CPF são recusadas.
+
+## concursos.csv (Prefeitura e Câmara, 09/12/2026)
+
+Concursos públicos, processos seletivos e outras seleções (PNTP 6.6 e 6.7). **Uma linha por ato**: as linhas com o mesmo tipo, número e ano formam um concurso. Painel → Dados antigos → Planilha (CSV), modelo `concursos`: simule antes de gravar. A gravação é tudo ou nada, e importar de novo não duplica nada.
+
+| coluna | conteúdo |
+|---|---|
+| tipo | Concurso público, Processo seletivo ou Outra seleção pública |
+| numero | número do concurso (vazio vale 1; em outra seleção pode ficar vazio) |
+| ano | ano do concurso |
+| titulo | opcional. Sem ele: "Concurso Público nº 01/2025". Obrigatório em outra seleção pública |
+| situacao | opcional: Em andamento, Homologado, Encerrado, Suspenso, Anulado ou Revogado |
+| ato_tipo | opcional (deduzido do título do ato): Edital de abertura, Retificação, Inscrições, Convocação para provas, Gabarito, Resultado e classificação, Homologação, Convocação e nomeação, Atribuição de aulas, Anexo ou Outro |
+| ato_titulo | nome do ato (ex.: Edital de classificação final) |
+| ato_data | dd/mm/aaaa ou dd/mm/aaaa hh:mm |
+| link | https:// do documento. Ele é copiado para o portal, e o endereço de origem fica registrado |
+| texto | texto do ato, quando não há documento |
+
+Mesma chave da importação "direto do site antigo" (Concursos e seleções → Importar): as duas formas se completam sem duplicar o concurso.
