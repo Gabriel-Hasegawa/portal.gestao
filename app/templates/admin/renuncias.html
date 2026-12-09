@@ -1,0 +1,71 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, voltar, acoes with context %}{% from 'admin/_ato.html' import escolha_ato %}
+{% block h1 %}Renúncia de receitas{% endblock %}
+{% macro br_v(v) %}{{ '{:,.2f}'.format(v).replace(',', 'X').replace('.', ',').replace('X', '.') if (v is defined and v is not none) else '' }}{% endmacro %}
+{% block conteudo %}{% set C = csrf_token(request) %}{% set L = RN.LISTAS[aba] %}
+{{ abas_tela('Renúncia de receitas', [('/admin/renuncias', 'Desonerações', aba == 'desoneracoes'), ('/admin/renuncias/incentivos', 'Incentivo à cultura e ao esporte', aba == 'incentivos')]) }}
+{% if x %}{# ---------------- cadastro ---------------- #}
+{{ voltar('/admin/renuncias' ~ ('/incentivos' if aba == 'incentivos' else ''), 'Voltar à lista') }}
+{% if x.falta %}<p><span class="chip alerta">falta</span> {{ x.falta|join(', ') }}</p>{% endif %}
+<form class="campos" method="post" action="/admin/renuncias/salvar"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="aba" value="{{ aba }}">{% if x.id %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}
+{% if aba == 'desoneracoes' %}
+<div class="grade2"><label>Ano (exercício)<input name="ano" type="number" min="2000" max="{{ ano_atual + 1 }}" value="{{ x.ano }}" required></label>
+<label>Tributo<select name="tributo"><option value="">—</option>{% for t in RN.TRIBUTOS %}<option {{ 'selected' if x.tributo == t }}>{{ t }}</option>{% endfor %}</select></label></div>
+<div class="grade2"><label>Espécie de benefício<select name="especie"><option value="">—</option>{% for t in RN.ESPECIES %}<option {{ 'selected' if x.especie == t }}>{{ t }}</option>{% endfor %}</select></label>
+<label>Benefício concedido (16.1)<input name="beneficio" value="{{ x.beneficio or '' }}" maxlength="400" required placeholder="Ex.: isenção de IPTU para aposentados de baixa renda"></label></div>
+<fieldset><legend>Fundamentação legal (16.1)</legend>
+{{ escolha_ato(x.ato, tipos_leg, rotulo='Procure a lei ou o decreto na Legislação do portal') }}
+<label>ou escreva a norma<input name="fundamento" value="{{ x.fundamento or '' }}" maxlength="400" placeholder="Ex.: Lei Complementar nº 10/2015, art. 5º"></label></fieldset>
+<div class="grade2"><label>Valor previsto no ano (16.2, R$)<input name="previsto" inputmode="decimal" value="{{ br_v(x.previsto) }}" placeholder="0,00"></label>
+<label>Valor realizado no ano (16.2, R$)<input name="realizado" inputmode="decimal" value="{{ br_v(x.realizado) }}" placeholder="0,00"></label></div>
+<fieldset><legend>Beneficiários (16.3)</legend>
+<p class="legal">Nome de cada beneficiário, CNPJ ou CPF (o CPF aparece mascarado no portal) e o valor do benefício. Em benefício geral (muitos contribuintes), escreva o grupo e o número de beneficiários, como “Aposentados de baixa renda (120 imóveis)”.</p>
+<div class="tabela"><table><thead><tr><th scope="col">Nome</th><th scope="col">CNPJ ou CPF</th><th scope="col">Valor (R$)</th></tr></thead><tbody>
+{% set bs = x.beneficiarios or [] %}{% for i in range(bs|length + linhas_ben) %}{% set bb = bs[i] if i < bs|length else none %}<tr>
+<td><input name="bn_{{ i }}" value="{{ bb.nome if bb else '' }}" maxlength="200" aria-label="Nome do beneficiário {{ i + 1 }}"></td>
+<td><input name="bd_{{ i }}" value="{{ bb.documento if bb else '' }}" maxlength="20" aria-label="CNPJ ou CPF do beneficiário {{ i + 1 }}"></td>
+<td><input name="bv_{{ i }}" inputmode="decimal" value="{{ br_v(bb.valor) if bb else '' }}" aria-label="Valor do beneficiário {{ i + 1 }}" placeholder="0,00"></td></tr>{% endfor %}</tbody></table></div>
+<p class="legal">Precisa de mais linhas? Salve, e a tela abre com linhas novas.</p></fieldset>
+{% else %}
+<div class="grade2"><label>Ano (exercício)<input name="ano" type="number" min="2000" max="{{ ano_atual + 1 }}" value="{{ x.ano }}" required></label>
+<label>Área<select name="area">{% for t in RN.AREAS %}<option {{ 'selected' if x.area == t }}>{{ t }}</option>{% endfor %}</select></label></div>
+<label>Projeto aprovado<input name="projeto" value="{{ x.projeto or '' }}" maxlength="400" required></label>
+<div class="grade2"><label>Beneficiário (proponente)<input name="beneficiario" value="{{ x.beneficiario or '' }}" maxlength="200"></label>
+<label>CNPJ ou CPF (opcional)<input name="documento" value="{{ x.documento or '' }}" maxlength="20"></label></div>
+<div class="grade2"><label>Valor aprovado (R$)<input name="valor_aprovado" inputmode="decimal" value="{{ br_v(x.valor_aprovado) }}" placeholder="0,00"></label>
+<label>Data da aprovação (opcional)<input name="aprovado_em" type="date" value="{{ x.aprovado_em or '' }}"></label></div>
+<fieldset><legend>Lei de incentivo</legend>{{ escolha_ato(x.ato, tipos_leg, rotulo='Procure a lei na Legislação do portal') }}
+<label>ou escreva a norma<input name="fundamento" value="{{ x.fundamento or '' }}" maxlength="400"></label></fieldset>
+{% endif %}
+<label>Observação (opcional)<input name="obs" value="{{ x.obs or '' }}" maxlength="1000"></label>
+<div class="acoes-form"><button class="btn">Salvar</button>{% if not x.id %}<button class="btn sec" name="mais" value="1">Salvar e cadastrar outro</button>{% endif %}</div></form>
+{% if x.id %}<form method="post" action="/admin/renuncias/apagar" class="form-apagar" onsubmit="return confirm('Apagar este cadastro?')"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="aba" value="{{ aba }}"><input type="hidden" name="id" value="{{ x.id }}"><button class="btn perigo">Apagar</button></form>{% endif %}
+{% else %}{# ---------------- lista ---------------- #}
+{% if aba == 'desoneracoes' %}
+{{ cab('Desonerações tributárias concedidas pelo município (PNTP 16.1 a 16.3): benefício, fundamentação legal, valores previsto e realizado e beneficiários. A API de dados abertos do sistema contábil não traz a renúncia, por isso o cadastro é aqui. Ano sem renúncia: publique a declaração de inexistência (no fim da tela).',
+       novo='/admin/renuncias/desoneracoes/novo', novo_rotulo='Cadastrar desoneração', extra=[('/transparencia/renuncia-de-receitas', 'Ver no portal')]) }}
+<ul class="lista-pntp">{% for k in ('16.1', '16.2', '16.3') %}{% set q = pntp[k] %}<li>{% if q.itens.disponibilidade %}<span class="chip ok">{{ k }} atende</span>{% else %}<span class="chip alerta">{{ k }} falta</span>{% endif %} {{ q.motivos.disponibilidade }}.</li>{% endfor %}</ul>
+{% else %}
+{{ cab('Projetos de incentivo à cultura e ao esporte aprovados com renúncia de receita (PNTP 16.4): projeto, beneficiário e valor aprovado. Ano sem projetos: publique a declaração de inexistência (no fim da tela).',
+       novo='/admin/renuncias/incentivos/novo', novo_rotulo='Cadastrar projeto', extra=[('/transparencia/renuncia-de-receitas#incentivos', 'Ver no portal')]) }}
+<p>{% if p.itens.disponibilidade %}<span class="chip ok">16.4 atende</span>{% else %}<span class="chip alerta">16.4 falta</span>{% endif %} {{ p.motivos.disponibilidade }}.</p>
+{% endif %}
+<form method="post" action="/admin/renuncias/conferir"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="aba" value="{{ aba }}">
+<p>{% if p.em_dia %}<span class="chip ok">conferida</span>{% else %}<span class="chip alerta">conferir</span>{% endif %} {{ p.motivos.atualidade }}. <button class="btn sec pntp-ir">A lista está em dia</button></p></form>
+{% if not p.itens.serie %}<p><span class="chip alerta">série</span> {{ p.motivos.serie }}.</p>{% endif %}
+<form class="funil-adm" method="get"><label>Ano<select name="ano"><option value="">Todos</option>{% for a in anos %}<option {{ 'selected' if f_ano == a }}>{{ a }}</option>{% endfor %}</select></label><button class="btn sec">Filtrar</button></form>
+<div class="tabela"><table><thead><tr><th scope="col">Ano</th>{% if aba == 'desoneracoes' %}<th scope="col">Benefício</th><th scope="col">Tributo / espécie</th><th scope="col">Fundamentação</th><th scope="col" class="num">Previsto</th><th scope="col" class="num">Realizado</th><th scope="col">Beneficiários</th>{% else %}<th scope="col">Projeto</th><th scope="col">Área</th><th scope="col">Beneficiário</th><th scope="col" class="num">Valor aprovado</th>{% endif %}<th scope="col">Situação</th></tr></thead><tbody>
+{% for i in itens %}<tr><td>{{ i.ano }}</td>
+{% if aba == 'desoneracoes' %}<td><a href="/admin/renuncias/desoneracoes/editar/{{ i.id }}">{{ i.beneficio }}</a></td><td>{{ i.tributo or '—' }}{% if i.especie %} · {{ i.especie }}{% endif %}</td><td>{{ i.norma or '—' }}</td><td class="num">{{ i.previsto|moeda if i.previsto is not none else '—' }}</td><td class="num">{{ i.realizado|moeda if i.realizado is not none else '—' }}</td><td>{{ i.beneficiarios|length }}</td>
+{% else %}<td><a href="/admin/renuncias/incentivos/editar/{{ i.id }}">{{ i.projeto }}</a></td><td>{{ i.area }}</td><td>{{ i.beneficiario or '—' }}</td><td class="num">{{ i.valor_aprovado|moeda if i.valor_aprovado is not none else '—' }}</td>{% endif %}
+<td>{% if i.falta %}<span class="chip alerta">falta {{ i.falta|join(', ') }}</span>{% else %}<span class="chip ok">completo</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="8">Nada cadastrado{% if f_ano %} em {{ f_ano }}{% endif %}.{% if dec %} Há declaração de inexistência para {{ dec|sort|reverse|join(', ') }}.{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<section class="cx"><h2>Ano sem {{ 'renúncia de receita' if aba == 'desoneracoes' else 'projeto de incentivo' }}</h2>
+<p>Se o município não teve {{ 'nenhuma renúncia de receita' if aba == 'desoneracoes' else 'nenhum projeto de incentivo à cultura ou ao esporte' }} em um ano, publique a declaração de inexistência. No portal, quem escolher esse ano vê a declaração no lugar da lista.{% if aba == 'desoneracoes' %} O relatório “Renúncia fiscal” do portal do sistema contábil diz que não há renúncia prevista nem realizada em {{ ano_atual }}; confira os anos anteriores lá antes de declarar.{% endif %} Marque de uma vez os anos que faltam.</p>
+{% if dec %}<ul>{% for a, d in dec|dictsort(reverse=true) %}<li><strong>{{ a }}</strong>: declarada em {{ RN.data_br(d.em) }}{% if d.por %} por {{ d.por }}{% endif %}{% if d.texto %} — {{ d.texto }}{% endif %} <form method="post" action="/admin/renuncias/declarar" class="inline"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="aba" value="{{ aba }}"><input type="hidden" name="ano" value="{{ a }}"><button class="btn sec pntp-ir" name="retirar" value="1">retirar</button></form></li>{% endfor %}</ul>{% endif %}
+<form class="campos" method="post" action="/admin/renuncias/declarar"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="aba" value="{{ aba }}">
+<fieldset><legend>Anos</legend>{% for a in anos %}{% if a|string not in dec %}<label class="marca"><input type="checkbox" name="ano_{{ a }}" value="1"{% if a in com %} disabled{% endif %}> {{ a }}{% if a in com %} (tem cadastro){% endif %}</label>{% endif %}{% endfor %}</fieldset>
+<label>Observação (opcional)<input name="texto" maxlength="600" placeholder="Ex.: conforme o relatório de renúncia fiscal do sistema contábil"></label>
+{{ acoes('Publicar a declaração') }}</form></section>
+{% endif %}
+<p class="legal"><strong>Base legal:</strong> LRF (LC 101/2000), arts. 4º, § 2º, V, 5º, II, e 14; LAI, art. 8º; PNTP 2026, critérios 16.1 a 16.4.</p>
+{% endblock %}

@@ -277,6 +277,9 @@ def cartoes_extras(o, mods):
     if not leg:  # 09/12/2026: padrão remuneratório dos cargos (PNTP 6.3), montado da folha
         x.append(dict(chave='padrao-remuneratorio', href='/transparencia/padrao-remuneratorio', titulo='Padrão remuneratório', icone='users', rot='Cargos e valores iniciais', filtra=False,
                       desc='Cargos e funções da folha de pagamento com a referência salarial, o valor inicial e a carga horária.'))
+    if not leg:  # 09/12/2026: renúncia de receitas (PNTP 16), cadastro do órgão
+        x.append(dict(chave='renuncia-de-receitas', href='/transparencia/renuncia-de-receitas', titulo='Renúncia de receitas', icone='indicadores', rot='Benefícios e incentivos fiscais', filtra=False,
+                      desc='Isenções, anistias e outros benefícios tributários, com a lei, os valores e os beneficiários; projetos de incentivo à cultura e ao esporte.'))
     x.append(dict(chave='diarias-valores', href='/transparencia/diarias-valores', titulo='Valores das diárias', icone='relogio', rot='Conforme a legislação', filtra=False,
                   desc='Valor da diária dentro do Estado, fora do Estado e fora do país, com a norma que o fixa.'))
     x.append(dict(chave='dados-abertos', href='/dados-abertos', titulo='Dados abertos', icone='bases', rot='CSV · JSON · API', filtra=False,

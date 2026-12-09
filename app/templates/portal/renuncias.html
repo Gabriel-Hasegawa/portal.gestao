@@ -1,0 +1,33 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}Renúncia de receitas — Transparência — {{ ident.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><span aria-current="page">Renúncia de receitas</span></nav>
+<h1>Renúncia de receitas</h1>
+<p class="intro" style="margin-bottom:6px">Benefícios tributários concedidos pelo município (isenções, anistias, remissões, reduções e outros), com a lei que autoriza cada um, os valores previstos e realizados e quem foi beneficiado; e os projetos de incentivo à cultura e ao esporte.</p>
+<p class="legal legal-topo"><strong>Base legal:</strong> {{ legal_txt }}</p>
+<form class="filtros" method="get" action="/transparencia/renuncia-de-receitas" aria-label="Escolher o ano"><label>Ano<select name="ano">{% for a in anos %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label><span class="botoes"><button class="btn" type="submit">Ver</button></span></form>
+
+<h2 id="desoneracoes">Desonerações tributárias em {{ ano }}</h2>
+{% if des %}
+<div class="tabela"><table><caption class="sr">Desonerações de {{ ano }}</caption><thead><tr><th scope="col">Benefício</th><th scope="col">Tributo</th><th scope="col">Espécie</th><th scope="col">Fundamentação legal</th><th scope="col" class="num">Previsto</th><th scope="col" class="num">Realizado</th></tr></thead><tbody>
+{% for x in des %}<tr><td>{{ x.beneficio }}{% if x.obs %}<br><small>{{ x.obs }}</small>{% endif %}</td><td>{{ x.tributo or '—' }}</td><td>{{ x.especie or '—' }}</td><td>{% if x.ato %}<a href="/legislacao/{{ x.ato.id }}">{{ x.ato.rotulo }}</a>{% else %}{{ x.fundamento or '—' }}{% endif %}</td><td class="num">{{ x.previsto|moeda if x.previsto is not none else '—' }}</td><td class="num">{{ x.realizado|moeda if x.realizado is not none else '—' }}</td></tr>{% endfor %}</tbody></table></div>
+<h3>Previsto e realizado por tributo e espécie de benefício</h3>
+<div class="tabela"><table><caption class="sr">Totais por espécie</caption><thead><tr><th scope="col">Tributo</th><th scope="col">Espécie</th><th scope="col" class="num">Benefícios</th><th scope="col" class="num">Previsto</th><th scope="col" class="num">Realizado</th></tr></thead><tbody>
+{% for t in especies %}<tr><td>{{ t.tributo }}</td><td>{{ t.especie }}</td><td class="num">{{ t.n }}</td><td class="num">{{ t.previsto|moeda }}</td><td class="num">{{ t.realizado|moeda }}</td></tr>{% endfor %}</tbody></table></div>
+<h3 id="beneficiarios">Beneficiários</h3>
+{% set tem_ben = des|selectattr('beneficiarios')|list %}{% if tem_ben %}<div class="tabela"><table><caption class="sr">Beneficiários de {{ ano }}</caption><thead><tr><th scope="col">Benefício</th><th scope="col">Beneficiário</th><th scope="col">CNPJ / CPF</th><th scope="col" class="num">Valor</th></tr></thead><tbody>
+{% for x in des %}{% for y in x.beneficiarios %}<tr><td>{{ x.beneficio }}</td><td>{{ y.nome }}</td><td>{{ y.doc or '—' }}</td><td class="num">{{ y.valor|moeda if y.valor is not none else '—' }}</td></tr>{% endfor %}{% endfor %}</tbody></table></div>
+{% else %}<p class="vazio">Beneficiários ainda não informados.</p>{% endif %}
+<p>Baixar: <a href="?ano={{ ano }}&formato=csv&parte=desoneracoes">CSV das desonerações</a> · <a href="?ano={{ ano }}&formato=csv&parte=beneficiarios">CSV dos beneficiários</a></p>
+{% elif dec.desoneracoes %}<p class="vazio declaracao" role="note"><strong>Declaração de inexistência ({{ ano }}{% if dec.desoneracoes.em %}, publicada em {{ RN.data_br(dec.desoneracoes.em) }}{% endif %}):</strong> {{ textos.desoneracoes }}</p>
+<p>Baixar: <a href="?ano={{ ano }}&formato=csv&parte=desoneracoes">CSV</a></p>
+{% else %}<p class="vazio">Nenhuma renúncia de receita cadastrada para {{ ano }}.</p>{% endif %}
+
+<h2 id="incentivos">Incentivo à cultura e ao esporte em {{ ano }}</h2>
+{% if inc %}<div class="tabela"><table><caption class="sr">Projetos de {{ ano }}</caption><thead><tr><th scope="col">Projeto</th><th scope="col">Área</th><th scope="col">Beneficiário</th><th scope="col" class="num">Valor aprovado</th><th scope="col">Aprovado em</th><th scope="col">Norma</th></tr></thead><tbody>
+{% for x in inc %}<tr><td>{{ x.projeto }}</td><td>{{ x.area }}</td><td>{{ x.beneficiario or '—' }}{% if x.doc %}<br><small>{{ x.doc }}</small>{% endif %}</td><td class="num">{{ x.valor_aprovado|moeda if x.valor_aprovado is not none else '—' }}</td><td>{{ x.aprovado_em|br if x.aprovado_em else '—' }}</td><td>{% if x.ato %}<a href="/legislacao/{{ x.ato.id }}">{{ x.ato.rotulo }}</a>{% else %}{{ x.fundamento or '—' }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<p>Baixar: <a href="?ano={{ ano }}&formato=csv&parte=incentivos">CSV</a></p>
+{% elif dec.incentivos %}<p class="vazio declaracao" role="note"><strong>Declaração de inexistência ({{ ano }}{% if dec.incentivos.em %}, publicada em {{ RN.data_br(dec.incentivos.em) }}{% endif %}):</strong> {{ textos.incentivos }}</p>
+<p>Baixar: <a href="?ano={{ ano }}&formato=csv&parte=incentivos">CSV</a></p>
+{% else %}<p class="vazio">Nenhum projeto de incentivo cadastrado para {{ ano }}.</p>{% endif %}
+{% endblock %}

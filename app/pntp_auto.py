@@ -229,6 +229,9 @@ def medir(orgao, hoje, rotas=()):
     R['15.4'] = sim('Dados abertos em CSV e JSON, com API e regras de uso na página.', '/dados-abertos')
     R['15.6'] = dica('A Ouvidoria publica o resultado das avaliações dos atendimentos em /ouvidoria/relatorio; confira se basta como pesquisa de satisfação do órgão.')
 
+    if exe:  # 09/12/2026: renúncia de receitas cadastrada em Painel → Renúncia de receitas (PNTP 16.1 a 16.4)
+        from . import renuncias as RN
+        R.update(RN.pntp(b, hoje))
     if exe:  # 08/12/2026: emendas lidas do cadastro do sistema contábil; automático quando o portal tem a emenda publicada
         def _em(esferas):
             if not db.um(b, "SELECT 1 x FROM information_schema.columns WHERE table_name='emendas' AND column_name='esfera'"):

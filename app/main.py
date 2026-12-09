@@ -20,6 +20,9 @@ from . import portal_pessoal, admin_pessoal, admin_diarias
 app.include_router(portal_pessoal.r)  # antes da transparência: páginas próprias em /transparencia/
 app.include_router(admin_pessoal.r)
 app.include_router(admin_diarias.r)
+from . import portal_renuncias, admin_renuncias
+app.include_router(portal_renuncias.r)
+app.include_router(admin_renuncias.r)
 app.include_router(transparencia.r)
 app.include_router(admin_serie_historica.r)
 app.include_router(portal_atendimento.r)
