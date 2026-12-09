@@ -54,7 +54,8 @@ def conf(banco):
         x = bruto.get(k) or {}
         if url_valida(x.get('url')):
             out[k] = {'url': x['url'].strip(), 'empresa': (x.get('empresa') or '').strip()[:120], 'nome': nome, 'base': BASE_LEGAL[k],
-                      'nova_aba': bool(x.get('nova_aba'))}
+                      'nova_aba': bool(x.get('nova_aba')),
+                      'pedido_simples': bool(x.get('pedido_simples')), 'pedido_simples_em': x.get('pedido_simples_em') or ''}
     return out
 
 
@@ -69,6 +70,10 @@ def salvar(banco, form):
             continue
         if url:
             dados[k] = {'url': url, 'empresa': emp, 'nova_aba': form.get(f'aba_{k}') == 'nova'}
+            if k == 'esic' and form.get('simples_esic') == '1':  # 09/12/2026: PNTP 12.4 conferido pelo órgão no sistema externo
+                from datetime import date
+                ant = (db.cfg(banco, CHAVE, {}) or {}).get('esic') or {}
+                dados[k].update(pedido_simples=True, pedido_simples_em=(ant.get('pedido_simples_em') if ant.get('pedido_simples') and ant.get('url') == url else '') or date.today().isoformat())
     if not erros:
         db.set_cfg(banco, CHAVE, dados)
     return dados, erros

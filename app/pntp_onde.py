@@ -94,7 +94,7 @@ ONDE = {
     '12.1': _l(SICP),
     '12.2': _l(IDENT, SICP),
     '12.3': _p('Vem pronto: formulário eletrônico do e-SIC.'),
-    '12.4': _p('Vem pronto: o pedido exige só nome e e-mail.'),
+    '12.4': _l(('/admin/sistemas-terceiros', 'Sistemas de terceiros → e-SIC'), nota='No e-SIC do portal vem pronto (só nome e e-mail). Com e-SIC externo, confira o sistema e marque “o pedido não exige documentos, assinatura, declaração nem maioridade”.'),
     '12.5': _l(SICP, nota='Vincule o ato da Legislação do portal que regulamenta a LAI (ou escreva o nome e o endereço).'),
     '12.6': _l(SICP, nota='Autoridades de recurso (1ª e 2ª instância).'),
     '12.7': _p('Vem pronto: relatório estatístico calculado dos pedidos.'),

@@ -203,7 +203,11 @@ def medir(orgao, hoje, rotas=()):
     _ext = _SIS.conf(b)  # 09/12/2026: e-SIC ou Ouvidoria em sistema externo
     if _ext.get('esic'):
         R['12.3'] = sim(f"Pedido eletrônico no e-SIC externo ({_ext['esic']['url']}), com o botão na página do e-SIC.", '/e-sic')
-        R['12.4'] = dica(f"O pedido é feito no sistema externo ({_ext['esic']['url']}): confira se ele não exige documentos, assinatura, declaração ou maioridade.")
+        if _ext['esic'].get('pedido_simples'):  # 09/12/2026: conferido e marcado pelo órgão em Sistemas de terceiros
+            _em = '/'.join(reversed(_ext['esic']['pedido_simples_em'].split('-'))) if _ext['esic']['pedido_simples_em'] else ''
+            R['12.4'] = sim(f"O órgão conferiu que o e-SIC externo ({_ext['esic']['url']}) não exige documentos, assinatura, declaração de responsabilidade nem maioridade" + (f' (em {_em}).' if _em else '.'), _ext['esic']['url'])
+        else:
+            R['12.4'] = dica(f"O pedido é feito no sistema externo ({_ext['esic']['url']}): confira se ele não exige documentos, assinatura, declaração ou maioridade e marque em Painel → Sistemas de terceiros → e-SIC.")
     else:
         R['12.3'] = sim('Formulário eletrônico de pedido de informação, com protocolo e código de acesso para acompanhar.', '/e-sic')
         R['12.4'] = sim('O pedido exige só nome e e-mail para a resposta, sem documentos nem motivo.', '/e-sic')
