@@ -146,6 +146,11 @@ def home(request: Request):
         dados['pub'] = {'comunicados': len(F8.comunicados(b, 500, ano=hoje.year, so_validos=False)), 'tipos_comunicado': F8.tipos_comunicado(b),  # 27/11/2026: no lugar do Diário
                         **dict(zip(('licitacoes', 'modalidades'), LIC.resumo_home(b))),  # 04/12/2026: em aberto, das fontes publicadas
                         'legislacao': db.um(b, 'SELECT count(*) n FROM legislacao')['n']}
+        from . import pub_cartoes as PUBC  # 09/12/2026: cartões escolhidos no painel (até 4)
+        dados['pub']['cartoes'] = PUBC.escolhidos(o)
+        if 'concursos' in dados['pub']['cartoes']:
+            from . import concursos as CC
+            dados['pub']['concursos_andamento'] = sum(1 for x in CC.lista(b, publicos=True) if x['sit'] in ('Inscrições abertas', 'Em andamento'))
     if ctx['mods'].get('diario'):
         from .diario import exibicao_home  # 27/11/2026: cartões lado a lado ou linhas, e quantas (Diário → Exibição no portal)
         dados['diario_exib'] = exibicao_home(b)

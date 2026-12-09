@@ -337,7 +337,10 @@ def pagina_inicial(request: Request):
     mods = modulos_do_orgao(request.state.orgao)
     bl = [dict(x, info=BLOCOS.get(x['chave'])) for x in db.todos(b, "SELECT * FROM blocos WHERE pagina='home' ORDER BY ordem")]
     from .catalogo import LARGURA, REGIOES
-    return T('pagina_inicial', request, u, blocos=[x for x in bl if x['info']], mods=mods, largura=LARGURA, regioes=dict(REGIOES))
+    from . import pub_cartoes as PUBC  # 09/12/2026: cartões de Publicações oficiais
+    return T('pagina_inicial', request, u, blocos=[x for x in bl if x['info']], mods=mods, largura=LARGURA, regioes=dict(REGIOES),
+             pub=dict(escolhidos=PUBC.escolhidos(request.state.orgao), cartoes=PUBC.CARTOES, maximo=PUBC.MAXIMO,
+                      padrao_txt=', '.join(PUBC.CARTOES[k] for k in PUBC.padrao(request.state.orgao)), proprio=db.cfg(b, 'home_publicacoes', None) is not None))
 
 @r.post('/pagina-inicial')
 async def pagina_inicial_post(request: Request):

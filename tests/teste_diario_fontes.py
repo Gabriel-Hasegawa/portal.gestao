@@ -213,7 +213,9 @@ checa(r.headers.get('location') == '/admin/diario/fontes' and 'falhas seguidas n
 
 # página inicial: "Publicações oficiais" sem o cartão do Diário (já está em "Atos oficiais"); no lugar, Comunicados com os tipos
 db.exe(PM, "INSERT INTO blocos (pagina, chave, regiao, ordem, visivel) VALUES ('home', 'publicacoes', 'principal', 99, TRUE) ON CONFLICT (pagina, chave) DO UPDATE SET visivel=TRUE")
+db.set_cfg(PM, 'home_publicacoes', ['comunicados', 'contas', 'licitacoes', 'legislacao'])  # 09/12/2026: o padrão da Prefeitura passou a ser Concursos
 hp = secao(anon.get('/').text, 'h-pub')
+db.set_cfg(PM, 'home_publicacoes', None)
 checa(hp and '<h3>Diário Oficial</h3>' not in hp and 'action="/diario"' not in hp, 'Publicações oficiais sem o cartão do Diário')
 checa('<form action="/comunicados" class="pub-c"><h3>Comunicados</h3>' in hp and 'name="tipo"' in hp and '<option>Convocação</option>' in hp and '<option value="">Todos os tipos</option>' in hp, 'cartão Comunicados com a lista de tipos')
 cf = anon.get('/comunicados?tipo=Convocação').text

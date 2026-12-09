@@ -22,5 +22,12 @@
 {% for b in blocos if b.regiao != 'topo' %}<div class="r {{ largura.get(b.chave, '') }}{{ ' off' if not b.visivel }}{{ ' rod' if b.regiao == 'rodape' }}{{ ' hero' if b.chave == 'hero' }}" data-id="{{ b.id }}">{{ b.info[0] }}</div>{% endfor %}
 </div></section></details>
 </div>
+{% if blocos|selectattr('chave', 'equalto', 'publicacoes')|list %}
+<section class="cx" id="publicacoes"><h2>Cartões de “Publicações oficiais”</h2>
+<p>Escolha quais cartões aparecem no bloco e em que ordem (até {{ pub.maximo }}). Padrão deste órgão: {{ pub.padrao_txt }}.{% if not pub.proprio %} <span class="chip">usando o padrão</span>{% endif %}</p>
+<form class="campos" method="post" action="/admin/pagina-inicial/publicacoes"><input type="hidden" name="csrf" value="{{ C }}"><div class="grade2">
+{% for i in range(1, pub.maximo + 1) %}{% set atual = pub.escolhidos[i - 1] if i <= pub.escolhidos|length else '' %}<label>Posição {{ i }}<select name="pos_{{ i }}"><option value="">—</option>{% for k, v in pub.cartoes.items() %}<option value="{{ k }}" {{ 'selected' if atual == k }}>{{ v }}</option>{% endfor %}</select></label>{% endfor %}
+</div>{% if pode('config') %}<div class="acoes-form"><button class="btn">Salvar os cartões</button> <button class="btn sec" name="padrao" value="1">Voltar ao padrão</button></div>{% endif %}</form></section>
+{% endif %}
 
 {% endblock %}
