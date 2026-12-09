@@ -3685,3 +3685,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 09/12/2026 — uni74: PNTP 12.4 com e-SIC externo
 - Sistemas de terceiros → e-SIC: marcação "conferi: o pedido não exige documentos, assinatura, declaração nem maioridade", com data. Marcado, 12.4 atendido; trocar o endereço pede nova conferência.
 - Testes: teste_esic_externo_pntp, teste_sic_externo, teste_pntp, teste_pntp_onde, teste_pntp_explica, teste_painel_admin ok.
+
+## 09/12/2026 — uni75: diárias com a tabela como está na norma
+- Painel → Diárias → Tabela de valores: bloco "Tabela como está na norma" (código, local/distância, duas colunas de valor nomeáveis, título). Portal /transparencia/diarias-valores mostra a da norma e a completa. Migração 080_orgao_diarias_simples.
+- Testes: teste_diarias_simples, teste_pessoal_diarias, teste_pntp, teste_painel_admin, teste_mapa_site ok.
