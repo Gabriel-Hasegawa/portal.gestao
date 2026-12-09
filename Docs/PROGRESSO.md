@@ -3650,3 +3650,11 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
   - 12.7 exige os números do ano anterior.
 - Testes ok: teste_sic_externo (novo), teste_sic, teste_atendimento, teste_pntp, teste_painel_admin, teste_mapa_site, teste_ajustes_portal e teste_portal_simples.
 - teste_fase8 tem 8 falhas de legislação que já existiam no main, com o mesmo número.
+
+## 09/12/2026 — Licitações antigas por planilha, substituindo os anos dela
+- Pedido do usuário: a série histórica de licitações de Borá não tinha 2023. A API da Fiorilli só tem os exercícios 2025 e 2026 (com 2019 a 2024 ela responde vazio) e o PNCP só tem 1 registro de 2024. O site antigo (bora.sp.gov.br) tem 2018 a 2024.
+- Novo modelo licitacoes.csv em Dados antigos → Planilha: uma linha por documento; ano, número e modalidade formam a licitação.
+- Pedido explícito: ao gravar, as licitações já armazenadas dos anos da planilha (todas as fontes) são descartadas na mesma transação, e esses anos ficam na configuração 'licitacoes_anos_planilha'. Os coletores Fiorilli e PNCP deixam de gravar neles. A simulação mostra quantas seriam descartadas.
+- Documentos: copiados para o repositório do portal (migração 077, fila em licitacao_anexos e tick no worker). A série histórica passa a usar a fonte 'manual' quando é a única do ano.
+- Planilha de Borá gerada a partir do site antigo (2018 a 2024), entregue ao usuário para importar no nó.
+- Testes ok: teste_importar_licitacoes (novo), teste_importar_concursos, teste_licitacoes_manual, teste_concursos, teste_serie_historica, teste_painel_admin e teste_portal_simples. teste_fase8 mantém as 8 falhas de legislação que já existiam.
