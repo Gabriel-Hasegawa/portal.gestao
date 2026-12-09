@@ -40,6 +40,8 @@ app.include_router(portal_fase8.r)
 app.include_router(portal_estrutura.r)
 from . import admin_sic
 app.include_router(admin_sic.r)
+from . import admin_governo_digital
+app.include_router(admin_governo_digital.r)
 app.include_router(admin_atendimento.r)
 app.include_router(admin.r)
 app.include_router(admin_painel.r)

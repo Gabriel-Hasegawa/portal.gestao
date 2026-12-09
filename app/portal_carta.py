@@ -11,6 +11,11 @@ def _modulo(ctx):
     if not ctx['mods'].get('carta'):
         raise HTTPException(404, 'A Carta de Serviços não está disponível neste portal.')
 
+def _gd(b):
+    from . import governo_digital as GD
+    nome, url, _ = GD.norma(b)
+    return dict(nome=nome, url=url) if nome else None
+
 @r.get('/servicos')
 def servicos(request: Request, q: str = '', categoria: str = '', publico: str = '', secretaria: str = '', letra: str = ''):
     ctx = ctx_orgao(request); _modulo(ctx); b = ctx['orgao']['banco']
@@ -23,7 +28,8 @@ def servicos(request: Request, q: str = '', categoria: str = '', publico: str = 
     secs = sorted({(x.get('secretaria_id'), x['secretaria']) for x in todos if x.get('secretaria')}, key=lambda t: t[1])
     letras = sorted({CT.sem_acento(x['nome'])[:1].upper() for x in todos})
     return templates.TemplateResponse(request, 'portal/servicos.html', dict(ctx, itens=itens, todos=todos, filtrando=filtrando, f=dict(q=q, categoria=categoria, publico=publico, secretaria=secretaria, letra=letra),
-        categorias=sorted(cats.items()), secretarias=secs, letras=letras, publicos=CT.PUBLICOS, formas=CT.FORMAS, top=CT.mais_acessados(b, 6) if not filtrando else [], legal='carta'))
+        categorias=sorted(cats.items()), secretarias=secs, letras=letras, publicos=CT.PUBLICOS, formas=CT.FORMAS, top=CT.mais_acessados(b, 6) if not filtrando else [], legal='carta',
+        gd=_gd(b)))
 
 @r.get('/servicos/{slug_}')
 def servico(request: Request, slug_: str):

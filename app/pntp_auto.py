@@ -252,6 +252,10 @@ def medir(orgao, hoje, rotas=()):
         R['15.1'] = sim(f"Encarregado: {ident['encarregado']}.", '/privacidade#encarregado')
     R['15.2'] = sim('Política de privacidade publicada.', '/privacidade')
     R['15.4'] = sim('Dados abertos em CSV e JSON, com API e regras de uso na página.', '/dados-abertos')
+    from . import governo_digital as _GD  # 09/12/2026: norma local do Governo Digital vinculada no painel
+    _gn, _gu, _ga = _GD.norma(b)
+    R['15.5'] = (sim(f"Norma que regulamenta a Lei 14.129/2021 publicada: {_gn}" + (' (na Legislação do portal e na Carta de Serviços).' if _ga else '.'), _gu or '/servicos#governo-digital') if _gn and _gu else
+                 nao('Norma local que regulamenta a Lei 14.129/2021 (Governo Digital) não vinculada (Painel → Legislação → Governo digital).', '/admin/governo-digital'))
     R['15.6'] = dica('A Ouvidoria publica o resultado das avaliações dos atendimentos em /ouvidoria/relatorio; confira se basta como pesquisa de satisfação do órgão.')
 
     if exe:  # 09/12/2026: renúncia de receitas cadastrada em Painel → Renúncia de receitas (PNTP 16.1 a 16.4)
