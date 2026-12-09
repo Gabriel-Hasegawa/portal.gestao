@@ -3591,3 +3591,21 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Portal: /transparencia/renuncia-de-receitas?ano=, com as desonerações, os totais por tributo e espécie, os beneficiários e os projetos; ano sem cadastro mostra a declaração. Há CSV por parte e um cartão na Transparência.
 - PNTP 16.1 a 16.4 automáticos: disponibilidade pelo cadastro completo ou pela declaração; atualidade pela conferência em até 30 dias; série pelos três anos anteriores.
 - Testes ok: teste_renuncias (novo), teste_pntp, teste_pntp_onde, teste_pntp_explica, teste_painel_admin, teste_mapa_site, teste_estrutura, teste_pessoal_diarias, teste_sic, teste_emendas_prefeitura e teste_ato_busca.
+
+## 09/12/2026 — Concursos e seleções (PNTP 6.6 e 6.7)
+- Análise a pedido do usuário: o site antigo da Prefeitura (bora.sp.gov.br, Editais → Concursos, /portal/editais/3) tem 39 publicações. Cada uma traz situação, modalidade, nº do processo, datas e arquivos por tipo. O JSON de dados abertos do site traz só os dados gerais, sem os arquivos.
+- Migração 076: tabelas concursos e concurso_atos. A conferência fica em cfg 'concursos' e a importação em cfg 'concursos_importacao'.
+- Painel → Concursos e seleções (Prefeitura e Câmara; app/admin_concursos.py e app/concursos.py):
+  - concurso com tipo, número/ano, situação, datas, cargos e banca;
+  - atos (edital de abertura, retificação, inscrições, convocação para provas, gabarito, resultado e classificação, homologação, convocação e nomeação, atribuição de aulas, anexo), cada um com documento enviado, link (copiado pelo worker) ou texto;
+  - "A lista está em dia".
+- Importação do site antigo, rodando no worker (concursos_tick, 1 pedido por segundo):
+  - junta as publicações pelo tipo e pelo número/ano do concurso e classifica os atos pelo tipo e pelo nome do arquivo;
+  - copia os documentos para o repositório do portal, refazendo o endereço do arquivo quando o nome tem espaço ou acento;
+  - a chave de cada arquivo é a publicação mais o arquivo, porque o código do link muda a cada carga da página;
+  - reimportar só relê o que mudou.
+  - Teste real no banco de teste: 39 publicações viraram 24 concursos com 181 atos e 181 PDFs (107 MB), com 6.6 e 6.7 completos.
+- Portal: /transparencia/concursos (filtros de ano, tipo, situação e busca, e CSV) e /transparencia/concursos/<id> (dados, atos com documento ou texto, filtro por tipo de ato e CSV). Há cartão na Transparência, e o documento é servido em /legislacao/arquivo/.
+- PNTP 6.6 e 6.7 automáticos.
+- teste_pntp: o exemplo de marcação manual passou do 6.6 (agora automático) para o 9.3.
+- Testes ok: teste_concursos (novo), teste_pntp, teste_pntp_onde, teste_pntp_explica, teste_painel_admin, teste_mapa_site, teste_estrutura, teste_renuncias, teste_pessoal_diarias, teste_legislacao_cadastro, teste_legislativo e teste_ato_busca.
