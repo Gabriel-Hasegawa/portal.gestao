@@ -3681,3 +3681,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Painel da Câmara ganha Legislação e Licitações e contratos. Em Legislação, "Bases da Prefeitura": tipos (padrão Lei e Lei Complementar) lidos da API pública da Prefeitura; demais atos cadastrados na Câmara.
 - Migrações 079_plataforma_camara_bases e local 008: Câmaras com lista antiga (só repasses) ampliadas.
 - Testes: teste_camara_bases e suítes de legislação, licitações, PNTP, mapa do site, GOVBR, cadastro ok (teste_fase8 com as 8 falhas antigas).
+
+## 09/12/2026 — uni74: PNTP 12.4 com e-SIC externo
+- Sistemas de terceiros → e-SIC: marcação "conferi: o pedido não exige documentos, assinatura, declaração nem maioridade", com data. Marcado, 12.4 atendido; trocar o endereço pede nova conferência.
+- Testes: teste_esic_externo_pntp, teste_sic_externo, teste_pntp, teste_pntp_onde, teste_pntp_explica, teste_painel_admin ok.
