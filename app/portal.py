@@ -278,8 +278,21 @@ def emendas(request: Request):
     if ctx['orgao']['tipo'] != 'executivo':  # 08/12/2026: na Prefeitura a página existe sem o módulo (emendas recebidas, PNTP 17)
         precisa(ctx, 'emend')
     b = ctx['orgao']['banco']
-    return templates.TemplateResponse(request, 'portal/emendas.html', dict(ctx, emendas=db.todos(b, "SELECT * FROM emendas ORDER BY esfera DESC, NULLIF(regexp_replace(split_part(numero, '/', 1), '\\D', '', 'g'), '')::bigint NULLS LAST, numero"),
-        tot=db.um(b, 'SELECT count(*) n, coalesce(sum(valor),0) total, coalesce(sum(pago_cadastro),0) pago, coalesce(sum(pago_empenho),0) pago_emp FROM emendas'), legal='emendas'))
+    # 09/12/2026: filtros de ano e esfera (PNTP 17: série histórica e filtro)
+    anos = [int(x['a']) for x in db.todos(b, "SELECT DISTINCT split_part(numero, '/', 2) a FROM emendas WHERE split_part(numero, '/', 2) ~ '^[0-9]{4}$' ORDER BY 1 DESC")]
+    q = request.query_params
+    ano = int(q['ano']) if q.get('ano', '').isdigit() and int(q['ano']) in anos else None
+    esferas = [x['e'] for x in db.todos(b, "SELECT DISTINCT coalesce(esfera, 'MUNICIPAL') e FROM emendas ORDER BY 1")] if ctx['orgao']['tipo'] == 'executivo' else []
+    esfera = q.get('esfera', '').upper() if q.get('esfera', '').upper() in esferas else ''
+    w, pr = [], []
+    if ano:
+        w.append("split_part(numero, '/', 2) = %s"); pr.append(str(ano))
+    if esfera:
+        w.append("coalesce(esfera, 'MUNICIPAL') = %s"); pr.append(esfera)
+    onde = (' WHERE ' + ' AND '.join(w)) if w else ''
+    return templates.TemplateResponse(request, 'portal/emendas.html', dict(ctx, emendas=db.todos(b, "SELECT * FROM emendas" + onde + " ORDER BY split_part(numero, '/', 2) DESC, esfera DESC, NULLIF(regexp_replace(split_part(numero, '/', 1), '\\D', '', 'g'), '')::bigint NULLS LAST, numero", pr),
+        tot=db.um(b, 'SELECT count(*) n, coalesce(sum(valor),0) total, coalesce(sum(pago_cadastro),0) pago, coalesce(sum(pago_empenho),0) pago_emp FROM emendas' + onde, pr), legal='emendas',
+        anos=anos, f_ano=ano, esferas=esferas, f_esfera=esfera))
 
 def caminho_emenda(e):
     """Passos da emenda na Prefeitura (cadastro → empenho → anulação → liquidação → pagamento) e totais."""

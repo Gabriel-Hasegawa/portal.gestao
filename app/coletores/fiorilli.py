@@ -227,20 +227,42 @@ def _num_emenda(e, ano):
     return f"{PREFIXO_ESFERA.get(_esfera(e), 'X')}{e['NUMERO_EMENDA']}/{ano}"
 
 def emendas(b, p, ano, hoje):
-    # 08/12/2026 (PNTP 17.1 a 17.3): na Prefeitura entram as três esferas; na Câmara, só as municipais (impositivas dos vereadores)
+    """Exercício corrente e, na Prefeitura, os três anteriores (09/12/2026, série histórica do PNTP 17). Cada emenda leva o
+    ano dela (F12/2025), não o do exercício em que aparece; a que ainda está em execução aparece de novo nos exercícios
+    seguintes e fica com os dados do mais recente."""
     todas = p.get('_tipo') == 'executivo'
+    vistos = set()
+    n = _emendas_exercicio(b, p, ano, hoje, todas, vistos, ano)
+    if todas:
+        for ex in range(ano - 1, ano - 4, -1):
+            try:
+                n += _emendas_exercicio(b, p, ex, hoje, todas, vistos, ano)
+            except Exception:
+                pass  # exercício antigo fora do ar não derruba o corrente
+    return n
+
+def _emendas_exercicio(b, p, ano, hoje, todas, vistos, atual):
+    # 08/12/2026 (PNTP 17.1 a 17.3): na Prefeitura entram as três esferas; na Câmara, só as municipais (impositivas dos vereadores)
+    def _ano_e(e):
+        a = str(e.get('ANO') or '').strip()
+        return int(a) if a.isdigit() else None
     cad = [e for e in _get(p, 'Transferencias/', {'Listagem': 'CadEmendasImpositivas', 'Empresa': p['empresa'], 'MostraDadosConsolidado': 'False', 'ConectarExercicio': str(ano)})
-           if (todas or _esfera(e) == 'MUNICIPAL') and str(e.get('ANO')) == str(ano)]
+           if (todas or _esfera(e) == 'MUNICIPAL') and (_ano_e(e) == ano or (todas and _ano_e(e) and _ano_e(e) < ano))]
+    cad = [e for e in cad if _num_emenda(e, _ano_e(e)) not in vistos]
+    vistos.update(_num_emenda(e, _ano_e(e)) for e in cad)
     if not cad:
         return 0
-    brutos = [r for r in _empenhos_brutos(p, ano, hoje) if 'emenda' in norm(r.get('VINCODIGONOME'))]
+    if not any(_esfera(e) == 'MUNICIPAL' and _ano_e(e) == ano for e in cad):
+        brutos = []  # sem emenda de vereador do exercício: não precisa ler os empenhos
+    else:
+        brutos = [r for r in _empenhos_brutos(p, ano, hoje) if 'emenda' in norm(r.get('VINCODIGONOME'))]
     # empenhos de emenda agrupados pelo número; o vínculo "Emenda Ver. <nome>" identifica o vereador
     grupos = {}
     for r in brutos:
         grupos.setdefault(r['CODIGO'], []).append(r)
     por_autor = {}
     for e in cad:
-        if _esfera(e) == 'MUNICIPAL':  # o vínculo "Emenda Ver." dos empenhos só identifica as emendas dos vereadores
+        if _esfera(e) == 'MUNICIPAL' and _ano_e(e) == ano:  # o vínculo "Emenda Ver." dos empenhos só identifica as emendas dos vereadores do exercício
             por_autor.setdefault(norm(e.get('AUTOR')), []).append(e)
     def autor_do_vinculo(v):
         n = norm(v).replace('emenda ver.', '').replace('emenda ver', '').strip()
@@ -258,7 +280,7 @@ def emendas(b, p, ano, hoje):
     n = 0
     lida = hoje.strftime('%d/%m/%Y')
     for e in cad:
-        nume = _num_emenda(e, ano)
+        nume = _num_emenda(e, _ano_e(e))
         det, emp, liq, pag = None, None, None, None
         if nume in exec_emenda:
             empenhos_det, emp, liq, pag = [], 0, 0, 0
@@ -298,7 +320,7 @@ def emendas(b, p, ano, hoje):
                      transferencia=EXCLUDED.transferencia, beneficiario=EXCLUDED.beneficiario, atualizado_em=now(), coletado_em=now()""",
                (nume, txt(e.get('AUTOR'), 120), objeto, num(e.get('VALOR_TOTAL')) or 0, pago_cad, num(e.get('EMPENHADO')), num(e.get('LIQUIDADO')),
                 emp, liq, pag, ', '.join(x['num'] for x in (det or {}).get('empenhos', [])), conf, Jsonb(det) if det else None,
-                f'Fiorilli (Prefeitura), API pública: cadastro de emendas e empenhos, lidos em {lida}',
+                f'Fiorilli (Prefeitura), API pública: cadastro de emendas e empenhos, lidos em {lida}' + (f' (exercício {ano})' if ano != atual else ''),
                 _esfera(e) or 'MUNICIPAL', txt(e.get('TIPO_EMENDA'), 60).capitalize(), txt(e.get('TIPO_TRANSFERENCIA_DESCR') or e.get('TIPO_TRANSFERENCIA'), 160),
                 txt(e.get('BENEFICIARIO'), 200)))
         n += 1
