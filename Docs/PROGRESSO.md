@@ -3689,3 +3689,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 09/12/2026 — uni75: diárias com a tabela como está na norma
 - Painel → Diárias → Tabela de valores: bloco "Tabela como está na norma" (código, local/distância, duas colunas de valor nomeáveis, título). Portal /transparencia/diarias-valores mostra a da norma e a completa. Migração 080_orgao_diarias_simples.
 - Testes: teste_diarias_simples, teste_pessoal_diarias, teste_pntp, teste_painel_admin, teste_mapa_site ok.
+
+## 09/12/2026 — uni76: página de diárias sem rolagem e com os valores antes
+- Base com opção `compacta` (colunas agrupadas na tela) e `valores_diarias` (tabela 7.2 no topo). Aplicado em diarias e diarias-camara.
+- Testes: teste_diarias_tela, teste_diarias_simples, teste_pessoal_diarias, teste_portal_simples, teste_legislativo, teste_mapa_site ok (teste_transparencia depende de /srv/amostras, ausente no ambiente de teste).
