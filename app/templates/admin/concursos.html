@@ -1,0 +1,71 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, voltar, acoes with context %}
+{% block h1 %}Concursos e seleções{% endblock %}
+{% macro dl(v) %}{{ v.strftime('%Y-%m-%dT%H:%M') if v else '' }}{% endmacro %}
+{% macro doc(a) %}{% if a.baixar %}<span class="chip">copiando para o portal</span>{% elif a.url and a.url.startswith('/legislacao/arquivo/') %}<a href="{{ a.url }}" target="_blank" rel="noopener">documento</a>{% if a.tamanho %} <small>({{ CC.tamanho_txt(a.tamanho) }})</small>{% endif %}{% elif a.url %}<a href="{{ a.url }}" target="_blank" rel="noopener">link externo</a>{% if a.baixar_erro %} <span class="chip alerta" title="{{ a.baixar_erro }}">não copiado</span>{% endif %}{% elif a.texto %}texto{% else %}<span class="chip alerta">sem documento</span>{% endif %}{% endmacro %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{% if x is defined and x %}{# ---------------- concurso ---------------- #}
+{{ voltar('/admin/concursos', 'Voltar à lista') }}
+{% if x.id %}<p>{% if x.atos|selectattr('tipo', 'in', CC.A_EDITAL)|list %}<span class="chip ok">edital de abertura</span>{% else %}<span class="chip alerta">falta o edital de abertura (6.6)</span>{% endif %}
+{% if x.atos|selectattr('tipo', 'in', CC.A_RESULTADO)|list %}<span class="chip ok">resultado/classificação</span>{% else %}<span class="chip alerta">sem resultado/classificação (6.7)</span>{% endif %}
+{% if x.atos|selectattr('tipo', 'in', CC.A_NOMEACAO)|list %}<span class="chip ok">convocações/nomeações</span>{% else %}<span class="chip">sem convocações/nomeações</span>{% endif %}
+· <a href="/transparencia/concursos/{{ x.id }}" target="_blank" rel="noopener">Ver no portal</a>{% if x.origem_url %} · <a href="{{ x.origem_url }}" target="_blank" rel="noopener">publicação no site antigo</a>{% endif %}</p>{% endif %}
+<form class="campos" method="post" action="/admin/concursos/salvar"><input type="hidden" name="csrf" value="{{ C }}">{% if x.id %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}
+<div class="grade2"><label>Tipo<select name="tipo">{% for k, v in CC.TIPOS.items() %}<option value="{{ k }}" {{ 'selected' if x.tipo == k }}>{{ v }}</option>{% endfor %}</select></label>
+<label>Título<input name="titulo" value="{{ x.titulo or '' }}" maxlength="300" required placeholder="Ex.: Concurso Público nº 01/2026"></label></div>
+<div class="grade2"><label>Número<input name="numero" type="number" min="0" value="{{ x.numero if x.numero is not none else '' }}"></label>
+<label>Ano<input name="ano" type="number" min="1990" max="{{ CC.hoje().year + 1 }}" value="{{ x.ano }}" required></label></div>
+<div class="grade2"><label>Situação<select name="situacao">{% for s in CC.SITUACOES %}<option {{ 'selected' if x.situacao == s }}>{{ s }}</option>{% endfor %}</select><small>No período de inscrição o portal mostra “Inscrições abertas” sozinho.</small></label>
+<label>Banca organizadora (opcional)<input name="banca" value="{{ x.banca or '' }}" maxlength="200"></label></div>
+<div class="grade2"><label>Publicado em<input name="publicado_em" type="date" value="{{ x.publicado_em or '' }}"></label>
+<label>Realização das provas<input name="realizacao" type="datetime-local" value="{{ dl(x.realizacao) }}"></label></div>
+<div class="grade2"><label>Início das inscrições<input name="inscricoes_inicio" type="datetime-local" value="{{ dl(x.inscricoes_inicio) }}"></label>
+<label>Fim das inscrições<input name="inscricoes_fim" type="datetime-local" value="{{ dl(x.inscricoes_fim) }}"></label></div>
+<label>Cargos e vagas (opcional)<textarea name="cargos" rows="3" maxlength="3000" placeholder="Um cargo por linha, com as vagas e o salário inicial">{{ x.cargos or '' }}</textarea></label>
+<label>Descrição (opcional)<textarea name="descricao" rows="3" maxlength="5000">{{ x.descricao or '' }}</textarea></label>
+<label class="marca"><input type="checkbox" name="publicado" value="1" {{ 'checked' if x.publicado }}> Publicado no portal</label>
+{{ acoes('Salvar') }}</form>
+{% if x.id %}
+<section class="cx" id="atos"><h2>Atos do concurso ({{ x.atos|length }})</h2>
+<p class="legal">Edital de abertura, retificações, inscrições, convocação para as provas, gabaritos, resultado e classificação, homologação, convocações e nomeações. O PNTP pede a íntegra dos editais (6.6) e, no mínimo, a lista de aprovados com a classificação e as nomeações (6.7).</p>
+<div class="tabela"><table><thead><tr><th scope="col">Data</th><th scope="col">Tipo</th><th scope="col">Título</th><th scope="col">Documento</th><th scope="col"></th></tr></thead><tbody>
+{% for y in x.atos %}<tr><td>{{ CC.data_br(y.data, true) }}</td><td>{{ y.tipo }}</td><td>{{ y.titulo }}</td><td>{{ doc(y) }}</td><td><a href="/admin/concursos/{{ x.id }}?ato={{ y.id }}#ato">editar</a></td></tr>
+{% else %}<tr><td colspan="5">Nenhum ato ainda.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="cx" id="ato"><h2>{{ 'Editar o ato' if a else 'Incluir ato' }}</h2>
+<form class="campos" method="post" action="/admin/concursos/ato/salvar" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="concurso_id" value="{{ x.id }}">{% if a %}<input type="hidden" name="id" value="{{ a.id }}">{% endif %}
+<div class="grade2"><label>Tipo do ato<select name="tipo">{% for t in CC.ATOS %}<option {{ 'selected' if (a and a.tipo == t) or (not a and not x.atos and t == 'Edital de abertura') }}>{{ t }}</option>{% endfor %}</select></label>
+<label>Data da publicação<input name="data" type="datetime-local" value="{{ dl(a.data) if a else '' }}"><small>Em branco: agora.</small></label></div>
+<label>Título<input name="titulo" value="{{ a.titulo if a else '' }}" maxlength="400" placeholder="Ex.: Edital de classificação final"></label>
+<div class="grade2"><label>{{ 'Trocar o documento' if a and a.url else 'Documento' }}<input type="file" name="arquivo"><small>PDF, DOCX, ODT, PNG, JPG ou WEBP, até 40 MB.</small></label>
+<label>ou link do documento<input name="link" maxlength="500" placeholder="https://…"><small>O documento é copiado para o portal.</small></label></div>
+{% if a and a.url %}<label class="marca"><input type="checkbox" name="remover_documento" value="1"> Tirar o documento atual ({{ doc(a) }})</label>{% endif %}
+<label>ou texto do ato<textarea name="texto" rows="4" maxlength="20000">{{ a.texto if a else '' }}</textarea></label>
+{% if a and outros %}<label>Mover para outro concurso (opcional)<select name="mover_para"><option value="">—</option>{% for o2 in outros %}<option value="{{ o2.id }}">{{ o2.titulo }}</option>{% endfor %}</select></label>{% endif %}
+{{ acoes('Salvar o ato') }}</form>
+{% if a %}<form method="post" action="/admin/concursos/ato/apagar" class="form-apagar" onsubmit="return confirm('Apagar este ato?')"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ a.id }}"><button class="btn perigo">Apagar o ato</button></form>{% endif %}
+</section>
+<form method="post" action="/admin/concursos/apagar" class="form-apagar" onsubmit="return confirm('Apagar o concurso e todos os atos?')"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}"><button class="btn perigo">Apagar o concurso</button></form>
+{% endif %}
+{% else %}{# ---------------- lista ---------------- #}
+{{ cab('Concursos públicos, processos seletivos e outras seleções do órgão, com todos os atos: edital de abertura, retificações, inscrições, gabaritos, resultado e classificação, homologação, convocações e nomeações (PNTP 6.6 e 6.7). Os concursos do site antigo podem ser importados (no fim da tela).',
+       novo='/admin/concursos/novo', novo_rotulo='Cadastrar concurso', extra=[('/transparencia/concursos', 'Ver no portal')]) }}
+<ul class="lista-pntp">{% for k in ('6.6', '6.7') %}{% set q = pntp[k] %}<li>{% if q.itens.disponibilidade %}<span class="chip ok">{{ k }} atende</span>{% else %}<span class="chip alerta">{{ k }} falta</span>{% endif %} {{ q.motivos.disponibilidade }}.</li>{% endfor %}</ul>
+<form method="post" action="/admin/concursos/conferir"><input type="hidden" name="csrf" value="{{ C }}">
+<p>{% if p.em_dia %}<span class="chip ok">conferida</span>{% else %}<span class="chip alerta">conferir</span>{% endif %} {{ p.motivos.atualidade }}. <button class="btn sec pntp-ir">A lista está em dia</button></p></form>
+<form class="funil-adm" method="get"><label>Ano<select name="ano"><option value="">Todos</option>{% for a2 in anos %}<option {{ 'selected' if f.ano == a2 }}>{{ a2 }}</option>{% endfor %}</select></label>
+<label>Tipo<select name="tipo"><option value="">Todos</option>{% for k, v in CC.TIPOS.items() %}<option value="{{ k }}" {{ 'selected' if f.tipo == k }}>{{ v }}</option>{% endfor %}</select></label>
+<label>Situação<select name="situacao"><option value="">Todas</option>{% for s in CC.SITUACOES %}<option {{ 'selected' if f.situacao == s }}>{{ s }}</option>{% endfor %}</select></label>
+<label>Busca<input name="q" value="{{ f.q }}"></label><button class="btn sec">Filtrar</button></form>
+<div class="tabela"><table><thead><tr><th scope="col">Ano</th><th scope="col">Concurso</th><th scope="col">Tipo</th><th scope="col">Situação</th><th scope="col" class="num">Atos</th><th scope="col">Último ato</th><th scope="col">PNTP</th></tr></thead><tbody>
+{% for i in itens %}<tr><td>{{ i.ano }}</td><td><a href="/admin/concursos/{{ i.id }}">{{ i.titulo }}</a>{% if not i.publicado %} <span class="chip">não publicado</span>{% endif %}</td><td>{{ CC.TIPOS[i.tipo] }}</td><td>{{ i.sit }}</td><td class="num">{{ i.n_atos }}</td><td>{{ CC.data_br(i.ultimo) or '—' }}</td>
+<td>{% if i.tem_edital %}<span class="chip ok">edital</span>{% else %}<span class="chip alerta">sem edital</span>{% endif %}{% if i.tem_resultado %} <span class="chip ok">resultado</span>{% endif %}{% if i.tem_nomeacao %} <span class="chip ok">convocações</span>{% endif %}{% if i.n_baixar %} <span class="chip">copiando {{ i.n_baixar }}</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7">Nenhum concurso cadastrado{% if f.ano %} em {{ f.ano }}{% endif %}.</td></tr>{% endfor %}</tbody></table></div>
+<section class="cx" id="importar"><h2>Importar do site antigo</h2>
+<p>Informe o endereço da lista de editais de concursos do site antigo do órgão (ex.: <code>https://www.bora.sp.gov.br/portal/editais/3</code>). A importação roda em segundo plano, uma página por segundo: lê cada publicação, junta as publicações do mesmo concurso (pelo tipo e pelo número/ano), cria os atos a partir dos arquivos e copia os documentos para o portal. Importar de novo só lê o que mudou no site antigo e não desfaz o que foi editado aqui. Confira depois o tipo de cada ato e o edital de abertura.</p>
+{% if imp.estado %}<p><strong>Situação:</strong> {% if imp.estado == 'ok' %}<span class="chip ok">concluída</span>{% elif imp.estado == 'erro' %}<span class="chip alerta">erro</span>{% else %}<span class="chip">em andamento</span>{% endif %} {{ imp.msg }}{% if imp.pedido_em %} · pedida em {{ CC.data_br(imp.pedido_em, true) }}{% if imp.por %} por {{ imp.por }}{% endif %}{% endif %}{% if imp.ult_falha %}<br><small>Última falha: {{ imp.ult_falha }}</small>{% endif %}</p>{% endif %}
+{% if imp.baixar %}<p>{{ imp.baixar }} documento(s) na fila para copiar para o portal.</p>{% endif %}{% if imp.erros_baixar %}<p><span class="chip alerta">{{ imp.erros_baixar }} documento(s) não copiado(s)</span>: o portal mostra o link do site antigo.</p>{% endif %}
+<form class="campos" method="post" action="/admin/concursos/importar"><input type="hidden" name="csrf" value="{{ C }}">
+<label>Endereço da lista de editais<input name="url" value="{{ imp.url or '' }}" maxlength="500" required placeholder="https://www.exemplo.sp.gov.br/portal/editais/3"></label>
+{{ acoes('Importar agora' if not imp.estado else 'Importar de novo') }}</form></section>
+{% endif %}
+<p class="legal"><strong>Base legal:</strong> CF, art. 37, II; LAI (Lei 12.527/2011), art. 8º; PNTP 2026, critérios 6.6 e 6.7.</p>
+{% endblock %}

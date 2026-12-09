@@ -179,6 +179,12 @@ def legislacao_arquivo(request: Request, nome: str, baixar: str = ''):
         except Exception:
             e = None
         rot = 'Tabela de valores das diárias' if e else None
+    if f and not rot:  # documento de ato de concurso publicado (09/12/2026)
+        try:
+            e = db.um(o['banco'], 'SELECT c.titulo, a.tipo FROM concurso_atos a JOIN concursos c ON c.id=a.concurso_id WHERE a.url=%s AND c.publicado LIMIT 1', (LA.PREFIXO + nome,))
+        except Exception:
+            e = None
+        rot = f"{e['titulo']} {e['tipo']}" if e else None
     if not rot:
         raise HTTPException(404)
     ext = nome.rsplit('.', 1)[1]

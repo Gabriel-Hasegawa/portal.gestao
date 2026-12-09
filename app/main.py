@@ -23,6 +23,9 @@ app.include_router(admin_diarias.r)
 from . import portal_renuncias, admin_renuncias
 app.include_router(portal_renuncias.r)
 app.include_router(admin_renuncias.r)
+from . import portal_concursos, admin_concursos
+app.include_router(portal_concursos.r)
+app.include_router(admin_concursos.r)
 app.include_router(transparencia.r)
 app.include_router(admin_serie_historica.r)
 app.include_router(portal_atendimento.r)

@@ -1,0 +1,19 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}Concursos e seleções — Transparência — {{ ident.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><span aria-current="page">Concursos e seleções</span></nav>
+<h1>Concursos e seleções</h1>
+<p class="intro" style="margin-bottom:6px">Concursos públicos, processos seletivos e outras seleções para cargos e empregos públicos, com a íntegra dos editais e todos os atos: retificações, inscrições, gabaritos, resultado e classificação, homologação, convocações e nomeações.</p>
+<p class="legal legal-topo"><strong>Base legal:</strong> {{ legal_txt }}</p>
+<form class="filtros" method="get" action="/transparencia/concursos" aria-label="Filtrar concursos">
+<label>Ano<select name="ano"><option value="">Todos</option>{% for a in anos %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label>
+<label>Tipo<select name="tipo"><option value="">Todos</option>{% for k, v in CC.TIPOS.items() %}<option value="{{ k }}" {{ 'selected' if tipo == k }}>{{ v }}</option>{% endfor %}</select></label>
+<label>Situação<select name="situacao"><option value="">Todas</option>{% for s in CC.SITUACOES %}<option {{ 'selected' if situacao == s }}>{{ s }}</option>{% endfor %}</select></label>
+<label>Busca<input name="q" value="{{ q }}" placeholder="cargo ou número"></label>
+<span class="botoes"><button class="btn" type="submit">Filtrar</button></span></form>
+{% if xs %}<div class="tabela"><table><caption class="sr">Concursos e seleções</caption><thead><tr><th scope="col">Concurso</th><th scope="col">Tipo</th><th scope="col">Situação</th><th scope="col">Publicado em</th><th scope="col">Inscrições</th><th scope="col" class="num">Atos</th><th scope="col">Último ato</th></tr></thead><tbody>
+{% for x in xs %}<tr><td><a href="/transparencia/concursos/{{ x.id }}">{{ x.titulo }}</a></td><td>{{ CC.TIPOS[x.tipo] }}</td><td>{{ x.sit }}</td><td>{{ CC.data_br(x.publicado_em) or '—' }}</td>
+<td>{% if x.inscricoes_inicio or x.inscricoes_fim %}{{ CC.data_br(x.inscricoes_inicio) }} a {{ CC.data_br(x.inscricoes_fim) }}{% else %}—{% endif %}</td><td class="num">{{ x.n_atos }}</td><td>{{ CC.data_br(x.ultimo) or '—' }}</td></tr>{% endfor %}</tbody></table></div>
+<p>Baixar: <a href="/transparencia/concursos?{{ request.query_params }}&formato=csv">CSV</a></p>
+{% else %}<p class="vazio">Nenhum concurso ou seleção{% if ano %} em {{ ano }}{% endif %}{% if q or tipo or situacao %} com esses filtros{% endif %}.</p>{% endif %}
+{% endblock %}

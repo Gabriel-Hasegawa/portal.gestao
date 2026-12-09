@@ -152,6 +152,8 @@ def medir(orgao, hoje, rotas=()):
         R['6.3'] = PS.pntp_63(b, hoje)  # 09/12/2026: padrão remuneratório montado da folha
     R['6.4'] = PS.pntp(b, 'estagiarios', hoje)
     R['6.5'] = PS.pntp(b, 'terceirizados', hoje)
+    from . import concursos as CC  # 09/12/2026: concursos e seleções (Painel → Concursos e seleções)
+    R.update(CC.pntp(b, hoje))
     R['7.2'] = DI.pntp_72(b, hoje)
     if exe:  # 09/12/2026: disponibilidade medida pelos pagamentos recentes (antes era sempre "falta")
         R['7.1'] = DI.pntp_71(b, hoje, _base(ctx, 'diarias', 'diarias', 'data'))

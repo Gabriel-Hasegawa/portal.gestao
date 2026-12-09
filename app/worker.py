@@ -210,6 +210,14 @@ def legislacao_tick():
     except Exception:
         traceback.print_exc()
 
+def concursos_tick():
+    """Concursos (09/12/2026): importação do site antigo pedida no painel e cópia dos documentos (até 40 s a cada minuto)."""
+    try:
+        from . import concursos
+        concursos.tick(40)
+    except Exception:
+        traceback.print_exc()
+
 def cameras_tick(estado):
     """Câmeras ao vivo: mantém o conversor de vídeo igual às câmeras ativas (a cada minuto; avisa só quando muda)."""
     from . import vitrine as VT
@@ -276,6 +284,7 @@ def main():
         atendimento_tick(datetime.now())
         portal_antigo_tick()
         legislacao_tick()
+        concursos_tick()
         cameras_tick(cam)
         serie_tick(ser)
         time.sleep(60)

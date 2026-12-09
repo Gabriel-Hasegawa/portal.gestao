@@ -90,15 +90,15 @@ checa(aud('critério 2.7 marcado') == 2, 'marcações na auditoria')
 ind1 = kpi(adm.get('/admin/pntp'), 'Índice estimado')
 checa(float(ind1.rstrip('%').replace(',', '.')) > float(ind0.rstrip('%').replace(',', '.')), f'índice sobe com a marcação ({ind0} → {ind1})')
 # atualidade marcada há mais de 30 dias deixa de contar
-post(adm, '/admin/pntp', {'criterio': '6.6', 'acao': 'marcar', 'item_disponibilidade': '1', 'item_atualidade': '1', 'item_serie': '1', 'item_filtro': '1', 'link': 'https://exemplo.test/concursos'})
-n_antes = {l['c']['id']: l for l in P.avaliar(av and db.um('plataforma', "SELECT * FROM orgaos WHERE banco=%s", (PM,)) | {'dominio': 'x'})['linhas']}['6.6']['nota']
+post(adm, '/admin/pntp', {'criterio': '9.3', 'acao': 'marcar', 'item_disponibilidade': '1', 'item_atualidade': '1', 'item_serie': '1', 'item_filtro': '1', 'link': 'https://exemplo.test/concursos'})
+n_antes = {l['c']['id']: l for l in P.avaliar(av and db.um('plataforma', "SELECT * FROM orgaos WHERE banco=%s", (PM,)) | {'dominio': 'x'})['linhas']}['9.3']['nota']
 from datetime import datetime, time, timedelta
 from app import config
-db.exe(PM, "UPDATE pntp_marcacoes SET em=%s WHERE criterio='6.6'", (datetime.combine(config.hoje() - timedelta(days=40), time(12)),))  # relativo à data do sistema (pode ser simulada)
-l66 = {l['c']['id']: l for l in P.avaliar(db.um('plataforma', "SELECT * FROM orgaos WHERE banco=%s", (PM,)) | {'dominio': 'x'})['linhas']}['6.6']
-checa(n_antes == 1 and l66['vencida'] and abs(l66['nota'] - 60 / 90) < 1e-9, f'marcação com 40 dias: atualidade não conta ({l66["nota"]})')
-r = post(adm, '/admin/pntp', {'criterio': '6.6', 'acao': 'apagar'})
-checa(not db.um(PM, "SELECT 1 x FROM pntp_marcacoes WHERE criterio='6.6'") and aud('6.6 apagada') == 1, 'apagar marcação')
+db.exe(PM, "UPDATE pntp_marcacoes SET em=%s WHERE criterio='9.3'", (datetime.combine(config.hoje() - timedelta(days=40), time(12)),))  # relativo à data do sistema (pode ser simulada)
+l66 = {l['c']['id']: l for l in P.avaliar(db.um('plataforma', "SELECT * FROM orgaos WHERE banco=%s", (PM,)) | {'dominio': 'x'})['linhas']}['9.3']
+checa(n_antes > l66['nota'] and l66['vencida'] and 0 < l66['nota'] < 1, f'marcação com 40 dias: atualidade não conta ({l66["nota"]})')
+r = post(adm, '/admin/pntp', {'criterio': '9.3', 'acao': 'apagar'})
+checa(not db.um(PM, "SELECT 1 x FROM pntp_marcacoes WHERE criterio='9.3'") and aud('9.3 apagada') == 1, 'apagar marcação')
 
 # 4.2) planilha CSV
 r = adm.get('/admin/pntp.csv')
@@ -108,20 +108,20 @@ l27 = next(x for x in linhas if x[0] == '2.7')
 checa(l27[4] == 'Sim' and l27[5] == 'Não se aplica' and l27[11] == 'https://pmbora.localhost/teste-faq', f'CSV 2.7: {l27[4:12]}')
 
 # 4.3) checklist de evidências (30/11/2026): cada item com a página e a seção do portal onde atende
-r = post(adm, '/admin/pntp', {'criterio': '6.6', 'acao': 'marcar', 'item_disponibilidade': '1', 'item_serie': '1',
+r = post(adm, '/admin/pntp', {'criterio': '9.3', 'acao': 'marcar', 'item_disponibilidade': '1', 'item_serie': '1',
                               'pagina_disponibilidade': '/teste-concursos', 'secao_disponibilidade': 'TESTE: lista de concursos',
                               'pagina_serie': '/teste-concursos?ano=2025', 'secao_serie': 'TESTE: filtro por ano'})
-m = db.um(PM, "SELECT * FROM pntp_marcacoes WHERE criterio='6.6'")
+m = db.um(PM, "SELECT * FROM pntp_marcacoes WHERE criterio='9.3'")
 checa(m and m['itens'].get('disponibilidade') and m['itens'].get('serie') and m['link'] == '/teste-concursos', 'checklist: página da disponibilidade vira o link da evidência')
 checa(m and m['evidencias'] == {'disponibilidade': {'pagina': '/teste-concursos', 'secao': 'TESTE: lista de concursos'},
                                 'serie': {'pagina': '/teste-concursos?ano=2025', 'secao': 'TESTE: filtro por ano'}}, f'checklist gravado: {m and m["evidencias"]}')
-t = adm.get('/admin/pntp?dim=' + P.por_id('6.6')['dimensao']).text
+t = adm.get('/admin/pntp?dim=' + P.por_id('9.3')['dimensao']).text
 checa('class="pntp-check"' in t and 'TESTE: filtro por ano' in t and '<a href="/teste-concursos">/teste-concursos</a>' in t, 'checklist na tela')
 checa('name="pagina_atualidade"' in t and 'list="pntp-paginas"' in t and '<datalist id="pntp-paginas">' in t, 'campos de página com sugestões')
 checa('value="/transparencia/despesas"' in t and '/api/' not in t.split('<datalist')[1] and '/sessoes"' not in t.split('<datalist')[1].split('</datalist>')[0], 'sugestões: seções da Transparência, sem páginas só da Câmara')
-r = post(adm, '/admin/pntp', {'criterio': '6.6', 'acao': 'marcar', 'item_disponibilidade': '1', 'pagina_disponibilidade': 'javascript:alert(1)'})
+r = post(adm, '/admin/pntp', {'criterio': '9.3', 'acao': 'marcar', 'item_disponibilidade': '1', 'pagina_disponibilidade': 'javascript:alert(1)'})
 checa('não foi marcado' in msg(r), 'checklist: página inválida recusada')
-r = post(adm, '/admin/pntp', {'criterio': '6.6', 'acao': 'marcar', 'item_disponibilidade': '1', 'pagina_disponibilidade': '/teste-concursos', 'pagina_serie': 'abc'})
+r = post(adm, '/admin/pntp', {'criterio': '9.3', 'acao': 'marcar', 'item_disponibilidade': '1', 'pagina_disponibilidade': '/teste-concursos', 'pagina_serie': 'abc'})
 checa('Série histórica' in msg(r), 'checklist: página inválida em outro item é recusada')
 # critério medido pelo portal: registra só os locais; a nota continua a da medição
 n133 = {l['c']['id']: l for l in P.avaliar(db.um('plataforma', "SELECT * FROM orgaos WHERE banco=%s", (PM,)) | {'dominio': 'x'})['linhas']}['13.3']['nota']
@@ -131,9 +131,9 @@ l133 = {l['c']['id']: l for l in P.avaliar(db.um('plataforma', "SELECT * FROM or
 checa(m and m['evidencias']['disponibilidade']['secao'] == 'TESTE: rodapé, link Acessibilidade' and l133['origem'] == 'auto' and l133['nota'] == n133, 'automático: locais gravados, nota inalterada')
 checa(aud('13.3 — locais da evidência') == 1, 'locais na auditoria')
 r = adm.get('/admin/pntp.csv')
-l66 = next(x for x in csv.reader(io.StringIO(r.content.decode('utf-8-sig')), delimiter=';') if x[0] == '6.6')
+l66 = next(x for x in csv.reader(io.StringIO(r.content.decode('utf-8-sig')), delimiter=';') if x[0] == '9.3')
 checa('Série histórica: /teste-concursos?ano=2025 (TESTE: filtro por ano)' in l66[-2], f'CSV com a coluna do checklist: {l66[-2]}')
-post(adm, '/admin/pntp', {'criterio': '6.6', 'acao': 'apagar'}); db.exe(PM, "DELETE FROM pntp_marcacoes WHERE criterio='13.3'")
+post(adm, '/admin/pntp', {'criterio': '9.3', 'acao': 'apagar'}); db.exe(PM, "DELETE FROM pntp_marcacoes WHERE criterio='13.3'")
 
 # 5) perfis: editor não vê; procuradoria marca
 post(adm, '/admin/usuarios', {'acao': 'novo', 'nome': 'Editor PNTP Teste', 'email': 'edp@teste.localhost', 'perfil': 'editor', 'senha': 'provisoria123'})

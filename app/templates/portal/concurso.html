@@ -1,0 +1,25 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}{{ x.titulo }} — Concursos e seleções — {{ ident.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><a href="/transparencia/concursos">Concursos e seleções</a><span aria-hidden="true">›</span><span aria-current="page">{{ x.titulo }}</span></nav>
+<h1>{{ x.titulo }}</h1>
+<dl class="ficha">
+<dt>Tipo</dt><dd>{{ CC.TIPOS[x.tipo] }}</dd>
+<dt>Situação</dt><dd>{{ x.sit }}</dd>
+{% if x.publicado_em %}<dt>Publicado em</dt><dd>{{ CC.data_br(x.publicado_em) }}</dd>{% endif %}
+{% if x.inscricoes_inicio or x.inscricoes_fim %}<dt>Inscrições</dt><dd>{{ CC.data_br(x.inscricoes_inicio, true) or '—' }} a {{ CC.data_br(x.inscricoes_fim, true) or '—' }}</dd>{% endif %}
+{% if x.realizacao %}<dt>Realização das provas</dt><dd>{{ CC.data_br(x.realizacao, true) }}</dd>{% endif %}
+{% if x.banca %}<dt>Banca organizadora</dt><dd>{{ x.banca }}</dd>{% endif %}
+</dl>
+{% if x.cargos %}<h2>Cargos e vagas</h2><p style="white-space:pre-line">{{ x.cargos }}</p>{% endif %}
+{% if x.descricao %}<p style="white-space:pre-line">{{ x.descricao }}</p>{% endif %}
+<h2 id="atos">Editais e demais atos</h2>
+{% if tipos|length > 1 %}<form class="filtros" method="get" aria-label="Filtrar atos"><label>Tipo do ato<select name="ato"><option value="">Todos</option>{% for t in tipos %}<option {{ 'selected' if ato == t }}>{{ t }}</option>{% endfor %}</select></label><span class="botoes"><button class="btn" type="submit">Filtrar</button></span></form>{% endif %}
+{% if atos %}<div class="tabela"><table><caption class="sr">Atos de {{ x.titulo }}</caption><thead><tr><th scope="col">Data</th><th scope="col">Tipo</th><th scope="col">Ato</th><th scope="col">Documento</th></tr></thead><tbody>
+{% for a in atos %}<tr><td>{{ CC.data_br(a.data, true) or '—' }}</td><td>{{ a.tipo }}</td><td>{{ a.titulo }}{% if a.texto %}<details><summary>Ler o texto</summary><p style="white-space:pre-line">{{ a.texto }}</p></details>{% endif %}</td>
+<td>{% if a.url %}<a href="{{ a.url }}" target="_blank" rel="noopener">{{ 'Abrir' if a.url.startswith('/') else 'Abrir (site externo)' }}</a>{% if a.tamanho %} <small>({{ CC.tamanho_txt(a.tamanho) }})</small>{% endif %}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<p>Baixar: <a href="?ato={{ ato }}&formato=csv">CSV dos atos</a></p>
+{% else %}<p class="vazio">Nenhum ato publicado{% if ato %} desse tipo{% endif %}.</p>{% endif %}
+<p><a href="/transparencia/concursos">← Todos os concursos e seleções</a></p>
+<p class="legal"><strong>Base legal:</strong> {{ legal_txt }}</p>
+{% endblock %}

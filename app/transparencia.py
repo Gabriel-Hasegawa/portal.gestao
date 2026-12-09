@@ -248,7 +248,7 @@ TEMA_CARTAO = {'metricas': 'metricas', 'receitas': 'receitas', 'despesas': 'desp
                'contratos': 'contratos', 'servidores': 'pessoal', 'diarias': 'diarias', 'diarias-camara': 'diarias', 'transferencias': 'repasses',
                'ordem-cronologica': 'pagamentos', 'restos-a-pagar': 'pagamentos', 'relatorios-fiscais': 'relatorios', 'painel': 'metricas',
                'emendas': 'emendas', 'dados-abertos': 'dados', 'planejamento': 'relatorios', 'convenios': 'repasses',
-               'estagiarios': 'pessoal', 'terceirizados': 'pessoal', 'padrao-remuneratorio': 'pessoal', 'diarias-valores': 'diarias'}
+               'estagiarios': 'pessoal', 'terceirizados': 'pessoal', 'padrao-remuneratorio': 'pessoal', 'diarias-valores': 'diarias', 'concursos': 'pessoal'}
 NOMES_MES = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
 def fundo(o, chave, cfg=None):
@@ -280,6 +280,9 @@ def cartoes_extras(o, mods):
     if not leg:  # 09/12/2026: renúncia de receitas (PNTP 16), cadastro do órgão
         x.append(dict(chave='renuncia-de-receitas', href='/transparencia/renuncia-de-receitas', titulo='Renúncia de receitas', icone='indicadores', rot='Benefícios e incentivos fiscais', filtra=False,
                       desc='Isenções, anistias e outros benefícios tributários, com a lei, os valores e os beneficiários; projetos de incentivo à cultura e ao esporte.'))
+    # 09/12/2026: concursos e seleções (PNTP 6.6 e 6.7), cadastro do órgão e importação do site antigo
+    x.append(dict(chave='concursos', href='/transparencia/concursos', titulo='Concursos e seleções', icone='users', rot='Editais, resultados e nomeações', filtra=False,
+                  desc='Concursos públicos e processos seletivos com a íntegra dos editais, a classificação dos aprovados e as convocações.'))
     x.append(dict(chave='diarias-valores', href='/transparencia/diarias-valores', titulo='Valores das diárias', icone='relogio', rot='Conforme a legislação', filtra=False,
                   desc='Valor da diária dentro do Estado, fora do Estado e fora do país, com a norma que o fixa.'))
     x.append(dict(chave='dados-abertos', href='/dados-abertos', titulo='Dados abertos', icone='bases', rot='CSV · JSON · API', filtra=False,
