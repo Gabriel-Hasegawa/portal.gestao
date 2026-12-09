@@ -179,7 +179,8 @@ def medir(orgao, hoje, rotas=()):
         if R8.get(k) and (R8[k]['itens']['disponibilidade'] or not n_pncp):
             R[k] = R8[k]; continue
         R[k] = dica(f'{n_pncp} licitações com link para o PNCP, onde costumam estar os documentos; confira se a íntegra está lá.' if n_pncp else 'Sem links para documentos das licitações.')
-    R['8.6'] = dica('O portal não mostra o Plano de Contratações Anual na seção de licitações.')
+    from . import contratacoes as CT  # 09/12/2026: PCA (PNCP + documento do órgão) e sancionados, Prefeitura e Câmara
+    R.update(CT.pntp(b, hoje))
     R['9.1'] = _base(ctx, 'contratos', 'contratos', 'assinatura', campos='aditivos de cada contrato')
     R['9.4'] = _base(ctx, 'ordem-cronologica', 'ordem_cronologica', 'pagamento')
 

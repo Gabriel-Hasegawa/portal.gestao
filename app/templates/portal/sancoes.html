@@ -1,0 +1,22 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}Licitantes e contratados sancionados — Transparência — {{ ident.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><span aria-current="page">Sancionados</span></nav>
+<h1>Licitantes e contratados sancionados</h1>
+<p class="intro" style="margin-bottom:6px">Empresas e pessoas que receberam sanção administrativa do órgão em licitação ou contrato (advertência, multa, impedimento de licitar e contratar ou declaração de inidoneidade), com a decisão.</p>
+<p class="legal legal-topo"><strong>Base legal:</strong> {{ legal_txt }}</p>
+<form class="filtros" method="get" action="/transparencia/sancoes" aria-label="Escolher o ano"><label>Ano da aplicação<select name="ano"><option value="todos" {{ 'selected' if not ano }}>Todos</option>{% for a in anos %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label><span class="botoes"><button class="btn" type="submit">Ver</button></span></form>
+{% if xs %}
+<div class="tabela"><table><caption class="sr">Sanções{% if ano %} de {{ ano }}{% endif %}</caption><thead><tr><th scope="col">Aplicada em</th><th scope="col">Sancionado</th><th scope="col">Condição</th><th scope="col">Sanção</th><th scope="col">Vigência</th><th scope="col">Processo</th><th scope="col">Decisão</th></tr></thead><tbody>
+{% for x in xs %}<tr><td>{{ x.aplicada_em|br }}</td><td>{{ x.nome }}{% if x.doc %}<br><small>{{ x.doc }}</small>{% endif %}</td><td>{{ x.papel }}</td>
+<td>{{ x.sancao }}{% if x.valor is not none %}<br><small>{{ x.valor|moeda }}</small>{% endif %}{% if x.fundamento %}<br><small>{{ x.fundamento }}</small>{% endif %}</td>
+<td>{% if x.inicio or x.fim %}{{ x.inicio|br if x.inicio else '—' }} a {{ x.fim|br if x.fim else 'indeterminado' }}{% if x.vigente is not none %}<br><small>{{ 'em vigor' if x.vigente else 'encerrada' }}</small>{% endif %}{% else %}—{% endif %}</td>
+<td>{{ x.processo or '—' }}{% if x.referencia %}<br><small>{{ x.referencia }}</small>{% endif %}</td>
+<td>{% if x.url %}<a href="{{ x.url }}"{% if not local(x.url) %} rel="noopener"{% endif %}>Ver<span class="sr"> a decisão sobre {{ x.nome }}</span></a>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<p>Baixar: <a href="?ano={{ ano or 'todos' }}&formato=csv">CSV</a></p>
+{% elif dec %}<p class="vazio declaracao" role="note"><strong>Declaração de inexistência ({{ ano }}{% if dec.em %}, publicada em {{ CT.data_br(dec.em) }}{% endif %}):</strong> {{ texto }}</p>
+<p>Baixar: <a href="?ano={{ ano }}&formato=csv">CSV</a></p>
+{% else %}<p class="vazio">Nenhuma sanção registrada{% if ano %} em {{ ano }}{% endif %}.</p>{% endif %}
+<p class="legal">Sanções aplicadas por outros órgãos: consulte o <a href="https://portaldatransparencia.gov.br/sancoes" rel="noopener">Cadastro de Empresas Inidôneas e Suspensas (CEIS) e o Cadastro Nacional de Empresas Punidas (CNEP)</a>.</p>
+<p>Veja também: <a href="/transparencia/licitacoes">Licitações</a> · <a href="/transparencia/contratos">Contratos</a> · <a href="/transparencia/plano-de-contratacoes">Plano de contratações anual</a></p>
+{% endblock %}

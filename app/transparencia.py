@@ -46,7 +46,8 @@ BASES = {
         situacao_filtro=dict(opcoes=LIC.SITUACAO_FILTRO, padrao='abertas', sql=LIC.ABERTA_SQL, vazio='Nenhuma licitação em aberto no momento', ver_todas='Ver todas as licitações',
                              contagem={'abertas': 'licitação(ões) em aberto', 'encerradas': 'licitação(ões) encerrada(s) e demais'}),
         ano_sql=LIC.ANO_SQL,
-        nota='Em aberto: licitações com prazo de propostas ainda não vencido ou em andamento. Valor: estimado ou homologado, conforme a fonte.'),
+        nota='Em aberto: licitações com prazo de propostas ainda não vencido ou em andamento. Valor: estimado ou homologado, conforme a fonte.',
+        relacionados=[('/transparencia/plano-de-contratacoes', 'Plano de contratações anual'), ('/transparencia/sancoes', 'Licitantes e contratados sancionados')]),
     'contratos': dict(titulo='Contratos', icone='diario', desc='Contratos da Prefeitura, com contratado, vigência e valor. A página abre nos contratos vigentes; os encerrados e os demais aparecem pelo filtro de situação.', tipos=('executivo',),
         legal=f'{L14133}, arts. 94 e 174; {LAI}, art. 8º, § 1º, IV.', fontes={'manual': 'Cadastro da Prefeitura', 'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema de compras da Prefeitura (Fiorilli)', 'pncp': 'Portal Nacional de Contratações Públicas (PNCP)'},
         coletas=['fiorilli:contratos', 'govbr:contratos', 'pncp:contratos_pncp'],
@@ -56,7 +57,8 @@ BASES = {
         situacao_filtro=dict(opcoes=LIC.CONTRATO_FILTRO, padrao='vigentes', sql=LIC.VIGENTE_SQL, vazio='Nenhum contrato vigente no momento', ver_todas='Ver todos os contratos',
                              contagem={'vigentes': 'contrato(s) vigente(s)', 'encerrados': 'contrato(s) encerrado(s) e demais'}),
         ano_sql=LIC.ANO_CONTRATO_SQL, detalhe='contrato',
-        nota='Vigentes: contratos não encerrados nem rescindidos, com o fim da vigência ainda por vir (ou não informado). Empenhado e documentos, na página de cada contrato.'),
+        nota='Vigentes: contratos não encerrados nem rescindidos, com o fim da vigência ainda por vir (ou não informado). Empenhado e documentos, na página de cada contrato.',
+        relacionados=[('/transparencia/sancoes', 'Licitantes e contratados sancionados'), ('/transparencia/plano-de-contratacoes', 'Plano de contratações anual')]),
     'servidores': dict(titulo='Pessoal e remuneração', icone='users', desc='Servidores com cargo, vínculo, lotação e remuneração bruta do mês.', tipos=('executivo',),
         legal=f'{LAI}, art. 8º; STF, ARE 652.777 (Tema 483); LGPD, art. 7º, II e III.', fontes={'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Folha de pagamento (Fiorilli)'}, coletas=['fiorilli:servidores', 'govbr:servidores'],
         ordem='ano DESC, mes DESC, nome', colunas=[('mes', 'Mês', 'mes'), ('nome', 'Nome', 't'), ('cargo', 'Cargo', 't'), ('vinculo', 'Vínculo', 't'), ('lotacao', 'Lotação', 't'),
@@ -283,6 +285,10 @@ def cartoes_extras(o, mods):
     # 09/12/2026: concursos e seleções (PNTP 6.6 e 6.7), cadastro do órgão e importação do site antigo
     x.append(dict(chave='concursos', href='/transparencia/concursos', titulo='Concursos e seleções', icone='users', rot='Editais, resultados e nomeações', filtra=False,
                   desc='Concursos públicos e processos seletivos com a íntegra dos editais, a classificação dos aprovados e as convocações.'))
+    x.append(dict(chave='plano-de-contratacoes', href='/transparencia/plano-de-contratacoes', titulo='Plano de contratações anual', icone='proposicoes', rot='PCA do ano e anteriores', filtra=False,
+                  desc='Compras, serviços e obras planejados para o ano, publicados no PNCP.'))
+    x.append(dict(chave='sancoes', href='/transparencia/sancoes', titulo='Sancionados', icone='proposicoes', rot='Licitantes e contratados', filtra=False,
+                  desc='Empresas e pessoas que receberam sanção do órgão em licitação ou contrato, com a decisão.'))
     x.append(dict(chave='diarias-valores', href='/transparencia/diarias-valores', titulo='Valores das diárias', icone='relogio', rot='Conforme a legislação', filtra=False,
                   desc='Valor da diária dentro do Estado, fora do Estado e fora do país, com a norma que o fixa.'))
     x.append(dict(chave='dados-abertos', href='/dados-abertos', titulo='Dados abertos', icone='bases', rot='CSV · JSON · API', filtra=False,

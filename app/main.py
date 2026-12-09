@@ -21,6 +21,9 @@ app.include_router(portal_pessoal.r)  # antes da transparência: páginas própr
 app.include_router(admin_pessoal.r)
 app.include_router(admin_diarias.r)
 from . import portal_renuncias, admin_renuncias
+from . import portal_contratacoes, admin_contratacoes  # 09/12/2026: PCA e sancionados (PNTP 8.6 e 8.7)
+app.include_router(portal_contratacoes.r)
+app.include_router(admin_contratacoes.r)
 app.include_router(portal_renuncias.r)
 app.include_router(admin_renuncias.r)
 from . import portal_concursos, admin_concursos

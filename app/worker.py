@@ -215,6 +215,8 @@ def licitacoes_docs_tick():
     try:
         from . import licitacoes
         licitacoes.tick(30)
+        from . import contratacoes
+        contratacoes.tick_pncp()  # 09/12/2026: PCA no PNCP, uma vez por dia
     except Exception:
         traceback.print_exc()
 

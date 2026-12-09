@@ -1,0 +1,20 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}Plano de contratações anual — Transparência — {{ ident.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><span aria-current="page">Plano de contratações anual</span></nav>
+<h1>Plano de contratações anual</h1>
+<p class="intro" style="margin-bottom:6px">O plano de contratações anual (PCA) reúne as compras, serviços e obras que o órgão pretende contratar no ano, com a estimativa de valor. É publicado no Portal Nacional de Contratações Públicas (PNCP) e aqui.</p>
+<p class="legal legal-topo"><strong>Base legal:</strong> {{ legal_txt }}</p>
+{% if not ps|selectattr('ano', 'equalto', ano_atual)|list %}<p class="nota" role="note">O plano de contratações de {{ ano_atual }} não foi encontrado no PNCP nem publicado no portal.</p>{% endif %}
+{% if ps or decs %}
+<div class="tabela"><table><caption class="sr">Planos de contratações por ano</caption><thead><tr><th scope="col">Ano</th><th scope="col">Situação</th><th scope="col" class="num">Itens</th><th scope="col" class="num">Valor estimado</th><th scope="col">Documentos</th></tr></thead><tbody>
+{% for p in ps %}<tr><td>{{ p.ano }}</td>
+<td>{% if p.pncp_publicado %}Publicado no PNCP em {{ p.pncp_publicado|br }}{% if p.pncp_atualizado and p.pncp_atualizado.date() != p.pncp_publicado.date() %} (atualizado em {{ p.pncp_atualizado|br }}){% endif %}{% else %}Publicado pelo órgão{% endif %}{% if p.aprovado_em %}<br><small>Aprovado em {{ p.aprovado_em|br }}</small>{% endif %}{% if p.ato %}<br><small><a href="/legislacao/{{ p.ato.id }}">{{ p.ato.rotulo }}</a></small>{% endif %}{% if p.obs %}<br><small>{{ p.obs }}</small>{% endif %}</td>
+<td class="num">{{ '{:,}'.format(p.pncp_itens).replace(',', '.') if p.pncp_itens is not none else '—' }}</td><td class="num">{{ p.pncp_valor|moeda if p.pncp_valor is not none else '—' }}</td>
+<td>{% if p.pncp %}<a href="{{ p.pncp.app }}" rel="noopener">Plano no PNCP</a> · <a href="{{ p.pncp.csv }}" rel="noopener">itens (CSV)</a>{% endif %}{% if p.documento %}{% if p.pncp %} · {% endif %}<a href="{{ p.documento }}"{% if not local(p.documento) %} rel="noopener"{% endif %}>Documento do plano{% if p.tamanho %} ({{ tam(p.tamanho) }}){% endif %}</a>{% endif %}</td></tr>{% endfor %}
+{% for a, t, d in decs %}<tr><td>{{ a }}</td><td colspan="4"><strong>Declaração{% if d.em %} publicada em {{ CT.data_br(d.em) }}{% endif %}:</strong> {{ t }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p>Baixar: <a href="?formato=csv">CSV</a></p>
+{% else %}<p class="vazio">Nenhum plano de contratações publicado.</p>{% endif %}
+<p>Veja também: <a href="/transparencia/licitacoes">Licitações</a> · <a href="/transparencia/contratos">Contratos</a> · <a href="/transparencia/sancoes">Licitantes e contratados sancionados</a></p>
+{% endblock %}

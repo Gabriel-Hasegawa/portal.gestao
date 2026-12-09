@@ -173,6 +173,12 @@ def legislacao_arquivo(request: Request, nome: str, baixar: str = ''):
         except Exception:
             e = None
         rot = e['t'] if e else None
+    if f and not rot:  # plano de contratações anual e decisão de sanção (09/12/2026)
+        try:
+            e = db.um(o['banco'], "SELECT 'Plano de contratacoes ' || ano t FROM pca WHERE documento=%s UNION ALL SELECT 'Sancao ' || nome FROM sancoes WHERE url=%s LIMIT 1", (LA.PREFIXO + nome, LA.PREFIXO + nome))
+        except Exception:
+            e = None
+        rot = e['t'] if e else None
     if f and not rot:  # norma da tabela de valores das diárias (09/12/2026)
         try:
             e = db.um(o['banco'], 'SELECT 1 x FROM diarias_tabelas WHERE documento=%s', (LA.PREFIXO + nome,))

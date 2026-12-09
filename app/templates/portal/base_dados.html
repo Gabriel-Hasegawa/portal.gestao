@@ -9,6 +9,7 @@
 <p class="atualizado" style="margin-bottom:6px">Fonte: {{ b.fontes.values()|join(' e ') }} · {% if st.atualizado %}atualizado em {{ st.atualizado|br }}{% else %}aguardando a primeira coleta{% endif %}</p>
 {% if st.falhou %}<p class="nota" role="note">A última tentativa de coleta ({{ st.falhou.inicio|br }}) falhou. Os dados abaixo são da última coleta válida{% if st.atualizado %}, de {{ st.atualizado|br }}{% endif %}.</p>{% endif %}
 {% if b.nota %}<p class="legal" style="margin-top:6px">{{ b.nota }}</p>{% endif %}
+{% if b.relacionados %}<p style="margin-top:6px">Veja também: {% for h, t in b.relacionados %}<a href="{{ h }}">{{ t }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 
 <form class="filtros" method="get" action="/transparencia/{{ nome }}" role="search" aria-label="Filtrar {{ b.titulo }}">
 {% if anos %}<label>Ano<select name="ano"><option value="">Todos</option>{% for a in anos %}<option value="{{ a }}" {{ 'selected' if f.ano == a }}>{{ a }}</option>{% endfor %}</select></label>{% endif %}

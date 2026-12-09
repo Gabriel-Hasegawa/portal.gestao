@@ -1,0 +1,69 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, voltar, acoes with context %}{% from 'admin/_ato.html' import escolha_ato %}
+{% block h1 %}Plano de contratações e sanções{% endblock %}
+{% macro br_v(v) %}{{ '{:,.2f}'.format(v).replace(',', 'X').replace('.', ',').replace('X', '.') if (v is defined and v is not none) else '' }}{% endmacro %}
+{% macro chip(q, k) %}{% if q.itens.disponibilidade and q.itens.atualidade %}<span class="chip ok">{{ k }} atende</span>{% elif q.itens.disponibilidade %}<span class="chip alerta">{{ k }} parcial</span>{% else %}<span class="chip alerta">{{ k }} falta</span>{% endif %}{% endmacro %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ abas_tela('Plano de contratações e sanções', [('/admin/contratacoes', 'Plano de contratações anual (8.6)', aba == 'pca'), ('/admin/contratacoes/sancoes', 'Sancionados (8.7)', aba == 'sancoes')]) }}
+{% if aba == 'pca' %}
+{{ cab('Plano de contratações anual (PCA, Lei 14.133, art. 12, VII). O portal consulta o PNCP pelo CNPJ do órgão uma vez por dia e publica o que encontrar; aqui você pode anexar também o documento do plano e a norma que o aprova. Ano sem plano: publique a declaração de não elaboração.',
+       extra=[('/transparencia/plano-de-contratacoes', 'Ver no portal')]) }}
+<p>{{ chip(p, '8.6') }} {{ p.motivos.disponibilidade }}.</p>
+<form method="post" action="/admin/contratacoes/pncp"><input type="hidden" name="csrf" value="{{ C }}">
+<p>{% if cnpj|length == 14 %}CNPJ consultado no PNCP: <strong>{{ cnpj[:2] }}.{{ cnpj[2:5] }}.{{ cnpj[5:8] }}/{{ cnpj[8:12] }}-{{ cnpj[12:] }}</strong> (de <a href="/admin/identidade">Dados do órgão</a>). <button class="btn sec pntp-ir">Consultar o PNCP agora</button>{% else %}<span class="chip alerta">sem CNPJ</span> Informe o CNPJ em <a href="/admin/identidade">Dados do órgão</a> para o portal consultar o PNCP.{% endif %}</p></form>
+<div class="tabela"><table><thead><tr><th scope="col">Ano</th><th scope="col">No PNCP</th><th scope="col">Documento do órgão</th><th scope="col">No portal</th></tr></thead><tbody>
+{% for a in anos %}{% set l = (linhas|selectattr('ano', 'equalto', a)|first) %}{% set pl = planos.get(a) %}<tr><td>{{ a }}</td>
+<td>{% if l and l.pncp_publicado %}publicado em {{ l.pncp_publicado|br }} · {{ l.pncp_itens or 0 }} itens · {{ l.pncp_valor|moeda if l.pncp_valor is not none else '—' }}{% elif l and l.pncp_consultado %}não publicado (consultado em {{ l.pncp_consultado|br }}){% else %}—{% endif %}</td>
+<td>{% if l and l.documento %}<a href="{{ l.documento }}">documento</a>{% if l.tamanho %} ({{ tam(l.tamanho) }}){% endif %} <form method="post" action="/admin/contratacoes/pca/retirar-documento" class="inline"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="ano" value="{{ a }}"><button class="btn sec pntp-ir">retirar</button></form>{% else %}—{% endif %}</td>
+<td>{% if pl %}<span class="chip ok">plano publicado</span>{% elif a|string in dec %}<span class="chip ok">declaração publicada</span>{% else %}<span class="chip alerta">nada publicado</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<section class="cx"><h2>Anexar o documento do plano</h2>
+<form class="campos" method="post" action="/admin/contratacoes/pca/salvar" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}">
+<div class="grade2"><label>Ano do plano<input name="ano" type="number" min="2000" max="{{ ano_atual + 1 }}" value="{{ ano_atual }}" required></label>
+<label>Aprovado em (opcional)<input name="aprovado_em" type="date"></label></div>
+<div class="grade2"><label>Arquivo ({{ aceitos }})<input name="arquivo" type="file"></label><label>ou link (https://)<input name="link" type="url" maxlength="490"></label></div>
+<fieldset><legend>Norma que aprova o plano (opcional)</legend>{{ escolha_ato(none, tipos_leg, rotulo='Procure o decreto ou a portaria na Legislação do portal') }}</fieldset>
+<label>Observação (opcional)<input name="obs" maxlength="1000"></label>
+{{ acoes('Salvar o plano') }}</form></section>
+{% else %}
+{% if x %}{# ---------------- cadastro de sanção ---------------- #}
+{{ voltar('/admin/contratacoes/sancoes') }}
+<form class="campos" method="post" action="/admin/contratacoes/sancoes/salvar" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}">{% if x.id %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}
+<div class="grade2"><label>Nome ou razão social<input name="nome" value="{{ x.nome or '' }}" maxlength="200" required></label>
+<label>CNPJ ou CPF (o CPF aparece mascarado no portal)<input name="documento" value="{{ x.documento or '' }}" maxlength="20"></label></div>
+<div class="grade2"><label>Condição<select name="papel">{% for t in CT.PAPEIS %}<option {{ 'selected' if x.papel == t }}>{{ t }}</option>{% endfor %}</select></label>
+<label>Sanção<select name="sancao">{% for t in CT.SANCOES %}<option {{ 'selected' if x.sancao == t }}>{{ t }}</option>{% endfor %}</select></label></div>
+<div class="grade2"><label>Fundamento (em branco: o artigo da Lei 14.133 da sanção)<input name="fundamento" value="{{ x.fundamento or '' }}" maxlength="300"></label>
+<label>Valor da multa (R$)<input name="valor" inputmode="decimal" value="{{ br_v(x.valor) }}" placeholder="0,00"></label></div>
+<div class="grade2"><label>Processo administrativo<input name="processo" value="{{ x.processo or '' }}" maxlength="80"></label>
+<label>Licitação ou contrato<input name="referencia" value="{{ x.referencia or '' }}" maxlength="200" placeholder="Ex.: Pregão Eletrônico 12/2026, contrato 30/2026"></label></div>
+<div class="grade2"><label>Data da aplicação<input name="aplicada_em" type="date" value="{{ x.aplicada_em or '' }}" required></label><span></span></div>
+<div class="grade2"><label>Início do impedimento (opcional)<input name="inicio" type="date" value="{{ x.inicio or '' }}"></label><label>Fim (opcional)<input name="fim" type="date" value="{{ x.fim or '' }}"></label></div>
+<fieldset><legend>Decisão ou publicação da sanção</legend>{% if x.url %}<p>Atual: <a href="{{ x.url }}">documento</a>. Envie outro para trocar.</p>{% endif %}
+<div class="grade2"><label>Arquivo ({{ aceitos }})<input name="arquivo" type="file"></label><label>ou link (https://)<input name="link" type="url" maxlength="490"></label></div></fieldset>
+<label>Observação (opcional)<input name="obs" value="{{ x.obs or '' }}" maxlength="1000"></label>
+<div class="acoes-form"><button class="btn">Salvar</button>{% if not x.id %}<button class="btn sec" name="mais" value="1">Salvar e cadastrar outra</button>{% endif %}</div></form>
+{% if x.id %}<form method="post" action="/admin/contratacoes/sancoes/apagar" class="form-apagar" onsubmit="return confirm('Apagar esta sanção?')"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}"><button class="btn perigo">Apagar</button></form>{% endif %}
+{% else %}{# ---------------- lista de sanções ---------------- #}
+{{ cab('Licitantes e contratados sancionados pelo órgão (Lei 14.133, art. 156): quem, qual sanção, a vigência e a decisão. Ano sem sanção: publique a declaração de inexistência (no fim da tela). Tudo aparece no portal em Transparência → Sancionados.',
+       novo='/admin/contratacoes/sancoes/novo', novo_rotulo='Cadastrar sanção', extra=[('/transparencia/sancoes', 'Ver no portal')]) }}
+<p>{{ chip(p, '8.7') }} {{ p.motivos.disponibilidade }}.</p>
+<form method="post" action="/admin/contratacoes/conferir"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="lista" value="sancoes">
+<p>{% if p.em_dia %}<span class="chip ok">conferida</span>{% else %}<span class="chip alerta">conferir</span>{% endif %} {{ p.motivos.atualidade }}. <button class="btn sec pntp-ir">A lista está em dia</button></p></form>
+{% if not p.itens.serie %}<p><span class="chip alerta">série</span> {{ p.motivos.serie }}.</p>{% endif %}
+<form class="funil-adm" method="get"><label>Ano<select name="ano"><option value="">Todos</option>{% for a in anos %}<option {{ 'selected' if f_ano == a }}>{{ a }}</option>{% endfor %}</select></label><button class="btn sec">Filtrar</button></form>
+<div class="tabela"><table><thead><tr><th scope="col">Aplicada em</th><th scope="col">Sancionado</th><th scope="col">Sanção</th><th scope="col">Vigência</th><th scope="col">Decisão</th></tr></thead><tbody>
+{% for i in itens %}<tr><td>{{ i.aplicada_em|br }}</td><td><a href="/admin/contratacoes/sancoes/editar/{{ i.id }}">{{ i.nome }}</a>{% if i.doc %}<br><small>{{ i.doc }}</small>{% endif %}</td><td>{{ i.sancao }}</td>
+<td>{% if i.inicio or i.fim %}{{ i.inicio|br if i.inicio else '—' }} a {{ i.fim|br if i.fim else 'indeterminado' }}{% else %}—{% endif %}</td><td>{% if i.url %}<span class="chip ok">anexada</span>{% else %}<span class="chip alerta">sem decisão</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5">Nenhuma sanção cadastrada{% if f_ano %} em {{ f_ano }}{% endif %}.{% if dec %} Há declaração de inexistência para {{ dec|sort|reverse|join(', ') }}.{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endif %}
+{% if not x %}
+<section class="cx"><h2>{{ 'Ano sem plano de contratações' if aba == 'pca' else 'Ano sem sanção' }}</h2>
+<p>{% if aba == 'pca' %}Se o órgão não elaborou o plano de um ano, publique a declaração com a justificativa. Ela aparece no portal, na página do plano.{% else %}Se o órgão não aplicou nenhuma sanção a licitantes ou contratados em um ano, publique a declaração de inexistência. No portal, quem escolher esse ano vê a declaração no lugar da lista.{% endif %} Marque de uma vez os anos que faltam.</p>
+{% if dec %}<ul>{% for a, d in dec|dictsort(reverse=true) %}<li><strong>{{ a }}</strong>: publicada em {{ CT.data_br(d.em) }}{% if d.por %} por {{ d.por }}{% endif %}{% if d.texto %} — {{ d.texto }}{% endif %} <form method="post" action="/admin/contratacoes/declarar" class="inline"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="lista" value="{{ aba }}"><input type="hidden" name="ano" value="{{ a }}"><button class="btn sec pntp-ir" name="retirar" value="1">retirar</button></form></li>{% endfor %}</ul>{% endif %}
+<form class="campos" method="post" action="/admin/contratacoes/declarar"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="lista" value="{{ aba }}">
+<fieldset><legend>Anos</legend>{% for a in anos %}{% if a|string not in dec %}<label class="marca"><input type="checkbox" name="ano_{{ a }}" value="1"{% if a in com %} disabled{% endif %}> {{ a }}{% if a in com %} ({{ 'tem plano' if aba == 'pca' else 'tem sanção' }}){% endif %}</label>{% endif %}{% endfor %}</fieldset>
+<label>{{ 'Justificativa' if aba == 'pca' else 'Observação (opcional)' }}<input name="texto" maxlength="600"></label>
+{{ acoes('Publicar a declaração') }}</form></section>
+{% endif %}
+<p class="legal"><strong>Base legal:</strong> Lei 14.133/2021, arts. 12, VII, 156 e 161; LAI, art. 8º; PNTP 2026, critérios 8.6 e 8.7.</p>
+{% endblock %}
