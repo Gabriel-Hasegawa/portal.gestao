@@ -161,3 +161,61 @@ def tick(segundos=30):
                 processar(o, segundos)
         except Exception:
             pass
+
+
+
+# ---- 09/12/2026: PNTP 8.2 a 8.5 pelos documentos anexados (cadastro do painel e planilha), não só pelos links do PNCP ----
+FASES = {'Retificação / errata', 'Esclarecimento / impugnação', 'Ata da sessão', 'Adjudicação', 'Homologação', 'Ratificação',
+         'Ata de registro de preços', 'Contrato', 'Extrato do contrato', 'Aditivo', 'Revogação / anulação'}
+DIRETA_SQL = "(modalidade ~* 'dispensa|inexig')"
+
+
+def publicar_manual(b):
+    """Planilha gravada: se o órgão já escolheu as fontes por modalidade, inclui o cadastro do painel em todas (senão o importado não aparece)."""
+    pub = publicadas(b)
+    if pub and not all('manual' in v for v in pub.values()):
+        db.set_cfg(b, CHAVE, {g: (v if 'manual' in v else v + ['manual']) for g, v in pub.items()})
+        return True
+    return False
+
+
+def pntp(b, h):
+    """{'8.2'..'8.5': resultado} medido nas licitações publicadas e nos documentos de cada uma; {} sem nenhum documento anexado."""
+    w, p = onde(b)
+    xs = db.todos(b, f"""SELECT l.id, l.fonte, l.link, l.ano, l.direta,
+                         coalesce((SELECT array_agg(a.tipo) FROM licitacao_anexos a WHERE a.licitacao_id=l.id), '{{}}') tipos
+                         FROM (SELECT id, fonte, link, {ANO_SQL} ano, {DIRETA_SQL} direta FROM licitacoes {('WHERE ' + w) if w else ''}) l""", p)
+    fora = 0
+    if w:
+        fora = db.um(b, f"SELECT count(*) n FROM licitacoes l WHERE NOT {w} AND EXISTS (SELECT 1 FROM licitacao_anexos a WHERE a.licitacao_id=l.id)", p)['n']
+    if not any(x['tipos'] for x in xs) and not fora:
+        return {}
+    aviso = (f' {fora} licitação(ões) com documentos não aparecem no portal porque a fonte "Cadastro no painel" não está marcada '
+             'em Painel → Licitações → Fontes por modalidade.') if fora else ''
+    pncp = lambda x: x['fonte'] == 'pncp' and bool(x['link'])
+    def item(sel, tem, nome, falta):
+        com = [x for x in sel if tem(x)]
+        rec = [x for x in com if x['ano'] and x['ano'] >= h.year - 1]
+        ant = [x for x in com if x['ano'] and x['ano'] < h.year - 1]
+        if not com:
+            m = falta + aviso
+        else:
+            m = f'{len(com)} de {len(sel)} licitações publicadas com {nome}' + (f' ({sum(1 for x in com if pncp(x))} pelo link do PNCP)' if any(pncp(x) for x in com) else '') + '.' + aviso
+        return dict(itens=dict(disponibilidade=bool(com), atualidade=bool(rec), serie=bool(ant), gravacao=True, filtro=True),
+                    det=m, link='/licitacoes', em_dia=bool(rec),
+                    motivos={'disponibilidade': m,
+                             'atualidade': f'{len(rec)} de {h.year - 1} ou {h.year}' if rec else f'nenhuma de {h.year - 1} ou {h.year} com {nome}',
+                             'serie': f'desde {min(x["ano"] for x in ant)}' if ant else 'nenhuma de anos anteriores',
+                             'gravacao': 'documentos para baixar na página de cada licitação', 'filtro': 'filtros de ano, modalidade e situação'})
+    lic = [x for x in xs if not x['direta']]
+    dire = [x for x in xs if x['direta']]
+    return {
+        '8.2': item(lic, lambda x: 'Edital' in x['tipos'] or 'Aviso de licitação' in x['tipos'] or pncp(x), 'o edital',
+                    'nenhuma licitação publicada com o edital anexado.'),
+        '8.3': item(lic, lambda x: bool(FASES & set(x['tipos'])), 'documentos das fases (atas, homologação, contrato etc.)',
+                    'nenhuma licitação publicada com documentos das fases (ata, homologação, contrato...).'),
+        '8.4': item(dire, lambda x: bool(x['tipos']) or pncp(x), 'documentos do processo de dispensa ou inexigibilidade',
+                    'nenhuma dispensa ou inexigibilidade publicada com documentos.'),
+        '8.5': item(xs, lambda x: 'Ata de registro de preços' in x['tipos'], 'a ata de registro de preços',
+                    'nenhuma licitação publicada com a ata de registro de preços anexada.'),
+    }

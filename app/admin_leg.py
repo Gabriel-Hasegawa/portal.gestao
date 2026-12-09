@@ -885,6 +885,7 @@ async def importar_post(request: Request):
         from . import licitacoes as LIC, legis_arquivos as LA  # 09/12/2026: anos substituídos; documentos para o portal
         d = rel.get('descarte') or {}
         LIC.marcar_anos_planilha(b, d.get('anos') or [])
+        rel['publicou_manual'] = LIC.publicar_manual(b)
         for u_ in d.get('arquivos') or []:
             if LA.local(u_):
                 LA.apagar(request.state.orgao, u_)
