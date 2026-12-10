@@ -3761,3 +3761,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 10/12/2026 — uni92: Câmara sem leitura de repasses pela Prefeitura
 - Pedido do usuário: os dados da Câmara vêm só do portal dela. Removido repasses_da_prefeitura; fica a coleta GOVBR da Câmara (aguarda a Cidade360 corrigir a exportação do pronimtb_cm).
+
+## 10/12/2026 — uni93: topo e rodapé só com o órgão oficial
+- pmbora e cmbora mostravam "Prefeitura Municipal de Alfa" (demo pmalfa.fggtech.cloud, mesmo IBGE) no topo e no rodapé. vizinhos() agora filtra um por poder, o oficial.
