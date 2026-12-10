@@ -3728,3 +3728,8 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - avaliacao.areas/area_de/resultados; GET /avaliacao (portal_leg); /avaliar aceita voltar=/avaliacao e pagina '/*' (portal todo).
 - base.html: bloco do fim vira GET para /avaliacao (pagina, util); sistemas: campo aval para esic/ouvidoria; pntp 15.6 sim.
 - Testes ok: avaliacao_portal, fase9, legislativo, pntp, ajustes8, fase10, mapa_site, esic_externo, atendimento, ajustes_portal, portal_simples.
+
+## 10/12/2026 — uni85: legislação da Prefeitura no portal da Câmara
+- executivo_do prefere Prefeitura em nó e domínio próprio (cmbora lia pm-bora de demonstração, pmalfa.fggtech.cloud, com o mesmo IBGE).
+- /legislacao: busca multi-palavra sem acento (fase8.termos_busca/casa_busca), origem, ordem, paginação de 50, cache 120 s da base da Prefeitura.
+- Testes ok: legislacao_busca, camara_bases, atendimento, legislacao_cadastro, ato_busca, no_local (fase8 8 e financas_prefeitura 2 já falhavam no main).
