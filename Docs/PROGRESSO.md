@@ -3749,3 +3749,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - catalogo: publicacoes 'ambos'; legislativo ganha publicacoes + diario depois de emendas (DEPOIS_DE).
 - portal.home: Câmara sem módulo diario lê /diario/ultimas.json da Prefeitura (prefeitura_dominio); título "Diário Oficial do Município".
 - Testes ok: camara_home_diario, pub_cartoes, diario_fontes, camara_bases, legislativo, fase9, dominio_prefeitura, ajustes8.
+
+## 10/12/2026 — uni90: "Acompanhe a gestão" na Câmara
+- catalogo: numeros 'ambos'; legislativo: emendas → numeros → publicacoes → diario. Diário da Câmara sem edição própria usa o da Prefeitura (cmbora tem módulo diario ligado sem edições).
+- Testes ok: camara_home_diario, pub_cartoes, fase9, legislativo (painel 2 já falhavam).
