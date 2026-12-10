@@ -3705,3 +3705,8 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 10/12/2026 — uni79: Transparência por assunto
 - TEMAS em transparencia.py; central agrupa (agrupar/todos_cartoes); rota /transparencia/tema/{slug} com template transparencia_tema.html.
 - Testes: teste_transp_temas e suítes com cartões (concursos, contratações, convênios, emendas, pessoal/diárias, planejamento, renúncias) ok; teste_painel com 2 falhas já existentes no main; teste_fase8 com as 8 antigas.
+
+## 10/12/2026 — uni80: série histórica nos assuntos e padrão de formulários
+- transparencia.tema: ano padrão = corrente; serie (consulta por ano, até 8). Template transparencia_tema.html seção tema-serie.
+- admin.css: main form.campos:not(.estreito) largura total com grade de 300px (mesma regra de .largo).
+- Testes: teste_transp_temas, contratações, pessoal/diárias, ajustes do portal, portal simples, cadastro de órgão ok.
