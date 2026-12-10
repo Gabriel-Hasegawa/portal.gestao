@@ -3758,3 +3758,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Causa: o portal da Câmara (cidade360, pronimtb_cm) não gera o XML quando há dados ("acesso negado" em C:\inetpub\wwwroot\pronimtb_cm\dll\DotNetZip-*.tmp); por isso a Câmara não tem empenhos, repasses nem diárias coletados. Precisa ser corrigido pela Cidade360.
 - Repasses: lidos da transparência da Prefeitura (domínio informado), fonte 'prefeitura'. Diárias: derivadas dos empenhos da GOVBR quando a exportação voltar.
 - Testes ok: camara_repasses, dominio_prefeitura, camara_home_diario (financas_prefeitura 2 já falhavam).
+
+## 10/12/2026 — uni92: Câmara sem leitura de repasses pela Prefeitura
+- Pedido do usuário: os dados da Câmara vêm só do portal dela. Removido repasses_da_prefeitura; fica a coleta GOVBR da Câmara (aguarda a Cidade360 corrigir a exportação do pronimtb_cm).
