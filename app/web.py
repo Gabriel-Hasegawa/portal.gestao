@@ -359,8 +359,22 @@ def vizinhos(o):
     if config.PAPEL != 'no':
         return aqui
     from . import integracao  # parceiro em outra instalação (diretório da gestão): o link aponta para o domínio dele
-    ids = {x['id'] for x in aqui}
-    return aqui + [p for p in integracao.parceiros_no_no() if p['ibge'] == o['ibge'] and p['id'] not in ids and p['id'] != o['id']]
+    return aqui + parceiros_oficiais(o, aqui, integracao.parceiros_no_no())
+
+def _chave_oficial(p):
+    """Menor = mais oficial: hospedado em nó (não na gestão) e com domínio próprio (não *.fggtech.cloud)."""
+    return (p.get('hospedagem') == 'gestao', str(p.get('dominio') or '').endswith('.fggtech.cloud'), p.get('id') or 0)
+
+def parceiros_oficiais(o, aqui, parceiros):
+    """10/12/2026: um órgão por poder, o oficial. Portais de demonstração da gestão com o mesmo IBGE (ex.: Prefeitura de Alfa)
+    não entram no topo nem no rodapé; nem um segundo órgão do mesmo poder que este portal ou que um vizinho local."""
+    tipos = {o['tipo']} | {x['tipo'] for x in aqui}
+    ids = {x['id'] for x in aqui} | {o['id']}
+    out = {}
+    for p in sorted((p for p in parceiros if p['ibge'] == o['ibge'] and p['id'] not in ids and p['tipo'] not in tipos), key=_chave_oficial):
+        out.setdefault(p['tipo'], p)
+    return [p for p in out.values() if not (p.get('hospedagem') == 'gestao' and str(p.get('dominio') or '').endswith('.fggtech.cloud'))
+            or len([q for q in parceiros if q['ibge'] == o['ibge'] and q['tipo'] == p['tipo']]) == 1]
 
 LARGURAS = (1320, 1600, 1760, 'tela')  # largura máxima do conteúdo (Identidade > Tema); 'tela' = tela toda
 LARGURA_PADRAO = 1760
