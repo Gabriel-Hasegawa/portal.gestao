@@ -3701,3 +3701,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 09/12/2026 — uni78: área "LGPD e governo digital" no painel
 - /admin/lgpd (menu Administração): encarregado + normas LGPD, Governo Digital (15.5) e assinatura eletrônica, por lista de atos que citam a lei ou pelo número; cfg lgpd.normas. /privacidade#normas lista as normas.
 - Testes: teste_governo_digital, teste_pntp, teste_pntp_onde, teste_pntp_explica, teste_painel_admin, teste_portal_simples, teste_rodape, teste_legislacao_cadastro, teste_mapa_site ok (teste_painel_layout: 2 falhas de data já existentes).
+
+## 10/12/2026 — uni79: Transparência por assunto
+- TEMAS em transparencia.py; central agrupa (agrupar/todos_cartoes); rota /transparencia/tema/{slug} com template transparencia_tema.html.
+- Testes: teste_transp_temas e suítes com cartões (concursos, contratações, convênios, emendas, pessoal/diárias, planejamento, renúncias) ok; teste_painel com 2 falhas já existentes no main; teste_fase8 com as 8 antigas.
