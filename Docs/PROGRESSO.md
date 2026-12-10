@@ -3710,3 +3710,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - transparencia.tema: ano padrão = corrente; serie (consulta por ano, até 8). Template transparencia_tema.html seção tema-serie.
 - admin.css: main form.campos:not(.estreito) largura total com grade de 300px (mesma regra de .largo).
 - Testes: teste_transp_temas, contratações, pessoal/diárias, ajustes do portal, portal simples, cadastro de órgão ok.
+
+## 10/12/2026 — uni81: painel do assunto em cards
+- Série com 5 anos; .tema-card (grid-auto-rows:1fr, botões no rodapé); .tema-dest (números na cor do órgão); .tema-terceiro.
+- teste_transp_temas ok.
