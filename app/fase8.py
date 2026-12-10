@@ -194,15 +194,31 @@ def situacao(banco, lid):
     rs = {r['tipo'] for r in db.todos(banco, 'SELECT tipo FROM legislacao_relacoes WHERE destino_id=%s', (lid,))}
     return 'revogada' if 'revoga' in rs else 'alterada' if 'altera' in rs else 'vigente'
 
+def sem_acento(s):
+    import unicodedata
+    return ''.join(c for c in unicodedata.normalize('NFKD', str(s or '')) if not unicodedata.combining(c)).lower()
+
+def termos_busca(q):
+    """10/12/2026: 'lei 902/2025 saúde' → ['lei', '902/2025', 'saude'] (sem acento; pontos do número ignorados)."""
+    return [t.replace('.', '') if re.fullmatch(r'[\d./-]+', t) else t for t in sem_acento(q).split()][:8]
+
+def casa_busca(x, termos):
+    if not termos:
+        return True
+    num = str(x.get('numero') or '')
+    alvo = sem_acento(f"{x.get('tipo', '')} {num} {num}/{x.get('ano') or ''} {x.get('ano') or ''} {x.get('ementa') or ''} {x.get('texto') or ''}").replace('.', '')
+    return all(t in alvo for t in termos)
+
 def lista_legislacao(banco, tipo='', sit='', ano='', q=''):
     sql, p = 'SELECT * FROM legislacao WHERE TRUE', []
     if tipo:
         sql += ' AND tipo=%s'; p.append(tipo)
     if ano and str(ano).isdigit():
         sql += ' AND ano=%s'; p.append(int(ano))
-    if q:
-        sql += ' AND (ementa ILIKE %s OR numero ILIKE %s OR texto ILIKE %s)'; p += [f'%{q}%', f'%{q.replace(".", "")}%', f'%{q}%']
     itens = db.todos(banco, sql + ' ORDER BY data DESC NULLS LAST, ano DESC NULLS LAST, id DESC', p)
+    if q:
+        ts = termos_busca(q)
+        itens = [x for x in itens if casa_busca(x, ts)]
     for x in itens:
         x['situacao'] = situacao(banco, x['id'])
     if sit:

@@ -94,52 +94,86 @@ def perfil(request: Request, slug: str):
         videos=db.todos(b, 'SELECT * FROM perfil_videos WHERE perfil_id=%s AND NOT aguarda_aprovacao ORDER BY ordem, id', (p['id'],)), legal='conheca'))
 
 # ---------- Legislação ----------
+_CACHE_PREF = {}
+
 def _leg_prefeitura(o):
     """Na Câmara, a legislação municipal vem da API pública da Prefeitura do mesmo município (nunca do banco)."""
     from . import orgaos
+    import time as _t
     pm = orgaos.executivo_do(o['ibge'])
     if not pm:
         return [], None
+    c = _CACHE_PREF.get(pm['slug'])
+    if c and _t.time() - c[0] < 120:  # 10/12/2026: a base da Prefeitura tem milhares de atos; guarda 2 minutos
+        return c[1], pm
     from . import integracao
     try:  # mesma instalação: endereço interno; outra: domínio público da Prefeitura em HTTPS (23/11/2026)
         d = integracao.publico(pm, '/legislacao.json')
-        return d.get('registros', []), pm
+        regs = d.get('registros', [])
+        _CACHE_PREF[pm['slug']] = (_t.time(), regs)
+        return regs, pm
     except Exception:
         return None, pm
 
+POR_PAGINA_LEG = 50
+
+def _ordenar_paginar(itens, ordem, pagina):
+    """10/12/2026: ordem (recentes, antigos, número) e páginas de 50 atos."""
+    chave = lambda x: (str(x.get('data') or ''), x.get('ano') or 0)
+    if ordem == 'numero':
+        num = lambda x: (x.get('ano') or 0, int(re.match(r'\d*', str(x.get('numero') or '')).group() or 0))
+        itens = sorted(itens, key=num, reverse=True)
+    else:
+        itens = sorted(itens, key=chave, reverse=(ordem != 'antigos'))
+    total = len(itens)
+    paginas = max(1, -(-total // POR_PAGINA_LEG))
+    pg = min(max(1, pagina), paginas)
+    return itens[(pg - 1) * POR_PAGINA_LEG: pg * POR_PAGINA_LEG], total, pg, paginas
+
+def _qs_leg(f):
+    from urllib.parse import urlencode
+    return urlencode({k: v for k, v in f.items() if v})
+
 @r.get('/legislacao')
-def legislacao(request: Request, tipo: str = '', situacao: str = '', ano: str = '', q: str = ''):
+def legislacao(request: Request, tipo: str = '', situacao: str = '', ano: str = '', q: str = '', origem: str = '', ordem: str = '', pagina: int = 1):
     ctx = ctx_orgao(request); o = ctx['orgao']
+    ordem = ordem if ordem in ('antigos', 'numero') else ''
+    origem = origem if origem in ('camara', 'prefeitura') else ''
     if o['tipo'] == 'legislativo':  # 09/12/2026: atos da Câmara (banco próprio) + os tipos escolhidos da base da Prefeitura
         b = o['banco']
         F.sincronizar(b)
         tp = tipo if tipo in F.TIPOS_LEGISLACAO else ''
         sit = situacao if situacao in ('vigente', 'alterada', 'revogada') else ''
-        proprios = [dict(x) for x in F.lista_legislacao(b, tp, sit, ano, q.strip()[:80])]
+        proprios = [] if origem == 'prefeitura' else [dict(x) for x in F.lista_legislacao(b, tp, sit, ano, q.strip()[:80])]
         tipos_pref = F.tipos_da_prefeitura(b)
         regs, pm = _leg_prefeitura(o) if tipos_pref else ([], None)
         chaves = {(x['tipo'].lower(), x['numero'], x['ano']) for x in db.todos(b, 'SELECT tipo, numero, ano FROM legislacao')}
         dom = (pm or {}).get('dominio') or ''
-        de_fora = []
+        de_fora, anos_pref = [], set()
+        ts = F.termos_busca(q.strip()[:80])
         for x in regs or []:
             if x.get('tipo') not in tipos_pref or (str(x.get('tipo', '')).lower(), x.get('numero'), x.get('ano')) in chaves:
                 continue
-            if (tp and x['tipo'] != tp) or (sit and x.get('situacao') != sit) or (ano and str(x.get('ano')) != ano) or (q and q.lower() not in (x.get('ementa', '') + ' ' + x.get('numero', '')).lower()):
+            if x.get('ano'):
+                anos_pref.add(x['ano'])
+            if origem == 'camara' or (tp and x['tipo'] != tp) or (sit and x.get('situacao') != sit) or (ano and str(x.get('ano')) != ano) or not F.casa_busca(x, ts):
                 continue
             de_fora.append(dict(x, ext_url=(f"https://{dom}/legislacao/{x['id']}" if dom and x.get('id') else (f"https://{dom}/legislacao" if dom else '#'))))
-        from datetime import date as _d
-        chave_ord = lambda x: (str(x.get('data') or ''), x.get('ano') or 0)
-        itens = sorted(proprios + de_fora, key=chave_ord, reverse=True)
-        anos = sorted({x['ano'] for x in itens if x.get('ano')} | {x['ano'] for x in db.todos(b, 'SELECT DISTINCT ano FROM legislacao WHERE ano IS NOT NULL')}, reverse=True)
-        return templates.TemplateResponse(request, 'portal/legislacao.html', dict(ctx, itens=itens, externo=None, falhou=regs is None, tipos=F.TIPOS_LEGISLACAO,
-            f=dict(tipo=tipo, situacao=situacao, ano=ano, q=q), anos=anos, legal_txt=LEG_BASE, acervo=(db.cfg(b, 'legislacao_acervo') or {}).get('url'),
+        f = dict(tipo=tipo, situacao=situacao, ano=ano, q=q, origem=origem, ordem=ordem)
+        itens, total, pg, paginas = _ordenar_paginar(proprios + de_fora, ordem, pagina)
+        anos = sorted(anos_pref | {x['ano'] for x in db.todos(b, 'SELECT DISTINCT ano FROM legislacao WHERE ano IS NOT NULL')}, reverse=True)
+        return templates.TemplateResponse(request, 'portal/legislacao.html', dict(ctx, itens=itens, total=total, pagina=pg, paginas=paginas, qs=_qs_leg(f),
+            externo=None, falhou=regs is None, tipos=F.TIPOS_LEGISLACAO, f=f, anos=anos, legal_txt=LEG_BASE, acervo=(db.cfg(b, 'legislacao_acervo') or {}).get('url'),
             camara=dict(pm_nome=(pm or {}).get('nome', '')), tipos_pref=tipos_pref,
             rotulo=lambda x: f"{x['tipo']} nº {x['numero']}/{x['ano']}" if x.get('numero') else x['tipo']))
     b = o['banco']
     F.sincronizar(b)
-    itens = F.lista_legislacao(b, tipo if tipo in F.TIPOS_LEGISLACAO else '', situacao if situacao in ('vigente', 'alterada', 'revogada') else '', ano, q.strip()[:80])
+    todos_ = F.lista_legislacao(b, tipo if tipo in F.TIPOS_LEGISLACAO else '', situacao if situacao in ('vigente', 'alterada', 'revogada') else '', ano, q.strip()[:80])
+    f = dict(tipo=tipo, situacao=situacao, ano=ano, q=q, ordem=ordem)
+    itens, total, pg, paginas = _ordenar_paginar([dict(x) for x in todos_], ordem, pagina)
     anos = [x['ano'] for x in db.todos(b, 'SELECT DISTINCT ano FROM legislacao WHERE ano IS NOT NULL ORDER BY ano DESC')]
-    return templates.TemplateResponse(request, 'portal/legislacao.html', dict(ctx, itens=itens, externo=None, falhou=False, tipos=F.TIPOS_LEGISLACAO, f=dict(tipo=tipo, situacao=situacao, ano=ano, q=q),
+    return templates.TemplateResponse(request, 'portal/legislacao.html', dict(ctx, itens=itens, total=total, pagina=pg, paginas=paginas, qs=_qs_leg(f),
+        externo=None, falhou=False, tipos=F.TIPOS_LEGISLACAO, f=f,
         anos=anos, legal_txt=LEG_BASE, acervo=(db.cfg(b, 'legislacao_acervo') or {}).get('url'), rotulo=F.rotulo))
 
 def _registros(b):
