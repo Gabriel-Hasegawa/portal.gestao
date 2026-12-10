@@ -3718,3 +3718,8 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 10/12/2026 — uni82: painel do assunto com fundos
 - Sem kpis; .tema-terceiro abaixo da série na cor do órgão; .tema-card com --fundo do tema e botões nowrap.
 - teste_transp_temas ok; teste_fase8 com as 8 antigas.
+
+## 10/12/2026 — uni83: licitações por modalidade e forma
+- licitacoes.GRUPOS com forma (eletrônico/presencial), PADRAO (dispensas PNCP, demais manual), conversão de _ANTIGOS, escolhida(); ABERTA_SQL manual por regex com prazo para planilha.
+- Planilha 2025–2026 do site antigo gerada (/root/up74/licitacoes_bora_2025_2026.csv: 30 processos, 272 linhas). Não importada no pmbora.
+- Testes: licitações/contratos manuais, importar licitações, Câmara, temas, contratações, PNTP ok.
