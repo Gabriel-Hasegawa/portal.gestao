@@ -42,7 +42,7 @@ BLOCOS = {
     'emendas': ('Emendas impositivas', ['principal', 'lateral'], 'emend', False, 'legislativo'),
     'sessoes': ('Últimas sessões', ['principal', 'lateral'], 'sess', False, 'legislativo'),
     'projetos': ('Projetos em tramitação', ['principal', 'lateral'], 'prop', False, 'legislativo'),
-    'numeros': ('Acompanhe a gestão (indicadores em números; com o módulo "bi", os destaques do painel)', ['principal'], 'transp', False, 'executivo'),
+    'numeros': ('Acompanhe a gestão (indicadores em números; com o módulo "bi", os destaques do painel)', ['principal'], 'transp', False, 'ambos'),  # 10/12/2026: também na Câmara
     'comunicados': ('Comunicados e serviços mais acessados', ['principal'], None, False, 'ambos'),
     'protocolo': ('Acompanhe seu pedido (protocolo)', ['principal', 'lateral'], None, False, 'ambos'),
     'publicacoes': ('Publicações oficiais', ['principal'], 'transp', False, 'ambos'),  # 10/12/2026: também na Câmara
@@ -61,7 +61,7 @@ COMECA_OCULTO = {'fotos'}
 # Bloco novo entra logo ANTES deste bloco (se o órgão o tiver na mesma região); sem ele, vai para o fim
 ANTES_DE = {'tempo': 'comunicados'}
 # Bloco novo entra logo DEPOIS deste bloco, por tipo de órgão (tem prioridade sobre ANTES_DE)
-DEPOIS_DE = {'executivo': {'selos': 'diario'}, 'legislativo': {'selos': 'emendas', 'publicacoes': 'emendas', 'diario': 'publicacoes'}}
+DEPOIS_DE = {'executivo': {'selos': 'diario'}, 'legislativo': {'selos': 'emendas', 'numeros': 'emendas', 'publicacoes': 'numeros', 'diario': 'publicacoes'}}
 # Pares de blocos que dividem a linha quando vêm um logo depois do outro (largura de cada um)
 PARES = {('diario', 'selos'): ('l65', 'l35')}
 # Largura do bloco na página inicial: blocos "meio" lado a lado; contas × emendas na proporção 55/45
@@ -72,7 +72,7 @@ LAYOUT_PADRAO = {  # Fase 9: + "Nas redes" depois das notícias
                   ('publicacoes', 'principal'), ('diario', 'principal'), ('selos', 'principal'), ('transmissoes', 'principal'), ('conheca', 'principal'), ('noticias', 'principal'), ('redes', 'principal'), ('sede', 'principal'), ('fotos', 'principal'),
                   ('videos', 'principal'), ('rodape', 'rodape')],
     'legislativo': [('acess', 'topo'), ('defeso', 'avisos'), ('hero', 'destaque'), ('atalhos', 'destaque'), ('ver', 'principal'), ('tempo', 'principal'), ('comunicados', 'principal'), ('contas', 'principal'), ('emendas', 'principal'),
-                    ('publicacoes', 'principal'), ('diario', 'principal'),  # 10/12/2026: como na Prefeitura; na Câmara, "Diário Oficial do Município"
+                    ('numeros', 'principal'), ('publicacoes', 'principal'), ('diario', 'principal'),  # 10/12/2026: como na Prefeitura; na Câmara, "Diário Oficial do Município"
                     ('selos', 'principal'), ('sessoes', 'principal'), ('projetos', 'principal'), ('transmissoes', 'principal'), ('videos', 'principal'), ('noticias', 'principal'), ('redes', 'principal'), ('fotos', 'principal'), ('rodape', 'rodape')],
 }
 LAYOUT_PADRAO_V3 = {  # padrão da Fase 8 (quem estiver exatamente nele recebe o padrão da Fase 9)

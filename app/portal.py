@@ -163,7 +163,7 @@ def home(request: Request):
         from .diario import exibicao_home  # 27/11/2026: cartões lado a lado ou linhas, e quantas (Diário → Exibição no portal)
         dados['diario_exib'] = exibicao_home(b)
         dados['edicoes'] = diario_edicoes(b, dados['diario_exib']['qtd'])  # nativas e das plataformas de terceiros, as mais recentes
-    if o['tipo'] == 'legislativo' and not ctx['mods'].get('diario') and any(x['chave'] == 'diario' for x in blocos):
+    if o['tipo'] == 'legislativo' and not dados.get('edicoes') and any(x['chave'] == 'diario' for x in blocos):  # sem edição própria: a da Prefeitura
         from .diario import exibicao_home
         dados['diario_exib'] = exibicao_home(b)
         eds, todas = diario_da_prefeitura(o, dados['diario_exib']['qtd'])

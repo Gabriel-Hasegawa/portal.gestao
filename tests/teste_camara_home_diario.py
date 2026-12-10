@@ -17,8 +17,9 @@ d0 = db.cfg(CM, orgaos.CHAVE_DOM_PREF, '')
 provision.atualizar_layout(CM, 'legislativo')
 ordem = [x['chave'] for x in db.todos(CM, "SELECT chave FROM blocos WHERE pagina='home' AND regiao='principal' ORDER BY ordem")]
 checa('publicacoes' in ordem and 'diario' in ordem, f'blocos novos na Câmara: {ordem}')
+checa('numeros' in ordem and ordem.index('numeros') + 1 == ordem.index('publicacoes'), f'Acompanhe a gestão antes das Publicações: {ordem}')
 if 'emendas' in ordem and 'publicacoes' in ordem and 'diario' in ordem:
-    checa(ordem.index('publicacoes') == ordem.index('emendas') + 1 and ordem.index('diario') == ordem.index('publicacoes') + 1, f'logo depois das emendas: {ordem}')
+    checa(ordem.index('numeros') == ordem.index('emendas') + 1 and ordem.index('publicacoes') == ordem.index('numeros') + 1 and ordem.index('diario') == ordem.index('publicacoes') + 1, f'logo depois das emendas: {ordem}')
 pm = TestClient(app, base_url='http://pmbora.localhost')
 r = pm.get('/diario/ultimas.json')
 checa(r.status_code == 200 and 'edicoes' in r.json() and r.headers.get('access-control-allow-origin') == '*', f'API das últimas edições: {r.status_code}')
@@ -36,6 +37,9 @@ try:
     checa('inseguro.exemplo.test' not in t, 'link sem HTTPS fica de fora')
     checa(f"https://{PMo['dominio']}/diario" in t and 'Verificar autenticidade' not in t, 'todas as edições no portal da Prefeitura')
     checa('Publicações oficiais' in t and 'Ver legislação' in t and 'Ver licitações' in t, 'cartões de Publicações oficiais na Câmara')
+    from app import painel as PN
+    if PN.destaques(CM):
+        checa('Acompanhe a gestão' in t and 'Números oficiais da Câmara' in t, 'Acompanhe a gestão na Câmara')
     checa((PMo['dominio'], '/diario/ultimas.json') in chamadas, f'lê do domínio informado: {chamadas}')
     tp = TestClient(app, base_url='http://pmbora.localhost').get('/').text
     checa('Diário Oficial do Município' not in tp, 'Prefeitura mantém o próprio título')
@@ -43,7 +47,7 @@ finally:
     integracao.publico = orig
     PT._CACHE_DIARIO.clear()
     db.set_cfg(CM, orgaos.CHAVE_DOM_PREF, d0)
-    novos = [k for k in ('publicacoes', 'diario') if k not in antes]
+    novos = [k for k in ('numeros', 'publicacoes', 'diario') if k not in antes]
     if novos:
         db.exe(CM, "DELETE FROM blocos WHERE pagina='home' AND chave = ANY(%s)", (novos,))
 print('ERROS', erros or 'nenhum')
