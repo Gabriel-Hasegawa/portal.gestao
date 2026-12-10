@@ -1227,3 +1227,7 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 @media (max-width:640px){.tabela.compacta thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.tabela.compacta tr{display:block;padding:10px 12px;border-bottom:1px solid var(--bd)}
 .tabela.compacta td{display:block;border:0;padding:2px 0;text-align:left}.tabela.compacta td::before{content:attr(data-rotulo);display:block;font-size:var(--fs-etq);text-transform:uppercase;color:var(--sub);letter-spacing:.04em}}
 .valores-diarias .tabela{margin:8px 0}
+
+/* 10/12/2026: painel de assunto da Transparência */
+.tema-lista{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}.tema-item h3{margin:0 0 6px}.tema-item p{margin:0 0 8px}.tema-item .botoes{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.tema-outros{margin-top:20px}

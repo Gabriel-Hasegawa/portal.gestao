@@ -59,7 +59,7 @@ t = pt.get(f'/emendas?ano={ANO - 2}&esfera=MUNICIPAL').text
 checa('Vereador Antigo' in t and 'Deputado Antigo Ficticio' not in t, 'filtro de esfera')
 checa('Nenhuma emenda estadual em' in pt.get(f'/emendas?ano={ANO - 2}&esfera=ESTADUAL').text, 'filtro sem resultado avisa')
 checa(pt.get(f'/emendas/{ANO - 2}/F5').status_code == 200, 'página da emenda antiga')
-checa('href="/emendas"' in pt.get('/transparencia').text, 'cartão de emendas na Transparência')
+checa('href="/emendas"' in pt.get('/transparencia').text + pt.get('/transparencia/tema/repasses').text, 'emendas na Transparência (cartão ou assunto Repasses)')
 o = db.um('plataforma', 'SELECT * FROM orgaos WHERE banco=%s', (B,))
 R = pntp_auto.medir(o, hoje, rotas={'/_p/busca'})
 checa(R['17.1'].get('itens', {}).get('disponibilidade') and '1 emenda(s) federal' in R['17.1']['det'], f"17.1 automático: {R['17.1']}")

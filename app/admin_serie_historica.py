@@ -79,7 +79,8 @@ def _cartoes(request):
     from .web import modulos_do_orgao
     o = request.state.orgao
     cfg = db.cfg(o['banco'], 'transparencia_cartoes', {}) or {}
-    itens = [(x['chave'], x['titulo']) for x in cartoes_extras(o, modulos_do_orgao(o))] + [(k, b['titulo']) for k, b in bases_do(o).items()]
+    from .transparencia import TEMAS
+    itens = [('tema-' + t[0], 'Assunto: ' + t[1]) for t in TEMAS] + [(x['chave'], x['titulo']) for x in cartoes_extras(o, modulos_do_orgao(o))] + [(k, b['titulo']) for k, b in bases_do(o).items()]
     return [dict(chave=k, titulo=t, fundo=fundo(o, k, cfg)[0], exemplo=fundo(o, k, cfg)[1], credito=(cfg.get(k) or {}).get('credito', '')) for k, t in itens], cfg
 
 @r.get('/transparencia-cartoes')

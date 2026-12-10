@@ -34,7 +34,7 @@ checa('16.1 falta' in t and 'Ano sem renúncia de receita' in t and f'name="ano_
 checa('Renúncia de receitas' in ed.get('/admin/').text, 'menu Renúncia de receitas na Prefeitura')
 checa(pub.get('/transparencia/renuncia-de-receitas').status_code == 200 and 'Nenhuma renúncia de receita cadastrada' in pub.get('/transparencia/renuncia-de-receitas').text, 'portal: página vazia honesta')
 checa(cm.get('/transparencia/renuncia-de-receitas').status_code == 404, 'Câmara não tem a página')
-checa('/transparencia/renuncia-de-receitas' in pub.get('/transparencia').text, 'cartão na Transparência')
+checa('/transparencia/renuncia-de-receitas' in pub.get('/transparencia').text + pub.get('/transparencia/tema/receitas').text, 'na Transparência (cartão ou assunto Receitas)')
 
 # 2. declaração de inexistência
 r = ed.post('/admin/renuncias/declarar', data={'csrf': tok(ed, L), 'aba': 'desoneracoes', f'ano_{ANO}': '1', 'texto': 'Conforme o relatório do sistema contábil (exemplo).'}, follow_redirects=True)

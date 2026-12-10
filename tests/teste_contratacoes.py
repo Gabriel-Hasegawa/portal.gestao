@@ -89,8 +89,8 @@ P = CT.pntp(B)['8.7']
 checa(all(P['itens'].values()), f"8.7 atende: {P['motivos']}")
 
 # ---- páginas relacionadas ----
-t = pub.get('/transparencia').text
-checa('/transparencia/plano-de-contratacoes' in t and '/transparencia/sancoes' in t, 'cartões na Transparência')
+t = pub.get('/transparencia').text + pub.get('/transparencia/tema/compras').text
+checa('/transparencia/tema/compras' in t and '/transparencia/plano-de-contratacoes' in t and '/transparencia/sancoes' in t, 'cartões na Transparência')
 t = pub.get('/transparencia/licitacoes').text
 checa('Veja também' in t and '/transparencia/sancoes' in t, 'licitações apontam para PCA e sancionados')
 t = adm.get('/admin/pntp').text

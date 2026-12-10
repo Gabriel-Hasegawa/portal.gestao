@@ -39,7 +39,7 @@ t = ed.get(L).text
 checa('6.6 falta' in t and 'Importar do site antigo' in t, 'tela da lista')
 checa('Concursos e seleções' in ed.get('/admin/').text, 'menu')
 checa(pub.get('/transparencia/concursos').status_code == 200 and 'Nenhum concurso' in pub.get('/transparencia/concursos').text, 'portal vazio')
-checa('/transparencia/concursos' in pub.get('/transparencia').text, 'cartão na Transparência')
+checa('/transparencia/tema/pessoal' in pub.get('/transparencia').text and '/transparencia/concursos' in pub.get('/transparencia/tema/pessoal').text, 'na Transparência, pelo assunto Pessoal (10/12/2026)')
 if CM:
     checa(TestClient(app, base_url='http://cmbora.localhost').get('/transparencia/concursos').status_code == 200, 'Câmara também tem a página')
 

@@ -1,0 +1,27 @@
+{% extends 'portal/base.html' %}
+{% from 'partials/externo.html' import banner_terceiro with context %}
+{% block titulo %}{{ t.titulo }} — Transparência — {{ ident.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><span aria-current="page">{{ t.titulo }}</span></nav>
+<h1>{{ t.titulo }}</h1>
+<p class="intro">{{ t.desc }}</p>{{ legal_topo(legal) }}
+<form class="funil" method="get" action="/transparencia/tema/{{ t.slug }}" role="search" aria-labelledby="funil-t">
+<p class="funil-t" id="funil-t"><span class="funil-ic">{{ icone('funil', 20) }}</span>Filtrar por período</p>
+<label>Exercício<select name="ano"><option value="">Todos</option>{% for a in anos %}<option value="{{ a }}" {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label>
+<label>Mês<select name="mes"><option value="">Ano todo</option>{% for i in range(1, 13) %}<option value="{{ i }}" {{ 'selected' if i == mes }}>{{ nomes_mes[i]|capitalize }}</option>{% endfor %}</select></label>
+<span class="botoes"><button class="btn" type="submit">Aplicar</button>{% if ano %}<a class="btn sec" href="/transparencia/tema/{{ t.slug }}">Limpar</a>{% endif %}</span>
+</form>
+{% set bases = itens|selectattr('base')|list %}
+{% if bases %}<section class="resumo-periodo" aria-labelledby="h-num"><h2 id="h-num">{% if mes and ano %}{{ nomes_mes[mes]|capitalize }} de {{ ano }}{% elif ano %}Exercício {{ ano }}{% else %}Todos os exercícios{% endif %}</h2>
+<dl class="kpis">{% for c in bases %}<div><dt><a href="{{ c.href }}">{{ c.titulo }}</a></dt>
+<dd class="v">{% if c.totais %}{{ c.totais[0][1]|moeda }}{% else %}{{ '{:,}'.format(c.n).replace(',', '.') }}{% endif %}</dd>
+<dd class="d">{% if c.totais %}{{ c.totais[0][0] }} · {% endif %}{{ '{:,}'.format(c.n).replace(',', '.') }} registro(s){% if c.sem_mes %} · sem divisão por mês{% endif %}</dd></div>{% endfor %}</dl></section>{% endif %}
+{% if externos.transparencia %}{{ banner_terceiro(externos.transparencia) }}{% endif %}
+<section aria-labelledby="h-areas"><h2 id="h-areas">O que você encontra aqui</h2>
+<ul class="tema-lista">{% for c in itens %}<li class="cx tema-item">
+<h3><a href="{{ c.href }}">{{ c.titulo }}</a></h3><p>{{ c.desc }}</p>
+{% if c.base %}<p class="legal">{% if c.n %}{{ '{:,}'.format(c.n).replace(',', '.') }} registro(s){% if ano %} em {{ nomes_mes[mes] ~ '/' if mes and not c.sem_mes }}{{ ano }}{% endif %}{% else %}{{ 'nenhum registro no período' if ano else 'sem dados ainda' }}{% endif %}{% if c.fontes %} · Fonte: {{ c.fontes|join(' e ') }}{% endif %}{% if c.atualizado %} · atualizado em {{ c.atualizado|br }}{% endif %}{% if c.falhou %} · <span class="chip alerta">última coleta falhou</span>{% endif %}</p>{% endif %}
+<p class="botoes"><a class="btn" href="{{ c.href }}">Consultar</a>{% if c.base %}<a class="btn sec" href="{{ c.csv }}" download>CSV</a><a class="btn sec" href="{{ c.json }}">JSON</a>{% endif %}</p></li>{% endfor %}</ul></section>
+<p class="legal" style="margin-top:16px">Dados estruturados de todas as bases em <a href="/dados-abertos">Dados abertos</a> (CSV, JSON e API).{% if externos.transparencia %} Consulta detalhada também no <a href="{{ externos.transparencia.url }}"{% if externos.transparencia.nova_aba %} target="_blank" rel="noopener"{% endif %}>sistema de transparência{% if externos.transparencia.empresa %} ({{ externos.transparencia.empresa }}){% endif %}</a>.{% endif %}</p>
+{% if outros %}<nav class="tema-outros" aria-label="Outros assuntos"><h2>Outros assuntos</h2><p>{% for x in outros %}<a href="/transparencia/tema/{{ x.slug }}">{{ x.titulo }}</a>{{ ' · ' if not loop.last }}{% endfor %} · <a href="/transparencia">Todos</a></p></nav>{% endif %}
+{% endblock %}

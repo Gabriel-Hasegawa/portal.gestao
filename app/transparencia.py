@@ -261,13 +261,34 @@ TEMA_CARTAO = {'metricas': 'metricas', 'receitas': 'receitas', 'despesas': 'desp
                'ordem-cronologica': 'pagamentos', 'restos-a-pagar': 'pagamentos', 'relatorios-fiscais': 'relatorios', 'painel': 'metricas',
                'emendas': 'emendas', 'dados-abertos': 'dados', 'planejamento': 'relatorios', 'convenios': 'repasses',
                'estagiarios': 'pessoal', 'terceirizados': 'pessoal', 'padrao-remuneratorio': 'pessoal', 'diarias-valores': 'diarias', 'concursos': 'pessoal'}
+# 10/12/2026: cartões agrupados por assunto. Cada tema vira um cartão só na central, que abre um painel do assunto com os
+# números do período, o acesso a cada base (tela, CSV e JSON) e ao sistema de terceiros. As páginas de cada base continuam
+# no mesmo endereço (os links do PNTP não mudam). Um tema com uma área só não é agrupado.
+TEMAS = [
+    ('pessoal', 'Pessoal', 'pessoal', 'Servidores e remuneração, padrão remuneratório, concursos e seleções, estagiários e terceirizados.',
+     ['servidores', 'padrao-remuneratorio', 'concursos', 'estagiarios', 'terceirizados']),
+    ('compras', 'Licitações e contratos', 'licitacoes', 'Licitações, contratos, plano de contratações anual e licitantes e contratados sancionados.',
+     ['licitacoes', 'contratos', 'plano-de-contratacoes', 'sancoes']),
+    ('diarias', 'Diárias', 'diarias', 'Diárias pagas e a tabela de valores das diárias, com a norma que a fixa.',
+     ['diarias-valores', 'diarias', 'diarias-camara']),
+    ('despesas', 'Despesas', 'despesas', 'Empenhos, despesas por unidade, ordem cronológica de pagamentos e restos a pagar.',
+     ['empenhos', 'despesas', 'ordem-cronologica', 'restos-a-pagar']),
+    ('receitas', 'Receitas', 'receitas', 'Receitas arrecadadas e renúncia de receitas (benefícios e incentivos fiscais).',
+     ['receitas', 'renuncia-de-receitas']),
+    ('repasses', 'Repasses, convênios e emendas', 'repasses', 'Repasses entre órgãos, convênios e parcerias e emendas parlamentares.',
+     ['transferencias', 'convenios', 'emendas']),
+    ('planejamento', 'Planejamento e prestação de contas', 'relatorios', 'PPA, LDO e LOA e os relatórios fiscais (RREO e RGF).',
+     ['planejamento', 'relatorios-fiscais']),
+]
+TEMA_DE = {m: t[0] for t in TEMAS for m in t[4]}
 NOMES_MES = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
 def fundo(o, chave, cfg=None):
     """(url, exemplo?) do fundo do cartão: a imagem escolhida pelo órgão ou o exemplo do tema."""
     cfg = cfg if cfg is not None else (db.cfg(o['banco'], 'transparencia_cartoes', {}) or {})
     img = (cfg.get(chave) or {}).get('imagem')
-    return (img, False) if img else (f"/static/img/transp/{TEMA_CARTAO.get(chave, 'dados')}.svg", True)
+    tema = next((t[2] for t in TEMAS if 'tema-' + t[0] == chave), None)
+    return (img, False) if img else (f"/static/img/transp/{tema or TEMA_CARTAO.get(chave, 'dados')}.svg", True)
 
 def cartoes_extras(o, mods):
     """Cartões da central que não são bases: métricas, painel de indicadores, emendas e dados abertos."""
@@ -353,27 +374,95 @@ def contagem(o, b, ano, mes):
     where, p, _ = filtros(b, q)
     return db.um(o['banco'], f"SELECT count(*) n FROM {b['tabela']}{where}", p)['n']
 
-@r.get('/transparencia')
-def central(request: Request):
-    ctx = ctx_orgao(request); o = ctx['orgao']
-    anos, ano, mes = funil(request, o)
-    cfg_fundos = db.cfg(o['banco'], 'transparencia_cartoes', {}) or {}
+def todos_cartoes(o, mods, ano=None, mes=None, cfg_fundos=None):
+    """Todos os cartões (bases e demais áreas), na ordem da central, sem agrupar."""
+    cfg_fundos = cfg_fundos if cfg_fundos is not None else (db.cfg(o['banco'], 'transparencia_cartoes', {}) or {})
     qs = f'?ano={ano}' + (f'&mes={mes}' if mes else '') if ano else ''
     cards = []
-    for x in cartoes_extras(o, ctx['mods']):
+    for x in cartoes_extras(o, mods):
         url, ex = fundo(o, x['chave'], cfg_fundos)
-        cards.append(dict(x, href=x['href'] + (qs if x['filtra'] else ''), fundo=url, exemplo=ex, n=None))
+        cards.append(dict(x, href=x['href'] + (qs if x['filtra'] else ''), fundo=url, exemplo=ex, n=None, base=False))
     for k, b in bases_do(o).items():
         st = situacao(o, b)
         url, ex = fundo(o, k, cfg_fundos)
         n = contagem(o, b, ano, mes)
         sem_mes = bool(mes and not b.get('mes'))
         cards.insert(len(cards) - 1, dict(chave=k, href=f'/transparencia/{k}' + (f'?ano={ano}' + ('' if sem_mes or not mes else f'&mes={mes}') if ano else ''),
-                                          titulo=b['titulo'], icone=b['icone'], desc=b['desc'], fundo=url, exemplo=ex, n=n, sem_mes=sem_mes, **{k2: st[k2] for k2 in ('atualizado', 'falhou')}))
+                                          titulo=b['titulo'], icone=b['icone'], desc=b['desc'], fundo=url, exemplo=ex, n=n, sem_mes=sem_mes, base=True,
+                                          **{k2: st[k2] for k2 in ('atualizado', 'falhou')}))
+    return cards
+
+def agrupar(o, cards, ano=None, mes=None, cfg_fundos=None):
+    """Troca as áreas de cada tema (2 ou mais presentes) por um cartão do tema, no lugar da primeira delas."""
+    cfg_fundos = cfg_fundos if cfg_fundos is not None else (db.cfg(o['banco'], 'transparencia_cartoes', {}) or {})
+    por = {c['chave']: c for c in cards}
+    qs = f'?ano={ano}' + (f'&mes={mes}' if mes else '') if ano else ''
+    troca = {}
+    for slug, titulo, img, desc, membros in TEMAS:
+        ms = [por[m] for m in membros if m in por]
+        if len(ms) < 2:
+            continue
+        url, ex = fundo(o, 'tema-' + slug, cfg_fundos)
+        primeiro = min(cards.index(c) for c in ms)
+        troca[primeiro] = dict(chave='tema-' + slug, href=f'/transparencia/tema/{slug}' + qs, titulo=titulo, icone=ms[0]['icone'], desc=desc, fundo=url, exemplo=ex,
+                               n=None, rot=' · '.join(c['titulo'] for c in ms), tema=True)
+        for c in ms:
+            troca.setdefault(cards.index(c), None)
+    out = []
+    for n_, c in enumerate(cards):
+        if n_ in troca:
+            if troca[n_]:
+                out.append(troca[n_])
+        else:
+            out.append(c)
+    return out
+
+@r.get('/transparencia')
+def central(request: Request):
+    ctx = ctx_orgao(request); o = ctx['orgao']
+    anos, ano, mes = funil(request, o)
+    cfg_fundos = db.cfg(o['banco'], 'transparencia_cartoes', {}) or {}
+    cards = agrupar(o, todos_cartoes(o, ctx['mods'], ano, mes, cfg_fundos), ano, mes, cfg_fundos)
     ano_res, resumo = resumo_periodo(o, ano, mes)
     fin = db.cfg(o['banco'], 'financas', {}) if o['tipo'] == 'legislativo' else None
     return templates.TemplateResponse(request, 'portal/transparencia.html', dict(ctx, cards=cards, fin=fin, legal='transparencia', anos=anos, ano=ano, mes=mes,
         ano_res=ano_res, resumo=resumo, nomes_mes=NOMES_MES, algum_exemplo=any(c['exemplo'] for c in cards)))
+
+@r.get('/transparencia/tema/{slug}')
+def tema(request: Request, slug: str):
+    """Painel do assunto (10/12/2026): números do período de cada base, acesso à tela, ao CSV e ao JSON e ao sistema de terceiros."""
+    ctx = ctx_orgao(request); o = ctx['orgao']
+    t = next((x for x in TEMAS if x[0] == slug), None)
+    if not t:
+        raise HTTPException(404, 'Assunto não encontrado.')
+    anos, ano, mes = funil(request, o)
+    por = {c['chave']: c for c in todos_cartoes(o, ctx['mods'], ano, mes)}
+    bs = bases_do(o)
+    itens = []
+    for m in t[4]:
+        if m not in por:
+            continue
+        c = dict(por[m])
+        if c.get('base'):
+            b = bs[m]
+            q = {}
+            if ano:
+                q['ano'] = str(ano)
+                if mes and b.get('mes'):
+                    q['mes'] = str(mes)
+            _, n, tot, _f = consulta(o, b, q, limite=1)
+            c['n'] = n
+            c['totais'] = [((next((x[1] for x in b['colunas'] if x[0] == k), k)), v) for k, v in (tot or {}).items() if v is not None]
+            from urllib.parse import urlencode
+            qq = ('?' + urlencode(q)) if q else ''
+            c['csv'], c['json'] = f'/transparencia/{m}.csv{qq}', f'/transparencia/{m}.json{qq}'
+            c['fontes'] = list(b['fontes'].values())
+        itens.append(c)
+    if not itens:
+        raise HTTPException(404, 'Assunto sem áreas neste portal.')
+    outros = [dict(slug=x[0], titulo=x[1]) for x in TEMAS if x[0] != slug and sum(1 for m in x[4] if m in por) >= 1]
+    return templates.TemplateResponse(request, 'portal/transparencia_tema.html', dict(ctx, t=dict(slug=t[0], titulo=t[1], desc=t[3]), itens=itens, anos=anos, ano=ano, mes=mes,
+        nomes_mes=NOMES_MES, outros=outros, legal='transparencia'))
 
 def _export_resp(o, b, nome, q, formato):
     linhas, n, tot, f = consulta(o, b, q, limite=MAX_EXPORT)
@@ -433,7 +522,8 @@ def pagina(request: Request, nome: str, pagina: int = 1):
         xs = DI.tabelas(o['banco'])
         hj = config.hoje()
         vd = (next((x for x in xs if DI.cobre_ano([x], f['ano'])), None) if f['ano'] and f['ano'] != hj.year else None) or DI.vigente_em(xs, hj) or (xs[0] if xs else None)
-    return templates.TemplateResponse(request, 'portal/base_dados.html', dict(ctx, nome=nome, b=b, linhas=linhas, n=n, tot=tot or {}, f=f, anos=anos, uni=uni, decl=decl, vd=vd, hoje_d=config.hoje(),
+    tm = next(({'slug': x[0], 'titulo': x[1]} for x in TEMAS if x[0] == TEMA_DE.get(nome)), None)
+    return templates.TemplateResponse(request, 'portal/base_dados.html', dict(ctx, nome=nome, b=b, linhas=linhas, n=n, tot=tot or {}, f=f, anos=anos, uni=uni, decl=decl, vd=vd, tema_m=tm, hoje_d=config.hoje(),
         pagina=pagina, paginas=max(1, -(-n // POR_PAGINA)), qs=qs, qs_sit=qs_sit, sit_filtro=(b.get('situacao_filtro') or {}).get('opcoes', {}), st=situacao(o, b), meses=MESES, legal_txt=b['legal']))
 
 @r.get('/dados-abertos')

@@ -115,7 +115,7 @@ r = pm.post('/admin/planejamento/salvar', data={'csrf': c, 'tipo': 'loa', 'ano_i
 checa(db.um(B, "SELECT 1 x FROM planejamento WHERE tipo='loa' AND ano_inicio=%s AND ato LIKE 'Lei nº 800%%'", (ANO - 1,)), 'LOA com ato descrito e link')
 t = pt.get('/transparencia/planejamento')
 checa(t.status_code == 200 and f'{ANO} a {ANO + 3}' in t.text and 'Anexo de Metas Teste' in t.text and 'em vigor' in t.text and 'Lei nº 800' in t.text, 'página pública do planejamento')
-checa('href="/transparencia/planejamento"' in pt.get('/transparencia').text, 'cartão do planejamento na Transparência')
+checa('href="/transparencia/planejamento"' in pt.get('/transparencia').text + pt.get('/transparencia/tema/planejamento').text, 'planejamento na Transparência (cartão ou assunto)')
 checa(pm.get('/admin/planejamento/rgf').status_code == 200 and 'Relatório completo' in pm.get('/admin/planejamento/rreo').text, 'painel: abas RREO e RGF')
 a, per = PL.ultimo_devido('RREO', hoje)
 r = pm.post('/admin/planejamento/lrf', data={'csrf': c, 'dem': 'RREO', 'ano': a, 'periodo': per}, files={'arquivo': ('rreo.pdf', b'%PDF-1.4 rreo completo', 'application/pdf')})

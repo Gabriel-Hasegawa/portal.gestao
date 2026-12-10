@@ -145,7 +145,7 @@ checa('Ana Estagiária Teste' not in t.text and 'Declaração de inexistência' 
 t = pt.get(f'/transparencia/terceirizados?ano={ANO}')
 checa(t.status_code == 200 and 'Declaração de inexistência' in t.text and 'Não houve terceirizados' in t.text, f'terceirizados: declaração ({t.status_code})')
 checa('Ana Estagiária Teste' in pt.get('/transparencia/estagiarios.csv').text, 'CSV de estagiários')
-t = pt.get('/transparencia')
+t = type('T', (), {'text': pt.get('/transparencia/tema/pessoal').text + pt.get('/transparencia/tema/diarias').text})
 checa(all(f'href="{h}' in t.text for h in ('/transparencia/estagiarios', '/transparencia/terceirizados', '/transparencia/padrao-remuneratorio', '/transparencia/diarias-valores')), 'cartões na Transparência')
 t = pt.get('/transparencia/padrao-remuneratorio')
 checa(t.status_code == 200 and 'Motorista' in t.text and '2.500,50' in t.text and 'Baixar CSV' in t.text, f'padrão remuneratório ({t.status_code})')
