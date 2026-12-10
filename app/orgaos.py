@@ -30,22 +30,25 @@ def dominio_limpo(v):
     return d
 
 def prefeitura_da_camara(o):
-    """10/12/2026: a Prefeitura de onde a Câmara lê legislação e finanças. O domínio informado no painel da Câmara manda
-    (ex.: pmbora.sp.gov.br na homologação, bora.sp.gov.br depois); sem ele, a do mesmo IBGE (executivo_do)."""
+    """10/12/2026: a Prefeitura de onde a Câmara lê legislação e finanças: só a do domínio informado no painel da Câmara
+    (ex.: pmbora.sp.gov.br na homologação, bora.sp.gov.br depois). Sem domínio, nenhuma: nada de busca automática pelo
+    código do município, que poderia trazer dados de outra Prefeitura cadastrada com o código errado."""
     dom = ''
     try:
-        dom = dominio_limpo(db.cfg(o['banco'], CHAVE_DOM_PREF, '') or '')
+        dom = str(db.cfg(o['banco'], CHAVE_DOM_PREF, '') or '').strip().lower()
     except Exception:
         pass
     if not dom:
-        return executivo_do(o.get('ibge'))
+        return None
     x = next((x for x in todos(tipo='executivo') if (x.get('dominio') or '').lower() == dom), None)
     if x:
         return x
     from . import integracao
     x = next((p for p in integracao.de_fora() if p['tipo'] == 'executivo' and (p.get('dominio') or '').lower() == dom), None)
     # domínio que o diretório não conhece: lido pela API pública, em HTTPS
-    return x or {'id': None, 'slug': 'dominio:' + dom, 'nome': 'Prefeitura', 'tipo': 'executivo', 'dominio': dom, 'ibge': o.get('ibge'), 'parceiro': True}
+    if x or not dominio_limpo(dom):
+        return x
+    return {'id': None, 'slug': 'dominio:' + dom, 'nome': 'Prefeitura', 'tipo': 'executivo', 'dominio': dom, 'ibge': o.get('ibge'), 'parceiro': True}
 
 def executivo_do(ibge):
     """A Prefeitura (ativa) do mesmo município: primeiro a desta instalação; senão a de outra (diretório no nó; nós, na gestão)."""

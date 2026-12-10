@@ -44,7 +44,8 @@ try:
         integracao.publico = orig_pub
     checa(('bora.exemplo.test', '/legislacao.json') in chamadas, f'legislação lida do domínio informado: {chamadas}')
     adm.post('/admin/legislacao/prefeitura', data={'csrf': tok(adm, '/admin/legislacao'), 'pref_dominio': '', 'pref_Lei': '1'})
-    checa(db.cfg(CM, orgaos.CHAVE_DOM_PREF, '') == '', 'em branco: volta ao município')
+    checa(db.cfg(CM, orgaos.CHAVE_DOM_PREF, '') == '' and orgaos.prefeitura_da_camara(CMo) is None, 'em branco: nenhuma Prefeitura (sem busca automática)')
+    checa('Informe o domínio do portal da Prefeitura' in adm.get('/admin/legislacao').text, 'painel pede o domínio')
 finally:
     integracao.de_fora = orig_df
     db.set_cfg(CM, orgaos.CHAVE_DOM_PREF, d0)

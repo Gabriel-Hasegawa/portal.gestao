@@ -339,7 +339,11 @@ no(NB); cm_b = orgaos.por_slug('cm-bora'); pm_em_b = IG.orgao(slug='pm-bora')
 checa(IG.chamar(cm_b, pm_em_b, 'GET', '/api/integracao/ping').get('slug') == 'pm-bora', 'ping CM(B) → PM(A)')
 checa(orgaos.executivo_do(cm_b['ibge'])['slug'] == 'pm-bora', 'executivo_do na Câmara (nó B) acha a Prefeitura de outra instalação')
 from app import portal_fase8 as F8
+dom0 = db.cfg(cm_b['banco'], orgaos.CHAVE_DOM_PREF, '')
+db.set_cfg(cm_b['banco'], orgaos.CHAVE_DOM_PREF, pm_em_b['dominio'])  # 10/12/2026: sem domínio informado, a Câmara não lê a Prefeitura
+F8._CACHE_PREF.clear()
 leg, pm_leg = F8._leg_prefeitura(cm_b)
+db.set_cfg(cm_b['banco'], orgaos.CHAVE_DOM_PREF, dom0)
 checa(leg is not None and pm_leg['slug'] == 'pm-bora' and CHAMADAS[-1] == ('pm-bora', True), 'Câmara lê a legislação da Prefeitura por API pública em outra instalação')
 checa(RM.destino_do(cm_b) and RM.destino_do(cm_b)['slug'] == 'pm-bora', 'remessa: Diário de destino é a Prefeitura do outro nó')
 try:

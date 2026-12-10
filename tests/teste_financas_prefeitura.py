@@ -136,6 +136,8 @@ r = pm.get('/painel/api/financas.json')
 checa(r.status_code == 200 and r.json().get('receita', {}).get('arrecadada') == 1_700_000 and r.headers.get('access-control-allow-origin') == '*', f'API de finanças da Prefeitura: {r.status_code} {r.text[:200]}')
 checa(not re.search(r'\d{3}\.\d{3}\.\d{3}-\d{2}', r.text) and 'base_legal' in r.json(), 'API de finanças: CPF ou sem base legal')
 checa(cm.get('/painel/api/financas.json').status_code == 404, 'API de finanças só existe no Executivo')
+dom0 = db.cfg(CM, orgaos.CHAVE_DOM_PREF, '')
+db.set_cfg(CM, orgaos.CHAVE_DOM_PREF, o_pm['dominio'])  # 10/12/2026: Prefeitura cliente só com o domínio informado na Câmara
 FP.buscar = _sem_rede  # com a Prefeitura cliente, nada de Siconfi
 res = coletar()
 rs = resumo()
@@ -250,6 +252,7 @@ checa((IG.orgao(slug='pm-teste-no') or {}).get('parceiro') and OR.por_slug('pm-t
 checa(not OR.executivo_do('3500002'), 'executivo_do não confunde município')
 db.exe(db.PLATAFORMA, "DELETE FROM orgaos WHERE no_id=%s", (nid,)); db.exe(db.PLATAFORMA, 'DELETE FROM nos WHERE id=%s', (nid,))
 
+db.set_cfg(CM, orgaos.CHAVE_DOM_PREF, dom0)
 print('FALHAS:' if erros else 'OK: finanças da Prefeitura no painel da Câmara (Siconfi, portal, Prefeitura cliente, falha, validação, administração)')
 for x in erros:
     print(' -', x)
