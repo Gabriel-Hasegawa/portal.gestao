@@ -436,6 +436,9 @@ def tema(request: Request, slug: str):
     if not t:
         raise HTTPException(404, 'Assunto não encontrado.')
     anos, ano, mes = funil(request, o)
+    hoje_a = config.hoje().year
+    if 'ano' not in request.query_params:  # 10/12/2026: abre no exercício corrente (ou no mais recente com dados)
+        ano = next((a for a in anos if a <= hoje_a), None)
     por = {c['chave']: c for c in todos_cartoes(o, ctx['mods'], ano, mes)}
     bs = bases_do(o)
     itens = []
@@ -460,9 +463,27 @@ def tema(request: Request, slug: str):
         itens.append(c)
     if not itens:
         raise HTTPException(404, 'Assunto sem áreas neste portal.')
+    # 10/12/2026: série histórica — um exercício por linha (até 8, até o corrente), total ou quantidade de cada base
+    anos_s = sorted([a for a in anos if a <= hoje_a][:8])
+    cols = []
+    for c in itens:
+        if not c.get('base'):
+            continue
+        b = bs[c['chave']]
+        vals = {}
+        for a in anos_s:
+            _, n, tot, _f = consulta(o, b, {'ano': str(a)}, limite=1)
+            v = (tot or {}).get(b['totais'][0]) if b['totais'] else None
+            vals[a] = (float(v) if v is not None else None, n)
+        if not any(n for _, n in vals.values()):
+            continue
+        rot = next((x[1] for x in b['colunas'] if x[0] == b['totais'][0]), 'Total') if b['totais'] else 'Registros'
+        maior = max((v if b['totais'] else n) or 0 for v, n in vals.values()) or 1
+        cols.append(dict(titulo=c['titulo'], href=f"/transparencia/{c['chave']}", rot=rot, moeda=bool(b['totais']), vals=vals, maior=maior))
+    serie = dict(anos=anos_s, cols=cols) if cols and len(anos_s) > 1 else None
     outros = [dict(slug=x[0], titulo=x[1]) for x in TEMAS if x[0] != slug and sum(1 for m in x[4] if m in por) >= 1]
     return templates.TemplateResponse(request, 'portal/transparencia_tema.html', dict(ctx, t=dict(slug=t[0], titulo=t[1], desc=t[3]), itens=itens, anos=anos, ano=ano, mes=mes,
-        nomes_mes=NOMES_MES, outros=outros, legal='transparencia'))
+        nomes_mes=NOMES_MES, outros=outros, legal='transparencia', serie=serie))
 
 def _export_resp(o, b, nome, q, formato):
     linhas, n, tot, f = consulta(o, b, q, limite=MAX_EXPORT)

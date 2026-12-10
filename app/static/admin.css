@@ -611,3 +611,10 @@ pre.trecho{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;overflow-x
 .pntp-ir{padding:2px 10px;min-height:0;font-size:.9em}.pntp-onde{margin:8px 0 0}
 .pntp-mapa .pntp-mini li.pntp-li{display:block}.pntp-mapa details.pntp-item{border:0;padding:0}.pntp-mapa .pntp-item>summary{padding:2px 0}
 .pntp-desc{margin:4px 0 10px 30px;padding:8px 12px;border-left:3px solid var(--linha,#E3E6EA)}.pntp-desc p{margin:4px 0}.pntp-desc .pntp-check{margin:2px 0 6px}
+
+/* 10/12/2026: política única de formulários do painel — toda tela de cadastro ocupa a largura do conteúdo (como as telas
+   com form-tela), campos curtos lado a lado em colunas de 300px; textos longos, opções, arquivos, blocos e a barra de
+   ações ocupam a linha inteira. Antes, quem não usava form-tela ficava com 760px e desalinhado das caixas da página. */
+main form.campos:not(.estreito){max-width:none;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));column-gap:18px}
+main form.campos:not(.estreito)>:not(label),main form.campos:not(.estreito)>label:has(textarea),main form.campos:not(.estreito)>label:has(small),
+main form.campos:not(.estreito)>label:has(input[type=checkbox]),main form.campos:not(.estreito)>label:has(input[type=file]){grid-column:1/-1}

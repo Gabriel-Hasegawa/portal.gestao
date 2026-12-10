@@ -16,6 +16,13 @@
 <dl class="kpis">{% for c in bases %}<div><dt><a href="{{ c.href }}">{{ c.titulo }}</a></dt>
 <dd class="v">{% if c.totais %}{{ c.totais[0][1]|moeda }}{% else %}{{ '{:,}'.format(c.n).replace(',', '.') }}{% endif %}</dd>
 <dd class="d">{% if c.totais %}{{ c.totais[0][0] }} · {% endif %}{{ '{:,}'.format(c.n).replace(',', '.') }} registro(s){% if c.sem_mes %} · sem divisão por mês{% endif %}</dd></div>{% endfor %}</dl></section>{% endif %}
+{% if serie %}<section class="tema-serie" aria-labelledby="h-serie"><h2 id="h-serie">Série histórica</h2>
+<p class="legal">Principais números de cada exercício{% if mes %} (ano inteiro){% endif %}. Clique no ano para ver o exercício.</p>
+<div class="tabela-rolar"><table class="tabela serie-tab" aria-labelledby="h-serie">
+<thead><tr><th scope="col">Exercício</th>{% for c in serie.cols %}<th scope="col"><a href="{{ c.href }}">{{ c.titulo }}</a><br><small>{{ c.rot }}</small></th>{% endfor %}</tr></thead>
+<tbody>{% for a in serie.anos|reverse %}<tr{% if a == ano %} class="atual" aria-current="true"{% endif %}><th scope="row"><a href="/transparencia/tema/{{ t.slug }}?ano={{ a }}">{{ a }}</a></th>
+{% for c in serie.cols %}{% set v, n = c.vals[a] %}{% set x = (v if c.moeda else n) or 0 %}<td><span class="serie-v">{% if c.moeda %}{{ (v or 0)|moeda }}{% else %}{{ '{:,}'.format(n).replace(',', '.') }}{% endif %}</span>
+<span class="serie-barra" aria-hidden="true"><i style="width:{{ (100 * x / c.maior)|round(1) }}%"></i></span>{% if c.moeda %}<small>{{ '{:,}'.format(n).replace(',', '.') }} reg.</small>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></section>{% endif %}
 {% if externos.transparencia %}{{ banner_terceiro(externos.transparencia) }}{% endif %}
 <section aria-labelledby="h-areas"><h2 id="h-areas">O que você encontra aqui</h2>
 <ul class="tema-lista">{% for c in itens %}<li class="cx tema-item">

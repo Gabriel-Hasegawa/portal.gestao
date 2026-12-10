@@ -1231,3 +1231,7 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 /* 10/12/2026: painel de assunto da Transparência */
 .tema-lista{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}.tema-item h3{margin:0 0 6px}.tema-item p{margin:0 0 8px}.tema-item .botoes{display:flex;flex-wrap:wrap;gap:8px;margin:0}
 .tema-outros{margin-top:20px}
+.tema-serie{margin:18px 0}.serie-tab td{min-width:150px;vertical-align:top}.serie-tab td small{display:block;color:var(--sub,#5b6670)}
+.serie-v{display:block;font-weight:600;font-variant-numeric:tabular-nums}.serie-barra{display:block;height:6px;border-radius:3px;background:#E6EAEE;margin:4px 0 2px;overflow:hidden}.serie-barra i{display:block;height:100%;background:var(--cor,#0B5563)}
+.serie-tab tr.atual{background:#F2F7F8}.serie-tab tr.atual th a{font-weight:800}
+.tabela-rolar{overflow-x:auto}
