@@ -23,7 +23,7 @@ entrar(pm, 'admin@pmbora.localhost', 'admin123', 'senhaforte123')
 PDF = b'%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n' + b'x' * 2000
 PDF2 = PDF + b'homologacao'
 db.exe(PM, 'DELETE FROM licitacoes')
-db.exe(PM, "DELETE FROM config WHERE chave=%s", (L.CHAVE,))
+db.set_cfg(PM, L.CHAVE, {g: list(L.FONTES) for g in L.GRUPOS})  # 10/12/2026: sem escolha vale o padrão; aqui, todas as fontes
 agora = datetime.now()
 ins = "INSERT INTO licitacoes (chave, fonte, ano, numero, modalidade, objeto, situacao, data, valor, encerramento, link) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
 db.exe(PM, ins, ('pncp:1', 'pncp', 2026, 'P-ABERTA', 'Pregão - Eletrônico', 'Objeto PNCP aberto', 'Divulgada no PNCP', agora.date(), 1000, agora + timedelta(days=5), 'https://pncp.gov.br/app/editais/1'))
@@ -33,7 +33,7 @@ db.exe(PM, ins, ('fio:2', 'fiorilli', 2026, '000010/26', 'Dispensa', 'Objeto sis
 
 t = pm.get('/admin/licitacoes').text
 checa('Cadastrar licitação' in t and 'href="/admin/licitacoes"' in pm.get('/admin/').text, 'tela e item do menu')
-checa('De onde a página busca' in t and 'name="f_pregao_pncp"' in t and 'name="f_dispensa_fiorilli"' in t and 'Sistema terceiro (Fiorilli)' in t, 'quadro de fontes por modalidade')
+checa('De onde a página busca' in t and 'name="f_pregao_eletronico_pncp"' in t and 'name="f_dispensa_fiorilli"' in t and 'Sistema terceiro (Fiorilli)' in t, 'quadro de fontes por modalidade')
 N = '/admin/licitacoes/nova'
 fim = (agora + timedelta(days=10)).strftime('%Y-%m-%dT%H:%M')
 checa('name="novo_arquivo_1"' in pm.get(N).text and 'Extrato do contrato' in pm.get(N).text, 'formulário com documentos por fase')
@@ -80,9 +80,9 @@ checa('Edital e documentos' in d and '2025' in d, 'processo do sistema com link 
 
 # fontes por modalidade: pregão do PNCP e do cadastro; dispensa do sistema; concorrência só do cadastro
 U0 = '/admin/licitacoes'
-r = pm.post('/admin/licitacoes/publicar', data={'csrf': tok(pm, U0), 'f_pregao_manual': '1', 'f_pregao_pncp': '1', 'f_dispensa_fiorilli': '1', 'f_concorrencia_manual': '1'}, follow_redirects=True)
+r = pm.post('/admin/licitacoes/publicar', data={'csrf': tok(pm, U0), 'f_pregao_eletronico_manual': '1', 'f_pregao_eletronico_pncp': '1', 'f_dispensa_fiorilli': '1', 'f_concorrencia_eletronica_manual': '1'}, follow_redirects=True)
 pub = L.publicadas(PM)
-checa('Escolha salva' in r.text and pub['pregao'] == ['manual', 'pncp'] and pub['dispensa'] == ['fiorilli'] and pub['inexigibilidade'] == [], 'escolha por modalidade salva')
+checa('Escolha salva' in r.text and pub['pregao_eletronico'] == ['manual', 'pncp'] and pub['dispensa'] == ['fiorilli'] and pub['inexigibilidade'] == [], 'escolha por modalidade salva')
 p = anon.get('/transparencia/licitacoes?situacao=todas').text
 checa('Objeto sistema em andamento' not in p and 'Objeto sistema homologado' in p and 'Objeto PNCP vencido' in p and 'Construção da creche' in p, 'cada modalidade da sua fonte')
 checa('5.332.960,84' in p, 'total sem dupla contagem')
@@ -121,6 +121,6 @@ ab, en = fiorilli.prazo_licitacao({'DTENV': '07/04/2026 00:00:00', 'HORENV': '09
 ab2, en2 = fiorilli.prazo_licitacao({'DTENV': '', 'HORENV': '', 'DTPROPOSTAFIM': '10/04/2026 00:00:00'})
 checa(ab == en == datetime(2026, 4, 7, 9, 0) and ab2 is None and en2 == datetime(2026, 4, 10, 23, 59), 'prazo de propostas do sistema')
 checa(fiorilli.consulta_licitacoes({'base': 'https://x.dcfiorilli.com.br:879/transparencia/VersaoJson/'}) == 'https://x.dcfiorilli.com.br:879/transparencia/InformacoesLicitacoes.aspx', 'link da consulta do sistema')
-checa(L.grupo('PREGÃO ELETRÔNICO') == 'pregao' and L.grupo('Concorrência - Eletrônica') == 'concorrencia' and L.grupo('') == 'outras', 'grupos de modalidade')
+checa(L.grupo('PREGÃO ELETRÔNICO') == 'pregao_eletronico' and L.grupo('Pregão') == 'pregao_presencial' and L.grupo('Concorrência - Eletrônica') == 'concorrencia_eletronica' and L.grupo('Dispensa Eletrônica') == 'dispensa_eletronica' and L.grupo('') == 'outras', 'grupos de modalidade')
 db.exe(PM, 'DELETE FROM licitacoes'); db.exe(PM, 'DELETE FROM config WHERE chave=%s', (L.CHAVE,))
 print('ERROS:', erros if erros else 'nenhum')

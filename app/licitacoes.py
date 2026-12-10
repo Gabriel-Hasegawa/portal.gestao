@@ -22,17 +22,30 @@ CHAVE = 'licitacoes_publicar'
 SITUACAO_FILTRO = {'abertas': 'Em aberto', 'encerradas': 'Encerradas e demais', 'todas': 'Todas'}
 
 # Grupos de modalidade: as fontes escrevem o nome de jeitos diferentes ("Pregão - Eletrônico", "PREGÃO ELETRÔNICO").
-GRUPOS = {'pregao': 'Pregão', 'concorrencia': 'Concorrência', 'dispensa': 'Dispensa', 'inexigibilidade': 'Inexigibilidade',
+# 10/12/2026: separados também pela forma (eletrônico ou presencial), para o órgão poder buscar, por exemplo, o pregão
+# eletrônico no cadastro do painel e o pregão presencial no PNCP. Modalidade sem a forma informada fica na presencial.
+GRUPOS = {'pregao_eletronico': 'Pregão eletrônico', 'pregao_presencial': 'Pregão presencial (ou sem forma informada)',
+          'concorrencia_eletronica': 'Concorrência eletrônica', 'concorrencia_presencial': 'Concorrência presencial (ou sem forma informada)',
+          'dispensa_eletronica': 'Dispensa eletrônica', 'dispensa': 'Dispensa', 'inexigibilidade': 'Inexigibilidade',
           'convite': 'Convite e tomada de preços (lei antiga)', 'leilao': 'Leilão, concurso e diálogo competitivo',
-          'chamamento': 'Chamamento público e credenciamento', 'outras': 'Outras ou não informada'}
-GRUPO_SQL = ("(CASE WHEN modalidade ~* 'preg' THEN 'pregao' WHEN modalidade ~* 'concorr' THEN 'concorrencia' "
-             "WHEN modalidade ~* 'dispensa' THEN 'dispensa' WHEN modalidade ~* 'inexig' THEN 'inexigibilidade' "
-             "WHEN modalidade ~* 'convite|tomada' THEN 'convite' WHEN modalidade ~* 'leil|concurso|di.logo' THEN 'leilao' "
-             "WHEN modalidade ~* 'chamamento|credenc' THEN 'chamamento' ELSE 'outras' END)")
+          'chamamento': 'Chamamento público', 'credenciamento': 'Credenciamento', 'outras': 'Outras ou não informada'}
+_REGRAS = (('pregao_eletronico', r'preg.*eletr'), ('pregao_presencial', 'preg'), ('concorrencia_eletronica', r'concorr.*eletr'),
+           ('concorrencia_presencial', 'concorr'), ('dispensa_eletronica', r'dispensa.*eletr'), ('dispensa', 'dispensa'),
+           ('inexigibilidade', 'inexig'), ('convite', 'convite|tomada'), ('leilao', 'leil|concurso|di.logo'), ('chamamento', 'chamamento'),
+           ('credenciamento', 'credenc'))
+GRUPO_SQL = '(CASE ' + ' '.join(f"WHEN modalidade ~* '{rx}' THEN '{g}'" for g, rx in _REGRAS) + " ELSE 'outras' END)"
+# Padrão (10/12/2026): dispensas (inclusive a eletrônica) vêm do PNCP; as demais modalidades, do cadastro no painel.
+PADRAO = {g: (['pncp'] if g in ('dispensa', 'dispensa_eletronica') else ['manual']) for g in GRUPOS}
+# Escolha salva antes da separação por forma: o grupo antigo vale para os novos que saíram dele.
+_ANTIGOS = {'pregao': ('pregao_eletronico', 'pregao_presencial'), 'concorrencia': ('concorrencia_eletronica', 'concorrencia_presencial'),
+            'dispensa': ('dispensa', 'dispensa_eletronica'), 'chamamento': ('chamamento', 'credenciamento')}
 
 # Em aberto: cadastro manual pela situação escolhida; PNCP pelo prazo de propostas ainda não vencido (e não cancelada);
 # sistema de compras pela situação que ele informa ("Em Andamento").
-ABERTA_SQL = ("(CASE WHEN fonte='manual' THEN situacao IN ('Aberta','Em andamento') "
+# 10/12/2026: no cadastro vale também a grafia do site antigo ("Aberto"); quem veio por planilha só conta enquanto a data
+# de realização (ou o fim das propostas) não passou — no site antigo a situação ficava "Aberto" depois da sessão.
+ABERTA_SQL = ("(CASE WHEN fonte='manual' THEN situacao ~* '^(abert|em andamento)' AND (coalesce(encerramento, data::timestamp) >= (now() AT TIME ZONE 'America/Sao_Paulo')::date "
+              "OR (coalesce(criado_por, '') <> 'planilha' AND encerramento IS NULL)) "
               "WHEN fonte='pncp' THEN situacao !~* 'anulad|revogad|cancelad|suspens' AND encerramento >= (now() AT TIME ZONE 'America/Sao_Paulo') "
               "ELSE situacao ~* 'andamento|abert' END)")
 # O sistema de compras grava o ano da coleta em todos os processos: o ano real vem do número (000407/25) ou da data.
@@ -54,22 +67,25 @@ ANO_CONTRATO_SQL = "coalesce(extract(year from assinatura)::int, ano)"
 def grupo(modalidade):
     import re
     m = modalidade or ''
-    for g, rx in (('pregao', 'preg'), ('concorrencia', 'concorr'), ('dispensa', 'dispensa'), ('inexigibilidade', 'inexig'), ('convite', 'convite|tomada'),
-                  ('leilao', 'leil|concurso|di.logo'), ('chamamento', 'chamamento|credenc')):
-        if re.search(rx, m, re.I):
-            return g
-    return 'outras'
+    return next((g for g, rx in _REGRAS if re.search(rx, m, re.I)), 'outras')
 
 def publicadas(banco, chave=CHAVE):
-    """Fontes por grupo de modalidade ({grupo: [fontes]}); None = ainda não escolheu (publica todas, como antes).
-    Aceita a escolha antiga (lista única de fontes), que vale para todas as modalidades."""
+    """Fontes por grupo de modalidade ({grupo: [fontes]}). Sem escolha salva: o PADRAO (dispensas do PNCP, demais do cadastro).
+    Aceita a escolha antiga (lista única de fontes, que vale para todas as modalidades, ou os grupos antes da separação por forma)."""
     v = db.cfg(banco, chave)
     if isinstance(v, list):
         v = {g: v for g in GRUPOS}
     if not isinstance(v, dict):
-        return None
+        return dict(PADRAO)
+    for velho, novos in _ANTIGOS.items():
+        if velho in v and not any(n in v for n in novos if n != velho):
+            for n in novos:
+                v[n] = v[velho]
     out = {g: [f for f in (v.get(g) or []) if f in FONTES] for g in GRUPOS}
-    return out if any(out.values()) else None
+    return out if any(out.values()) else dict(PADRAO)
+
+def escolhida(banco, chave=CHAVE):
+    return db.cfg(banco, chave) is not None
 
 def fontes_usadas(pub):
     return [f for f in FONTES if any(f in v for v in pub.values())] if pub else None

@@ -41,7 +41,8 @@ def lista(request: Request, q: str = '', situacao: str = ''):
     presentes = sorted({x['fonte'] for x in res}, key=list(L.FONTES).index)
     colunas = [k for k in L.FONTES if k in ('manual', 'pncp') or k in presentes]
     pub = L.publicadas(b, L.CHAVE_CONTRATOS)
-    marcado = pub or {g: [f for f in colunas if f in presentes] or ['manual'] for g in L.GRUPOS}
+    colunas = list(L.FONTES)
+    marcado = pub
     return T('contratos', request, u, itens=itens, cel=cel, fontes=L.FONTES, colunas=colunas, grupos=L.GRUPOS, pub=pub, marcado=marcado,
              situacoes=L.SITUACOES_CONTRATO, f=dict(q=q, situacao=situacao))
 

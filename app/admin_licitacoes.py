@@ -71,8 +71,9 @@ def lista(request: Request, q: str = '', situacao: str = ''):
     presentes = sorted({x['fonte'] for x in res}, key=list(L.FONTES).index)
     colunas = [k for k in L.FONTES if k in ('manual', 'pncp') or k in presentes]
     pub = L.publicadas(b)
-    marcado = pub or {g: [f for f in colunas if f in presentes] or ['manual'] for g in L.GRUPOS}
-    return T('licitacoes', request, u, itens=itens, cel=cel, fontes=L.FONTES, colunas=colunas, grupos=L.GRUPOS, pub=pub, marcado=marcado,
+    colunas = list(L.FONTES)  # 10/12/2026: todas as fontes de coleta sempre disponíveis
+    marcado = pub
+    return T('licitacoes', request, u, itens=itens, cel=cel, fontes=L.FONTES, colunas=colunas, grupos=L.GRUPOS, pub=pub, marcado=marcado, escolhida=L.escolhida(b),
              situacoes=L.SITUACOES, f=dict(q=q, situacao=situacao), local=LA.local)
 
 @r.get('/licitacoes/nova')

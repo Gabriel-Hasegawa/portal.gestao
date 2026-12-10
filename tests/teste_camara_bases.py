@@ -32,7 +32,7 @@ checa(pub.get('/transparencia/licitacoes').status_code == 200 and pub.get('/tran
 checa(adm.get('/admin/licitacoes').status_code == 200 and adm.get('/admin/licitacoes/contratos').status_code == 200, 'painel de licitações e contratos na Câmara')
 A = config.hoje().year
 db.exe(CM, "DELETE FROM licitacoes WHERE chave='t-cm-lic'")
-lid = db.um(CM, "INSERT INTO licitacoes (chave, fonte, ano, numero, modalidade, objeto, situacao, data) VALUES ('t-cm-lic','manual',%s,'1/CM','Dispensa','Material de escritório da Câmara (exemplo)','Encerrada',%s) RETURNING id", (A, config.hoje()))['id']
+lid = db.um(CM, "INSERT INTO licitacoes (chave, fonte, ano, numero, modalidade, objeto, situacao, data) VALUES ('t-cm-lic','manual',%s,'1/CM','Pregão Eletrônico','Material de escritório da Câmara (exemplo)','Encerrada',%s) RETURNING id", (A, config.hoje()))['id']
 checa(pub.get(f'/licitacao/{lid}').status_code == 200, 'página da licitação da Câmara')
 R = PA.medir(dict(CMo), config.hoje())
 checa('ainda não oferece' not in R['8.1']['det'] and 'ainda não oferece' not in R['4.1']['det'], f"PNTP da Câmara mede as bases: {R['8.1']['det'][:80]}")

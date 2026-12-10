@@ -23,7 +23,7 @@ anon = TestClient(app, base_url='http://pmbora.localhost')
 entrar(pm, 'admin@pmbora.localhost', 'admin123', 'senhaforte123')
 PDF = b'%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n' + b'x' * 2000
 db.exe(PM, 'DELETE FROM contratos')
-db.exe(PM, 'DELETE FROM config WHERE chave=%s', (L.CHAVE_CONTRATOS,))
+db.set_cfg(PM, L.CHAVE_CONTRATOS, {g: list(L.FONTES) for g in L.GRUPOS})  # 10/12/2026: sem escolha vale o padrão; aqui, todas as fontes
 hoje = date.today()
 ins = "INSERT INTO contratos (chave, fonte, ano, numero, fornecedor, objeto, modalidade, assinatura, inicio, fim, valor, link) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
 db.exe(PM, ins, ('fio:c1', 'fiorilli', 2026, '010/2026', 'Fornecedor Sistema Ltda', 'Objeto sistema vigente', 'Pregão Eletrônico', hoje, hoje, hoje + timedelta(days=200), 1000, ''))
@@ -35,7 +35,7 @@ t = pm.get('/admin/licitacoes').text
 checa(f'href="{A}"' in t and 'Licitações e contratos' in t, 'aba Contratos na tela de Licitações')
 checa(pm.get('/admin/licitacoes/5000', follow_redirects=True).status_code == 200, 'rota da licitação continua')
 t = pm.get(A).text
-checa('De onde a página busca os contratos' in t and 'name="f_pregao_pncp"' in t and 'name="f_dispensa_fiorilli"' in t and 'aria-current="page">Contratos' in t, 'quadro de fontes por modalidade')
+checa('De onde a página busca os contratos' in t and 'name="f_pregao_eletronico_pncp"' in t and 'name="f_dispensa_fiorilli"' in t and 'aria-current="page">Contratos' in t, 'quadro de fontes por modalidade')
 checa('1 contrato(s), 1 vigente(s)' in t, 'contagem por fonte e modalidade')
 N = A + '/novo'
 checa('name="novo_arquivo_1"' in pm.get(N).text and 'Termo aditivo' in pm.get(N).text, 'formulário com documentos')
@@ -74,9 +74,9 @@ pid = db.um(PM, "SELECT id FROM contratos WHERE chave='pncp:c1'")['id']
 checa('Ver no PNCP' in anon.get(f'/contrato/{pid}').text, 'contrato do PNCP com link')
 
 # fontes por modalidade: pregão só do PNCP; dispensa do sistema; concorrência do cadastro
-r = pm.post(A + '/publicar', data={'csrf': tok(pm, A), 'f_pregao_pncp': '1', 'f_dispensa_fiorilli': '1', 'f_concorrencia_manual': '1'}, follow_redirects=True)
+r = pm.post(A + '/publicar', data={'csrf': tok(pm, A), 'f_pregao_eletronico_pncp': '1', 'f_dispensa_fiorilli': '1', 'f_concorrencia_eletronica_manual': '1'}, follow_redirects=True)
 pub = L.publicadas(PM, L.CHAVE_CONTRATOS)
-checa('Escolha salva' in r.text and pub['pregao'] == ['pncp'] and pub['dispensa'] == ['fiorilli'], 'escolha por modalidade salva')
+checa('Escolha salva' in r.text and pub['pregao_eletronico'] == ['pncp'] and pub['dispensa'] == ['fiorilli'], 'escolha por modalidade salva')
 checa(L.publicadas(PM) != pub, 'escolha dos contratos separada da das licitações')
 p = anon.get('/transparencia/contratos?situacao=todas').text
 checa('Objeto PNCP vigente' in p and 'Objeto sistema vigente' not in p and 'Objeto sistema vencido' in p and 'Reforma da escola municipal' in p, 'cada modalidade da sua fonte')
