@@ -3723,3 +3723,8 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - licitacoes.GRUPOS com forma (eletrônico/presencial), PADRAO (dispensas PNCP, demais manual), conversão de _ANTIGOS, escolhida(); ABERTA_SQL manual por regex com prazo para planilha.
 - Planilha 2025–2026 do site antigo gerada (/root/up74/licitacoes_bora_2025_2026.csv: 30 processos, 272 linhas). Não importada no pmbora.
 - Testes: licitações/contratos manuais, importar licitações, Câmara, temas, contratações, PNTP ok.
+
+## 10/12/2026 — uni84: página de avaliação do portal
+- avaliacao.areas/area_de/resultados; GET /avaliacao (portal_leg); /avaliar aceita voltar=/avaliacao e pagina '/*' (portal todo).
+- base.html: bloco do fim vira GET para /avaliacao (pagina, util); sistemas: campo aval para esic/ouvidoria; pntp 15.6 sim.
+- Testes ok: avaliacao_portal, fase9, legislativo, pntp, ajustes8, fase10, mapa_site, esic_externo, atendimento, ajustes_portal, portal_simples.
