@@ -3738,3 +3738,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - cfg prefeitura_dominio (Câmara) decide de onde vêm legislação e finanças da Prefeitura; usado em portal_fase8, admin_legislacao e coletor financas_prefeitura.
 - Contexto: principais após homologação bora.sp.gov.br e camarabora.sp.gov.br (hoje no portal antigo); pmbora/cmbora viram secundários com redirecionamento.
 - Testes ok: dominio_prefeitura, legislacao_busca, camara_bases, atendimento, legislacao_cadastro, no_local (financas_prefeitura 2 já falhavam).
+
+## 10/12/2026 — uni87: Prefeitura só pelo domínio informado na Câmara
+- Pedido do usuário: sem busca automática por IBGE (risco de dados de outra Prefeitura). Sem prefeitura_dominio, a Câmara não lê legislação nem finanças-cliente; Siconfi por IBGE continua no modo automático/siconfi.
