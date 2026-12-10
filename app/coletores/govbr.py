@@ -285,6 +285,18 @@ def linhas_diarias(regs, p, ano):
                   'anulado': valor(x.findtext('ValorAnulado'))})
     return L
 
+def diarias_da_camara(orgao, regs, p, ano, completa):
+    """10/12/2026: na Câmara, os empenhos de diária (e adiantamento de viagem) vão para diarias_legislativo, a tabela da tela
+    "Diárias e verbas dos vereadores" (PNTP 20.10), ao lado do que a Secretaria cadastra. Valor = empenhado menos anulado."""
+    D = []
+    for x in linhas_diarias(regs, p, ano):
+        v = round((x['valor'] or 0) - (x['anulado'] or 0), 2)
+        if v <= 0:
+            continue
+        D.append({'chave': x['chave'], 'fonte': FONTE, 'ano': ano, 'beneficiario': x['favorecido'] or 'Não informado', 'cargo': '',
+                  'destino': '', 'motivo': x['motivo'] or x['unidade'] or '', 'inicio': x['data'], 'fim': None, 'valor': v})
+    return gravar(orgao['banco'], 'diarias_legislativo', D, {'ano': ano} if completa else None, FONTE)
+
 def linhas_receitas(regs, p, ano):
     soma = {}
     for x in regs:
@@ -643,6 +655,8 @@ def via_xml(pt, orgao, p, base, ano, hoje, cache, forcar_completa=False):
     if k not in cache:
         cache[k] = baixar(pt, BASES[fonte_arq], ano, periodos)
     L = MONTA[base](cache[k], p, ano)
+    if base == 'empenhos' and orgao.get('tipo') == 'legislativo':  # 10/12/2026: diárias da Câmara saem do mesmo arquivo
+        diarias_da_camara(orgao, cache[k], p, ano, completa)
     if completa:
         n = gravar(orgao['banco'], d['tabela'], L, {'ano': ano}, FONTE)  # ano inteiro: o que sumiu da fonte sai daqui também
     elif base == 'receitas':

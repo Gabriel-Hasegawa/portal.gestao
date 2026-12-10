@@ -11,8 +11,12 @@ Parâmetros (tabela `fontes`):
   ibge     código do município (Siconfi)
   base, empresa   API pública de dados abertos do portal da transparência da Prefeitura (Fiorilli, VersaoJson) e código da entidade
   link     (opcional) página pública do portal da Prefeitura, mostrada como "ver a fonte"
-O resumo fica em cfg 'financas_prefeitura' do banco da Câmara. Se a consulta falha, fica o último resumo válido e o aviso da falha."""
-import calendar, re
+O resumo fica em cfg 'financas_prefeitura' do banco da Câmara. Se a consulta falha, fica o último resumo válido e o aviso da falha.
+
+10/12/2026: na mesma execução, os REPASSES À CÂMARA (duodécimo e devoluções) vêm da transparência pública da Prefeitura do domínio
+informado (/dados/transferencias.json) e vão para a tabela transferencias da Câmara (fonte 'prefeitura'), só nos exercícios em que
+a Câmara não tem repasses de fonte própria. É dado da própria Câmara visto do lado de quem paga."""
+import calendar, re, unicodedata
 from datetime import date
 from .. import config, db
 from .comum import buscar, num, url_exibivel
@@ -184,6 +188,7 @@ def coletar(o, p, hoje=None):
     if o['tipo'] != 'legislativo':
         return [('resumo', False, 0, 'só para a Câmara: a Prefeitura publica as finanças pela própria fonte "financas"')]
     b = o['banco']
+    rep = repasses_da_prefeitura(o, hoje)
     guardado = atual(b)
     try:
         r = resumo(o, p, hoje)
@@ -193,8 +198,66 @@ def coletar(o, p, hoje=None):
     if not r:
         guardado.update({'falha_em': config.agora().isoformat(), 'falha_msg': erro})
         db.set_cfg(b, CFG, guardado)
-        return [('resumo', False, 0, erro + ('; mantido o último resumo válido' if guardado.get('resumo') else ''))]
+        return [('resumo', False, 0, erro + ('; mantido o último resumo válido' if guardado.get('resumo') else '')), rep]
     r['coletado_em'] = config.agora().isoformat()
     db.set_cfg(b, CFG, {'resumo': r})
     return [('resumo', True, len(r['serie']['itens']), f"{MODOS.get(r['origem'], 'Prefeitura cliente')}: {r['periodo']}, {len(r['serie']['itens'])} período(s), "
-                                                       f"{len(r['areas']['itens'])} {r['areas']['tipo']}(s)")]
+                                                       f"{len(r['areas']['itens'])} {r['areas']['tipo']}(s)"), rep]
+
+
+# ---------- repasses à Câmara (duodécimo), da transparência da Prefeitura (10/12/2026) ----------
+ANOS_REPASSES = 8  # exercício corrente e os 7 anteriores (série histórica)
+
+def _sem_acento(v):
+    return unicodedata.normalize('NFD', str(v or '')).encode('ascii', 'ignore').decode().lower()
+
+def _num(v):
+    try:
+        return None if v in (None, '') else round(float(v), 2)
+    except (TypeError, ValueError):
+        return None
+
+def repasses_da_prefeitura(o, hoje):
+    """(base, ok, registros, mensagem). Lê /dados/transferencias.json?ano= da Prefeitura do domínio informado e grava, na Câmara,
+    os movimentos em que a Câmara paga ou recebe. Exercício que já tem repasses de outra fonte (ex.: portal da própria Câmara) fica como está."""
+    from .. import orgaos, integracao
+    from .comum import gravar, chave
+    pm = orgaos.prefeitura_da_camara(o)
+    if not pm:
+        return ('repasses', False, 0, 'domínio da Prefeitura não informado (Legislação → Bases da Prefeitura)')
+    b, n, anos, pulados, falhas = o['banco'], 0, [], [], []
+    for ano in range(hoje.year, hoje.year - ANOS_REPASSES, -1):
+        if db.um(b, "SELECT 1 x FROM transferencias WHERE ano=%s AND fonte<>'prefeitura' LIMIT 1", (ano,)):
+            pulados.append(ano)
+            continue
+        try:
+            d = integracao.publico(pm, f'/dados/transferencias.json?ano={ano}')
+        except Exception as e:
+            falhas.append(f'{ano}: {type(e).__name__}')
+            if ano == hoje.year:
+                break  # a Prefeitura não respondeu: não insiste nos anos anteriores
+            continue
+        L = []
+        for r in (d or {}).get('registros') or []:
+            if 'camara' not in _sem_acento(r.get('pagadora')) + ' ' + _sem_acento(r.get('recebedora')):
+                continue
+            try:
+                dt = date.fromisoformat(str(r.get('data'))[:10]) if r.get('data') else None
+            except ValueError:
+                dt = None
+            mes = r.get('mes') if isinstance(r.get('mes'), int) and 1 <= r['mes'] <= 12 else (dt.month if dt else None)
+            v = {k: _num(r.get(k)) for k in ('previsto', 'repasse', 'devolucao')}
+            L.append({'chave': chave('ptr', ano, dt, r.get('pagadora'), r.get('recebedora'), v['previsto'], v['repasse'], v['devolucao']),
+                      'fonte': 'prefeitura', 'ano': ano, 'mes': mes, 'data': dt, 'pagadora': str(r.get('pagadora') or '')[:200],
+                      'recebedora': str(r.get('recebedora') or '')[:200], **v})
+        if L:
+            n += gravar(b, 'transferencias', L, {'ano': ano}, 'prefeitura')
+            anos.append(ano)
+    if not anos and falhas:
+        return ('repasses', False, 0, f"a Prefeitura ({pm.get('dominio') or pm.get('slug')}) não respondeu: " + '; '.join(falhas[:3]))
+    msg = f"{n} movimento(s) de {len(anos)} exercício(s) lidos da Prefeitura ({pm.get('dominio') or pm.get('slug')})"
+    if pulados:
+        msg += f"; {', '.join(map(str, sorted(pulados)))} já com fonte própria"
+    if falhas:
+        msg += f"; sem resposta: {', '.join(falhas[:3])}"
+    return ('repasses', True, n, msg)
