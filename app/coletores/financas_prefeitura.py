@@ -144,7 +144,7 @@ def de_portal(p, hoje):
 # ---------- Prefeitura cliente: API pública do painel dela (mesma instalação ou outra) ----------
 def de_cliente(o):
     from .. import orgaos, integracao
-    pm = orgaos.executivo_do(o['ibge'])
+    pm = orgaos.prefeitura_da_camara(o)  # 10/12/2026: domínio informado no painel da Câmara, se houver
     if not pm:
         return None
     try:

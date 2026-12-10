@@ -39,8 +39,8 @@ def lista(request: Request, q: str = '', origem: str = '', tipo: str = ''):
     pref = None
     if request.state.orgao['tipo'] == 'legislativo':  # 09/12/2026: tipos que vêm da base da Prefeitura
         from . import orgaos
-        pm = orgaos.executivo_do(request.state.orgao['ibge'])
-        pref = dict(tipos=F.tipos_da_prefeitura(b), pm=pm)
+        pm = orgaos.prefeitura_da_camara(request.state.orgao)
+        pref = dict(tipos=F.tipos_da_prefeitura(b), pm=pm, dominio=db.cfg(b, orgaos.CHAVE_DOM_PREF, '') or '')
     return T('legislacao', request, u, itens=itens, cont=cont, origens=ORIGENS, tipos=F.TIPOS_LEGISLACAO, f=dict(q=q, origem=origem, tipo=tipo),
              externos=externos, pendentes=LA.pendentes(b), falhas=falhas, rotulo=F.rotulo, tam=LA.tamanho_txt, pref=pref)
 
@@ -53,8 +53,14 @@ async def usar_prefeitura(request: Request):
         raise HTTPException(404)
     f = await ler_form(request)
     tipos = [t for t in F.TIPOS_LEGISLACAO if f.get(f'pref_{t}') == '1']
+    from . import orgaos
+    dom_txt = (f.get('pref_dominio') or '').strip()
+    dom = orgaos.dominio_limpo(dom_txt)
+    if dom_txt and not dom:
+        return ir('/admin/legislacao', 'Domínio da Prefeitura inválido: informe só o endereço público, como bora.sp.gov.br.', request)
+    db.set_cfg(b, orgaos.CHAVE_DOM_PREF, dom)  # 10/12/2026
     db.set_cfg(b, F.CHAVE_PREF, {'tipos': tipos})
-    auditar(request, 'Legislação: tipos da base da Prefeitura — ' + (', '.join(tipos) or 'nenhum'))
+    auditar(request, 'Legislação: tipos da base da Prefeitura — ' + (', '.join(tipos) or 'nenhum') + (f'; domínio {dom}' if dom else '; domínio pelo município'))
     return ir('/admin/legislacao', 'Escolha salva: ' + (f"{', '.join(tipos)} vêm da base da Prefeitura." if tipos else 'nenhum tipo vem da Prefeitura; todos os atos são da Câmara.'), request)
 
 def _relacoes_txt(b, lid):

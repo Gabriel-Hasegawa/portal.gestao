@@ -100,7 +100,7 @@ def _leg_prefeitura(o):
     """Na Câmara, a legislação municipal vem da API pública da Prefeitura do mesmo município (nunca do banco)."""
     from . import orgaos
     import time as _t
-    pm = orgaos.executivo_do(o['ibge'])
+    pm = orgaos.prefeitura_da_camara(o)
     if not pm:
         return [], None
     c = _CACHE_PREF.get(pm['slug'])

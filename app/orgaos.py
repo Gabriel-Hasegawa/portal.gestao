@@ -19,6 +19,34 @@ def por_id(oid):
 def por_slug(slug):
     return next((o for o in todos(ativos=False) if o['slug'] == slug), None)
 
+CHAVE_DOM_PREF = 'prefeitura_dominio'
+
+def dominio_limpo(v):
+    """'https://Bora.SP.gov.br/legislacao' → 'bora.sp.gov.br'; '' se não for um domínio público (IP, localhost, sem ponto)."""
+    import re
+    d = re.sub(r'^[a-z]+://', '', str(v or '').strip().lower()).split('/')[0].split(':')[0].strip('.')
+    if not re.fullmatch(r'[a-z0-9-]+(\.[a-z0-9-]+)+', d) or re.fullmatch(r'[\d.]+', d) or d.endswith(('.local', '.localhost', '.internal')):
+        return ''
+    return d
+
+def prefeitura_da_camara(o):
+    """10/12/2026: a Prefeitura de onde a Câmara lê legislação e finanças. O domínio informado no painel da Câmara manda
+    (ex.: pmbora.sp.gov.br na homologação, bora.sp.gov.br depois); sem ele, a do mesmo IBGE (executivo_do)."""
+    dom = ''
+    try:
+        dom = dominio_limpo(db.cfg(o['banco'], CHAVE_DOM_PREF, '') or '')
+    except Exception:
+        pass
+    if not dom:
+        return executivo_do(o.get('ibge'))
+    x = next((x for x in todos(tipo='executivo') if (x.get('dominio') or '').lower() == dom), None)
+    if x:
+        return x
+    from . import integracao
+    x = next((p for p in integracao.de_fora() if p['tipo'] == 'executivo' and (p.get('dominio') or '').lower() == dom), None)
+    # domínio que o diretório não conhece: lido pela API pública, em HTTPS
+    return x or {'id': None, 'slug': 'dominio:' + dom, 'nome': 'Prefeitura', 'tipo': 'executivo', 'dominio': dom, 'ibge': o.get('ibge'), 'parceiro': True}
+
 def executivo_do(ibge):
     """A Prefeitura (ativa) do mesmo município: primeiro a desta instalação; senão a de outra (diretório no nó; nós, na gestão)."""
     o = next((o for o in todos(tipo='executivo') if o['ibge'] == ibge), None)
