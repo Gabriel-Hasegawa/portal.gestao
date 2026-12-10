@@ -3744,3 +3744,8 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 10/12/2026 — uni88: texto do quadro de finanças da Prefeitura (Câmara)
 - admin/indicadores.html: modo automático explica que depende do domínio informado em Legislação → Bases da Prefeitura.
+
+## 10/12/2026 — uni89: página inicial da Câmara com Publicações oficiais e Diário Oficial do Município
+- catalogo: publicacoes 'ambos'; legislativo ganha publicacoes + diario depois de emendas (DEPOIS_DE).
+- portal.home: Câmara sem módulo diario lê /diario/ultimas.json da Prefeitura (prefeitura_dominio); título "Diário Oficial do Município".
+- Testes ok: camara_home_diario, pub_cartoes, diario_fontes, camara_bases, legislativo, fase9, dominio_prefeitura, ajustes8.
