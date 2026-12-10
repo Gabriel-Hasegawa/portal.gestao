@@ -3714,3 +3714,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 10/12/2026 — uni81: painel do assunto em cards
 - Série com 5 anos; .tema-card (grid-auto-rows:1fr, botões no rodapé); .tema-dest (números na cor do órgão); .tema-terceiro.
 - teste_transp_temas ok.
+
+## 10/12/2026 — uni82: painel do assunto com fundos
+- Sem kpis; .tema-terceiro abaixo da série na cor do órgão; .tema-card com --fundo do tema e botões nowrap.
+- teste_transp_temas ok; teste_fase8 com as 8 antigas.
