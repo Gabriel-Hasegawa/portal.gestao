@@ -3741,3 +3741,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 10/12/2026 — uni87: Prefeitura só pelo domínio informado na Câmara
 - Pedido do usuário: sem busca automática por IBGE (risco de dados de outra Prefeitura). Sem prefeitura_dominio, a Câmara não lê legislação nem finanças-cliente; Siconfi por IBGE continua no modo automático/siconfi.
+
+## 10/12/2026 — uni88: texto do quadro de finanças da Prefeitura (Câmara)
+- admin/indicadores.html: modo automático explica que depende do domínio informado em Legislação → Bases da Prefeitura.
