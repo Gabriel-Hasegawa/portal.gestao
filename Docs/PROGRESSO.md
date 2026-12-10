@@ -3753,3 +3753,8 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 10/12/2026 — uni90: "Acompanhe a gestão" na Câmara
 - catalogo: numeros 'ambos'; legislativo: emendas → numeros → publicacoes → diario. Diário da Câmara sem edição própria usa o da Prefeitura (cmbora tem módulo diario ligado sem edições).
 - Testes ok: camara_home_diario, pub_cartoes, fase9, legislativo (painel 2 já falhavam).
+
+## 10/12/2026 — uni91: duodécimo e diárias na transparência da Câmara
+- Causa: o portal da Câmara (cidade360, pronimtb_cm) não gera o XML quando há dados ("acesso negado" em C:\inetpub\wwwroot\pronimtb_cm\dll\DotNetZip-*.tmp); por isso a Câmara não tem empenhos, repasses nem diárias coletados. Precisa ser corrigido pela Cidade360.
+- Repasses: lidos da transparência da Prefeitura (domínio informado), fonte 'prefeitura'. Diárias: derivadas dos empenhos da GOVBR quando a exportação voltar.
+- Testes ok: camara_repasses, dominio_prefeitura, camara_home_diario (financas_prefeitura 2 já falhavam).
