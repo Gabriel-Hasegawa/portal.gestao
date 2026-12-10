@@ -2,7 +2,7 @@
 import random, re, secrets
 from pathlib import Path
 from fastapi import APIRouter, Request, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from . import config, db, eleicao
 from . import avaliacao as AVAL
 from .catalogo import BLOCOS, VEDADAS, LARGURA, PARES
@@ -81,8 +81,8 @@ def home(request: Request):
         info = BLOCOS.get(bl['chave'])
         if not info:
             continue
-        if info[2] and not ctx['mods'].get(info[2]):
-            continue
+        if info[2] and not ctx['mods'].get(info[2]) and not (bl['chave'] == 'diario' and o['tipo'] == 'legislativo'):
+            continue  # 10/12/2026: a Câmara sem Diário próprio mostra o Diário Oficial do Município (o da Prefeitura)
         if bl['chave'] == 'defeso' and not ctx['defeso']:
             continue
         blocos.append(dict(bl, nome=info[0], largura=LARGURA.get(bl['chave'], '')))
@@ -140,7 +140,7 @@ def home(request: Request):
     if ctx['mods'].get('transm') or ctx['mods'].get('audiencias'):
         dados['gravacoes'] = db.todos(b, "SELECT * FROM transmissoes WHERE NOT ao_vivo AND video<>'' AND (encerrada_em IS NOT NULL OR previsto_para < now()) ORDER BY coalesce(encerrada_em, previsto_para) DESC NULLS LAST LIMIT 3")
         dados['proxima_tv'] = db.um(b, 'SELECT * FROM transmissoes WHERE NOT ao_vivo AND previsto_para > now() ORDER BY previsto_para LIMIT 1')
-    if o['tipo'] == 'executivo':
+    if o['tipo'] in ('executivo', 'legislativo'):  # 10/12/2026: Publicações oficiais também na Câmara
         F8.sincronizar(b)
         from . import licitacoes as LIC
         dados['pub'] = {'comunicados': len(F8.comunicados(b, 500, ano=hoje.year, so_validos=False)), 'tipos_comunicado': F8.tipos_comunicado(b),  # 27/11/2026: no lugar do Diário
@@ -148,6 +148,14 @@ def home(request: Request):
                         'legislacao': db.um(b, 'SELECT count(*) n FROM legislacao')['n']}
         from . import pub_cartoes as PUBC  # 09/12/2026: cartões escolhidos no painel (até 4)
         dados['pub']['cartoes'] = PUBC.escolhidos(o)
+        if o['tipo'] == 'legislativo' and 'legislacao' in dados['pub']['cartoes']:  # atos da Câmara + os tipos lidos da Prefeitura
+            from . import portal_fase8 as P8
+            tp = F8.tipos_da_prefeitura(b)
+            try:
+                regs = (P8._leg_prefeitura(o)[0] or []) if tp else []
+            except Exception:
+                regs = []
+            dados['pub']['legislacao'] += sum(1 for x in regs if x.get('tipo') in tp)
         if 'concursos' in dados['pub']['cartoes']:
             from . import concursos as CC
             dados['pub']['concursos_andamento'] = sum(1 for x in CC.lista(b, publicos=True) if x['sit'] in ('Inscrições abertas', 'Em andamento'))
@@ -155,6 +163,14 @@ def home(request: Request):
         from .diario import exibicao_home  # 27/11/2026: cartões lado a lado ou linhas, e quantas (Diário → Exibição no portal)
         dados['diario_exib'] = exibicao_home(b)
         dados['edicoes'] = diario_edicoes(b, dados['diario_exib']['qtd'])  # nativas e das plataformas de terceiros, as mais recentes
+    if o['tipo'] == 'legislativo' and not ctx['mods'].get('diario') and any(x['chave'] == 'diario' for x in blocos):
+        from .diario import exibicao_home
+        dados['diario_exib'] = exibicao_home(b)
+        eds, todas = diario_da_prefeitura(o, dados['diario_exib']['qtd'])
+        if eds is None and not todas and not ctx['externos'].get('diario'):
+            blocos = [x for x in blocos if x['chave'] != 'diario']  # sem domínio da Prefeitura nem Diário externo: o bloco some
+        dados['edicoes'] = eds or []
+        dados['diario_todas'] = todas or '/diario'
     from . import vitrine as VT  # selos, galeria de vídeos e câmeras (26/11/2026); selos e vídeos saem no período eleitoral
     if 'selos' in vis and not ctx['defeso']:
         todos = VT.selos(b)  # home: 2 selos; com mais de 2, botão "Veja mais" leva a /selos
@@ -175,6 +191,58 @@ def home(request: Request):
     # 25/11/2026: a busca fica só no banner principal; o atalho de teclado [3] vai para ela (sem o banner, para /busca)
     ancora = '#q-home' if any(x['chave'] == 'hero' for x in destaque) else None
     return templates.TemplateResponse(request, 'portal/home.html', dict(ctx, destaque=destaque, principal=principal, lateral=lateral, d=dados, ancora_busca=ancora))
+
+_CACHE_DIARIO = {}
+
+def diario_da_prefeitura(o, qtd=4):
+    """10/12/2026: Câmara sem Diário próprio: últimas edições do Diário Oficial do Município, lidas da API pública da
+    Prefeitura do domínio informado no painel (sem busca automática). Devolve (edições ou None, link de todas as edições)."""
+    import time as _t
+    from datetime import date as _date
+    from . import orgaos, integracao
+    pm = orgaos.prefeitura_da_camara(o)
+    if not pm or not pm.get('dominio'):
+        return None, None
+    todas = f"https://{pm['dominio']}/diario"
+    c = _CACHE_DIARIO.get(pm['dominio'])
+    if c and _t.time() - c[0] < 600:
+        regs = c[1]
+    else:
+        try:
+            regs = integracao.publico(pm, '/diario/ultimas.json').get('edicoes', [])
+            _CACHE_DIARIO[pm['dominio']] = (_t.time(), regs)
+        except Exception:
+            return None, todas
+    eds = []
+    for e in regs[:qtd]:
+        try:
+            dt = _date.fromisoformat(str(e.get('data'))[:10])
+        except ValueError:
+            continue
+        url = str(e.get('url') or '')
+        if not url.startswith('https://'):
+            continue
+        eds.append({'externo': True, 'url': url, 'data': dt, 'numero': str(e.get('numero') or ''), 'extra': bool(e.get('extra')),
+                    'fonte_nome': str(e.get('fonte') or pm.get('nome') or 'Prefeitura')[:80], 'nova_aba': True})
+    return eds, todas
+
+@r.get('/diario/ultimas.json')
+def diario_ultimas(request: Request):
+    """10/12/2026: últimas edições publicadas (Diário nativo e plataformas de terceiros), para a Câmara do município."""
+    o = request.state.orgao
+    try:
+        eds = diario_edicoes(o['banco'], 10)
+    except Exception:
+        eds = []
+    dom = o.get('dominio') or request.url.hostname
+    out = []
+    for e in eds:
+        if e.get('modo_teste'):
+            continue
+        url = e.get('url') if e.get('externo') else f"https://{dom}/diario/{e['id']}.pdf"
+        out.append({'data': e['data'].isoformat(), 'numero': f"{e['numero']}{e.get('letra') or ''}", 'extra': bool(e.get('extra')), 'url': url,
+                    'fonte': e.get('fonte_nome') if e.get('externo') else o['nome']})
+    return JSONResponse({'orgao': o['nome'], 'edicoes': out}, headers={'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=300'})
 
 @r.get('/noticias')
 def noticias(request: Request):
