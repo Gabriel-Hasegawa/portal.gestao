@@ -3733,3 +3733,8 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - executivo_do prefere Prefeitura em nó e domínio próprio (cmbora lia pm-bora de demonstração, pmalfa.fggtech.cloud, com o mesmo IBGE).
 - /legislacao: busca multi-palavra sem acento (fase8.termos_busca/casa_busca), origem, ordem, paginação de 50, cache 120 s da base da Prefeitura.
 - Testes ok: legislacao_busca, camara_bases, atendimento, legislacao_cadastro, ato_busca, no_local (fase8 8 e financas_prefeitura 2 já falhavam no main).
+
+## 10/12/2026 — uni86: domínio da Prefeitura no painel da Câmara
+- cfg prefeitura_dominio (Câmara) decide de onde vêm legislação e finanças da Prefeitura; usado em portal_fase8, admin_legislacao e coletor financas_prefeitura.
+- Contexto: principais após homologação bora.sp.gov.br e camarabora.sp.gov.br (hoje no portal antigo); pmbora/cmbora viram secundários com redirecionamento.
+- Testes ok: dominio_prefeitura, legislacao_busca, camara_bases, atendimento, legislacao_cadastro, no_local (financas_prefeitura 2 já falhavam).
