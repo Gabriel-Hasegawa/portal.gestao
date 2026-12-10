@@ -3764,3 +3764,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 10/12/2026 — uni93: topo e rodapé só com o órgão oficial
 - pmbora e cmbora mostravam "Prefeitura Municipal de Alfa" (demo pmalfa.fggtech.cloud, mesmo IBGE) no topo e no rodapé. vizinhos() agora filtra um por poder, o oficial.
+
+## 10/12/2026 — uni94: tabela da legislação da Câmara
+- Ato só com o número, em uma linha; Publicação "Portal Prefeitura" para os atos lidos da Prefeitura.
