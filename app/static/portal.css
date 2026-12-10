@@ -1235,3 +1235,14 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .serie-v{display:block;font-weight:600;font-variant-numeric:tabular-nums}.serie-barra{display:block;height:6px;border-radius:3px;background:#E6EAEE;margin:4px 0 2px;overflow:hidden}.serie-barra i{display:block;height:100%;background:var(--cor,#0B5563)}
 .serie-tab tr.atual{background:#F2F7F8}.serie-tab tr.atual th a{font-weight:800}
 .tabela-rolar{overflow-x:auto}
+/* 10/12/2026: painel do assunto — números em destaque, faixa de terceiros forte, áreas em cards de mesma altura */
+.tema-dest{background:var(--cor);color:#fff;border-radius:18px;padding:20px 22px}.tema-dest h2{color:#fff}
+.tema-dest dl.kpis>div{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-top:4px solid var(--destaque,#fff)}
+.tema-dest dl.kpis dt a,.tema-dest dl.kpis dt a:link,.tema-dest dl.kpis dt a:visited{color:#fff;font-weight:700}.tema-dest dl.kpis dd.v{color:#fff}.tema-dest dl.kpis dd.d{color:rgba(255,255,255,.85)}
+.tema-terceiro .banner-terceiro{border:0;background:var(--fd2);box-shadow:inset 6px 0 0 var(--cor),0 2px 10px rgba(16,24,40,.08);font-weight:600}
+.tema-terceiro .banner-terceiro:hover{background:#fff;box-shadow:inset 6px 0 0 var(--cor),0 8px 22px rgba(16,24,40,.16)}
+.tema-lista{grid-auto-rows:1fr;align-items:stretch}
+.tema-card{display:flex;flex-direction:column;background:#fff;border:1px solid var(--bd);border-top:4px solid var(--cor);border-radius:14px;padding:16px 18px;box-shadow:0 2px 8px rgba(16,24,40,.06)}
+.tema-card-c{flex:1}.tema-card h3{margin:0 0 6px}.tema-card p{margin:0 0 8px}.tema-card-n strong{font-size:1.25em;font-variant-numeric:tabular-nums}
+.tema-card-b{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0!important;padding-top:12px;border-top:1px solid var(--bd)}
+.tema-card-b .btn{min-height:38px;padding:6px 14px}

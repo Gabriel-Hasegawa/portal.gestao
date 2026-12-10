@@ -463,8 +463,8 @@ def tema(request: Request, slug: str):
         itens.append(c)
     if not itens:
         raise HTTPException(404, 'Assunto sem áreas neste portal.')
-    # 10/12/2026: série histórica — um exercício por linha (até 8, até o corrente), total ou quantidade de cada base
-    anos_s = sorted([a for a in anos if a <= hoje_a][:8])
+    # 10/12/2026: série histórica — um exercício por linha (até 5, até o corrente), total ou quantidade de cada base
+    anos_s = sorted([a for a in anos if a <= hoje_a][:5])  # 10/12/2026: últimos 5 exercícios
     cols = []
     for c in itens:
         if not c.get('base'):
