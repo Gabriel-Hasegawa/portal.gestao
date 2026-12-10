@@ -40,10 +40,10 @@ pub = TestClient(app, base_url='http://cmbora.localhost')
 try:
     t = pub.get('/legislacao').text
     checa('<strong>120</strong> ato(s)' in t or re.search(r'<strong>1[2-9]\d</strong> ato', t), 'conta todos os atos')
-    checa('Página 1 de' in t and t.count('da Prefeitura</small>') == 50, 'mostra 50 por página')
+    checa('Página 1 de' in t and t.count('Portal Prefeitura</td>') == 50, 'mostra 50 por página')
     checa('name="origem"' in t and 'name="ordem"' in t and 'acentos não importam' in t, 'filtros de origem e ordem, e dica da busca')
     t3 = pub.get('/legislacao?origem=prefeitura&pagina=3').text
-    checa('Página 3 de 3' in t3 and t3.count('da Prefeitura</small>') == 20, 'terceira página com os 20 restantes')
+    checa('Página 3 de 3' in t3 and t3.count('Portal Prefeitura</td>') == 20, 'terceira página com os 20 restantes')
     tb = pub.get('/legislacao?q=saude').text
     checa('<strong>12</strong> ato(s)' in tb and 'convênio' not in tb.split('<tbody>')[-1], 'busca sem acento acha só os de saúde')
     tm = pub.get('/legislacao?q=saude+municipal+exemplo+30').text
@@ -51,7 +51,7 @@ try:
     tn = pub.get('/legislacao?q=510/2015').text
     checa('nº 510/2015' in tn and '<strong>1</strong> ato(s)' in tn, 'busca por número/ano')
     tc = pub.get('/legislacao?origem=camara').text
-    checa('da Prefeitura</small>' not in tc, 'origem: só da Câmara')
+    checa('Portal Prefeitura</td>' not in tc, 'origem: só da Câmara')
     ta = pub.get('/legislacao?ano=2016').text
     checa(re.search(r'<option\s*>2024</option>', ta) and re.search(r'<option\s*selected\s*>2016</option>', ta), 'lista de anos continua completa com um ano escolhido')
     to = pub.get('/legislacao?origem=prefeitura&ordem=antigos').text
