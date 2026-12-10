@@ -162,7 +162,7 @@ async def avaliar(request: Request):
     pagina = (f.get('pagina') or '/')[:200]
     js = 'application/json' in request.headers.get('accept', '')
     def resp(msg, ok, gravar=False, cod=200):
-        r = JSONResponse({'ok': ok, 'msg': msg}, status_code=cod) if js else ir(pagina + '#avaliar', '', request)
+        r = JSONResponse({'ok': ok, 'msg': msg}, status_code=cod) if js else ir(('/avaliacao' if f.get('voltar') == '/avaliacao' else pagina) + '#avaliar', '', request)
         if not js:
             request.session['msg_aval'] = msg
         if gravar:
@@ -187,4 +187,21 @@ async def avaliar(request: Request):
     db.exe(b, 'INSERT INTO avaliacoes (pagina, util, nota, comentario, ip_hash) VALUES (%s,%s,%s,%s,%s)', (pagina, util, nota, coment, h))
     prox = AV.proxima(b, AV.config.hoje()).strftime('%d/%m/%Y')
     extra = ' A nota e o comentário aparecem nesta página depois de aprovados pela equipe.' if (nota is not None or coment) else ''
-    return resp(f'Obrigado! Sua avaliação desta página foi registrada.{extra} Você poderá avaliar esta página de novo a partir de {prox}.', True, gravar=True)
+    oque = 'do portal' if pagina == AV.GERAL else 'desta área' if f.get('voltar') == '/avaliacao' and pagina in dict(AV.areas(ctx['orgao'], ctx['mods'])) else 'desta página'
+    extra = extra.replace('aparecem nesta página', 'aparecem no portal') if f.get('voltar') == '/avaliacao' else extra
+    return resp(f'Obrigado! Sua avaliação {oque} foi registrada.{extra} Você poderá avaliar {oque.replace("do ", "o ").replace("desta ", "esta ")} de novo a partir de {prox}.', True, gravar=True)
+
+@r.get('/avaliacao')
+def avaliacao_tela(request: Request, pagina: str = '', util: str = ''):
+    """Avaliação do portal (10/12/2026): o cidadão escolhe o que avaliar e vê os resultados de todas as pesquisas de satisfação."""
+    from . import avaliacao as AV, sistemas as SIS
+    ctx = ctx_orgao(request); o = ctx['orgao']
+    ars = AV.areas(o, ctx['mods'])
+    pagina = pagina[:200] if pagina.startswith('/') and not pagina.startswith('//') and '\\' not in pagina and pagina != '/avaliacao' else ''
+    if pagina and pagina not in dict(ars):
+        ars = ars + [(pagina, f'A página de onde você veio ({pagina})')]
+    escolhida = pagina or AV.GERAL
+    ja = {k: AV.avaliada_em(request, o['banco'], k) for k, _ in ars}
+    ext = SIS.conf(o['banco'])
+    return templates.TemplateResponse(request, 'portal/avaliacao.html', dict(ctx, ars=ars, escolhida=escolhida, util=util if util in ('sim', 'nao') else '',
+        ja=ja, res=AV.resultados(o, ctx['mods']), ext_aval={k: ext[k] for k in ('esic', 'ouvidoria') if k in ext}))

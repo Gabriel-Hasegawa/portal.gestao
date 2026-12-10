@@ -1,0 +1,34 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}Avaliação do portal e dos serviços — {{ ident.nome }}{% endblock %}
+{% block conteudo %}{% set m_aval = request.session.pop('msg_aval', '') %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><span aria-current="page">Avaliação do portal</span></nav>
+<h1>Avaliação do portal e dos serviços</h1>
+<p class="intro">Diga o que achou do portal ou de uma parte dele e veja o resultado de todas as pesquisas de satisfação: páginas do portal, Carta de Serviços, Ouvidoria e e-SIC. Nenhum dado pessoal é pedido.</p>
+<section class="cx aval-cx" id="avaliar" aria-labelledby="h-av"><h2 id="h-av">Avaliar</h2>
+{% if m_aval %}<p class="msg" role="status">{{ m_aval }}</p>{% endif %}
+<form class="aval-portal" method="post" action="/avaliar"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><input type="hidden" name="voltar" value="/avaliacao">
+<label for="av-area"><strong>O que você quer avaliar?</strong></label>
+<select id="av-area" name="pagina">{% for k, nome in ars %}<option value="{{ k }}" {{ 'selected' if k == escolhida }}>{{ nome }}{% if ja[k] %} — já avaliado em {{ ja[k].strftime('%d/%m/%Y') }}{% endif %}</option>{% endfor %}</select>
+<fieldset class="aval-sn-f"><legend>As informações foram úteis?</legend><label><input type="radio" name="util" value="sim" {{ 'checked' if util == 'sim' }}> Sim</label><label><input type="radio" name="util" value="nao" {{ 'checked' if util == 'nao' }}> Não</label></fieldset>
+<fieldset class="aval-notas"><legend>Sua nota (opcional)</legend><div class="notas-op">{% for n in range(6) %}<label for="av-n{{ n }}"><input type="radio" id="av-n{{ n }}" name="nota" value="{{ n }}"> {{ n }}</label>{% endfor %}</div><small>0 = muito ruim · 5 = excelente</small></fieldset>
+<label for="av-c">Comentário (opcional, sem dados pessoais)</label><textarea id="av-c" name="comentario" rows="3" maxlength="600"></textarea>
+<p class="legal">Cada parte do portal pode ser avaliada uma vez a cada período pelo mesmo navegador. A nota e o comentário só são publicados depois de aprovados pela equipe.</p>
+<label class="sr">Não preencha<input name="site" tabindex="-1" autocomplete="off"></label>
+<button class="btn">Enviar avaliação</button></form>
+{% if ext_aval %}<div class="aval-ext">{% for k, x in ext_aval.items() %}<p><strong>{{ x.nome }}</strong> é atendido no sistema {{ x.empresa or 'da empresa contratada' }}: avalie o atendimento lá. <a class="btn sec" href="{{ x.aval or x.url }}"{% if x.nova_aba %} target="_blank" rel="noopener"{% endif %}>Avaliar no sistema {{ x.nome }} <span aria-hidden="true">↗</span></a></p>{% endfor %}</div>{% endif %}
+</section>
+
+<section aria-labelledby="h-res"><h2 id="h-res">Resultados dos últimos {{ res.meses }} meses</h2>
+{% set t = res.total %}
+<ul class="aval-cards">
+<li class="aval-card"><h3>Páginas do portal</h3>{% if t.n %}<p class="aval-num">{{ t.n }}</p><p>avaliação(ões){% if t.pct is not none %} · <strong>{{ t.pct }}%</strong> acharam úteis{% endif %}{% if t.media is not none %} · nota média <strong>{{ t.media|string|replace('.', ',') }}</strong> de 5{% endif %}</p>{% else %}<p>Nenhuma avaliação no período.</p>{% endif %}</li>
+{% set sv = res.servicos %}<li class="aval-card"><h3>Carta de Serviços</h3>{% if sv and sv.n %}<p class="aval-num">{{ sv.n }}</p><p>avaliação(ões) dos serviços · nota média <strong>{{ sv.media|string|replace('.', ',') }}</strong> de 5{% if sv.resp %} · {{ (100 * sv.sim / sv.resp)|round|int }}% conseguiram o que queriam{% endif %}</p>{% else %}<p>Nenhuma avaliação no período.</p>{% endif %}<p class="aval-lk"><a href="/servicos">Avaliar um serviço</a></p></li>
+{% for k, nome, rel in (('ouvidoria', 'Ouvidoria', '/ouvidoria/relatorio'), ('esic', 'e-SIC', '/e-sic/estatisticas')) %}{% set a = res.atend[k] %}
+<li class="aval-card"><h3>{{ nome }}</h3>{% if a and a.n %}<p class="aval-num">{{ a.n }}</p><p>atendimento(s) avaliado(s) · nota média <strong>{{ a.media|string|replace('.', ',') }}</strong> de 5{% if a.resp %} · {{ (100 * a.sim / a.resp)|round|int }}% disseram que a resposta resolveu{% endif %}</p>{% elif ext_aval[k] %}<p>Atendido em sistema de terceiros: os resultados ficam lá.</p>{% else %}<p>Nenhum atendimento avaliado no período.</p>{% endif %}
+<p class="aval-lk">{% if ext_aval[k] %}<a href="{{ ext_aval[k].aval or ext_aval[k].url }}"{% if ext_aval[k].nova_aba %} target="_blank" rel="noopener"{% endif %}>Avaliar no sistema externo ↗</a>{% else %}<a href="{{ rel }}">Ver o relatório</a>{% endif %}</p></li>{% endfor %}
+</ul>
+{% if res.areas %}<div class="tabela-rolar"><table class="tabela"><caption>Avaliações das páginas do portal, por área</caption><thead><tr><th scope="col">Área</th><th scope="col" class="num">Avaliações</th><th scope="col" class="num">Acharam úteis</th><th scope="col" class="num">Nota média</th></tr></thead>
+<tbody>{% for a in res.areas %}<tr><th scope="row">{% if a.area and a.area != '/*' %}<a href="{{ a.area }}">{{ a.nome }}</a>{% else %}{{ a.nome }}{% endif %}</th><td class="num">{{ a.n }}</td><td class="num">{{ (a.pct|string ~ '%') if a.pct is not none else '—' }}</td><td class="num">{{ a.media|string|replace('.', ',') if a.media is not none else '—' }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+</section>
+<p class="legal">Base legal: Lei nº 13.460/2017, arts. 23 e 24 (avaliação continuada dos serviços) e Lei nº 14.129/2021. Os resultados são calculados na hora, sem dado pessoal.</p>
+{% endblock %}

@@ -76,7 +76,7 @@ def secoes(ctx):
         ('Informações classificadas', '/e-sic/informacoes-classificadas'),
         ('Ouvidoria', '/ouvidoria'), ('Relatório da Ouvidoria', '/ouvidoria/relatorio'))
     sec('Sobre o portal',
-        ('Acessibilidade', '/acessibilidade'), ('Política de privacidade', '/privacidade'),
+        ('Acessibilidade', '/acessibilidade'), ('Avaliação do portal', '/avaliacao'), ('Política de privacidade', '/privacidade'),
         ('Encarregado de dados (LGPD)', '/privacidade#encarregado'), ('Links úteis', '/links-uteis'))
 
     # menu do cabeçalho: o que o órgão acrescentou no painel e ainda não está acima

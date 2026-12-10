@@ -113,7 +113,7 @@ ONDE = {
     '15.3': _l(('/admin/carta', 'Carta de Serviços'), nota='Informe o link do atendimento digital em cada serviço.'),
     '15.4': _p('Vem pronto: dados abertos em CSV e JSON, com API.'),
     '15.5': _l(('/admin/lgpd', 'LGPD e governo digital'), LEG, nota='Vincule o ato da Legislação do portal que regulamenta a Lei 14.129/2021 (cadastre-o antes, se ainda não estiver lá).'),
-    '15.6': _l(('/admin/ouvidoria', 'Ouvidoria'), nota='A Ouvidoria publica as avaliações dos atendimentos.'),
+    '15.6': _l(('/avaliacao', 'Página Avaliação do portal (pública)'), ('/admin/sistemas-terceiros', 'Sistemas de terceiros'), nota='A página pública /avaliacao reúne a avaliação das páginas, da Carta de Serviços, da Ouvidoria e do e-SIC; para sistemas de terceiros, cadastre o endereço da avaliação deles.'),
     '16.1': _l(('/admin/renuncias', 'Renúncia de receitas → Desonerações'), nota='Cada benefício com a lei que o autoriza (busca na Legislação). Ano sem renúncia: declaração de inexistência.'),
     '16.2': _l(('/admin/renuncias', 'Renúncia de receitas → Desonerações'), nota='Valores previsto e realizado de cada benefício; o portal soma por tributo e espécie. Confira a lista todo mês.'),
     '16.3': _l(('/admin/renuncias', 'Renúncia de receitas → Desonerações'), nota='Beneficiários de cada desoneração (CPF aparece mascarado).'),

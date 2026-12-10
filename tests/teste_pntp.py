@@ -141,9 +141,9 @@ post(adm, '/admin/usuarios', {'acao': 'novo', 'nome': 'Controle Interno Teste', 
 ed, ci = cli(), cli()
 entrar(ed, 'edp@teste.localhost', 'provisoria123', 'senhaforte123'); entrar(ci, 'ci@teste.localhost', 'provisoria123', 'senhaforte123')
 checa(ed.get('/admin/pntp').status_code == 403 and 'href="/admin/pntp"' not in ed.get('/admin/').text, 'editor: sem acesso e sem item no menu')
-r = post(ci, '/admin/pntp', {'criterio': '15.6', 'acao': 'marcar', 'link': '', 'obs': 'TESTE: sem pesquisa de satisfação'})
-m = db.um(PM, "SELECT * FROM pntp_marcacoes WHERE criterio='15.6'")
-checa(m and m['itens'] == {'disponibilidade': False} and m['por'] == 'Controle Interno Teste', 'controle interno marca “não atende” sem link')
+r = post(ci, '/admin/pntp', {'criterio': '9.3', 'acao': 'marcar', 'link': '', 'obs': 'TESTE: sem pesquisa de satisfação'})
+m = db.um(PM, "SELECT * FROM pntp_marcacoes WHERE criterio='9.3'")
+checa(m and m['itens'].get('disponibilidade') is False and not any(m['itens'].values()) and m['por'] == 'Controle Interno Teste', 'controle interno marca “não atende” sem link')
 
 # 6) Câmara: mesma tela, 83 critérios, dimensão 20 da autoavaliação legislativa
 cm = cli('cmbora.localhost'); entrar(cm, 'admin@cmbora.localhost', 'admin123', 'senhaforte123')

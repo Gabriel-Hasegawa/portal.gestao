@@ -214,7 +214,7 @@ post('/admin/participacao', {'acao': 'deferir', 'id': tr}, txt='deferida', nome=
 for texto in ('Sou a favor, me liguem no (18) 99999-1234', 'Isso é coisa de idiota', 'Apoio o projeto porque melhora o atendimento.'):
     t_ = tok(cm, f"/proposicoes/{rq['id']}")
     cm.post(f"/proposicoes/{rq['id']}/opiniao", data={'csrf': t_, 'posicao': 'favor', 'texto': texto})
-t_ = tok(cm, f"/proposicoes/{pl2['id']}")
+t_ = tok(cm, '/avaliacao')  # 10/12/2026: formulário com csrf fica na página de avaliação
 ok(cm.post(f"/proposicoes/{pl2['id']}/opiniao", data={'csrf': t_, 'posicao': 'favor', 'texto': 'Opinião sobre projeto já votado.'}, follow_redirects=True), txt='não recebe mais opiniões', nome='opinião em proposição encerrada')
 ops = {o['texto']: o['id'] for o in db.todos(CM, 'SELECT * FROM opinioes')}
 r = post('/admin/participacao', {'acao': 'publicar', 'id': ops['Sou a favor, me liguem no (18) 99999-1234']}, nome='publicar com dado pessoal')
@@ -223,9 +223,9 @@ post('/admin/participacao', {'acao': 'rejeitar', 'id': ops['Isso é coisa de idi
 post('/admin/participacao', {'acao': 'publicar', 'id': ops['Apoio o projeto porque melhora o atendimento.']}, txt='publicada', nome='publicar')
 r = ok(cm.get(f"/proposicoes/{rq['id']}"), txt='Apoio o projeto porque', nome='opinião publicada', sem='99999-1234')
 if 'idiota' in r.text: falha('ofensa publicada')
-t_ = tok(cm, '/sessoes')
+t_ = tok(cm, '/avaliacao')
 ok(cm.post('/avaliar', data={'csrf': t_, 'pagina': '/sessoes', 'util': 'sim', 'comentario': 'meu email é fulano@exemplo.com'}, follow_redirects=True), txt='Obrigado', nome='avaliar')
-ok(cm.post('/avaliar', data={'csrf': tok(cm, '/'), 'pagina': '//malicioso.example', 'util': 'sim'}, follow_redirects=False), 303, nome='avaliar sem redirecionamento externo')
+ok(cm.post('/avaliar', data={'csrf': tok(cm, '/avaliacao'), 'pagina': '//malicioso.example', 'util': 'sim'}, follow_redirects=False), 303, nome='avaliar sem redirecionamento externo')
 if db.um(CM, "SELECT 1 FROM avaliacoes WHERE comentario LIKE '%%fulano@%%'"): falha('e-mail gravado no comentário da avaliação')
 ok(cm.get('/admin/participacao'), txt='/sessoes', nome='avaliação por página')
 

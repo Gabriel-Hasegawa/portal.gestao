@@ -1256,3 +1256,12 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .tema-card-b .btn:first-child{flex:2 1 auto;background:var(--destaque);color:var(--tx);border-color:var(--destaque)}
 .tema-card-b .btn:hover,.tema-card-b .btn:focus-visible{background:#fff;color:var(--tx);border-color:#fff}
 @media (prefers-reduced-motion:reduce){.tema-card,.tema-card:hover{transition:none;transform:none}}
+/* 10/12/2026: página de avaliação do portal */
+.aval-ir{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}.aval-ir .aval-outra{margin-left:auto}
+.aval-portal{display:grid;gap:10px;max-width:none}.aval-portal select,.aval-portal textarea{font:inherit;padding:8px 10px;border:1px solid #6B7684;border-radius:8px;background:#fff}
+.aval-sn-f,.aval-portal .aval-notas{border:1px solid var(--bd);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 18px}.aval-sn-f label,.aval-portal .notas-op label{display:inline-flex;align-items:center;gap:6px}
+.aval-portal .btn{justify-self:start}.aval-ext{margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)}.aval-ext p{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.aval-cards{list-style:none;margin:0 0 18px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));grid-auto-rows:1fr;gap:14px}
+.aval-card{display:flex;flex-direction:column;background:#fff;border:1px solid var(--bd);border-top:4px solid var(--cor);border-radius:14px;padding:16px 18px}
+.aval-card h3{margin:0 0 6px}.aval-card p{margin:0 0 6px}.aval-num{font-size:2rem;font-weight:800;line-height:1.1;color:var(--cor)}.aval-lk{margin-top:auto!important;padding-top:8px}
+.aval-cx{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:18px 20px;margin:0 0 22px}.aval-cx h2{margin-top:0}

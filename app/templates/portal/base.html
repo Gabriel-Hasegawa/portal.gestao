@@ -62,22 +62,18 @@
 <main id="conteudo" tabindex="-1" class="{% block classe_main %}{% endblock %}">
 {% set m = pega_msg(request) %}{% if m %}<p class="msg" role="status">{{ m }}</p>{% endif %}
 {% block conteudo %}{% endblock %}
-{% set m_aval = request.session.pop('msg_aval', '') %}{% set ja_aval = avaliada_em(request, orgao.banco, atual) %}<div class="avaliar" id="avaliar"><p class="aval-msg" role="status" aria-live="polite"{% if not m_aval and not ja_aval %} hidden{% endif %}>{% if m_aval %}{{ m_aval }}{% elif ja_aval %}Você já avaliou esta página em {{ ja_aval.strftime('%d/%m/%Y') }}. Obrigado!{% endif %}</p>{% if not ja_aval and not m_aval %}<form class="aval-form" method="post" action="/avaliar" aria-labelledby="h-aval"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><input type="hidden" name="pagina" value="{{ atual }}">
+{% if atual != '/avaliacao' %}{% set m_aval = request.session.pop('msg_aval', '') %}{% set ja_aval = avaliada_em(request, orgao.banco, atual) %}<div class="avaliar" id="avaliar"><p class="aval-msg" role="status" aria-live="polite"{% if not m_aval and not ja_aval %} hidden{% endif %}>{% if m_aval %}{{ m_aval }}{% elif ja_aval %}Você já avaliou esta página em {{ ja_aval.strftime('%d/%m/%Y') }}. Obrigado!{% endif %}</p>{% if not ja_aval and not m_aval %}<form class="aval-ir" method="get" action="/avaliacao" aria-labelledby="h-aval"><input type="hidden" name="pagina" value="{{ atual }}">
 <span id="h-aval"><strong>Avalie esta página:</strong> as informações foram úteis?</span><span class="aval-sn"><button class="btn sec" name="util" value="sim">Sim</button><button class="btn sec" name="util" value="nao">Não</button></span>
-<details class="aval-mais"><summary>Dar uma nota de 0 a 5 e comentar (opcional)</summary>
-<fieldset class="aval-notas"><legend>Sua nota para esta página</legend><div class="notas-op">{% for n in range(6) %}<label for="aval-n{{ n }}"><input type="radio" id="aval-n{{ n }}" name="nota" value="{{ n }}"> {{ n }}</label>{% endfor %}</div><small>0 = muito ruim · 5 = excelente</small></fieldset>
-<label for="aval-c">Comentário (opcional, sem dados pessoais)</label><textarea id="aval-c" name="comentario" rows="3" maxlength="600"></textarea>
-<p class="aval-nota-leg">A nota e o comentário só aparecem nesta página depois de aprovados pela equipe do portal.</p>
-<button class="btn" name="util" value="">Enviar avaliação</button></details><label class="sr">Não preencha<input name="site" tabindex="-1" autocomplete="off"></label></form>{% endif %}
+<a class="aval-outra" href="/avaliacao">Avaliar outra parte do portal e ver os resultados</a></form>{% endif %}
 {% set pub_av = aval_publicadas(orgao.banco, atual) %}{% if pub_av %}<section class="aval-pub" aria-labelledby="h-aval-pub"><h2 id="h-aval-pub">Avaliações desta página</h2>
 {% if pub_av.n %}<p class="aval-media"><strong>{{ ('%.1f'|format(pub_av.media)).replace('.', ',') }}</strong> de 5 <span>({{ pub_av.n }} {{ 'nota' if pub_av.n == 1 else 'notas' }} publicada{{ '' if pub_av.n == 1 else 's' }})</span></p>{% endif %}
-<ul>{% for c in pub_av.itens %}{% if c.comentario %}<li>{% if c.nota is not none %}<span class="chip">Nota {{ c.nota }}</span> {% endif %}<span class="aval-txt">{{ c.comentario }}</span> <small>{{ c.criado_em|br }}</small></li>{% endif %}{% endfor %}</ul></section>{% endif %}</div>
+<ul>{% for c in pub_av.itens %}{% if c.comentario %}<li>{% if c.nota is not none %}<span class="chip">Nota {{ c.nota }}</span> {% endif %}<span class="aval-txt">{{ c.comentario }}</span> <small>{{ c.criado_em|br }}</small></li>{% endif %}{% endfor %}</ul></section>{% endif %}</div>{% endif %}
 </main>
 
 <footer class="rodape" id="rodape" tabindex="-1"{% if rod_style %} style="{{ rod_style }}"{% endif %}>
 <div class="f1"><div class="int">
 <div class="f-id">{% if ident.brasao and ident.brasao.url %}<span class="f-bras"><img src="{{ ident.brasao.url }}" alt="" width="46" height="40"></span>{% endif %}<span><strong>{{ ident.nome or orgao.nome }}</strong><span>{{ ident.subtitulo or orgao.municipio }} · Portal oficial e da transparência</span></span></div>
-<div class="f-bot"><a class="f-radar" href="https://radardatransparencia.atricon.org.br/">{{ icone('radar', 18) }}Radar da Transparência Pública</a><a class="f-aval" href="#avaliar">{{ icone('estrela', 18) }}Avalie este portal</a></div>
+<div class="f-bot"><a class="f-radar" href="https://radardatransparencia.atricon.org.br/">{{ icone('radar', 18) }}Radar da Transparência Pública</a><a class="f-aval" href="/avaliacao">{{ icone('estrela', 18) }}Avalie este portal</a></div>
 </div></div>
 {% set fr = ident.rodape or {} %}<div class="f2-faixa{{ ' com-masc-cel' if masc_rodape and rod.mascote_celular }}" style="--rodape-camada:{{ (rod.camada / 100) if fr.url else 1 }};--masc-alt:{{ rod.mascote_altura }}px;--masc-op:{{ rod.mascote_opacidade / 100 }}">
 {% if fr.url %}<img class="f2-fundo" src="{{ fr.url }}"{% if fr.url_960 and fr.url_960 != fr.url %} srcset="{{ fr.url_960 }} 960w, {{ fr.url }} 1920w" sizes="100vw"{% endif %} alt="{{ '' if fr.decorativa or not fr.alt else fr.alt }}"{% if fr.decorativa or not fr.alt %} aria-hidden="true"{% endif %} loading="lazy" decoding="async" style="object-position:{{ fr.foco_x|default(50) }}% {{ fr.foco_y|default(50) }}%">{% endif %}<div class="f2-camada" aria-hidden="true"></div>

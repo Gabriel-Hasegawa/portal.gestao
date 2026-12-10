@@ -256,7 +256,7 @@ def medir(orgao, hoje, rotas=()):
     _gn, _gu, _ga = _GD.norma(b)
     R['15.5'] = (sim(f"Norma que regulamenta a Lei 14.129/2021 publicada: {_gn}" + (' (na Política de privacidade, na Carta de Serviços e na Legislação do portal).' if _ga else '.'), _gu or '/servicos#governo-digital') if _gn and _gu else
                  nao('Norma local que regulamenta a Lei 14.129/2021 (Governo Digital) não vinculada (Painel → Administração → LGPD e governo digital).', '/admin/lgpd#governo_digital'))
-    R['15.6'] = dica('A Ouvidoria publica o resultado das avaliações dos atendimentos em /ouvidoria/relatorio; confira se basta como pesquisa de satisfação do órgão.')
+    R['15.6'] = sim('Pesquisa de satisfação contínua com resultados publicados em /avaliacao: páginas do portal, Carta de Serviços, Ouvidoria e e-SIC.', '/avaliacao')  # 10/12/2026
 
     if exe:  # 09/12/2026: renúncia de receitas cadastrada em Painel → Renúncia de receitas (PNTP 16.1 a 16.4)
         from . import renuncias as RN

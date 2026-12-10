@@ -28,7 +28,7 @@ pm = cli('pmbora.localhost')
 
 # ---------- 2) avaliação ----------
 pub = cli('pmbora.localhost', '198.51.100.7')
-r = pub.get('/transparencia'); t = re.search(r'name="csrf" value="([^"]+)"', r.text).group(1)
+r = pub.get('/avaliacao'); t = re.search(r'name="csrf" value="([^"]+)"', r.text).group(1)
 r = pub.post('/avaliar', data={'csrf': t, 'pagina': '/transparencia', 'util': 'sim'}, headers={'Accept': 'application/json'})
 checa(r.status_code == 200 and r.json()['ok'] and 'aval=' in r.headers.get('set-cookie', ''), f'avaliação por JS grava e devolve o cookie: {r.status_code} {r.text[:120]}')
 checa('Obrigado' in r.json().get('msg', '') and 'a partir de' in r.json().get('msg', ''), 'mensagem de agradecimento com a data da próxima avaliação')
@@ -43,10 +43,10 @@ checa('Obrigado! Sua avaliação' in blk, 'sem JS a mensagem aparece no bloco da
 checa(db.um(PM, "SELECT ip_hash FROM avaliacoes ORDER BY id DESC LIMIT 1")['ip_hash'] not in ('', '198.51.100.7') and '198.51.100.7' not in json.dumps(db.todos(PM, 'SELECT ip_hash FROM avaliacoes')), 'IP guardado só como hash')
 # limite: 5 por hora por conexão (outros navegadores, mesmo IP)
 for k in range(5):
-    c = cli('pmbora.localhost', '192.0.2.50'); h = c.get('/'); tt = re.search(r'name="csrf" value="([^"]+)"', h.text).group(1)
+    c = cli('pmbora.localhost', '192.0.2.50'); h = c.get('/avaliacao'); tt = re.search(r'name="csrf" value="([^"]+)"', h.text).group(1)
     r = c.post('/avaliar', data={'csrf': tt, 'pagina': f'/pagina-{k}', 'util': 'sim'}, headers={'Accept': 'application/json'})
 checa(r.status_code == 200, 'até 5 avaliações por hora passam')
-c = cli('pmbora.localhost', '192.0.2.50'); h = c.get('/'); tt = re.search(r'name="csrf" value="([^"]+)"', h.text).group(1)
+c = cli('pmbora.localhost', '192.0.2.50'); h = c.get('/avaliacao'); tt = re.search(r'name="csrf" value="([^"]+)"', h.text).group(1)
 r = c.post('/avaliar', data={'csrf': tt, 'pagina': '/pagina-6', 'util': 'sim'}, headers={'Accept': 'application/json'})
 checa(r.status_code == 429 and 'Muitas avaliações' in r.json()['msg'], f'6ª avaliação na hora pela mesma conexão é recusada: {r.status_code}')
 ok(pm.get('/privacidade'), txt='“aval”', nome='privacidade descreve o cookie da avaliação')
@@ -95,7 +95,7 @@ cid = db.um(PM, "SELECT id FROM avaliacoes WHERE comentario='comentário de test
 pm.post('/admin/participacao', data={'csrf': tok(pm, '/admin/participacao?aba=regras'), 'acao': 'coment_remover', 'id': cid})
 checa(db.um(PM, 'SELECT moderacao FROM avaliacoes WHERE id=%s', (cid,))['moderacao'] == 'removido', 'moderação remove o comentário')
 # 2.4) nota de 0 a 5 e comentário (03/12/2026): só aparecem na página depois de publicados
-n9 = cli('pmbora.localhost', '198.51.100.21'); h9 = n9.get('/ouvidoria').text
+n9 = cli('pmbora.localhost', '198.51.100.21'); h9 = n9.get('/ouvidoria').text + n9.get('/avaliacao').text  # 10/12/2026: nota e comentário na página de avaliação
 checa('name="nota" value="0"' in h9 and 'name="nota" value="5"' in h9 and 'class="aval-sn"' in h9, 'formulário com nota de 0 a 5 e Sim/Não fora da regra de container da home')
 t9 = re.search(r'name="csrf" value="([^"]+)"', h9).group(1)
 r = n9.post('/avaliar', data={'csrf': t9, 'pagina': '/ouvidoria', 'util': ''}, headers={'Accept': 'application/json'})
@@ -106,7 +106,7 @@ av = db.um(PM, "SELECT * FROM avaliacoes WHERE pagina='/ouvidoria' ORDER BY id D
 checa(av and av['nota'] == 4 and av['util'] is None and not av['publicado'], f'avaliação gravada sem publicar: {av}')
 m9 = cli('pmbora.localhost', '198.51.100.22')
 checa('Avaliações desta página' not in m9.get('/ouvidoria').text, 'nota não publicada não aparece na página')
-r = m9.get('/dados-abertos'); t9b = re.search(r'name="csrf" value="([^"]+)"', r.text).group(1)
+r = m9.get('/avaliacao'); t9b = re.search(r'name="csrf" value="([^"]+)"', r.text).group(1)
 r = m9.post('/avaliar', data={'csrf': t9b, 'pagina': '/ouvidoria', 'util': 'sim', 'nota': '9'}, headers={'Accept': 'application/json'})
 checa(r.status_code == 200 and db.um(PM, "SELECT nota FROM avaliacoes WHERE pagina='/ouvidoria' ORDER BY id DESC LIMIT 1")['nota'] is None, 'nota fora de 0 a 5 é ignorada')
 r = ok(pm.get('/admin/participacao?aba=comentarios'), txt='EXEMPLO: página clara e objetiva', nome='painel lista nota e comentário')

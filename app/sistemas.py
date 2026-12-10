@@ -55,7 +55,8 @@ def conf(banco):
         if url_valida(x.get('url')):
             out[k] = {'url': x['url'].strip(), 'empresa': (x.get('empresa') or '').strip()[:120], 'nome': nome, 'base': BASE_LEGAL[k],
                       'nova_aba': bool(x.get('nova_aba')),
-                      'pedido_simples': bool(x.get('pedido_simples')), 'pedido_simples_em': x.get('pedido_simples_em') or ''}
+                      'pedido_simples': bool(x.get('pedido_simples')), 'pedido_simples_em': x.get('pedido_simples_em') or '',
+                      'aval': x['aval'].strip() if url_valida(x.get('aval')) else ''}
     return out
 
 
@@ -70,6 +71,12 @@ def salvar(banco, form):
             continue
         if url:
             dados[k] = {'url': url, 'empresa': emp, 'nova_aba': form.get(f'aba_{k}') == 'nova'}
+            av = (form.get(f'aval_{k}') or '').strip()
+            if av and k in ('esic', 'ouvidoria'):  # 10/12/2026: link direto para a avaliação do atendimento no sistema externo
+                if not url_valida(av):
+                    erros.append(f'{nome}: endereço da avaliação inválido (use o endereço completo, começando por https://)')
+                    continue
+                dados[k]['aval'] = av
             if k == 'esic' and form.get('simples_esic') == '1':  # 09/12/2026: PNTP 12.4 conferido pelo órgão no sistema externo
                 from datetime import date
                 ant = (db.cfg(banco, CHAVE, {}) or {}).get('esic') or {}
