@@ -1235,14 +1235,24 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .serie-v{display:block;font-weight:600;font-variant-numeric:tabular-nums}.serie-barra{display:block;height:6px;border-radius:3px;background:#E6EAEE;margin:4px 0 2px;overflow:hidden}.serie-barra i{display:block;height:100%;background:var(--cor,#0B5563)}
 .serie-tab tr.atual{background:#F2F7F8}.serie-tab tr.atual th a{font-weight:800}
 .tabela-rolar{overflow-x:auto}
-/* 10/12/2026: painel do assunto — números em destaque, faixa de terceiros forte, áreas em cards de mesma altura */
-.tema-dest{background:var(--cor);color:#fff;border-radius:18px;padding:20px 22px}.tema-dest h2{color:#fff}
-.tema-dest dl.kpis>div{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-top:4px solid var(--destaque,#fff)}
-.tema-dest dl.kpis dt a,.tema-dest dl.kpis dt a:link,.tema-dest dl.kpis dt a:visited{color:#fff;font-weight:700}.tema-dest dl.kpis dd.v{color:#fff}.tema-dest dl.kpis dd.d{color:rgba(255,255,255,.85)}
-.tema-terceiro .banner-terceiro{border:0;background:var(--fd2);box-shadow:inset 6px 0 0 var(--cor),0 2px 10px rgba(16,24,40,.08);font-weight:600}
-.tema-terceiro .banner-terceiro:hover{background:#fff;box-shadow:inset 6px 0 0 var(--cor),0 8px 22px rgba(16,24,40,.16)}
-.tema-lista{grid-auto-rows:1fr;align-items:stretch}
-.tema-card{display:flex;flex-direction:column;background:#fff;border:1px solid var(--bd);border-top:4px solid var(--cor);border-radius:14px;padding:16px 18px;box-shadow:0 2px 8px rgba(16,24,40,.06)}
-.tema-card-c{flex:1}.tema-card h3{margin:0 0 6px}.tema-card p{margin:0 0 8px}.tema-card-n strong{font-size:1.25em;font-variant-numeric:tabular-nums}
-.tema-card-b{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0!important;padding-top:12px;border-top:1px solid var(--bd)}
-.tema-card-b .btn{min-height:38px;padding:6px 14px}
+/* 10/12/2026: painel do assunto — faixa do sistema de terceiros na cor do órgão, áreas em cards com o fundo do tema
+   (como os cartões da central), mesma altura para todos e botões numa linha só no rodapé */
+.tema-terceiro{margin:8px 0 24px}
+.tema-terceiro .banner-terceiro,.tema-terceiro .banner-terceiro:link,.tema-terceiro .banner-terceiro:visited{border:0;background:var(--cor);color:#fff;box-shadow:0 6px 18px rgba(16,24,40,.18)}
+.tema-terceiro .banner-terceiro:hover,.tema-terceiro .banner-terceiro:focus{background:var(--cor-escura,var(--cor));color:#fff;box-shadow:0 10px 26px rgba(16,24,40,.26)}
+.tema-terceiro .banner-terceiro *{color:#fff}.tema-terceiro .bx-ico{background:rgba(255,255,255,.16)}
+.tema-terceiro .bx-ir{background:var(--destaque);color:var(--tx)!important;border-color:var(--destaque)}.tema-terceiro .bx-ir *{color:var(--tx)}
+.tema-terceiro .chip{background:rgba(255,255,255,.2);color:#fff}
+.tema-lista{grid-auto-rows:1fr;align-items:stretch;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.tema-card{position:relative;display:flex;flex-direction:column;border-radius:18px;padding:20px 20px 16px;overflow:hidden;color:#fff;
+  background:linear-gradient(180deg,rgba(12,20,32,.90) 0%,rgba(12,20,32,.80) 55%,rgba(12,20,32,.62) 100%),var(--fundo) center/cover no-repeat,var(--cor-escura,#0B3A44);
+  box-shadow:0 4px 14px rgba(16,24,40,.10);transition:transform .15s ease,box-shadow .15s ease}
+.tema-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(16,24,40,.22)}
+.tema-card-c{flex:1}.tema-card h3{margin:0 0 8px;font-size:var(--fs-h2-bloco,1.15rem)}
+.tema-card h3 a,.tema-card h3 a:link,.tema-card h3 a:visited{color:#fff;text-decoration:none}.tema-card h3 a:hover{text-decoration:underline}
+.tema-card p{margin:0 0 8px;opacity:.95}.tema-card .legal{color:rgba(255,255,255,.85)}.tema-card-n strong{font-size:1.3em;font-variant-numeric:tabular-nums}
+.tema-card-b{display:flex;flex-wrap:nowrap;gap:8px;margin:14px 0 0!important;padding-top:14px;border-top:1px solid rgba(255,255,255,.25)}
+.tema-card-b .btn{flex:1 1 auto;justify-content:center;white-space:nowrap;min-height:40px;padding:6px 12px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.45)}
+.tema-card-b .btn:first-child{flex:2 1 auto;background:var(--destaque);color:var(--tx);border-color:var(--destaque)}
+.tema-card-b .btn:hover,.tema-card-b .btn:focus-visible{background:#fff;color:var(--tx);border-color:#fff}
+@media (prefers-reduced-motion:reduce){.tema-card,.tema-card:hover{transition:none;transform:none}}

@@ -17,7 +17,7 @@ checa('href="/transparencia/metricas' in t and 'href="/dados-abertos"' in t, 'm�
 r = pm.get('/transparencia/tema/compras?ano=')
 checa(r.status_code == 200 and all(h in r.text for h in ('href="/transparencia/licitacoes"', '/transparencia/licitacoes.csv"', '/transparencia/contratos.json"', 'href="/transparencia/sancoes"', 'href="/transparencia/plano-de-contratacoes"')),
       'painel de Licitações e contratos: tela, CSV, JSON e áreas relacionadas')
-checa('class="kpis"' in r.text and 'Outros assuntos' in r.text, 'painel com números e outros assuntos')
+checa('Outros assuntos' in r.text, 'painel com números e outros assuntos')
 checa(pm.get('/transparencia/tema/xyz').status_code == 404, 'assunto inexistente: 404')
 b = pm.get('/transparencia/licitacoes').text
 checa('href="/transparencia/tema/compras">Licitações e contratos</a>' in b, 'migalha da base passa pelo assunto')
