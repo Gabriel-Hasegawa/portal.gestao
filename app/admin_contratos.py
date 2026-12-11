@@ -65,11 +65,11 @@ async def publicar(request: Request):
     f = await ler_form(request)
     esc = {g: [k for k in L.FONTES if f.get(f'f_{g}_{k}') == '1'] for g in L.GRUPOS}
     if not any(esc.values()):
-        return ir(A, 'Não salvo: escolha ao menos uma fonte para alguma modalidade.', request)
+        return ir('/admin/licitacoes/fontes#contratos', 'Não salvo: escolha ao menos uma fonte para alguma modalidade.', request)
     db.set_cfg(b, L.CHAVE_CONTRATOS, esc)
     txt = '; '.join(f"{L.GRUPOS[g]}: {', '.join(L.FONTES[k] for k in fs) or 'nenhuma'}" for g, fs in esc.items())
     auditar(request, f'Contratos: fontes por modalidade — {txt}'[:500])
-    return ir(A, 'Escolha salva: a página de contratos passa a buscar cada modalidade nas fontes marcadas.', request)
+    return ir('/admin/licitacoes/fontes#contratos', 'Escolha salva: a página de contratos passa a buscar cada modalidade nas fontes marcadas.', request)
 
 @r.post('/licitacoes/contratos/salvar')
 async def salvar(request: Request):

@@ -33,7 +33,8 @@ db.exe(PM, ins, ('fio:2', 'fiorilli', 2026, '000010/26', 'Dispensa', 'Objeto sis
 
 t = pm.get('/admin/licitacoes').text
 checa('Cadastrar licitação' in t and 'href="/admin/licitacoes"' in pm.get('/admin/').text, 'tela e item do menu')
-checa('De onde a página busca' in t and 'name="f_pregao_eletronico_pncp"' in t and 'name="f_dispensa_fiorilli"' in t and 'Sistema terceiro (Fiorilli)' in t, 'quadro de fontes por modalidade')
+t = pm.get('/admin/licitacoes/fontes').text  # 11/12/2026: aba própria
+checa('De onde a página busca as licitações' in t and 'aria-current="page">De onde vêm os dados' in t and 'name="f_pregao_eletronico_pncp"' in t and 'name="f_dispensa_fiorilli"' in t and 'Sistema terceiro (Fiorilli)' in t, 'quadro de fontes por modalidade')
 N = '/admin/licitacoes/nova'
 fim = (agora + timedelta(days=10)).strftime('%Y-%m-%dT%H:%M')
 checa('name="novo_arquivo_1"' in pm.get(N).text and 'Extrato do contrato' in pm.get(N).text, 'formulário com documentos por fase')
@@ -79,7 +80,7 @@ d = anon.get(f'/licitacao/{fio}').text
 checa('Edital e documentos' in d and '2025' in d, 'processo do sistema com link e ano')
 
 # fontes por modalidade: pregão do PNCP e do cadastro; dispensa do sistema; concorrência só do cadastro
-U0 = '/admin/licitacoes'
+U0 = '/admin/licitacoes/fontes'
 r = pm.post('/admin/licitacoes/publicar', data={'csrf': tok(pm, U0), 'f_pregao_eletronico_manual': '1', 'f_pregao_eletronico_pncp': '1', 'f_dispensa_fiorilli': '1', 'f_concorrencia_eletronica_manual': '1'}, follow_redirects=True)
 pub = L.publicadas(PM)
 checa('Escolha salva' in r.text and pub['pregao_eletronico'] == ['manual', 'pncp'] and pub['dispensa'] == ['fiorilli'] and pub['inexigibilidade'] == [], 'escolha por modalidade salva')

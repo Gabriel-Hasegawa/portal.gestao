@@ -1,0 +1,27 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela with context %}{% block h1 %}Licitações e contratos{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ abas_tela('Licitações e contratos', [('/admin/licitacoes', 'Licitações', false), ('/admin/licitacoes/contratos', 'Contratos', false), ('/admin/licitacoes/fontes', 'De onde vêm os dados', true)]) }}
+{# 11/12/2026: a escolha de fontes das licitações e dos contratos numa aba própria #}
+{{ cab('De onde as páginas /transparencia/licitacoes e /transparencia/contratos buscam os registros, por modalidade: cadastro no painel, PNCP ou sistema terceiro.', '', '', [('/transparencia/licitacoes', 'Ver licitações no portal'), ('/transparencia/contratos', 'Ver contratos no portal')]) }}
+<nav class="ancoras" aria-label="Nesta página"><a href="#licitacoes">Licitações</a> · <a href="#contratos">Contratos</a></nav>
+<section class="cx" id="licitacoes"><h2>De onde a página busca as licitações</h2>
+<p>Marque, em cada modalidade, de onde a página busca os processos: cadastro no painel, PNCP ou sistema terceiro. O pregão e a concorrência aparecem separados em eletrônico e presencial, e a dispensa em comum e eletrônica, para cada forma poder vir de uma fonte. Cada quadro informa quantos registros a fonte tem nessa modalidade (e quantos estão em aberto). Para não contar o mesmo processo duas vezes, use uma fonte por modalidade.</p>
+<p class="legal">Padrão: dispensas (inclusive a eletrônica) do PNCP; as demais modalidades do cadastro no painel.{% if not lic.escolhida %} <strong>Ainda não escolhido: a página está usando o padrão.</strong>{% endif %}</p>
+<form method="post" action="/admin/licitacoes/publicar"><input type="hidden" name="csrf" value="{{ C }}">
+<div class="tabela"><table class="lic-fontes"><caption class="sr">Fontes por modalidade</caption><thead><tr><th scope="col">Modalidade</th>{% for k in colunas %}<th scope="col">{{ fontes[k] }}</th>{% endfor %}</tr></thead><tbody>
+{% for g, nome in grupos.items() %}<tr><th scope="row">{{ nome }}</th>{% for k in colunas %}{% set c = lic.cel.get((g, k)) %}
+<td><label class="marca"><input type="checkbox" name="f_{{ g }}_{{ k }}" value="1" {{ 'checked' if k in lic.marcado.get(g, []) }}><span class="sr">{{ nome }}: {{ fontes[k] }}</span> {% if c %}{{ c.n }} registro(s){% if c.abertas %}, {{ c.abertas }} em aberto{% endif %}<br><small>{{ c.valor|moeda if c.valor is not none else '' }}</small>{% else %}<small>nenhum registro</small>{% endif %}</label></td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+<p class="legal">Sistema terceiro: os processos e o prazo de propostas vêm pela API pública do sistema; os documentos dele ficam na consulta de licitações do próprio sistema (cada processo leva o link). PNCP: coletado a cada 6 horas.</p>
+<div class="acoes-form"><button class="btn">Salvar escolha</button></div></form></section>
+<section class="cx" id="contratos"><h2>De onde a página busca os contratos</h2>
+<p>Marque, em cada modalidade, as fontes que a página mostra. Cada quadro informa quantos contratos a fonte tem nessa modalidade (e quantos estão vigentes). Para não contar o mesmo contrato duas vezes, use uma fonte por modalidade.</p>
+<form method="post" action="/admin/licitacoes/contratos/publicar"><input type="hidden" name="csrf" value="{{ C }}">
+<div class="tabela"><table class="lic-fontes"><caption class="sr">Fontes por modalidade</caption><thead><tr><th scope="col">Modalidade</th>{% for k in colunas %}<th scope="col">{{ fontes[k] }}</th>{% endfor %}</tr></thead><tbody>
+{% for g, nome in grupos.items() %}<tr><th scope="row">{{ nome }}</th>{% for k in colunas %}{% set c = ctr.cel.get((g, k)) %}
+<td><label class="marca"><input type="checkbox" name="f_{{ g }}_{{ k }}" value="1" {{ 'checked' if k in ctr.marcado.get(g, []) }}><span class="sr">{{ nome }}: {{ fontes[k] }}</span> {% if c %}{{ c.n }} contrato(s){% if c.abertas %}, {{ c.abertas }} vigente(s){% endif %}<br><small>{{ c.valor|moeda if c.valor is not none else '' }}</small>{% else %}<small>nenhum registro</small>{% endif %}</label></td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+{% if not ctr.pub %}<p class="legal">Ainda não escolhido: a página mostra todas as fontes de todas as modalidades.</p>{% endif %}
+<p class="legal">Contrato sem modalidade informada entra em “Outras ou não informada”. PNCP: coletado a cada 6 horas, com o link de cada contrato no PNCP. Sistema terceiro: vem pela API pública do sistema.</p>
+<div class="acoes-form"><button class="btn">Salvar escolha</button></div></form></section>
+{% endblock %}

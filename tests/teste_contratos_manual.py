@@ -35,7 +35,9 @@ t = pm.get('/admin/licitacoes').text
 checa(f'href="{A}"' in t and 'Licitações e contratos' in t, 'aba Contratos na tela de Licitações')
 checa(pm.get('/admin/licitacoes/5000', follow_redirects=True).status_code == 200, 'rota da licitação continua')
 t = pm.get(A).text
-checa('De onde a página busca os contratos' in t and 'name="f_pregao_eletronico_pncp"' in t and 'name="f_dispensa_fiorilli"' in t and 'aria-current="page">Contratos' in t, 'quadro de fontes por modalidade')
+checa('De onde a página busca' not in t and 'aria-current="page">Contratos' in t, 'lista sem o quadro de fontes')
+t = pm.get('/admin/licitacoes/fontes').text  # 11/12/2026: aba própria
+checa('De onde a página busca os contratos' in t and 'name="f_pregao_eletronico_pncp"' in t and 'name="f_dispensa_fiorilli"' in t and 'id="contratos"' in t, 'quadro de fontes por modalidade')
 checa('1 contrato(s), 1 vigente(s)' in t, 'contagem por fonte e modalidade')
 N = A + '/novo'
 checa('name="novo_arquivo_1"' in pm.get(N).text and 'Termo aditivo' in pm.get(N).text, 'formulário com documentos')

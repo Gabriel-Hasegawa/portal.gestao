@@ -132,17 +132,28 @@ def editar(request: Request, lid: int):
         return ir('/admin/licitacoes', 'Licitação não encontrada (as do PNCP e do sistema de compras não se editam aqui).', request)
     return _tela(request, u, x)
 
+def _quadro(b, chave, tabela):
+    res = L.resumo(b, tabela) if tabela else L.resumo(b)
+    return dict(cel={(x['grupo'], x['fonte']): x for x in res}, marcado=L.publicadas(b, chave), pub=L.publicadas(b, chave), escolhida=L.escolhida(b) if chave == L.CHAVE else True)
+
+@r.get('/licitacoes/fontes')
+def fontes(request: Request):
+    """11/12/2026: aba "De onde vêm os dados" — a escolha de fontes das licitações e dos contratos."""
+    u = exige(request, 'editar'); _so_executivo(request); b = request.state.orgao['banco']
+
+    return T('licitacoes_fontes', request, u, fontes=L.FONTES, colunas=list(L.FONTES), grupos=L.GRUPOS, lic=_quadro(b, L.CHAVE, None), ctr=_quadro(b, L.CHAVE_CONTRATOS, 'contratos'))
+
 @r.post('/licitacoes/publicar')
 async def publicar(request: Request):
     u = exige(request, 'editar'); _so_executivo(request); b = request.state.orgao['banco']
     f = await ler_form(request)
     esc = {g: [k for k in L.FONTES if f.get(f'f_{g}_{k}') == '1'] for g in L.GRUPOS}
     if not any(esc.values()):
-        return ir('/admin/licitacoes', 'Não salvo: escolha ao menos uma fonte para alguma modalidade.', request)
+        return ir('/admin/licitacoes/fontes#licitacoes', 'Não salvo: escolha ao menos uma fonte para alguma modalidade.', request)
     db.set_cfg(b, L.CHAVE, esc)
     txt = '; '.join(f"{L.GRUPOS[g]}: {', '.join(L.FONTES[k] for k in fs) or 'nenhuma'}" for g, fs in esc.items())
     auditar(request, f'Licitações: fontes por modalidade — {txt}'[:500])
-    return ir('/admin/licitacoes', 'Escolha salva: a página de licitações passa a buscar cada modalidade nas fontes marcadas.', request)
+    return ir('/admin/licitacoes/fontes#licitacoes', 'Escolha salva: a página de licitações passa a buscar cada modalidade nas fontes marcadas.', request)
 
 @r.post('/licitacoes/salvar')
 async def salvar(request: Request):

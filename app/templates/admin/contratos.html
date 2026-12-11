@@ -1,17 +1,7 @@
 {% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, vazio, abas_tela with context %}{% block h1 %}Licitações e contratos{% endblock %}
 {% block conteudo %}{% set C = csrf_token(request) %}
-{{ abas_tela('Licitações e contratos', [('/admin/licitacoes', 'Licitações', false), ('/admin/licitacoes/contratos', 'Contratos', true)]) }}
-{{ cab('Contratos da página /transparencia/contratos. Aqui você cadastra os contratos com os documentos (contrato, extrato, aditivos, apostilamentos, rescisão) e escolhe, por modalidade, de onde a página busca os registros. A página abre nos contratos vigentes; os demais o cidadão vê pelo filtro de situação.', '/admin/licitacoes/contratos/novo', 'Cadastrar contrato', [('/transparencia/contratos', 'Ver no portal')]) }}
-<section class="cx" id="publicar"><h2>De onde a página busca os contratos</h2>
-<p>Marque, em cada modalidade, as fontes que a página mostra. Cada quadro informa quantos contratos a fonte tem nessa modalidade (e quantos estão vigentes). Para não contar o mesmo contrato duas vezes, use uma fonte por modalidade.</p>
-<form method="post" action="/admin/licitacoes/contratos/publicar"><input type="hidden" name="csrf" value="{{ C }}">
-<div class="tabela"><table class="lic-fontes"><caption class="sr">Fontes por modalidade</caption><thead><tr><th scope="col">Modalidade</th>{% for k in colunas %}<th scope="col">{{ fontes[k] }}</th>{% endfor %}</tr></thead><tbody>
-{% for g, nome in grupos.items() %}<tr><th scope="row">{{ nome }}</th>{% for k in colunas %}{% set c = cel.get((g, k)) %}
-<td><label class="marca"><input type="checkbox" name="f_{{ g }}_{{ k }}" value="1" {{ 'checked' if k in marcado.get(g, []) }}><span class="sr">{{ nome }}: {{ fontes[k] }}</span> {% if c %}{{ c.n }} contrato(s){% if c.abertas %}, {{ c.abertas }} vigente(s){% endif %}<br><small>{{ c.valor|moeda if c.valor is not none else '' }}</small>{% else %}<small>nenhum registro</small>{% endif %}</label></td>{% endfor %}</tr>{% endfor %}
-</tbody></table></div>
-{% if not pub %}<p class="legal">Ainda não escolhido: a página mostra todas as fontes de todas as modalidades.</p>{% endif %}
-<p class="legal">Contrato sem modalidade informada entra em “Outras ou não informada”. PNCP: coletado a cada 6 horas, com o link de cada contrato no PNCP. Sistema terceiro: vem pela API pública do sistema.</p>
-<div class="acoes-form"><button class="btn">Salvar escolha</button></div></form></section>
+{{ abas_tela('Licitações e contratos', [('/admin/licitacoes', 'Licitações', false), ('/admin/licitacoes/contratos', 'Contratos', true), ('/admin/licitacoes/fontes', 'De onde vêm os dados', false)]) }}
+{{ cab('Contratos da página /transparencia/contratos. Aqui você cadastra os contratos com os documentos (contrato, extrato, aditivos, apostilamentos, rescisão); de onde a página busca os contratos de cada modalidade fica na aba “De onde vêm os dados”. A página abre nos contratos vigentes; os demais o cidadão vê pelo filtro de situação.', '/admin/licitacoes/contratos/novo', 'Cadastrar contrato', [('/transparencia/contratos', 'Ver no portal')]) }}
 <section class="cx"><h2>Cadastrados no painel</h2><form class="campos" method="get" action="/admin/licitacoes/contratos" role="search"><div class="grade2">
 <label>Buscar (objeto, número ou contratado)<input name="q" value="{{ f.q }}" maxlength="80"></label>
 <label>Situação<select name="situacao"><option value="">Todas</option>{% for s in situacoes %}<option {{ 'selected' if f.situacao == s }}>{{ s }}</option>{% endfor %}</select></label></div>
