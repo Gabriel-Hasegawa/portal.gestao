@@ -81,7 +81,20 @@ FAKE = {
                    'categoriaLogManutencaoNome': 'Resultado de Item de Contratação', 'itemNumero': 1, 'itemResultadoSequencial': 1}],
     'resultados': [{'sequencialResultado': 1, 'nomeRazaoSocialFornecedor': 'A & D EVENTOS LTDA', 'valorTotalHomologado': 86400.0}],
 }
-def falso(url):
+FAKE['itens'] = [{'numeroItem': 1, 'descricao': 'PERSONAL TRAINER', 'quantidade': 12, 'unidadeMedida': 'Mês', 'valorTotal': 144000.0, 'temResultado': True,
+                   'situacaoCompraItemNome': 'Homologado', 'dataAtualizacao': '2026-12-04T10:43:09'},
+                  {'numeroItem': 2, 'descricao': 'ITEM SEM RESULTADO', 'quantidade': 1, 'valorTotal': 10.0, 'temResultado': False, 'situacaoCompraItemNome': 'Em andamento'}]
+FAKE['atas'] = {'data': [{'sequencialAta': 1, 'numeroAtaRegistroPreco': '34', 'anoAta': 2025, 'numeroControlePNCP': '44544906000142-1-000544/2025-000001',
+                          'dataAssinatura': '2025-12-28', 'dataVigenciaInicio': '2025-12-28', 'dataVigenciaFim': '2026-12-28', 'cancelado': False}]}
+FAKE['contratos'] = {'totalPaginas': 1, 'data': [{'numeroControlePncpCompra': '44544906000142-1-000544/2025', 'numeroControlePNCP': '44544906000142-2-000673/2025',
+                     'numeroContratoEmpenho': '003257', 'tipoContrato': {'id': 7, 'nome': 'Empenho'}, 'nomeRazaoSocialFornecedor': 'A & D EVENTOS LTDA', 'niFornecedor': '11491720000113',
+                     'valorGlobal': 4490.0, 'dataAssinatura': '2025-12-30', 'anoContrato': 2025, 'sequencialContrato': 673, 'dataAtualizacaoGlobal': '2025-12-30T10:00:00'},
+                    {'numeroControlePncpCompra': '44544906000142-1-000999/2025', 'numeroControlePNCP': 'outro', 'numeroContratoEmpenho': '9', 'anoContrato': 2025, 'sequencialContrato': 9}]}
+def falso(url, params=None):
+    if url == L.PNCP_CONTRATOS: return FAKE['contratos'] if (params or {}).get('dataInicial', '').startswith('2025') else {'data': [], 'totalPaginas': 1}
+    if url.endswith('/contratos/2025/673/arquivos'): return [{'url': 'https://pncp.gov.br/pncp-api/v1/orgaos/44544906000142/contratos/2025/673/arquivos/1', 'titulo': 'NOTA_DE_EMPENHO_3257', 'statusAtivo': True}]
+    if url.endswith('/itens'): return FAKE['itens']
+    if url.endswith('/atas'): return FAKE['atas']
     if '/api/consulta/' in url: return FAKE['consulta']
     if url.endswith('/arquivos'): return FAKE['arquivos']
     if url.endswith('/historico'): return FAKE['historico']
@@ -103,7 +116,13 @@ checa(db.um(PM, 'SELECT count(*) n FROM licitacao_eventos WHERE licitacao_id=%s'
 db.exe(PM, "INSERT INTO licitacoes (chave, fonte, ano, numero, modalidade, objeto, situacao) VALUES ('pncp:dup', 'pncp', 2025, %s, 'Pregão - Eletrônico', 'Objeto duplicado do PNCP', 'Divulgada no PNCP')", (PID,))
 p = anon.get('/transparencia/licitacoes?situacao=todas').text
 checa('Objeto duplicado do PNCP' not in p and 'Aquisição de merenda escolar' in p, 'contratação vinculada não aparece em dobro')
+dd = L.pncp_dados(db.um(PM, 'SELECT pncp_dados FROM licitacoes WHERE id=%s', (x['id'],)))
+checa(dd and dd['resumo']['itens'] == 2 and dd['resumo']['com_resultado'] == 1 and dd['resumo']['atas'] == 1 and dd['resumo']['contratos'] == 1
+      and dd['vencedores'][0]['fornecedor'] == 'A & D EVENTOS LTDA', 'retrato do PNCP: itens, ata e empenho')
+checa(any('PNCP: empenho nº 003257 assinado em 30/12/2025' in e['texto'] for e in L.eventos(PM, x['id'])) and any('ata de registro de preços nº 34/2025' in e['texto'] for e in L.eventos(PM, x['id'])), 'ata e empenho na linha do tempo')
 d = anon.get(f"/licitacao/{x['id']}").text
+checa('Execução da contratação no PNCP' in d and 'Abrir no PNCP' in d and 'pncp.gov.br/app/contratos/44544906000142/2025/673' in d and 'NOTA DE EMPENHO 3257' in d
+      and 'pncp.gov.br/app/atas/44544906000142/2025/544/1' in d and 'PERSONAL TRAINER' in d and 'Fornecedores vencedores' in d, 'painel do PNCP na página')
 checa('Valor homologado' in d and 'pncp.gov.br/app/editais/44544906000142/2025/544' in d and 'Fonte: PNCP' in d, 'página com o PNCP')
 r = pm.post('/admin/licitacoes/salvar', data={'csrf': tok(pm, N), **base, 'modalidade_numero': '099', 'objeto': 'Outra com o mesmo PNCP', 'pncp_id': PID}, follow_redirects=True)
 checa('já está vinculada' in r.text, 'mesmo PNCP em duas licitações recusado')

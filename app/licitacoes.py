@@ -327,11 +327,11 @@ def pncp_link(pid):
     return PNCP_APP.format(cnpj=p[0], ano=p[1], seq=p[2]) if p else ''
 
 
-def _pncp_get(url):
+def _pncp_get(url, params=None):
     import httpx
     from .coletores.comum import buscar
     try:
-        return buscar('pncp', url, {}, tentativas=4, timeout=40)
+        return buscar('pncp', url, params or {}, tentativas=4, timeout=60)
     except httpx.HTTPStatusError as e:
         if e.response is not None and e.response.status_code == 404:
             return None
@@ -368,13 +368,18 @@ def pncp_sincronizar(b, lid):
         arqs = _pncp_get(PNCP_API.format(**k) + '/arquivos') or []
         hist = _pncp_get(PNCP_API.format(**k) + '/historico') or []
         res = {}
-        for n in sorted({h.get('itemNumero') for h in hist if h.get('categoriaLogManutencao') == 5 and h.get('itemNumero')})[:40]:
-            for r in (_pncp_get(PNCP_API.format(**k) + f'/itens/{n}/resultados') or []):
-                res[(n, r.get('sequencialResultado'))] = r
     except Exception as e:
         msg = str(e) if isinstance(e, ValueError) else f'PNCP fora do ar ou lento ({type(e).__name__}); nova tentativa em breve'
         db.exe(b, 'UPDATE licitacoes SET pncp_erro = %s, pncp_sync_em = now() WHERE id = %s', (msg[:300], lid))
         return msg
+    painel = None
+    try:  # 11/12/2026: itens e resultados, atas, contratos e empenhos (para o painel do PNCP na página)
+        painel = pncp_painel(b, lid, k, c, pncp_dados(x))
+    except Exception:
+        painel = None
+    for i in (painel or {}).get('itens', []):
+        for r in i.get('resultados') or []:
+            res[(i['numero'], r.get('seq'))] = dict(nomeRazaoSocialFornecedor=r['fornecedor'], valorTotalHomologado=r['total'])
     novos = 0
     # documentos: entram como documentos do processo, com a fase; o que o PNCP retirou sai daqui também
     ativos = {}
@@ -436,11 +441,15 @@ def pncp_sincronizar(b, lid):
         evento(b, lid, f"Situação alterada de {x['situacao'] or 'não informada'} para {nova_sit} (conforme o PNCP).", origem='pncp',
                chave=f'pncp-situacao:{nova_sit}', criado_por='PNCP')
         db.exe(b, 'UPDATE licitacoes SET situacao = %s WHERE id = %s', (nova_sit, lid))
+    if painel:
+        import json
+        db.exe(b, 'UPDATE licitacoes SET pncp_dados = %s::jsonb WHERE id = %s', (json.dumps(painel, ensure_ascii=False), lid))
     hom = c.get('valorTotalHomologado')
     db.exe(b, """UPDATE licitacoes SET pncp_situacao = %s, pncp_homologado = %s, pncp_erro = '', pncp_sync_em = now(),
                  valor = coalesce(valor, %s), encerramento = coalesce(encerramento, %s), abertura = coalesce(abertura, %s) WHERE id = %s""",
            (sit, hom, c.get('valorTotalEstimado'), _dt(c.get('dataEncerramentoProposta')), _dt(c.get('dataAberturaProposta')), lid))
-    return f'{len(hist)} movimentação(ões) e {len(ativos)} documento(s) no PNCP' + (f', {novos} documento(s) novo(s)' if novos else '')
+    extra = (f", {painel['resumo']['itens']} item(ns), {painel['resumo']['atas']} ata(s) e {painel['resumo']['contratos']} contrato(s)/empenho(s)" if painel else '')
+    return f'{len(hist)} movimentação(ões) e {len(ativos)} documento(s) no PNCP' + extra + (f', {novos} documento(s) novo(s)' if novos else '')
 
 
 def pncp_tick(limite=3):
@@ -459,3 +468,178 @@ def pncp_tick(limite=3):
                 pncp_sincronizar(b, x['id'])
             except Exception:
                 db.exe(b, "UPDATE licitacoes SET pncp_erro = 'falha ao ler o PNCP', pncp_sync_em = now() WHERE id = %s", (x['id'],))
+
+
+# ---- 11/12/2026: painel do PNCP na página da licitação (itens e resultados, atas, contratos e empenhos, documentos) ----
+PNCP_ORGAO = 'https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}'
+PNCP_CONTRATOS = 'https://pncp.gov.br/api/consulta/v1/contratos'
+_CACHE_CT = {}  # contratos do órgão por ano (a consulta é pesada): vale 1 hora
+
+
+def _lista(v):
+    if isinstance(v, dict):
+        v = v.get('data') or []
+    return v if isinstance(v, list) else []
+
+
+def _br(v):
+    d = _dt(v)
+    return d.strftime('%d/%m/%Y') if d else ''
+
+
+def _num(v):
+    try:
+        return float(v) if v is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _contratos_do_orgao(cnpj, ano):
+    import time
+    from datetime import date
+    ch = (cnpj, ano)
+    if ch in _CACHE_CT and time.time() - _CACHE_CT[ch][0] < 3600:
+        return _CACHE_CT[ch][1]
+    fim = min(date(ano, 12, 31), date.today())
+    todos, pg = [], 1
+    while pg <= 20:
+        d = _pncp_get(PNCP_CONTRATOS, params={'dataInicial': f'{ano}0101', 'dataFinal': fim.strftime('%Y%m%d'), 'cnpjOrgao': cnpj, 'pagina': pg, 'tamanhoPagina': 500})
+        todos += _lista(d)
+        if not isinstance(d, dict) or pg >= (d.get('totalPaginas') or 1):
+            break
+        pg += 1
+    _CACHE_CT[ch] = (time.time(), todos)
+    return todos
+
+
+def _docs(url):
+    out = []
+    for a in _lista(_pncp_get(url)):
+        if a.get('url') and a.get('statusAtivo', True):
+            out.append(dict(url=a['url'], titulo=' '.join(str(a.get('titulo') or a.get('tipoDocumentoNome') or 'Documento').replace('_', ' ').split())[:200],
+                            tipo=a.get('tipoDocumentoNome') or '', data=_br(a.get('dataPublicacaoPncp'))))
+    return out
+
+
+def pncp_painel(b, lid, k, c, antigo=None):
+    """Monta o retrato da contratação no PNCP (guardado em pncp_dados) e põe atas e contratos/empenhos na linha do tempo."""
+    from datetime import date, datetime
+    from decimal import Decimal
+    api = PNCP_API.format(**k)
+    pid = f"{k['cnpj']}-1-{k['seq']:06d}/{k['ano']}"
+    antigo = antigo or {}
+    # itens e resultados (o resultado só é relido quando o item mudou)
+    ant = {i['numero']: i for i in antigo.get('itens', [])}
+    itens, pg, lidos = [], 1, 0
+    while pg <= 20:
+        lote = _lista(_pncp_get(api + '/itens', params={'pagina': pg, 'tamanhoPagina': 100}))
+        for i in lote:
+            n = i.get('numeroItem')
+            res = []
+            if i.get('temResultado'):
+                velho = ant.get(n) or {}
+                if velho.get('atualizado') == i.get('dataAtualizacao') and velho.get('resultados') is not None:
+                    res = velho['resultados']
+                elif lidos < 150:
+                    lidos += 1
+                    res = [dict(seq=r.get('sequencialResultado'), fornecedor=r.get('nomeRazaoSocialFornecedor') or '', doc=r.get('niFornecedor') or '', qtd=_num(r.get('quantidadeHomologada')),
+                                unitario=_num(r.get('valorUnitarioHomologado')), total=_num(r.get('valorTotalHomologado')),
+                                situacao=r.get('situacaoCompraItemResultadoNome') or '', data=_br(r.get('dataResultado')))
+                           for r in _lista(_pncp_get(api + f'/itens/{n}/resultados'))]
+                else:
+                    res = None
+            itens.append(dict(numero=n, descricao=' '.join(str(i.get('descricao') or '').split())[:300], qtd=_num(i.get('quantidade')),
+                              unidade=i.get('unidadeMedida') or '', unitario=_num(i.get('valorUnitarioEstimado')), total=_num(i.get('valorTotal')),
+                              situacao=i.get('situacaoCompraItemNome') or '', tipo=i.get('materialOuServicoNome') or '',
+                              atualizado=i.get('dataAtualizacao'), resultados=res))
+        if len(lote) < 100:
+            break
+        pg += 1
+    # atas de registro de preços
+    atas = []
+    for a in _lista(_pncp_get(api + '/atas')):
+        sa = a.get('sequencialAta') or int(str(a.get('numeroControlePNCP', '0')).split('-')[-1] or 0)
+        atas.append(dict(numero=f"{a.get('numeroAtaRegistroPreco')}/{a.get('anoAta')}", controle=a.get('numeroControlePNCP') or '',
+                         assinatura=_br(a.get('dataAssinatura')), inicio=_br(a.get('dataVigenciaInicio')), fim=_br(a.get('dataVigenciaFim')),
+                         cancelada=bool(a.get('cancelado')), link=f"https://pncp.gov.br/app/atas/{k['cnpj']}/{k['ano']}/{k['seq']}/{sa}",
+                         docs=_docs(api + f'/atas/{sa}/arquivos')))
+        evento(b, lid, f"PNCP: ata de registro de preços nº {atas[-1]['numero']} assinada em {atas[-1]['assinatura'] or '—'}"
+               + (f", vigente até {atas[-1]['fim']}" if atas[-1]['fim'] else '') + (' (cancelada)' if atas[-1]['cancelada'] else '') + '.',
+               quando=_dt(a.get('dataPublicacaoPncp')) or _dt(a.get('dataInclusao')), url=atas[-1]['link'], origem='pncp',
+               chave=f"pncp-ata:{atas[-1]['controle']}", criado_por='PNCP')
+    # contratos e empenhos ligados à contratação (a consulta é por órgão e ano; filtra-se pelo número de controle da compra)
+    ini = (_dt(c.get('dataPublicacaoPncp')) or datetime(k['ano'], 1, 1)).year
+    ant_ct = {x['controle']: x for x in antigo.get('contratos', [])}
+    contratos = []
+    for ano in range(max(ini, date.today().year - 4), date.today().year + 1):
+        for x in _contratos_do_orgao(k['cnpj'], ano):
+            if x.get('numeroControlePncpCompra') != pid:
+                continue
+            ctl = x.get('numeroControlePNCP') or ''
+            velho = ant_ct.get(ctl) or {}
+            docs = velho.get('docs') if velho.get('atualizado') == x.get('dataAtualizacaoGlobal') and velho.get('docs') is not None else (
+                _docs(PNCP_ORGAO.format(cnpj=k['cnpj']) + f"/contratos/{x.get('anoContrato')}/{x.get('sequencialContrato')}/arquivos") if len(contratos) < 60 else [])
+            tipo = (x.get('tipoContrato') or {}).get('nome') or 'Contrato'
+            contratos.append(dict(controle=ctl, numero=x.get('numeroContratoEmpenho') or '', tipo=tipo,
+                                  fornecedor=' '.join(str(x.get('nomeRazaoSocialFornecedor') or '').split()), doc=x.get('niFornecedor') or '',
+                                  valor=_num(x.get('valorGlobal')), assinatura=_br(x.get('dataAssinatura')), inicio=_br(x.get('dataVigenciaInicio')),
+                                  fim=_br(x.get('dataVigenciaFim')), objeto=' '.join(str(x.get('objetoContrato') or '').split())[:300],
+                                  atualizado=x.get('dataAtualizacaoGlobal'), docs=docs,
+                                  link=f"https://pncp.gov.br/app/contratos/{k['cnpj']}/{x.get('anoContrato')}/{x.get('sequencialContrato')}"))
+            ct = contratos[-1]
+            val = f" (R$ {Decimal(str(ct['valor'])):,.2f})".replace(',', 'X').replace('.', ',').replace('X', '.') if ct['valor'] is not None else ''
+            evento(b, lid, f"PNCP: {ct['tipo'].lower()} nº {ct['numero']} assinado em {ct['assinatura'] or '—'} — {ct['fornecedor']}{val}.",
+                   quando=_dt(x.get('dataPublicacaoPncp')) or _dt(x.get('dataAssinatura')), url=ct['link'], origem='pncp', chave=f'pncp-ct:{ctl}', criado_por='PNCP')
+    contratos.sort(key=lambda x: (x['assinatura'][6:] + x['assinatura'][3:5] + x['assinatura'][:2]) if x['assinatura'] else '', reverse=True)
+    # vencedores (soma do homologado por fornecedor)
+    venc = {}
+    for i in itens:
+        for r in i['resultados'] or []:
+            v = venc.setdefault(r['fornecedor'] or '—', dict(fornecedor=r['fornecedor'] or '—', doc=r['doc'], itens=0, total=0.0))
+            v['itens'] += 1; v['total'] += r['total'] or 0
+    dados = dict(atualizado=datetime.now().strftime('%d/%m/%Y às %H:%M'), controle=pid, link=pncp_link(pid),
+                 compra=dict(modalidade=c.get('modalidadeNome') or '', situacao=c.get('situacaoCompraNome') or '', srp=bool(c.get('srp')),
+                             estimado=_num(c.get('valorTotalEstimado')), homologado=_num(c.get('valorTotalHomologado')),
+                             abertura=_br(c.get('dataAberturaProposta')), encerramento=_br(c.get('dataEncerramentoProposta')),
+                             amparo=((c.get('amparoLegal') or {}).get('nome') or ''), processo=c.get('processo') or ''),
+                 itens=itens, atas=atas, contratos=contratos, vencedores=sorted(venc.values(), key=lambda v: -v['total']),
+                 resumo=dict(itens=len(itens), com_resultado=sum(1 for i in itens if i['resultados']), atas=len(atas), contratos=len(contratos),
+                             contratado=round(sum(x['valor'] or 0 for x in contratos), 2),
+                             empenhos=sum(1 for x in contratos if 'empenho' in x['tipo'].lower())))
+    return dados
+
+
+def pncp_dados(x):
+    """O retrato guardado do PNCP (dict) de uma licitação."""
+    import json
+    d = (x or {}).get('pncp_dados')
+    if isinstance(d, str):
+        try:
+            d = json.loads(d)
+        except ValueError:
+            d = None
+    return d or None
+
+
+_EM_LEITURA = set()
+
+
+def pncp_sincronizar_logo(b, lid, espera=25):
+    """11/12/2026: leitura pedida no painel. A primeira leitura de uma contratação grande leva minutos (um pedido por item):
+    roda em segundo plano e, se não acabar em alguns segundos, o painel avisa e a tela mostra o resultado depois."""
+    import threading
+    ch = (b, lid)
+    if ch in _EM_LEITURA:
+        return 'leitura do PNCP já em andamento; recarregue a página em alguns minutos'
+    out = {}
+    def roda():
+        _EM_LEITURA.add(ch)
+        try:
+            out['r'] = pncp_sincronizar(b, lid)
+        except Exception as e:
+            out['r'] = f'falha ao ler o PNCP ({type(e).__name__})'
+        finally:
+            _EM_LEITURA.discard(ch)
+    t = threading.Thread(target=roda, daemon=True)
+    t.start(); t.join(espera)
+    return out.get('r') or 'leitura em andamento (contratação grande: itens, resultados, atas e contratos); recarregue a página em alguns minutos'

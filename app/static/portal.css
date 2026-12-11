@@ -1290,3 +1290,16 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .lic-tempo .ev .btn{min-height:36px;padding:0 14px;font-size:var(--fs-meta)}
 @media (max-width:640px){.lic-tempo ol::before{left:7px}.lic-tempo li{grid-template-columns:1fr;gap:6px;padding-left:28px}
 .lic-tempo li::before{left:0}.lic-tempo time{flex-direction:row;gap:8px;align-items:baseline;text-align:left}}
+
+/* 11/12/2026: painel da execução no PNCP na página da licitação */
+.pncp-painel{margin:32px 0;border:2px solid var(--destaque);border-radius:18px;padding:22px 24px;background:var(--fd)}
+.pncp-cab{display:flex;gap:18px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}.pncp-cab>div{flex:1 1 420px}
+.pncp-cab h2{margin:2px 0 8px}.pncp-cab p{margin:0;line-height:1.5}
+.pncp-selo{display:inline-block;background:var(--destaque);color:#fff;font-weight:700;font-size:var(--fs-meta);border-radius:999px;padding:3px 12px;margin:0 0 4px!important}
+.pncp-kpis{list-style:none;margin:20px 0 8px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.pncp-kpis li{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.pncp-kpis span{color:var(--sub);font-size:var(--fs-meta)}.pncp-kpis strong{font-size:1.35em;color:var(--cor)}.pncp-kpis small{color:var(--sub)}
+.pncp-bloco{margin-top:16px;background:#fff;border:1px solid var(--bd);border-radius:14px;padding:4px 16px 12px}
+.pncp-bloco summary{cursor:pointer;padding:10px 0}.pncp-bloco summary h3{display:inline;margin:0;font-size:1.05em}
+.pncp-bloco td{vertical-align:top}.pncp-bloco td a{white-space:normal}
+.pncp-docs{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pncp-docs li{display:flex;flex-direction:column}.pncp-docs span{color:var(--sub);font-size:var(--fs-meta)}

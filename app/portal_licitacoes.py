@@ -14,6 +14,19 @@ def _link_doc(ctx, x):
     ext_t = (ctx.get('externos') or {}).get('transparencia') or {}
     return x.get('link') or (ext_t.get('url') if x['fonte'] != 'manual' else '')
 
+
+def _pncp_docs(b, lid, d):
+    """11/12/2026: documentos do PNCP da contratação, das atas e dos contratos/empenhos (para o painel)."""
+    if not d:
+        return []
+    out = [dict(grupo=a['tipo'], titulo=a['titulo'] or a['tipo'], url=a['url'], data=a['data'].strftime('%d/%m/%Y') if a['data'] else '')
+           for a in L.anexos(b, lid) if a.get('origem') == 'pncp']
+    for a in d.get('atas', []):
+        out += [dict(grupo=f"Ata nº {a['numero']}", titulo=x['titulo'], url=x['url'], data=x['data']) for x in a.get('docs') or []]
+    for c in d.get('contratos', []):
+        out += [dict(grupo=f"{c['tipo']} nº {c['numero']}", titulo=x['titulo'], url=x['url'], data=x['data']) for x in c.get('docs') or []]
+    return out
+
 @r.get('/licitacao/{lid}')
 def licitacao(request: Request, lid: int):
     ctx = ctx_orgao(request); o = ctx['orgao']
@@ -26,7 +39,7 @@ def licitacao(request: Request, lid: int):
     link_doc = _link_doc(ctx, x)
     # 11/12/2026: linha do tempo das movimentações (portal e PNCP) e o vínculo com a contratação no PNCP
     return templates.TemplateResponse(request, 'portal/licitacao.html', dict(ctx, x=x, link_doc=link_doc, link_externo=not x.get('link'), anexos=L.anexos(b, lid), local=LA.local, ext=LA.ext_de, tam=LA.tamanho_txt,
-        eventos=L.eventos(b, lid), pncp_link=L.pncp_link(x.get('pncp_id')) or (x['link'] if x['fonte'] == 'pncp' else ''),
+        eventos=L.eventos(b, lid), pncp=L.pncp_dados(x), pncp_docs=_pncp_docs(b, lid, L.pncp_dados(x)), pncp_link=L.pncp_link(x.get('pncp_id')) or (x['link'] if x['fonte'] == 'pncp' else ''),
         fonte_nome=FONTES_CONTRATO.get(x['fonte'], 'Empresa terceirizada (sistema da Prefeitura)'),
         legal_txt='Lei 14.133/2021, arts. 54, 94 e 174; LAI (Lei 12.527/2011), art. 8º, § 1º, IV.'))
 

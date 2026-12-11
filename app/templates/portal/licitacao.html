@@ -36,6 +36,38 @@
 </section>
 <p class="legal">Fonte: {{ fonte_nome }}{% if x.pncp_id %} e PNCP (Portal Nacional de Contratações Públicas){% endif %}.</p>
 </aside></div>
+{# 11/12/2026: painel da execução no PNCP (itens e resultados, atas, contratos e empenhos, documentos), com aviso de origem #}
+{% if pncp %}{% set R = pncp.resumo %}<section class="pncp-painel" aria-labelledby="h-pncp">
+<div class="pncp-cab"><div><p class="pncp-selo">Informações do PNCP</p><h2 id="h-pncp">Execução da contratação no PNCP</h2>
+<p>Os dados abaixo vêm do <strong>PNCP, o Portal Nacional de Contratações Públicas</strong>, e foram lidos automaticamente em {{ pncp.atualizado }} (contratação {{ pncp.controle }}). A fonte oficial é o PNCP: os links abrem os registros e documentos lá.</p></div>
+<a class="btn" href="{{ pncp.link }}" target="_blank" rel="noopener">Abrir no PNCP<span class="sr"> (abre em nova aba)</span> ↗</a></div>
+<ul class="pncp-kpis">
+<li><span>Valor estimado</span><strong>{{ pncp.compra.estimado|moeda if pncp.compra.estimado is not none else '—' }}</strong>{% if pncp.compra.modalidade %}<small>{{ pncp.compra.modalidade }}</small>{% endif %}</li>
+<li><span>Valor homologado</span><strong>{{ pncp.compra.homologado|moeda if pncp.compra.homologado else '—' }}</strong>{% if pncp.compra.situacao %}<small>{{ pncp.compra.situacao }}</small>{% endif %}</li>
+<li><span>Itens</span><strong>{{ R.itens }}</strong><small>{{ R.com_resultado }} com resultado</small></li>
+<li><span>Atas de registro de preços</span><strong>{{ R.atas }}</strong></li>
+<li><span>Contratos e empenhos</span><strong>{{ R.contratos }}</strong>{% if R.contratos %}<small>{{ R.contratado|moeda }}</small>{% endif %}</li>
+<li><span>Documentos no PNCP</span><strong>{{ pncp_docs|length }}</strong></li></ul>
+{% if pncp.vencedores %}<details class="pncp-bloco" open><summary><h3>Fornecedores vencedores</h3></summary>
+<div class="tabela"><table><caption class="sr">Fornecedores vencedores, segundo o PNCP</caption><thead><tr><th scope="col">Fornecedor</th><th scope="col">CNPJ/CPF</th><th scope="col" class="num">Itens</th><th scope="col" class="num">Total homologado</th></tr></thead><tbody>
+{% for v in pncp.vencedores %}<tr><td>{{ v.fornecedor }}</td><td>{{ v.doc }}</td><td class="num">{{ v.itens }}</td><td class="num">{{ v.total|moeda }}</td></tr>{% endfor %}</tbody></table></div></details>{% endif %}
+<details class="pncp-bloco" open><summary><h3>Contratos e empenhos ({{ R.contratos }})</h3></summary>
+{% if pncp.contratos %}<div class="tabela"><table><caption class="sr">Contratos e empenhos ligados à contratação, segundo o PNCP</caption><thead><tr><th scope="col">Instrumento</th><th scope="col">Fornecedor</th><th scope="col">Assinatura</th><th scope="col">Vigência</th><th scope="col" class="num">Valor</th><th scope="col">No PNCP</th></tr></thead><tbody>
+{% for c in pncp.contratos %}<tr><td><strong>{{ c.tipo }} nº {{ c.numero }}</strong>{% if c.objeto %}<br><small>{{ c.objeto[:140] }}{{ '…' if c.objeto|length > 140 }}</small>{% endif %}</td><td>{{ c.fornecedor }}{% if c.doc %}<br><small>{{ c.doc }}</small>{% endif %}</td><td>{{ c.assinatura or '—' }}</td><td>{{ c.inicio or '—' }} a {{ c.fim or '—' }}</td><td class="num">{{ c.valor|moeda if c.valor is not none else '—' }}</td>
+<td><a href="{{ c.link }}" target="_blank" rel="noopener">Ver registro<span class="sr"> do {{ c.tipo|lower }} {{ c.numero }} no PNCP (nova aba)</span> ↗</a>{% for d in c.docs %}<br><a href="{{ d.url }}" target="_blank" rel="noopener">{{ d.titulo }}<span class="sr"> (documento no PNCP, nova aba)</span></a>{% endfor %}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="legal">Nenhum contrato ou empenho ligado a esta contratação no PNCP até agora.</p>{% endif %}</details>
+{% if pncp.atas %}<details class="pncp-bloco" open><summary><h3>Atas de registro de preços ({{ R.atas }})</h3></summary>
+<div class="tabela"><table><caption class="sr">Atas de registro de preços, segundo o PNCP</caption><thead><tr><th scope="col">Ata</th><th scope="col">Assinatura</th><th scope="col">Vigência</th><th scope="col">Situação</th><th scope="col">No PNCP</th></tr></thead><tbody>
+{% for a in pncp.atas %}<tr><td><strong>Ata nº {{ a.numero }}</strong></td><td>{{ a.assinatura or '—' }}</td><td>{{ a.inicio or '—' }} a {{ a.fim or '—' }}</td><td>{{ 'Cancelada' if a.cancelada else 'Válida' }}</td>
+<td><a href="{{ a.link }}" target="_blank" rel="noopener">Ver ata<span class="sr"> {{ a.numero }} no PNCP (nova aba)</span> ↗</a>{% for d in a.docs %}<br><a href="{{ d.url }}" target="_blank" rel="noopener">{{ d.titulo }}<span class="sr"> (documento no PNCP, nova aba)</span></a>{% endfor %}</td></tr>{% endfor %}</tbody></table></div></details>{% endif %}
+{% if pncp.itens %}<details class="pncp-bloco"{% if R.itens <= 15 %} open{% endif %}><summary><h3>Itens e resultados ({{ R.itens }})</h3></summary>
+<div class="tabela"><table><caption class="sr">Itens da contratação e seus resultados, segundo o PNCP</caption><thead><tr><th scope="col" class="num">Item</th><th scope="col">Descrição</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">Estimado</th><th scope="col">Vencedor</th><th scope="col" class="num">Homologado</th><th scope="col">Situação</th></tr></thead><tbody>
+{% for i in pncp.itens %}<tr><td class="num">{{ i.numero }}</td><td>{{ i.descricao }}</td><td class="num">{{ '{:,.2f}'.format(i.qtd).replace(',', 'X').replace('.', ',').replace('X', '.').replace(',00', '') if i.qtd is not none else '—' }} {{ i.unidade }}</td><td class="num">{{ i.total|moeda if i.total is not none else '—' }}</td>
+<td>{% for r in i.resultados or [] %}{{ r.fornecedor }}{{ '<br>'|safe if not loop.last }}{% else %}—{% endfor %}</td><td class="num">{% for r in i.resultados or [] %}{{ r.total|moeda if r.total is not none else '—' }}{{ '<br>'|safe if not loop.last }}{% else %}—{% endfor %}</td><td>{{ i.situacao }}</td></tr>{% endfor %}</tbody></table></div></details>{% endif %}
+{% if pncp_docs %}<details class="pncp-bloco"><summary><h3>Documentos no PNCP ({{ pncp_docs|length }})</h3></summary>
+<ul class="pncp-docs">{% for d in pncp_docs %}<li><span>{{ d.grupo }}{% if d.data %} · {{ d.data }}{% endif %}</span><a href="{{ d.url }}" target="_blank" rel="noopener">{{ d.titulo }}<span class="sr"> (documento no PNCP, nova aba)</span> ↗</a></li>{% endfor %}</ul></details>{% endif %}
+<p class="legal">O histórico do PNCP (inclusões e retificações de documentos, itens e resultados) está em Movimentações, marcado com “Fonte: PNCP”.</p>
+</section>{% endif %}
 <p class="legal"><strong>Base legal:</strong> {{ legal_txt }} · <a href="/transparencia/licitacoes?situacao=todas">Todas as licitações</a></p>
 </article>
 {% endblock %}

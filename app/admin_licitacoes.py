@@ -255,7 +255,7 @@ async def salvar(request: Request):
     if publicar_em and publicar_em > agora:
         aviso += f' Publicação agendada: a licitação aparece no portal em {L.quando_br(publicar_em)}.'
     if pncp_id and pncp_id != (atual or {}).get('pncp_id'):
-        res = await run_in_threadpool(L.pncp_sincronizar, b, lid)
+        res = await run_in_threadpool(L.pncp_sincronizar_logo, b, lid)
         aviso += f' PNCP: {res}.'
     pub = L.publicadas(b)
     if pub and 'manual' not in pub.get(L.grupo(modalidade), []):
@@ -311,6 +311,6 @@ async def pncp_agora(request: Request):
     x = db.um(b, "SELECT * FROM licitacoes WHERE id=%s AND fonte='manual'", (int(f['id']) if str(f.get('id') or '').isdigit() else 0,))
     if not x or not x['pncp_id']:
         return ir('/admin/licitacoes', 'Licitação sem vínculo com o PNCP.', request)
-    res = await run_in_threadpool(L.pncp_sincronizar, b, x['id'])
+    res = await run_in_threadpool(L.pncp_sincronizar_logo, b, x['id'])
     auditar(request, f"Licitações: {x['modalidade']} {x['numero']} — atualizada do PNCP")
     return ir(f"/admin/licitacoes/{x['id']}#pncp", f'PNCP: {res}.', request)
