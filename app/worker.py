@@ -21,7 +21,7 @@ FREQ = {'fiorilli': (60, range(7, 20)), 'govbr': (180, range(6, 22)), 'pncp': (3
         # dados anuais/bienais: INEP (planilhas, só baixa se mudarem) e IEG-M do TCESP, verificados a cada 30 dias
         'inep': (30 * 24 * 60, range(2, 6)), 'iegm': (30 * 24 * 60, range(2, 6)),
         # série mensal das finanças (Fiorilli): uma vez por dia, de madrugada
-        'financas': (20 * 60, range(1, 5)), 'financas_prefeitura': (20 * 60, range(1, 5)),
+        'financas': (20 * 60, range(1, 5)), 'financas_prefeitura': (20 * 60, range(1, 5)), 'financas_camara': (20 * 60, range(1, 5)),
         # YouTube: tique de 2 min; o coletor só consulta dentro das janelas da agenda (ou com transmissão ao vivo) e na varredura diária
         'youtube': (2, range(0, 24)),
         # redes sociais: últimas publicações (só com credencial e conta informada), a cada 6 h

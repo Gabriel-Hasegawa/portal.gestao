@@ -48,6 +48,12 @@ ESQUEMA = {
                             ('empresa', 'Código da entidade da Prefeitura nessa API (opcional)', 'texto', 'cadastro da entidade no sistema contábil da Prefeitura'),
                             ('link', 'Página pública do portal da Prefeitura (opcional)', 'url_opc', 'mostrada como “ver a fonte” no painel'),
                             ('nome', 'Nome da Prefeitura (opcional)', 'texto', 'como aparece no painel; o Siconfi já informa')],
+    # 11/12/2026: finanças da PRÓPRIA Câmara; a origem só muda quando o órgão troca aqui (nunca sozinha)
+    'financas_camara': [('origem', 'De onde vêm as finanças da Câmara', 'escolha', 'dados abertos da Prefeitura (consolidado) ou da própria Câmara; só muda quando trocada aqui'),
+                        ('base', 'API de dados abertos do sistema contábil da Prefeitura', 'url_opc', 'Fiorilli: termina em /VersaoJson/ (usada com a origem Prefeitura)'),
+                        ('empresa', 'Código da entidade da Prefeitura nessa API', 'texto', 'a consulta é consolidada; a Câmara sai pela unidade abaixo'),
+                        ('unidade', 'Unidade orçamentária da Câmara (parte do nome)', 'texto', 'ex.: CAMARA (como aparece em Despesas por unidade)'),
+                        ('link', 'Página pública da fonte (opcional)', 'url_opc', 'mostrada como “ver a fonte” no painel')],
     'siconfi': [_IBGE, ('rreo', 'Coletar o RREO (Anexo 14)', 'sn', 'só o Executivo publica o RREO'), ('rgf_poder', 'Poder do RGF (E ou L)', 'poder', 'E = Executivo, L = Legislativo')],
     'convenios': [_IBGE, ('cnpj', 'CNPJ do município', 'texto', 'Administração → Dados do órgão; o fundo a fundo do Transferegov também informa'),
                   ('sp', 'Ler os convênios do Governo de SP (dados abertos)', 'sn', 'arquivo “Convênios com Municípios” da Secretaria de Governo')],
@@ -56,8 +62,8 @@ ESQUEMA = {
     'youtube': [], 'redes': [],
     'tempo': [_IBGE, ('lat', 'Latitude (opcional)', 'texto', 'vazio = centro do município informado pelo IBGE'), ('lon', 'Longitude (opcional)', 'texto', 'vazio = centro do município informado pelo IBGE')],
 }
-ESCOLHAS = {'financas_prefeitura': {'modo': {'auto': 'Automático', 'siconfi': 'Siconfi (Tesouro Nacional), por bimestre', 'portal': 'Portal de dados abertos da Prefeitura, mês a mês'}}}
-NOMES = {'financas_prefeitura': 'Finanças da Prefeitura (fonte pública)', 'fiorilli': 'Sistema contábil (Fiorilli)', 'govbr': 'Portal da transparência (GOVBR — TransparênciaBR)', 'financas': 'Sistema contábil — série mensal (Fiorilli)', 'pncp': 'PNCP (contratações públicas)',
+ESCOLHAS = {'financas_camara': {'origem': {'prefeitura': 'Dados abertos da Prefeitura', 'camara': 'Dados abertos da Câmara'}}, 'financas_prefeitura': {'modo': {'auto': 'Automático', 'siconfi': 'Siconfi (Tesouro Nacional), por bimestre', 'portal': 'Portal de dados abertos da Prefeitura, mês a mês'}}}
+NOMES = {'financas_camara': 'Finanças da Câmara (dados abertos)', 'financas_prefeitura': 'Finanças da Prefeitura (fonte pública)', 'fiorilli': 'Sistema contábil (Fiorilli)', 'govbr': 'Portal da transparência (GOVBR — TransparênciaBR)', 'financas': 'Sistema contábil — série mensal (Fiorilli)', 'pncp': 'PNCP (contratações públicas)',
          'siconfi': 'Siconfi (Tesouro Nacional)', 'convenios': 'Convênios recebidos (Transferegov, CGU e Governo de SP)', 'tcesp': 'TCESP — Transparência', 'ibge': 'IBGE', 'cnes': 'CNES (Ministério da Saúde)', 'inep': 'INEP',
          'iegm': 'TCESP — IEG-M', 'mds': 'MDS', 'pni': 'Ministério da Saúde (vacinação)', 'painel': 'Cálculo do painel (dados já coletados + Siconfi)',
          'youtube': 'YouTube (transmissões)', 'redes': 'Redes sociais (últimas publicações)', 'tempo': 'Previsão do tempo (Open-Meteo)', 'portal': 'Este portal (e-SIC e Ouvidoria)', 'manual': 'Lançamento manual'}
@@ -93,6 +99,13 @@ def endpoints(fonte, p):
     if fonte == 'financas':
         return [('Receitas do mês', 'GET', f'{base}/Receitas/', dict(per, Listagem='ReceitaOrcamentaria', MesFinalPeriodo='{cada mês}'), ''),
                 ('Despesas do mês', 'GET', f'{base}/Despesas/', dict(per, Listagem='DespesasPorUnidade', MesFinalPeriodo='{cada mês}'), '')]
+    if fonte == 'financas_camara':
+        if (p.get('origem') or 'prefeitura') == 'camara':
+            return [('Banco da Câmara: despesas por unidade e transferências coletadas do portal dela', 'GET', '(sem consulta externa)', {}, '')]
+        pc = dict(per, MostraDadosConsolidado='True')
+        return [('Despesas da unidade da Câmara (consolidado)', 'GET', f'{base}/Despesas/', dict(pc, Listagem='DespesasPorUnidade'), ''),
+                ('Mês a mês', 'GET', f'{base}/Despesas/', dict(pc, Listagem='DespesasPorUnidade', MesFinalPeriodo='{cada mês}'), ''),
+                ('Duodécimo (transferências)', 'GET', f'{base}/Transferencias/', {'Listagem': 'Transf', 'Empresa': p.get('empresa', '{empresa}'), 'ConectarExercicio': '{ano}'}, '')]
     if fonte == 'financas_prefeitura':
         T = 'https://apidatalake.tesouro.gov.br/ords/siconfi/tt/rreo'
         out = [('Prefeitura cliente: resumo do painel dela', 'GET', 'https://{domínio da Prefeitura}/painel/api/financas.json', {}, '')] if (p.get('modo') or 'auto') == 'auto' else []
@@ -291,7 +304,7 @@ def validar(fonte, form, atual, herd=None):
             if fonte == 'govbr' and nome == 'pessoal' and v and not all(re.fullmatch(r'[A-Za-z0-9_]{3,40}', x.strip()) for x in v.split(',') if x.strip()):
                 erros.append(f'{rot}: só códigos como DW_LC131_AP_3, separados por vírgula.')
             novo[nome] = v[:300] if fonte == 'govbr' else v[:120]
-    if fonte == 'financas_prefeitura':
+    if fonte in ('financas_prefeitura', 'financas_camara'):
         from urllib.parse import urlsplit
         for k in ('base', 'link'):
             h = (urlsplit(novo.get(k) or '').hostname or '') if novo.get(k) else ''

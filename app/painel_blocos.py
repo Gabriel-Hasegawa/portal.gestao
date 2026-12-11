@@ -324,6 +324,8 @@ def montar(o, tema):
     leg = o['tipo'] == 'legislativo'
     d = {'selo': None if leg else selo(o), 'tema': tema}  # na Câmara, o Fiorilli dela não é a fonte dos blocos de finanças
     quer = lambda t: tema in ('tudo', t)
+    if quer('fin') and leg:  # 11/12/2026: antes, as finanças da própria Câmara (origem escolhida no painel)
+        d['fin_cm'] = financas_camara(o, hoje)
     if quer('fin') and leg:  # 23/11/2026: finanças da Prefeitura, de fonte pública, identificadas como dela
         d['fin'] = financas_prefeitura(o, hoje)
         d['fin_links'] = []
@@ -435,6 +437,42 @@ def _data(s):
         return None
 
 MESES_EXT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+
+def financas_camara(o, hoje):
+    """11/12/2026: bloco \"Dinheiro público da Câmara\" (resumo do coletor financas_camara)."""
+    from .coletores import financas_camara as FC
+    g = FC.atual(o['banco'])
+    r = g.get('resumo')
+    if not r or not r.get('despesa'):
+        return None
+    dp, du, ano = r['despesa'], r.get('duodecimo') or {}, r['ano']
+    coletado = _data(r.get('coletado_em'))
+    info = {'fonte': r['fonte'], 'link': r.get('link', ''), 'periodo': r['periodo'], 'atualizado': coletado.astimezone().strftime('%d/%m/%Y, %Hh%M') if coletado else '',
+            'metodo': '', 'base': 'LRF, arts. 48 e 48-A; LAI, art. 8º; Constituição, art. 168 (duodécimo)'}
+    k = []
+    if dp.get('dotacao'):
+        k.append({'l': f'Orçamento da Câmara, {ano}', 'v': mi(dp['dotacao']), 'd': 'dotação atualizada', 'cor': 'var(--cor)'})
+    if dp.get('empenhada') is not None:
+        k.append({'l': 'Despesa empenhada', 'v': mi(dp['empenhada']), 'd': r['periodo'] + (f", {pct(dp['empenhada'], dp['dotacao'])} do orçamento" if dp.get('dotacao') else ''), 'cor': ESCURO})
+    if dp.get('paga') is not None:
+        k.append({'l': 'Despesa paga', 'v': mi(dp['paga']), 'd': r['periodo'] + (f", {pct(dp['paga'], dp['dotacao'])} do orçamento" if dp.get('dotacao') else ''), 'cor': VERDE})
+    if du.get('recebido') is not None:
+        k.append({'l': 'Duodécimo recebido', 'v': mi(du['recebido']), 'd': (f"{pct(du['recebido'], du['previsto'])} do previsto" if du.get('previsto') else 'repasses da Prefeitura')
+                  + (f"; devolvido {mi(du['devolvido'])}" if du.get('devolvido') else ''), 'cor': LARANJA,
+                  'metodo': 'soma dos repasses da Prefeitura à Câmara no ano; previsto = programação mensal'})
+    kpis = [dict(x, l=x['l'][:32], nome=x['l'], u='', info=dict(info, metodo=x.get('metodo', ''))) for x in k]
+    exe = []
+    if dp.get('dotacao'):
+        for rot, ch in (('Empenhado', 'empenhada'), ('Liquidado', 'liquidada'), ('Pago', 'paga')):
+            if dp.get(ch) is not None:
+                exe.append({'l': rot, 'v': mi(dp[ch]), 'p': pct(dp[ch], dp['dotacao'], 1), 'w': round(min(100, dp[ch] / dp['dotacao'] * 100), 1)})
+    meses = [x for x in (r.get('serie') or []) if x.get('paga') is not None or x.get('empenhada') is not None]
+    for x in meses:
+        x['duo'] = (du.get('por_mes') or {}).get(str(x['n'])) or (du.get('por_mes') or {}).get(x['n'])
+    falha = _data(g.get('falha_em'))
+    aviso = (f"A última consulta, em {falha.astimezone().strftime('%d/%m/%Y às %Hh%M')}, não deu certo. Mostramos o último dado válido." if falha else '')
+    return {'ano': ano, 'kpis': kpis, 'execucao': exe, 'meses': meses, 'fonte': r['fonte'], 'link': r.get('link', ''), 'periodo': r['periodo'],
+            'coletado': coletado, 'aviso': aviso}
 
 def financas_prefeitura(o, hoje):
     """Blocos "Dinheiro público" da Câmara com os números da PREFEITURA (resumo do coletor financas_prefeitura)."""

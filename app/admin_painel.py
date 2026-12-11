@@ -84,7 +84,7 @@ def coleta_falhou(ind):
     """A última tentativa de coleta automática falhou (ou nunca deu certo): libera o lançamento manual de reserva."""
     return ind['modo'] == 'automatico' and bool(ind['ultima_tentativa']) and (not ind['ultima_ok'] or ind['ultima_ok'] < ind['ultima_tentativa'])
 
-FONTES_PAINEL = ('ibge', 'cnes', 'inep', 'iegm', 'mds', 'pni', 'painel', 'financas', 'financas_prefeitura')
+FONTES_PAINEL = ('ibge', 'cnes', 'inep', 'iegm', 'mds', 'pni', 'painel', 'financas', 'financas_prefeitura', 'financas_camara')
 # nomes de área usados pelas seções temáticas do painel (nomes das funções de governo, Portaria MOG 42/1999)
 AREAS_TEMA = ('Saúde', 'Educação', 'Assistência Social')
 

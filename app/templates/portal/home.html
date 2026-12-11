@@ -86,8 +86,8 @@
 
 {% elif b.chave == 'numeros' and mods.bi and d.indicadores %}
 <section class="painel" aria-labelledby="h-num">
-<p class="rotulo">Prestação de contas</p><h2 id="h-num">Acompanhe a gestão</h2>
-<p class="sub">Números oficiais da {{ 'Câmara' if leg else 'Prefeitura' }}.{% if d.ind_atualizado %} Atualizado em {{ d.ind_atualizado|br }} · fonte de cada número no ⓘ.{% endif %}</p>
+<p class="rotulo">Prestação de contas</p><h2 id="h-num">Acompanhe a gestão{{ ' do município' if leg }}</h2>
+<p class="sub">Números oficiais {{ ('do Município de ' ~ (orgao.municipio or '').split(' (')[0]|trim) if leg and orgao.municipio else ('do município' if leg else 'da Prefeitura') }}.{% if d.ind_atualizado %} Atualizado em {{ d.ind_atualizado|br }} · fonte de cada número no ⓘ.{% endif %}</p>
 {% call fileira_cartoes(d.indicadores|length, 'Indicadores em destaque', 'fil-ics', classe='ics') %}{% for k in d.indicadores %}{{ cartao(k, 'home-' ~ loop.index) }}{% endfor %}{% endcall %}
 <div class="acoes"><a class="btn" href="/painel">Painel de indicadores {{ icone('seta', 18, 'seta') }}</a><a class="btn sec" href="/transparencia">Portal da Transparência</a><a class="btn sec" href="/dados-abertos">Dados abertos</a></div>
 </section>

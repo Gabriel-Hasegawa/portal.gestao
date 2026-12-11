@@ -25,6 +25,19 @@
 </div>
 {{ banner_nosso() }}
 
+{% if d.fin_cm %}{% set c = d.fin_cm %}{# 11/12/2026: finanças da própria Câmara, antes das da Prefeitura #}
+<section class="psec" aria-labelledby="h-fin-cm"><h2 id="h-fin-cm">Dinheiro público da Câmara</h2>
+<p class="pfonte">Fonte: {{ c.fonte }}{% if c.link %} (<a href="{{ c.link }}" rel="noopener">ver a fonte ↗</a>){% endif %}. Período: {{ c.periodo }}.{% if c.coletado %} Consulta em {{ c.coletado|br }}.{% endif %}</p>
+{% if c.aviso %}<p class="msg" role="status" style="background:#FBE4D8">{{ c.aviso }}</p>{% endif %}
+{{ kpis(c.kpis, 'Números da Câmara em ' ~ c.ano) }}
+<div class="pgrade">
+{% if c.execucao %}<section class="pcard" aria-labelledby="h-cm-exe"><h3 id="h-cm-exe">Execução do orçamento da Câmara</h3><p class="sub">Quanto do orçamento de {{ c.ano }} já foi empenhado, liquidado e pago.</p>
+{{ grafico_barras(c.execucao, 'Execução do orçamento da Câmara em ' ~ c.ano) }}</section>{% endif %}
+{% if c.meses %}<section class="pcard" aria-labelledby="h-cm-mes"><h3 id="h-cm-mes">Mês a mês</h3><p class="sub">Despesa empenhada e paga pela Câmara e duodécimo recebido em cada mês.</p>
+<div class="tabela"><table><caption class="sr">Despesa da Câmara por mês, {{ c.ano }}</caption><thead><tr><th scope="col">Mês</th><th scope="col" class="num">Empenhada</th><th scope="col" class="num">Paga</th><th scope="col" class="num">Duodécimo recebido</th></tr></thead><tbody>
+{% for m in c.meses %}<tr><th scope="row">{{ ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][m.n - 1] }}{% if m.parcial %} (em andamento){% endif %}</th><td class="num">{{ m.empenhada|moeda if m.empenhada is not none }}</td><td class="num">{{ m.paga|moeda if m.paga is not none }}</td><td class="num">{{ m.duo|moeda if m.duo }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+</div></section>{% endif %}
+
 {% if d.fin %}{% set f = d.fin %}{% set fx = f.externo %}
 <section class="psec" aria-labelledby="h-fin"><h2 id="h-fin">Dinheiro público{% if fx %} da Prefeitura{% endif %}</h2>
 {% if fx %}<p class="pfonte">Números da <strong>{{ fx.nome }}</strong>, não da Câmara, lidos de fonte pública: {{ fx.fonte }}{% if fx.link %} (<a href="{{ fx.link }}" rel="noopener">ver a fonte ↗</a>){% endif %}. Período: {{ fx.periodo }}.{% if fx.coletado %} Consulta em {{ fx.coletado|br }}.{% endif %}</p>
