@@ -16,6 +16,29 @@ MAX_EXPORT = 50000
 
 # campo: (rótulo, formato)  — formatos: t (texto), m (moeda), d (data), n (número), mes, link
 BASES = {
+    # 11/12/2026 (PNTP 18.1, 18.2 e 18.5): saúde a partir do DigiSUS Gestor e da API de dados abertos do Ministério da Saúde (fonte "saude")
+    'saude-planejamento': dict(titulo='Planejamento da saúde', icone='diario', tipos=('executivo',), tabela='saude_instrumentos',
+        desc='Plano Municipal de Saúde, Programação Anual de Saúde (PAS), relatórios quadrimestrais (RDQA) e Relatório Anual de Gestão (RAG), com a íntegra de cada documento no DigiSUS Gestor.',
+        legal=f'LC 141/2012, arts. 31 e 36; Lei 8.142/1990; {LAI}, art. 8º.', fontes={'digisus': 'DigiSUS Gestor — Módulo Planejamento (Ministério da Saúde)'}, coletas=['saude:digisus'],
+        ordem='ano DESC, ordem, data DESC NULLS LAST, id', colunas=[('ano', 'Ano', 'n'), ('tipo', 'Instrumento', 't'), ('periodo', 'Plano (período)', 't'), ('documento', 'Documento', 't'),
+                                                                   ('situacao', 'Situação no DigiSUS', 't'), ('data', 'Data', 'd'), ('url', 'Íntegra', 'url')], url_rotulo='Abrir PDF',
+        mes=None, unidade='tipo', unidade_rotulo='Instrumento', credor=None, texto=['tipo', 'documento', 'situacao', 'periodo'], totais=[],
+        nota='Lido todo dia do DigiSUS Gestor (acesso público). A situação é a do próprio sistema (aprovado, avaliado, em análise no Conselho, não iniciado). A íntegra abre o PDF no DigiSUS.'),
+    'saude-unidades': dict(titulo='Unidades e serviços de saúde', icone='users', tipos=('executivo',), tabela='saude_unidades',
+        desc='Unidades de saúde do município no CNES, com tipo, endereço, telefone, e-mail e horário de atendimento.',
+        legal=f'{LAI}, art. 8º; Lei 13.460/2017, art. 7º.', fontes={'cnes': 'CNES — Cadastro Nacional de Estabelecimentos de Saúde (Ministério da Saúde)'}, coletas=['saude:cnes'],
+        ordem="(esfera ILIKE 'municipal') DESC, tipo, nome", colunas=[('nome', 'Unidade', 't'), ('tipo', 'Tipo', 't'), ('endereco', 'Endereço', 't'), ('telefone', 'Telefone', 't'), ('email', 'E-mail', 't'),
+                                                                      ('turno', 'Horário de atendimento', 't'), ('esfera', 'Esfera', 't'), ('url', 'CNES', 'url')], url_rotulo='Ficha no CNES',
+        mes=None, unidade='tipo', unidade_rotulo='Tipo', credor=None, texto=['nome', 'tipo', 'endereco', 'esfera', 'cnes'], totais=[],
+        nota='Lido do CNES pela API de dados abertos do Ministério da Saúde. Os profissionais de cada unidade ficam na ficha do CNES.'),
+    'saude-estoque': dict(titulo='Estoque de medicamentos', icone='lista', tipos=('executivo',), tabela='saude_estoque',
+        desc='Posição do estoque de medicamentos das farmácias e unidades públicas de saúde, por medicamento, a partir da base nacional da assistência farmacêutica (BNAFAR).',
+        legal=f'{LAI}, art. 8º; Lei 13.460/2017, art. 7º.', fontes={'bnafar': 'BNAFAR — Base Nacional da Assistência Farmacêutica (Ministério da Saúde)'}, coletas=['saude:estoque'],
+        ordem='unidade, produto', colunas=[('posicao', 'Posição em', 'd'), ('unidade', 'Unidade / farmácia', 't'), ('produto', 'Medicamento ou produto', 't'), ('programa', 'Programa', 't'),
+                                         ('quantidade', 'Quantidade', 'n'), ('validade', 'Validade mais próxima', 'd')],
+        mes=None, unidade='unidade', unidade_rotulo='Unidade / farmácia', credor=None, texto=['produto', 'programa', 'unidade', 'catmat'], totais=[],
+        vazio_txt='O município ainda não envia a posição do estoque à Base Nacional da Assistência Farmacêutica (BNAFAR). Quando enviar, os dados aparecem aqui sozinhos, atualizados todo dia.',
+        nota='Quantidade: soma dos lotes de cada medicamento na unidade; validade: a do lote que vence primeiro. Lido todo dia da API de dados abertos do Ministério da Saúde.'),
     'receitas': dict(titulo='Receitas', icone='grafico', desc='Previsão e arrecadação por natureza da receita.', tipos=('executivo',),
         legal=f'{LRF}, arts. 48 e 48-A, II; {LAI}, art. 8º, § 1º, II.', fontes={'govbr': 'Portal da transparência (GOVBR)', 'fiorilli': 'Sistema contábil da Prefeitura (Fiorilli)', 'tcesp': 'TCESP — Transparência Municipal (2025)'},
         coletas=['fiorilli:receitas', 'govbr:receitas', 'tcesp:receitas_2025'], ordem='ano DESC, mes, codigo, id',
@@ -279,6 +302,8 @@ TEMAS = [
      ['transferencias', 'convenios', 'emendas']),
     ('planejamento', 'Planejamento e prestação de contas', 'relatorios', 'PPA, LDO e LOA e os relatórios fiscais (RREO e RGF).',
      ['planejamento', 'relatorios-fiscais']),
+    ('saude', 'Saúde', 'dados', 'Planejamento da saúde (plano, PAS, RDQA e RAG), unidades de saúde e estoque de medicamentos.',
+     ['saude-planejamento', 'saude-unidades', 'saude-estoque']),
 ]
 TEMA_DE = {m: t[0] for t in TEMAS for m in t[4]}
 NOMES_MES = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']

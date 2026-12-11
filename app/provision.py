@@ -124,6 +124,10 @@ def configurar_youtube(o):
     if o.get('ibge') and o.get('tipo') == 'executivo':
         r = db.exe(db.LOCAL, "INSERT INTO fontes (orgao_id, fonte, params, ativo) VALUES (%s,'convenios',%s,TRUE) ON CONFLICT DO NOTHING RETURNING 1", (o['id'], Jsonb({'ibge': str(o['ibge']), 'sp': True})))
         n += 1 if r else 0
+    # 11/12/2026: saúde (DigiSUS Gestor, CNES e estoque BNAFAR), só da Prefeitura
+    if o.get('ibge') and o.get('tipo') == 'executivo':
+        r = db.exe(db.LOCAL, "INSERT INTO fontes (orgao_id, fonte, params, ativo) VALUES (%s,'saude',%s,TRUE) ON CONFLICT DO NOTHING RETURNING 1", (o['id'], Jsonb({'ibge': str(o['ibge'])})))
+        n += 1 if r else 0
     return n
 
 def completar_identidade(banco, slug, tipo):

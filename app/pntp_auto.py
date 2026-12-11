@@ -63,6 +63,40 @@ def _dimensao20(ctx):
     return res
 
 
+def _saude(b, hoje):
+    """18.1, 18.2 e 18.5 (11/12/2026): o que a fonte "saude" leu do DigiSUS Gestor, do CNES e da BNAFAR."""
+    R, Y = {}, hoje.year
+    I = db.todos(b, "SELECT ano, ano_fim, tipo, data FROM saude_instrumentos WHERE url<>''")
+    tem = lambda pre, a: any(x['tipo'].startswith(pre) and x['ano'] == a for x in I)
+    if not I:
+        R['18.1'] = dict(itens=None, dica='Nenhum documento do planejamento da saúde lido do DigiSUS Gestor ainda (fonte "Saúde" em Integrações).')
+    else:
+        plano = any(x['tipo'].startswith('Plano de Saúde') and x['ano'] <= Y <= (x['ano_fim'] or x['ano']) for x in I)
+        rag_ult = Y - 1 if hoje.month >= 4 else Y - 2  # o RAG vai ao Conselho até 30 de março do ano seguinte
+        falta = [n for n, ok in (('Plano de Saúde vigente', plano), (f'PAS de {Y}', tem('Programação Anual', Y)), (f'RAG de {rag_ult}', tem('Relatório Anual', rag_ult))) if not ok]
+        serie_falta = [a for a in range(rag_ult - 2, rag_ult + 1) if not tem('Relatório Anual', a)]
+        ult = max((x['data'] for x in I if x['data']), default=None)
+        atual = bool(ult) and ult >= hoje - timedelta(days=183)
+        motivos = {'disponibilidade': 'plano vigente, PAS do ano e RAG do último exercício publicados' if not falta else 'falta: ' + ', '.join(falta),
+                   'atualidade': (f'documento mais recente de {ult:%d/%m/%Y}' + ('' if atual else '; precisa ser dos últimos 6 meses (RDQA a cada quadrimestre)')) if ult else 'documentos sem data',
+                   'serie': 'RAG dos três últimos exercícios publicados' if not serie_falta else 'falta o RAG de ' + ', '.join(map(str, serie_falta)),
+                   'gravacao': 'botões para baixar em CSV e JSON na página', 'filtro': 'filtros por ano, instrumento e busca'}
+        R['18.1'] = dict(itens=dict(disponibilidade=not falta, atualidade=atual, serie=not serie_falta, gravacao=True, filtro=True),
+                         det=f'{len(I)} documento(s) do DigiSUS Gestor em /transparencia/saude-planejamento' + (f"; falta: {', '.join(falta)}" if falta else '') + '.',
+                         link='/transparencia/saude-planejamento', motivos=motivos)
+    u = db.um(b, 'SELECT count(*) n FROM saude_unidades')['n']
+    R['18.2'] = dict(itens=None, dica=f'{u} unidade(s) do CNES com tipo, endereço, telefone e horário em /transparencia/saude-unidades. Faltam os profissionais e as especialidades de cada unidade: confira e marque.'
+                     if u else 'Unidades de saúde ainda não lidas do CNES (fonte "Saúde" em Integrações).')
+    e = db.um(b, 'SELECT count(*) n, max(posicao) d FROM saude_estoque')
+    if e['n']:
+        at = bool(e['d']) and e['d'] >= hoje - timedelta(days=30)
+        R['18.5'] = dict(itens=dict(disponibilidade=True, atualidade=at, serie=False, gravacao=True, filtro=True), link='/transparencia/saude-estoque',
+                         det=f"{e['n']} medicamento(s) em estoque" + (f", posição de {e['d']:%d/%m/%Y}" if e['d'] else '') + ' em /transparencia/saude-estoque.')
+    else:
+        R['18.5'] = dict(itens=None, dica='A página /transparencia/saude-estoque está pronta, mas o município ainda não envia o estoque à BNAFAR (Hórus ou WebService). Quando enviar, os dados entram sozinhos todo dia.')
+    return R
+
+
 def medir(orgao, hoje, rotas=()):
     from . import transparencia as TR
     b = orgao['banco']
@@ -280,6 +314,8 @@ def medir(orgao, hoje, rotas=()):
         R['17.1'] = _crit(['FEDERAL'], 'federal(is)')
         R['17.2'] = _crit(['ESTADUAL', 'MUNICIPAL'], 'estadual(is) ou municipal(is)')
         R['17.3'] = _crit(['FEDERAL', 'ESTADUAL', 'MUNICIPAL'], 'com execução (empenhado, liquidado e pago)')
+    if exe and 'saude-planejamento' in ctx['bases']:
+        R.update(_saude(b, hoje))
     if not exe:
         R.update(_dimensao20(ctx))
     return R

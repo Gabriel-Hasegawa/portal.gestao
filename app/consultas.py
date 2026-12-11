@@ -59,12 +59,13 @@ ESQUEMA = {
                   ('sp', 'Ler os convênios do Governo de SP (dados abertos)', 'sn', 'arquivo “Convênios com Municípios” da Secretaria de Governo')],
     'tcesp': [('municipio', 'Município no portal do TCESP', 'slug', 'nome do município no endereço do TCESP'), ('anos', 'Anos fechados a buscar', 'anos', 'anos anteriores sem dado no sistema contábil')],
     'ibge': [_IBGE], 'cnes': [_IBGE], 'inep': [_IBGE], 'iegm': [_IBGE], 'mds': [_IBGE], 'pni': [_IBGE], 'painel': [_IBGE],
+    'saude': [_IBGE],
     'youtube': [], 'redes': [],
     'tempo': [_IBGE, ('lat', 'Latitude (opcional)', 'texto', 'vazio = centro do município informado pelo IBGE'), ('lon', 'Longitude (opcional)', 'texto', 'vazio = centro do município informado pelo IBGE')],
 }
 ESCOLHAS = {'financas_camara': {'origem': {'prefeitura': 'Dados abertos da Prefeitura', 'camara': 'Dados abertos da Câmara'}}, 'financas_prefeitura': {'modo': {'auto': 'Automático', 'siconfi': 'Siconfi (Tesouro Nacional), por bimestre', 'portal': 'Portal de dados abertos da Prefeitura, mês a mês'}}}
 NOMES = {'financas_camara': 'Finanças da Câmara (dados abertos)', 'financas_prefeitura': 'Finanças da Prefeitura (fonte pública)', 'fiorilli': 'Sistema contábil (Fiorilli)', 'govbr': 'Portal da transparência (GOVBR — TransparênciaBR)', 'financas': 'Sistema contábil — série mensal (Fiorilli)', 'pncp': 'PNCP (contratações públicas)',
-         'siconfi': 'Siconfi (Tesouro Nacional)', 'convenios': 'Convênios recebidos (Transferegov, CGU e Governo de SP)', 'tcesp': 'TCESP — Transparência', 'ibge': 'IBGE', 'cnes': 'CNES (Ministério da Saúde)', 'inep': 'INEP',
+         'siconfi': 'Siconfi (Tesouro Nacional)', 'convenios': 'Convênios recebidos (Transferegov, CGU e Governo de SP)', 'saude': 'Saúde (DigiSUS Gestor, CNES e estoque de medicamentos)', 'tcesp': 'TCESP — Transparência', 'ibge': 'IBGE', 'cnes': 'CNES (Ministério da Saúde)', 'inep': 'INEP',
          'iegm': 'TCESP — IEG-M', 'mds': 'MDS', 'pni': 'Ministério da Saúde (vacinação)', 'painel': 'Cálculo do painel (dados já coletados + Siconfi)',
          'youtube': 'YouTube (transmissões)', 'redes': 'Redes sociais (últimas publicações)', 'tempo': 'Previsão do tempo (Open-Meteo)', 'portal': 'Este portal (e-SIC e Ouvidoria)', 'manual': 'Lançamento manual'}
 FORMATO = {'redes': 'JSON (Meta) e XML/Atom (feed do YouTube)', 'govbr': 'XML dentro de ZIP (exportação do portal; sem login e sem captcha)', 'inep': 'planilha (ZIP com XLSX)', 'painel': 'cálculo interno + JSON', 'portal': 'banco do próprio portal', 'manual': '—'}
@@ -128,6 +129,10 @@ def endpoints(fonte, p):
                 ('Transferegov — transferências especiais', 'GET', TG + 'transferenciasespeciais/plano_acao_especial', {'cnpj_beneficiario_plano_acao': 'eq.{cnpj}'}, ''),
                 ('Governo de SP — convênios com municípios (CSV)', 'GET', 'https://dadosabertos.sp.gov.br/ (Convênios com Municípios)', {}, ''),
                 ('CGU — convênios (com a chave do órgão)', 'GET', 'https://api.portaldatransparencia.gov.br/api-de-dados/convenios', {'codigoIBGE': ib, 'pagina': '{n}'}, '')]
+    if fonte == 'saude':
+        return [('DigiSUS Gestor — documentos do planejamento (por fase)', 'GET', 'https://digisusgmp.saude.gov.br/v1.5/transparencia/downloads/list', {'co_fase': '{fase}', 'sg_uf': '{UF}', 'co_municipio_ibge': ib[:6]}, ''),
+                ('CNES — estabelecimentos', 'GET', 'https://apidadosabertos.saude.gov.br/cnes/estabelecimentos', {'codigo_municipio': ib[:6], 'limit': 20, 'offset': '{0, 20, …}'}, ''),
+                ('Estoque de medicamentos (BNAFAR)', 'GET', 'https://apidadosabertos.saude.gov.br/daf/estoque-medicamentos-bnafar-horus', {'codigo_municipio': ib[:6], 'limit': 1000, 'offset': '{0, 1000, …}'}, '')]
     if fonte == 'tcesp':
         return [('Receitas do mês', 'GET', f"https://transparencia.tce.sp.gov.br/api/json/receitas/{p.get('municipio', '{municipio}')}/{{ano}}/{{mês}}", {}, '')]
     if fonte == 'ibge':
@@ -176,6 +181,7 @@ MAPEAMENTO = {
     'tcesp': [('receitas mensais (ano fechado)', 'Receitas de anos anteriores')],
     'ibge': [('população estimada, PIB per capita, pessoal ocupado, salário médio, nascidos vivos, óbitos', 'Indicadores de Município e gestão / Saúde')],
     'cnes': [('estabelecimentos do município (contagem e lista)', 'Estabelecimentos de saúde no CNES')],
+    'saude': [('plano, PAS, RDQA e RAG com o PDF', 'Transparência → Saúde → Planejamento da saúde'), ('unidades: tipo, endereço, telefone, horário', 'Unidades e serviços de saúde'), ('posição do estoque por unidade e medicamento', 'Estoque de medicamentos')],
     'inep': [('VL_OBSERVADO_{ano}, notas Saeb (Matemática, Língua Portuguesa) da rede pública', 'IDEB e Saeb por etapa')],
     'iegm': [('faixa e nota por índice (i-Educ, i-Saúde, i-Planejamento…)', 'IEG-M — resultado geral e por índice')],
     'mds': [('famílias no Bolsa Família, valor repassado, Cadastro Único, BPC', 'Assistência social')],
