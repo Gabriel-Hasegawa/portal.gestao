@@ -3799,3 +3799,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 11/12/2026 — uni104: aba "De onde vêm os dados" em Licitações e contratos
 
 ## 11/12/2026 — uni105: documentos um a um (um só bloco + tabela) em licitação e contrato
+
+## 11/12/2026 — uni106: painel da execução no PNCP na página da licitação (migração 083)
