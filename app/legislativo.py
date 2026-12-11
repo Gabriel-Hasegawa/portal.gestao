@@ -46,9 +46,25 @@ def proximo_numero(b, tipo, ano):
 def rotulo(p):
     return f"{p['tipo']} nº {p['numero']}/{p['ano']}"
 
+def faixa_legislatura(anos: str) -> tuple[int, int] | None:
+    m = re.match(r'^\s*(\d{4})\D+(\d{4})\s*$', str(anos or ''))
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+def legislatura_do_ano(b, ano: int | None):
+    if not ano:
+        return None
+    for l in db.todos(b, 'SELECT numero, anos FROM legislaturas ORDER BY numero DESC'):
+        fx = faixa_legislatura(l['anos'])
+        if fx and fx[0] <= int(ano) <= fx[1]:
+            return l['numero']
+    return None
+
 def definir_autores(b, pid, autores: list[str]):
-    """autores: nomes de vereadores da legislatura atual ou 'Poder Executivo', 'Mesa Diretora', 'Comissão de ...'."""
-    leg = legislatura_atual(b)
+    """autores: nomes de vereadores da legislatura da proposição ou 'Poder Executivo', 'Mesa Diretora', 'Comissão de ...'."""
+    p = db.um(b, 'SELECT ano, legislatura FROM proposicoes WHERE id=%s', (pid,))
+    leg = (p['legislatura'] if p else None) or legislatura_do_ano(b, p['ano'] if p else None) or legislatura_atual(b)
+    if p and leg and not p.get('legislatura'):
+        db.exe(b, 'UPDATE proposicoes SET legislatura=%s WHERE id=%s', (leg, pid))
     db.exe(b, 'DELETE FROM proposicao_autores WHERE proposicao_id=%s', (pid,))
     nomes = []
     for a in autores:
@@ -67,10 +83,25 @@ def tramitar(b, pid, data, fase, descricao='', sessao_id=None, quem='', origem='
         db.exe(b, 'UPDATE proposicoes SET situacao=%s WHERE id=%s', (situacao, pid))
 
 def proposicoes_do_vereador(b, v):
-    """Pela autoria estruturada; registros antigos (sem vínculo) pelo nome."""
+    """Proposições do vereador isoladas na legislatura do mandato v (vínculo por legislatura/vereador_id + fallback por faixa de anos)."""
     ids = {r['proposicao_id'] for r in db.todos(b, 'SELECT proposicao_id FROM proposicao_autores WHERE vereador_id=%s', (v['id'],))}
+    lg = db.um(b, 'SELECT anos FROM legislaturas WHERE numero=%s', (v['legislatura'],))
+    fx = faixa_legislatura(lg['anos']) if lg else None
     n = _norm(v['nome'])
-    return [p for p in db.todos(b, 'SELECT * FROM proposicoes ORDER BY ano DESC, numero DESC') if p['id'] in ids or n in _norm(p['autor'])]
+    out = []
+    for p in db.todos(b, 'SELECT * FROM proposicoes ORDER BY ano DESC, numero DESC'):
+        p_leg = p.get('legislatura')
+        if p_leg is not None:
+            if p_leg != v['legislatura']:
+                continue
+            if p['id'] in ids or n in _norm(p['autor']):
+                out.append(p)
+        else:
+            if p['id'] in ids:
+                out.append(p)
+            elif n in _norm(p['autor']) and (not fx or fx[0] <= p['ano'] <= fx[1]):
+                out.append(p)
+    return out
 
 def _norm(s):
     import unicodedata

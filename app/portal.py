@@ -317,7 +317,7 @@ def vereadores(request: Request, leg: str = ''):
     ver = db.todos(b, 'SELECT * FROM vereadores WHERE legislatura=%s ORDER BY nome', (num,))
     atual = num == legs[0]['numero']
     from . import legislativo as L
-    props = {v['id']: len(L.proposicoes_do_vereador(b, v)) for v in ver} if atual else {}
+    props = {v['id']: len(L.proposicoes_do_vereador(b, v)) for v in ver}
     if atual:  # cargo na Mesa em exercício + comissões (2ª linha do cartão)
         dc = dados_camara(b, config.hoje())
         cargo = {v['id']: v.get('cargo') for v in dc['vereadores']}

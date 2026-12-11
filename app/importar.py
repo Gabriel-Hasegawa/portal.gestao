@@ -308,12 +308,22 @@ def _linha(c, modelo, l):
         autores = [a.strip() for a in re.split(r'[|]', l.get('autores', '')) if a.strip()]
         if not autores:
             raise ValueError('informe ao menos um autor')
-        p = c.execute("""INSERT INTO proposicoes (tipo, numero, ano, autor, ementa, situacao, relator, origem) VALUES (%s,%s,%s,%s,%s,%s,%s,'importacao')
-                         ON CONFLICT (tipo, numero, ano) DO UPDATE SET autor=EXCLUDED.autor, ementa=EXCLUDED.ementa, situacao=EXCLUDED.situacao, relator=EXCLUDED.relator RETURNING id""",
-                      (l['tipo'], _int(l['numero'], 'numero'), _int(l['ano'], 'ano'), '; '.join(autores), l['ementa'], l.get('situacao') or 'Em tramitação', l.get('relator', ''))).fetchone()
+        num, ano = _int(l['numero'], 'numero'), _int(l['ano'], 'ano')
+        leg = _int(l['legislatura'], 'legislatura') if l.get('legislatura') else None
+        if leg is None:
+            for lg in c.execute('SELECT numero, anos FROM legislaturas ORDER BY numero DESC').fetchall():
+                fx = L.faixa_legislatura(lg['anos'])
+                if fx and fx[0] <= ano <= fx[1]:
+                    leg = lg['numero']
+                    break
+        elif not _um(c, 'SELECT 1 FROM legislaturas WHERE numero=%s', (leg,)):
+            raise ValueError(f'legislatura {leg} não cadastrada')
+        p = c.execute("""INSERT INTO proposicoes (tipo, numero, ano, legislatura, autor, ementa, situacao, relator, origem) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'importacao')
+                         ON CONFLICT (tipo, numero, ano) DO UPDATE SET legislatura=COALESCE(EXCLUDED.legislatura, proposicoes.legislatura), autor=EXCLUDED.autor, ementa=EXCLUDED.ementa, situacao=EXCLUDED.situacao, relator=EXCLUDED.relator RETURNING id""",
+                      (l['tipo'], num, ano, leg, '; '.join(autores), l['ementa'], l.get('situacao') or 'Em tramitação', l.get('relator', ''))).fetchone()
         c.execute('DELETE FROM proposicao_autores WHERE proposicao_id=%s', (p['id'],))
         for a in autores:
-            v = _um(c, 'SELECT id FROM vereadores WHERE lower(nome)=lower(%s) ORDER BY legislatura DESC LIMIT 1', (a,))
+            v = (_um(c, 'SELECT id FROM vereadores WHERE legislatura=%s AND lower(nome)=lower(%s)', (leg, a)) if leg is not None else None) or _um(c, 'SELECT id FROM vereadores WHERE lower(nome)=lower(%s) ORDER BY legislatura DESC LIMIT 1', (a,))
             c.execute('INSERT INTO proposicao_autores (proposicao_id, vereador_id, nome) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING', (p['id'], v['id'] if v else None, a))
     elif modelo == 'tramitacao':
         p = _prop(c, l)
