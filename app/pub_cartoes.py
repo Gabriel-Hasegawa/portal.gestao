@@ -7,7 +7,8 @@ from . import db
 from .web import ler_form, ir, exige, auditar
 
 CARTOES = {'comunicados': 'Comunicados', 'concursos': 'Concursos e seleções', 'contas': 'Contas públicas',
-           'licitacoes': 'Licitações', 'legislacao': 'Legislação'}
+           'licitacoes': 'Licitações', 'legislacao': 'Legislação', 'proposicoes': 'Proposições'}
+SO_CAMARA = {'proposicoes'}  # 11/12/2026: projetos, requerimentos, moções... (módulo legislativo)
 MAXIMO = 4
 PADRAO = {'executivo': ['concursos', 'contas', 'licitacoes', 'legislacao'],
           'legislativo': ['comunicados', 'contas', 'licitacoes', 'legislacao']}
@@ -17,9 +18,15 @@ def padrao(o):
     return list(PADRAO.get(o['tipo'], PADRAO['legislativo']))
 
 
+def cartoes_do(o):
+    """Cartões que este órgão pode escolher (Proposições só na Câmara)."""
+    return {k: v for k, v in CARTOES.items() if o['tipo'] == 'legislativo' or k not in SO_CAMARA}
+
+
 def escolhidos(o):
     v = db.cfg(o['banco'], 'home_publicacoes', None)
-    ok = [k for k in (v or []) if k in CARTOES]
+    pode = cartoes_do(o)
+    ok = [k for k in (v or []) if k in pode]
     ok = list(dict.fromkeys(ok))[:MAXIMO]
     return ok or padrao(o)
 
@@ -35,7 +42,8 @@ async def salvar(request: Request):
         auditar(request, 'Página inicial: cartões de Publicações oficiais voltaram ao padrão')
         return ir('/admin/pagina-inicial#publicacoes', 'Cartões de Publicações oficiais de volta ao padrão.', request)
     sel = [f.get(f'pos_{i}') for i in range(1, MAXIMO + 1)]
-    sel = [k for k in sel if k in CARTOES]
+    pode = cartoes_do(o)
+    sel = [k for k in sel if k in pode]
     if not sel:
         return ir('/admin/pagina-inicial#publicacoes', 'Escolha pelo menos um cartão.', request)
     if len(set(sel)) != len(sel):

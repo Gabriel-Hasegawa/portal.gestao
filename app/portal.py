@@ -156,6 +156,9 @@ def home(request: Request):
             except Exception:
                 regs = []
             dados['pub']['legislacao'] += sum(1 for x in regs if x.get('tipo') in tp)
+        if 'proposicoes' in dados['pub']['cartoes']:  # 11/12/2026: cartão de Proposições (Câmara)
+            dados['pub']['proposicoes'] = db.um(b, 'SELECT count(*) n FROM proposicoes WHERE ano=%s', (hoje.year,))['n']
+            dados['pub']['tipos_proposicao'] = [x['tipo'] for x in db.todos(b, 'SELECT DISTINCT tipo FROM proposicoes ORDER BY 1')]
         if 'concursos' in dados['pub']['cartoes']:
             from . import concursos as CC
             dados['pub']['concursos_andamento'] = sum(1 for x in CC.lista(b, publicos=True) if x['sit'] in ('Inscrições abertas', 'Em andamento'))
