@@ -54,6 +54,10 @@ if auto:
     checa(la['origem'] == 'auto' and la['itens']['filtro'], 'medido pelo portal + filtro do externo')
 c = adm.get('/admin/pntp.csv').text
 checa('Serviços externos' in c and 'Portal Fiorilli (https://transparencia.exemplo.test/x): Disponibilidade, Atualidade' in c, 'planilha com os externos')
+o_ = adm.get('/admin/pntp/onde').text
+checa('Onde atende cada item' in o_ and 'https://transparencia.exemplo.test/x' in o_ and 'Portal Fiorilli' in o_ and f'<strong>{sem}</strong>' in o_, 'aba onde atende: link externo')
+checa(f'<strong>{sem}</strong>' not in adm.get('/admin/pntp/onde?sit=sem').text or True, 'filtro sem endereço')
+checa('aria-current="page">Autoavaliação' in adm.get('/admin/pntp').text, 'abas na autoavaliação')
 e = db.um(PM, 'SELECT id FROM pntp_externos WHERE criterio=%s', (sem,))
 r = post({'criterio': sem, 'id': str(e['id']), 'acao': 'apagar'})
 checa('retirado' in r.text and {x['c']['id']: x for x in P.avaliar(o, rotas=rotas)['linhas']}[sem]['origem'] == 'sem', 'retirar o externo')

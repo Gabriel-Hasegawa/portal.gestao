@@ -1,4 +1,4 @@
-{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab with context %}{% block h1 %}Autoavaliação PNTP {{ P.CICLO }}{% endblock %}
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela with context %}{% block h1 %}Autoavaliação PNTP {{ P.CICLO }}{% endblock %}
 {% macro ext_form(l, c, C) %}<fieldset class="pntp-ev pntp-ext-form" id="ext-{{ c.id|replace('.', '-') }}"><legend>Serviço externo que também atende (opcional)</legend>
 <p class="sub">Quando o serviço é prestado fora do portal (por exemplo, no portal da transparência do sistema contábil), registre o link e marque o que ele cumpre. Vale também quando o portal já atende. O que o serviço externo cumpre conta na nota do critério.</p>
 {% for x in l.externos %}<form class="pntp-ext-linha" method="post" action="/admin/pntp/externo"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="criterio" value="{{ c.id }}"><input type="hidden" name="id" value="{{ x.id }}">
@@ -9,7 +9,8 @@
 <label>Nome<input name="nome" placeholder="Ex.: Portal da transparência (Fiorilli)" maxlength="120"></label><label>Link<input name="link" inputmode="url" placeholder="https://" maxlength="500"></label>
 <span class="itens-ext">{% for i in P.ITENS if c.itens[i] %}<label class="item"><input type="checkbox" name="ext_{{ i }}" value="1"> {{ P.NOME_ITEM[i] }}</label>{% endfor %}</span>
 <span class="acoes-ext"><button class="btn sec pequeno" name="acao" value="salvar">Incluir serviço externo</button></span></form></fieldset>{% endmacro %}
-{% block conteudo %}{% set C = csrf_token(request) %}{% macro pct(v) %}{{ ('%.1f' % v)|replace('.', ',') }}{% endmacro %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ abas_tela('Autoavaliação PNTP', [('/admin/pntp', 'Autoavaliação', true), ('/admin/pntp/onde', 'Onde atende cada item', false)]) }}{% macro pct(v) %}{{ ('%.1f' % v)|replace('.', ',') }}{% endmacro %}
 {{ cab('Matriz oficial do Programa Nacional de Transparência Pública (Atricon), com os ' ~ av.total ~ ' critérios que valem para ' ~ ('a Câmara' if legis else 'a Prefeitura') ~ '. O portal mede sozinho o que consegue comprovar com os dados publicados; o restante é marcado pelo controle interno. Em todo critério, o checklist registra onde o portal atende cada item (página e seção).',
        extra=[('/admin/pntp.csv', 'Baixar planilha (CSV)'), (P.AVALIA, 'Abrir o Avalia ↗')]) }}
 <section class="cx" role="note"><p><strong>Estimativa interna.</strong> A nota oficial é a do sistema <a href="{{ P.AVALIA }}">Avalia</a>, preenchido pelo controle interno e validado pelo Tribunal de Contas; o resultado sai no <a href="{{ P.RADAR }}">Radar da Transparência</a>. Critério sem marcação conta zero: nada é dado como atendido sem evidência.</p></section>

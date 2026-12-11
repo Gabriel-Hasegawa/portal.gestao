@@ -1,0 +1,17 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela with context %}{% block h1 %}Autoavaliação PNTP {{ P.CICLO }}{% endblock %}
+{% block conteudo %}
+{{ abas_tela('Autoavaliação PNTP', [('/admin/pntp', 'Autoavaliação', false), ('/admin/pntp/onde', 'Onde atende cada item', true)]) }}
+{# 11/12/2026: só o endereço e a seção de cada item atendido, para preencher o questionário do PNTP (Avalia) #}
+{{ cab('Para cada critério, onde o portal (ou o serviço externo) atende cada item de verificação: o endereço completo e a seção da página. É o que se informa no questionário do PNTP.', extra=[('/admin/pntp.csv', 'Baixar planilha (CSV)'), (P.AVALIA, 'Abrir o Avalia ↗')]) }}
+<form class="campos-m inline" method="get" action="/admin/pntp/onde" aria-label="Filtrar"><label for="o-dim">Dimensão</label><select id="o-dim" name="dim"><option value="">Todas</option>{% for d in dims %}<option {{ 'selected' if d == dim }}>{{ d }}</option>{% endfor %}</select>
+<label for="o-sit">Mostrar</label><select id="o-sit" name="sit"><option value="">Todos os critérios</option><option value="atende" {{ 'selected' if sit == 'atende' }}>Só os itens que atendem</option><option value="sem" {{ 'selected' if sit == 'sem' }}>Só os itens sem endereço</option></select>
+<button class="btn sec">Filtrar</button>{% if dim or sit %} <a href="/admin/pntp/onde">Limpar</a>{% endif %}</form>
+{% for d, ls in grupos.items() %}<section class="cx"><h2>{{ d }}</h2><div class="tabela"><table class="pntp-onde-tab"><caption class="sr">Onde atende cada item — {{ d }}</caption>
+<thead><tr><th scope="col">Critério</th><th scope="col">Item</th><th scope="col">Atende</th><th scope="col">Endereço (URL)</th><th scope="col">Seção ou local na página</th></tr></thead><tbody>
+{% for l, linhas in ls %}{% for x in linhas %}<tr{% if loop.first %} class="pntp-onde-ini"{% endif %}>{% if loop.first %}<th scope="rowgroup" rowspan="{{ linhas|length }}"><a href="/admin/pntp?dim={{ l.c.dimensao|urlencode }}#c-{{ l.c.id|replace('.', '-') }}"><strong>{{ l.c.id }}</strong></a> <small>{{ l.c.texto }}</small></th>{% endif %}
+<td>{{ x.nome }}</td><td>{% if x.atende %}<span class="chip ok">Sim</span>{% else %}<span class="chip alerta">Não</span>{% endif %}</td>
+<td>{% for u in x.urls %}<a class="pntp-url" href="{{ u.url }}" target="_blank" rel="noopener">{{ u.url }}</a>{% if u.rotulo %} <small>({{ u.rotulo }})</small>{% endif %}{{ '<br>'|safe if not loop.last }}{% else %}<small class="sem-local">não informado</small>{% endfor %}</td>
+<td>{{ x.secao or '—' }}</td></tr>{% endfor %}{% endfor %}
+</tbody></table></div></section>{% else %}<p>Nenhum item com esse filtro.</p>{% endfor %}
+<p class="legal">Endereços de páginas do portal aparecem completos (com o domínio), prontos para colar no questionário. “Atende” segue a autoavaliação: medição do portal, marcação do controle interno ou serviço externo.</p>
+{% endblock %}

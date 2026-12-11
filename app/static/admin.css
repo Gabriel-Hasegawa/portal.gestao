@@ -644,3 +644,6 @@ main form.campos:not(.estreito)>label:has(input[type=checkbox]),main form.campos
 @media (max-width:760px){.pntp-ext-linha{grid-template-columns:1fr}}
 .pntp-ext-linha>label{display:flex;flex-direction:column;gap:4px;font-weight:600}.pntp-ext-linha>label input{width:100%}
 .pntp-ext-mapa{margin-top:8px}.pntp-ext-mapa>summary{cursor:pointer;color:var(--cor);font-weight:600}
+/* 11/12/2026: PNTP — aba "Onde atende cada item" */
+.pntp-onde-tab th[scope=rowgroup]{vertical-align:top;text-align:left;font-weight:400;max-width:340px;background:#F6F8FA}.pntp-onde-tab th[scope=rowgroup] small{display:block;color:#57606A}
+.pntp-onde-tab tr.pntp-onde-ini>*{border-top:2px solid #D0D7DE}.pntp-url{word-break:break-all;font-family:ui-monospace,Consolas,monospace;font-size:.9em}

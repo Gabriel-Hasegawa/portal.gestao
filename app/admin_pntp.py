@@ -64,6 +64,35 @@ def pntp(request: Request, dim: str = '', sit: str = ''):
              onde=lambda cid: PO.onde(cid, o['tipo']), mapa=mapa, faltam=PO.faltam(av['linhas'], o['tipo']))
 
 
+@r.get('/pntp/onde')
+def pntp_onde(request: Request, dim: str = '', sit: str = ''):
+    """11/12/2026: aba "Onde atende cada item" — só o endereço (URL completo) e a seção de cada item, para o questionário do PNTP."""
+    u = exige(request, 'pntp_ver')
+    o = request.state.orgao
+    av = P.avaliar(o, rotas=_rotas(request))
+    base = f"https://{o['dominio']}" if o.get('dominio') else ''
+    completo = lambda p: (base + p) if p.startswith('/') else p
+    grupos = {}
+    for l in av['linhas']:
+        if dim and l['c']['dimensao'] != dim:
+            continue
+        linhas = []
+        for x in P.checklist(l):
+            urls = [dict(url=completo(x['pagina']), rotulo='')] if x['pagina'] else []
+            for e in l.get('externos') or []:
+                if (e['itens'] or {}).get(x['item']):
+                    urls.append(dict(url=e['link'], rotulo=e['nome'] or 'serviço externo'))
+            x = dict(x, urls=urls)
+            if sit == 'atende' and not x['atende']:
+                continue
+            if sit == 'sem' and urls:
+                continue
+            linhas.append(x)
+        if linhas:
+            grupos.setdefault(l['c']['dimensao'], []).append((l, linhas))
+    return T('pntp_onde', request, u, P=P, grupos=grupos, dims=list(av['por_dim']), dim=dim, sit=sit)
+
+
 @r.post('/pntp')
 async def pntp_marcar(request: Request):
     u = exige(request, 'pntp_marcar')
