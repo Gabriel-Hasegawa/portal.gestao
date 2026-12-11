@@ -643,3 +643,4 @@ main form.campos:not(.estreito)>label:has(input[type=checkbox]),main form.campos
 .pntp-ext-linha .acoes-ext{grid-column:1/-1;display:flex;gap:10px;align-items:center}
 @media (max-width:760px){.pntp-ext-linha{grid-template-columns:1fr}}
 .pntp-ext-linha>label{display:flex;flex-direction:column;gap:4px;font-weight:600}.pntp-ext-linha>label input{width:100%}
+.pntp-ext-mapa{margin-top:8px}.pntp-ext-mapa>summary{cursor:pointer;color:var(--cor);font-weight:600}

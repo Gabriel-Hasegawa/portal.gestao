@@ -28,6 +28,8 @@ ind0 = P.avaliar(o, rotas=rotas)['indice']
 
 r = adm.get(U)
 checa('Serviço externo que também atende' in r.text and 'action="/admin/pntp/externo"' in r.text, 'formulário do serviço externo')
+checa('Atendido por um serviço externo? Registrar o link' in r.text and r.text.count(f'id="ext-{sem.replace(".", "-")}"') == 2, 'bloco também no mapa de preenchimento')
+checa('Página do portal ou link externo' in r.text, 'checklist aceita link externo')
 r = post({'criterio': sem, 'nome': 'Portal Fiorilli', 'link': 'ftp://x', 'ext_disponibilidade': '1'})
 checa('não foi salvo' in r.text and 'https://' in r.text, 'link inválido recusado')
 r = post({'criterio': sem, 'nome': 'Portal Fiorilli', 'link': 'https://transparencia.exemplo.test/x', 'ext_atualidade': '1'})
