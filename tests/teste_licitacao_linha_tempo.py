@@ -123,6 +123,12 @@ checa(any('PNCP: empenho nº 003257 assinado em 30/12/2025' in e['texto'] for e 
 d = anon.get(f"/licitacao/{x['id']}").text
 checa('Execução da contratação no PNCP' in d and 'Abrir no PNCP' in d and 'pncp.gov.br/app/contratos/44544906000142/2025/673' in d and 'NOTA DE EMPENHO 3257' in d
       and 'pncp.gov.br/app/atas/44544906000142/2025/544/1' in d and 'PERSONAL TRAINER' in d and 'Fornecedores vencedores' in d, 'painel do PNCP na página')
+db.set_cfg(PM, L.CHAVE_CONTRATOS, {g: list(L.FONTES) for g in L.GRUPOS})
+ctid = db.um(PM, "INSERT INTO contratos (chave, fonte, ano, numero, fornecedor, objeto, processo, valor, situacao) VALUES ('fio:ct-teste', 'fiorilli', 2026, '45/2026', 'FORNECEDOR DO PROCESSO', 'Objeto', '000459/26', 999.9, 'Vigente') RETURNING id")['id']
+d = anon.get(f"/licitacao/{x['id']}").text
+checa('id="h-ctr"' in d and f'/contrato/{ctid}' in d and 'FORNECEDOR DO PROCESSO' in d and 'Empenho nº 003257' in d and 'nova aba' not in d, 'contratos do processo (sistema e PNCP) e sem "nova aba"')
+checa(d.index('id="h-obj"') < d.index('class="lic-meta"'), 'objeto no primeiro quadro')
+db.exe(PM, "DELETE FROM contratos WHERE chave='fio:ct-teste'")
 checa('Valor homologado' in d and 'pncp.gov.br/app/editais/44544906000142/2025/544' in d and 'Fonte: PNCP' in d, 'página com o PNCP')
 r = pm.post('/admin/licitacoes/salvar', data={'csrf': tok(pm, N), **base, 'modalidade_numero': '099', 'objeto': 'Outra com o mesmo PNCP', 'pncp_id': PID}, follow_redirects=True)
 checa('já está vinculada' in r.text, 'mesmo PNCP em duas licitações recusado')

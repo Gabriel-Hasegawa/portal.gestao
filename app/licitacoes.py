@@ -459,7 +459,8 @@ def pncp_tick(limite=3):
         b = o['banco']
         try:
             xs = db.todos(b, f"""SELECT id FROM licitacoes WHERE fonte = 'manual' AND pncp_id <> ''
-                                 AND (pncp_sync_em IS NULL OR pncp_sync_em < now() - interval '{PNCP_INTERVALO_H} hours')
+                                 AND (pncp_sync_em IS NULL OR pncp_sync_em < now() - interval '{PNCP_INTERVALO_H} hours'
+                                      OR (pncp_dados IS NULL AND pncp_sync_em < now() - interval '15 minutes'))  -- 11/12/2026: painel ainda não montado
                                  ORDER BY pncp_sync_em NULLS FIRST LIMIT %s""", (limite,))
         except Exception:
             continue

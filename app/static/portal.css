@@ -1312,3 +1312,14 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .lista-prop li[hidden]{display:none!important}
 /* 11/12/2026: botões de ano numa linha só (rola na horizontal se não couber) */
 .anos-filtro{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:2px;scrollbar-width:thin}.anos-filtro .ano{flex:0 0 auto;min-height:34px;padding:0 12px}
+/* 11/12/2026: página da licitação — objeto no cabeçalho, dados em quadros, atalhos e contratos do processo */
+.lic-cab .lic-objeto{margin:14px 0 0;padding:14px 18px;background:#fff;border:1px solid var(--bd);border-left:5px solid var(--cor);border-radius:14px}
+.lic-objeto h2{margin:0 0 4px;font-size:var(--fs-meta);text-transform:uppercase;letter-spacing:.05em;color:var(--sub)}.lic-objeto p{margin:0;font-size:1.08em;line-height:1.55}
+.lic-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0 0}
+.lic-meta div{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:2px}
+.lic-meta dt{font-size:var(--fs-meta);color:var(--sub)}.lic-meta dd{margin:0;font-weight:700;color:var(--tx)}
+.lic-acoes{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}.lic-acoes .btn{min-height:40px}
+.lic-ctr h2{margin-top:0}.lic-ctr-lista{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.lic-ctr-lista a{display:flex;flex-direction:column;gap:3px;border:1px solid var(--bd);border-radius:14px;padding:12px 16px;background:#fff;color:var(--tx);text-decoration:none}
+.lic-ctr-lista a:hover,.lic-ctr-lista a:focus-visible{border-color:var(--cor);box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.lic-ctr-lista .t{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.lic-ctr-lista small{color:var(--sub)}
