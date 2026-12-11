@@ -244,3 +244,10 @@
     var p = g.querySelector('button'); mostra(p ? p.dataset.ano : '');
   });
 })();
+// 11/12/2026: tabelas da transparência — a linha inteira abre o registro (licitação, contrato); links internos seguem normais
+document.addEventListener('click', function (e) {
+  var tr = e.target.closest && e.target.closest('tr.linha-link[data-href]');
+  if (!tr || e.target.closest('a,button,input,select,label')) return;
+  if (window.getSelection && String(window.getSelection())) return;
+  if (e.ctrlKey || e.metaKey) { window.open(tr.dataset.href, '_blank'); } else { location.href = tr.dataset.href; }
+});

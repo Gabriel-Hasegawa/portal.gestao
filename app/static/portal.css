@@ -1323,3 +1323,7 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .lic-ctr-lista a{display:flex;flex-direction:column;gap:3px;border:1px solid var(--bd);border-radius:14px;padding:12px 16px;background:#fff;color:var(--tx);text-decoration:none}
 .lic-ctr-lista a:hover,.lic-ctr-lista a:focus-visible{border-color:var(--cor);box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .lic-ctr-lista .t{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.lic-ctr-lista small{color:var(--sub)}
+/* 11/12/2026: linhas clicáveis e mais separadas nas tabelas de licitações e contratos */
+tr.linha-link{cursor:pointer}tr.linha-link>td{border-bottom:1px solid var(--bd);padding-top:14px;padding-bottom:14px;vertical-align:top}
+tbody>tr.linha-link:nth-child(even)>td{background:#F6F8FA}tr.linha-link:hover>td{background:var(--cor-clara)}
+tr.linha-link:focus-within>td{background:var(--cor-clara)}

@@ -22,7 +22,7 @@ checa(F.consulta_licitacoes({'base': 'https://x.exemplo.test/transparencia/Versa
 checa(F.consulta_licitacoes({'base': 'http://x.exemplo.test/transparencia/versaoJson/'}) == '', 'consulta: sem https, sem link')
 
 db.exe(PM, 'DELETE FROM licitacoes')
-db.exe(PM, 'DELETE FROM config WHERE chave=%s', (L.CHAVE,))
+db.set_cfg(PM, L.CHAVE, {g: list(L.FONTES) for g in L.GRUPOS})  # 11/12/2026: sem escolha o padrão já não mostra tudo; aqui, todas as fontes
 ins = "INSERT INTO licitacoes (chave, fonte, ano, numero, modalidade, objeto, situacao, data, valor, link) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id"
 hoje = date.today()
 sem = db.um(PM, ins, ('fio:l1', 'fiorilli', hoje.year, '000539/26', 'Pregão Eletrônico', 'Objeto sem link', 'Homologada', hoje, 100, ''))['id']

@@ -62,7 +62,7 @@ r = pm.post('/admin/licitacoes/salvar', data={'csrf': tok(pm, N), 'modalidade': 
 checa('escolha o tipo' in r.text and not db.um(PM, "SELECT 1 x FROM licitacoes WHERE numero='9/2026'"), 'documento sem tipo recusado')
 
 # sem escolha: todas as fontes, abrindo nas em aberto
-p = anon.get('/transparencia/licitacoes').text
+p = anon.get('/transparencia/licitacoes?situacao=abertas').text
 checa('Aquisição de merenda escolar' in p and 'Objeto PNCP aberto' in p and 'Objeto sistema em andamento' in p, 'em aberto das três fontes')
 checa('Objeto PNCP vencido' not in p and 'Objeto sistema homologado' not in p and 'Construção da creche' not in p, 'encerradas fora da abertura')
 checa('licitação(ões) em aberto' in p and 'name="situacao"' in p and f'href="/licitacao/{x["id"]}">Documentos' in p and 'PNCP ↗' in p and 'Sistema ↗' in p, 'contagem, filtro e links de cada linha')
@@ -90,7 +90,7 @@ checa('5.332.960,84' in p, 'total sem dupla contagem')
 checa(anon.get(f'/licitacao/{fio}').status_code == 404, 'processo de fonte não publicada: 404')
 p = anon.get('/transparencia/licitacoes?situacao=todas&fonte=pncp').text
 checa('Objeto PNCP aberto' in p and 'Construção da creche' not in p, 'filtro por fonte')
-c = anon.get('/transparencia/licitacoes.csv').text
+c = anon.get('/transparencia/licitacoes.csv?situacao=abertas').text
 checa('Aquisição de merenda escolar' in c and 'Construção da creche' not in c and 'Objeto sistema' not in c, 'CSV segue o padrão (em aberto)')
 j = anon.get('/dados/licitacoes.json?situacao=todas').json()
 checa(j['total_registros'] == 5 and j['filtros'].get('situacao') == 'todas', 'JSON com o filtro')
@@ -109,7 +109,7 @@ r = pm.post('/admin/licitacoes/salvar', data={'csrf': tok(pm, U), 'id': x['id'],
             files={'novo_arquivo_1': ('homol.pdf', PDF2, 'application/pdf')}, follow_redirects=True)
 docs = L.anexos(PM, x['id'])
 checa('Licitação salva' in r.text and [d['tipo'] for d in docs] == ['Edital', 'Homologação'], 'edição: inclui e remove documentos')
-p = anon.get('/transparencia/licitacoes').text
+p = anon.get('/transparencia/licitacoes?situacao=abertas').text
 checa('Nenhuma licitação em aberto no momento' in p and 'situacao=todas' in p, 'aviso sem licitação em aberto')
 checa('Nenhuma em aberto' in anon.get('/').text, 'página inicial sem licitação em aberto')
 arqs = [d['url'] for d in docs if LA.local(d['url'])]
