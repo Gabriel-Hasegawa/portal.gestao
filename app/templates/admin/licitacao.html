@@ -39,13 +39,13 @@
 <div class="lic-zona" tabindex="0" role="button" aria-describedby="lic-zona-d"><strong>Arraste os documentos para cá</strong> <span id="lic-zona-d">ou clique para escolher. A fase de cada um (edital, homologação…) é sugerida pelo nome do arquivo; confira antes de salvar.</span></div>
 <input type="file" id="lic-arquivos" multiple accept=".pdf,.docx,.odt,.png,.jpg,.jpeg,.webp,application/pdf" hidden>
 <ol class="lic-fila" id="lic-fila" aria-live="polite"></ol></div>
-<fieldset class="lic-novos" id="lic-novos"><legend>Incluir documentos um a um</legend>
+<fieldset class="lic-novos" id="lic-novos"><legend>Incluir documentos um a um</legend><p class="legal">Preencha, clique em “Incluir na lista” e repita para os demais. Os documentos são gravados ao salvar.</p>
 {% for i in range(1, novos + 1) %}<div class="lic-novo"><div class="grade2"><label>Fase<select name="novo_tipo_{{ i }}"><option value="">—</option>{% for t in tipos_anexo %}<option {{ 'selected' if i == 1 and not anexos and t == 'Edital' }}>{{ t }}</option>{% endfor %}</select></label>
 <label>Data do documento<input name="novo_data_{{ i }}" type="date"></label></div>
 <div class="grade2"><label>Arquivo<input type="file" name="novo_arquivo_{{ i }}" accept=".pdf,.docx,.odt,.png,.jpg,.jpeg,.webp,application/pdf"></label>
 <label>Ou link<input name="novo_link_{{ i }}" inputmode="url" placeholder="https://"></label></div>
 <label>Descrição (opcional)<input name="novo_titulo_{{ i }}" maxlength="200" placeholder="Ex.: Retificação nº 1 — novo prazo"></label></div>{% endfor %}
-<p class="legal">Precisa de mais? Salve e inclua os próximos.</p></fieldset>
+</fieldset>
 {{ acoes('Salvar' if x else 'Cadastrar', '/admin/licitacoes') }}</form></section>
 {% if x and x.pncp_id %}<form id="lic-pncp" method="post" action="/admin/licitacoes/pncp" hidden><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}"></form>{% endif %}
 {% if x %}<section class="cx" id="linha-tempo"><h2>Linha do tempo</h2>

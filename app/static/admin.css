@@ -633,3 +633,6 @@ main form.campos:not(.estreito)>label:has(input[type=checkbox]),main form.campos
 .lic-tempo-adm li{position:relative;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .lic-tempo-adm li::before{content:"";position:absolute;left:-21px;top:6px;width:11px;height:11px;border-radius:50%;background:var(--cor);border:2px solid #fff}
 .lic-tempo-adm time{font-weight:600;white-space:nowrap}.lic-tempo-adm small{color:#57606A}.lic-tempo-adm form{display:inline}
+
+/* 11/12/2026: documentos incluídos um a um (tabela abaixo do bloco de campos) */
+.lic-incluidos{margin-top:8px}.lic-incluidos caption{text-align:left;font-weight:600;padding:0 0 6px}.lic-incluidos td{word-break:break-word}

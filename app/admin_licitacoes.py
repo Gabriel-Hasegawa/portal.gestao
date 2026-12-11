@@ -12,7 +12,7 @@ from .web import ler_form, ir, exige, auditar
 from .admin import T
 
 r = APIRouter(prefix='/_a')
-NOVOS = 4  # linhas para incluir documentos de uma vez (sem JavaScript; arrastando, entram quantos forem)
+NOVOS = 1  # 11/12/2026: um só bloco de campos; cada documento incluído vai para uma tabela e o bloco volta vazio (admin.js)
 MAX_DOCS = 60  # 11/12/2026: documentos por envio (arrastar vários de uma vez)
 
 def _so_executivo(request):

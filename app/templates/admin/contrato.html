@@ -26,13 +26,13 @@
 {% if anexos %}<ul class="lic-docs-adm">{% for a in anexos %}<li><span><strong>{{ a.tipo }}</strong>{% if a.titulo %} — {{ a.titulo }}{% endif %}{% if a.data %} · {{ a.data|br }}{% endif %}
 · <a href="{{ a.url }}" target="_blank" rel="noopener">{% if local(a.url) %}abrir{% if a.tamanho %} ({{ tam(a.tamanho) }}){% endif %}{% else %}link externo{% endif %}</a></span>
 <label class="marca"><input type="checkbox" name="remover_anexo_{{ a.id }}" value="1"> remover</label></li>{% endfor %}</ul>{% endif %}
-<fieldset class="lic-novos"><legend>Incluir documentos</legend>
+<fieldset class="lic-novos"><legend>Incluir documentos um a um</legend><p class="legal">Preencha, clique em “Incluir na lista” e repita para os demais. Os documentos são gravados ao salvar.</p>
 {% for i in range(1, novos + 1) %}<div class="lic-novo"><div class="grade2"><label>Tipo<select name="novo_tipo_{{ i }}"><option value="">—</option>{% for t in tipos_anexo %}<option {{ 'selected' if i == 1 and not anexos and t == 'Contrato' }}>{{ t }}</option>{% endfor %}</select></label>
 <label>Data do documento<input name="novo_data_{{ i }}" type="date"></label></div>
 <div class="grade2"><label>Arquivo<input type="file" name="novo_arquivo_{{ i }}" accept=".pdf,.docx,.odt,.png,.jpg,.jpeg,.webp,application/pdf"></label>
 <label>Ou link<input name="novo_link_{{ i }}" inputmode="url" placeholder="https://"></label></div>
 <label>Descrição (opcional)<input name="novo_titulo_{{ i }}" maxlength="200" placeholder="Ex.: 1º termo aditivo — prorrogação por 12 meses"></label></div>{% endfor %}
-<p class="legal">Precisa de mais? Salve e inclua os próximos.</p></fieldset>
+</fieldset>
 {{ acoes('Salvar' if x else 'Cadastrar e publicar', '/admin/licitacoes/contratos') }}</form></section>
 {% if x %}<section class="cx"><h2>Apagar</h2><form method="post" action="/admin/licitacoes/contratos/apagar"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}">
 <p>Tira o contrato da página e apaga os documentos guardados no portal. Use só para cadastro feito por engano; contrato encerrado ou rescindido continua na lista com a situação atualizada.</p><button class="btn perigo">Apagar este contrato</button></form></section>{% endif %}

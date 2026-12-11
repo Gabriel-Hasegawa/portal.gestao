@@ -743,3 +743,37 @@ document.querySelectorAll('[data-icone-sel]').forEach(function (sel) {
   zona.addEventListener('drop', function (e) { e.preventDefault(); zona.classList.remove('sobre'); if (e.dataTransfer) juntar(e.dataTransfer.files); });
   ['dragover', 'drop'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault(); }); });
 })();
+
+// 11/12/2026: incluir documentos um a um — um só bloco de campos; cada documento incluído vai para a tabela abaixo
+// (os campos dele ficam escondidos no formulário, como novo_*_N) e o bloco volta vazio para o próximo. Tudo grava ao salvar.
+(function () {
+  document.querySelectorAll('fieldset.lic-novos').forEach(function (fs) {
+    var linha = fs.querySelector('.lic-novo'); if (!linha) return;
+    var n = 200;
+    function q(p) { return linha.querySelector('[name^="novo_' + p + '_"]'); }
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn sec pequeno'; btn.textContent = 'Incluir na lista';
+    var acoes = document.createElement('div'); acoes.className = 'acoes-form'; acoes.appendChild(btn);
+    var msg = document.createElement('p'); msg.className = 'legal'; msg.setAttribute('aria-live', 'polite');
+    var wrap = document.createElement('div'); wrap.className = 'tabela lic-incluidos'; wrap.hidden = true;
+    wrap.innerHTML = '<table><caption>Documentos que entram ao salvar</caption><thead><tr><th scope="col">Fase</th><th scope="col">Data</th><th scope="col">Arquivo ou link</th><th scope="col">Descrição</th><th scope="col"><span class="sr">Ação</span></th></tr></thead><tbody></tbody></table>';
+    var guarda = document.createElement('div'); guarda.hidden = true;
+    linha.after(acoes); acoes.after(msg); msg.after(wrap); wrap.after(guarda);
+    btn.addEventListener('click', function () {
+      var tipo = q('tipo'), data = q('data'), arq = q('arquivo'), link = q('link'), tit = q('titulo');
+      var temArq = arq && arq.files && arq.files.length, lk = link ? link.value.trim() : '';
+      if (!temArq && !lk) { msg.textContent = 'Escolha um arquivo ou informe um link.'; (arq || link).focus(); return; }
+      if (!tipo.value) { msg.textContent = 'Escolha o tipo do documento.'; tipo.focus(); return; }
+      n += 1; var tr = document.createElement('tr'), itens = [];
+      function oculto(p, v) { var i = document.createElement('input'); i.type = 'hidden'; i.name = 'novo_' + p + '_' + n; i.value = v; guarda.appendChild(i); itens.push(i); }
+      oculto('tipo', tipo.value); oculto('data', data ? data.value : ''); oculto('titulo', tit ? tit.value : ''); oculto('link', temArq ? '' : lk);
+      var nome = temArq ? arq.files[0].name : lk;
+      if (temArq) { var vazio = arq.cloneNode(); vazio.value = ''; arq.after(vazio); arq.name = 'novo_arquivo_' + n; guarda.appendChild(arq); itens.push(arq); }
+      [tipo.value, data && data.value ? data.value.split('-').reverse().join('/') : '—', nome, (tit && tit.value) || '—'].forEach(function (t) { var td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
+      var td = document.createElement('td'), x = document.createElement('button'); x.type = 'button'; x.className = 'btn-link perigo'; x.textContent = 'tirar'; x.setAttribute('aria-label', 'Tirar ' + nome + ' da lista');
+      x.addEventListener('click', function () { itens.forEach(function (i) { i.remove(); }); tr.remove(); wrap.hidden = !wrap.querySelector('tbody tr'); });
+      td.appendChild(x); tr.appendChild(td); wrap.querySelector('tbody').appendChild(tr); wrap.hidden = false;
+      tipo.value = ''; if (data) data.value = ''; if (link) link.value = ''; if (tit) tit.value = '';
+      msg.textContent = 'Incluído: ' + nome + '. Inclua outro se precisar; tudo é gravado ao salvar.'; tipo.focus();
+    });
+  });
+})();

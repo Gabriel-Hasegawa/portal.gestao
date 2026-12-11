@@ -2,7 +2,7 @@
 extrato, aditivos, apostilamentos, rescisão...) e a escolha, por modalidade, de onde a página pública busca os contratos
 (cadastro no painel, PNCP ou sistema terceiro), na mesma lógica das licitações. Contratos do PNCP ou do sistema terceiro
 não se editam aqui: corrigem-se na fonte."""
-import secrets
+import re, secrets
 from datetime import date
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
@@ -102,7 +102,8 @@ async def salvar(request: Request):
         valor = _valor(f.get('valor'))
         if db.um(b, "SELECT id FROM contratos WHERE fonte='manual' AND lower(numero)=lower(%s) AND ano=%s AND id<>%s", (numero, ano, cid or 0)):
             raise ValueError(f'o contrato {numero} de {ano} já está cadastrado')
-        for i in range(1, NOVOS + 1):
+        idx = sorted({int(m.group(1)) for k in f for m in [re.fullmatch(r'novo_(?:arquivo|link|tipo)_(\d{1,3})', k)] if m})[:60]  # 11/12/2026: incluídos um a um
+        for i in idx:
             arq, link = _arquivo(f, f'novo_arquivo_{i}'), _link(f.get(f'novo_link_{i}'))
             if not arq and not link:
                 continue
