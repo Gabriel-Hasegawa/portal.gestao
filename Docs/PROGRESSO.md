@@ -3807,3 +3807,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 11/12/2026 — uni108: PNTP com serviços externos por critério (migração 084)
 
 ## 11/12/2026 — uni109: PNTP — serviço externo também no mapa de preenchimento
+
+## 11/12/2026 — uni110: botões de ano do perfil do vereador numa linha, sem contagem
