@@ -3789,3 +3789,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 11/12/2026 — uni101: banner do sistema terceiro igual ao do painel
 - banner_terceiro passa a renderizar banner_transp.
+
+## 11/12/2026 — uni102: Fiorilli lê todos os contratos
+- ContratosApenasPublicados=False; situação de anulados/encerrados. Anos anteriores: rodar a carga histórica no painel.
