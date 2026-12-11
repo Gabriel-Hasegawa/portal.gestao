@@ -1303,3 +1303,10 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .pncp-bloco summary{cursor:pointer;padding:10px 0}.pncp-bloco summary h3{display:inline;margin:0;font-size:1.05em}
 .pncp-bloco td{vertical-align:top}.pncp-bloco td a{white-space:normal}
 .pncp-docs{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pncp-docs li{display:flex;flex-direction:column}.pncp-docs span{color:var(--sub);font-size:var(--fs-meta)}
+/* 11/12/2026: perfil do vereador — botões de ano das proposições */
+.anos-filtro{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.anos-filtro .ano{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--bd);background:#fff;color:var(--tx);font:inherit;font-weight:600;cursor:pointer}
+.anos-filtro .ano small{font-weight:400;color:var(--sub)}
+.anos-filtro .ano[aria-pressed="true"]{background:var(--cor);border-color:var(--cor);color:#fff}.anos-filtro .ano[aria-pressed="true"] small{color:#fff}
+.anos-filtro .ano:focus-visible{outline:3px solid var(--destaque);outline-offset:2px}
+.lista-prop li[hidden]{display:none!important}

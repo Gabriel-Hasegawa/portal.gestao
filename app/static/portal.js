@@ -230,3 +230,17 @@
     });
   });
 })();
+// 11/12/2026: perfil do vereador — proposições por ano (o mais recente primeiro; "Todos" mostra a lista inteira)
+(function () {
+  document.querySelectorAll('.anos-filtro').forEach(function (g) {
+    var ul = g.nextElementSibling; if (!ul || !ul.dataset.anos) return;
+    var anos = ul.dataset.anos.split(','), lis = Array.prototype.filter.call(ul.children, function (e) { return e.tagName === 'LI'; });
+    function mostra(a) {
+      lis.forEach(function (li, i) { li.hidden = !!a && anos[i] !== a; });
+      g.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.ano === a ? 'true' : 'false'); });
+    }
+    g.hidden = false;
+    g.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) mostra(b.dataset.ano); });
+    var p = g.querySelector('button'); mostra(p ? p.dataset.ano : '');
+  });
+})();
