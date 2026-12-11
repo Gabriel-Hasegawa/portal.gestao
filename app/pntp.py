@@ -151,7 +151,7 @@ def checklist(l):
         ev['disponibilidade'] = {'pagina': m['link'], 'secao': ''}  # marcações antigas: só o link
     if l['origem'] == 'auto' and l['link'] and not ev.get('disponibilidade'):
         ev['disponibilidade'] = {'pagina': l['link'], 'secao': '', 'auto': True}
-    return [{'item': i, 'nome': NOME_ITEM[i], 'atende': bool(l['itens'] and l['itens'].get(i)), 'pagina': (ev.get(i) or {}).get('pagina', ''),
+    return [{'item': i, 'nome': NOME_ITEM[i], 'atende': bool(l['itens'] and l['itens'].get(i)), 'externos': (l.get('ext_por') or {}).get(i, []), 'pagina': (ev.get(i) or {}).get('pagina', ''),
              'secao': (ev.get(i) or {}).get('secao', ''), 'auto': (ev.get(i) or {}).get('auto', False), 'motivo': motivo(l, i)} for i in aplicaveis(c)]
 
 
@@ -164,6 +164,9 @@ NAO_GERAL = {'disponibilidade': 'não está publicado no portal', 'atualidade': 
 def motivo(l, i):
     """Uma frase sobre o item i do critério: por que atende ou o que falta para atender."""
     atende = bool(l['itens'] and l['itens'].get(i))
+    ext = (l.get('ext_por') or {}).get(i)
+    if ext and not (l.get('base') or {}).get(i):
+        return 'atendido por serviço externo: ' + ', '.join(ext)
     if l['origem'] == 'auto':
         return (l.get('motivos') or {}).get(i) or (SIM_GERAL if atende else NAO_GERAL)[i]
     if l['origem'] == 'marcacao':
@@ -203,6 +206,7 @@ def avaliar(orgao, hoje=None, rotas=()):
     tipo, banco = orgao['tipo'], orgao['banco']
     auto = pntp_auto.medir(orgao, hoje, rotas)
     marc = marcacoes(banco)
+    exts = externos(banco)  # 11/12/2026
     linhas, aval = [], {}
     for c in criterios(tipo):
         a = auto.get(c['id'])
@@ -215,13 +219,78 @@ def avaliar(orgao, hoje=None, rotas=()):
             origem = 'marcacao'
         else:
             itens, vencida, origem = None, False, 'sem'
+        # 11/12/2026: o que os serviços externos cumprem soma ao que o portal mede ou ao que foi marcado
+        base, ext_por = itens, {}
+        for x in exts.get(c['id'], []):
+            xi, xv = _do_externo(c, x, hoje)
+            x['vencida'] = xv
+            for i, v in xi.items():
+                if v:
+                    ext_por.setdefault(i, []).append(x['nome'] or 'serviço externo')
+        if ext_por:
+            itens = {i: bool((itens or {}).get(i)) or i in ext_por for i in ITENS}
+            if origem == 'sem':
+                origem = 'externo'
         aval[c['id']] = {'itens': itens}
-        linhas.append(dict(c=c, itens=itens, nota=nota(c, itens), origem=origem, vencida=vencida, marcacao=m, motivos=(a or {}).get('motivos') or {},
+        linhas.append(dict(c=c, itens=itens, nota=nota(c, itens), origem=origem, vencida=vencida, marcacao=m, externos=exts.get(c['id'], []), ext_por=ext_por, base=base, motivos=(a or {}).get('motivos') or {},
                            det=(a or {}).get('det', ''), dica=(a or {}).get('dica', ''), link=(a or {}).get('link') or (m['link'] if m else '')))
     ind, por_dim = indice(aval, tipo)
     ess = [l for l in linhas if l['c']['classe'] == 'essencial']
     ess_ok = [l for l in ess if l['nota'] >= 0.999]
     return dict(linhas=linhas, indice=ind, por_dim=por_dim, nivel=nivel(ind, len(ess_ok) == len(ess)), essenciais=len(ess), essenciais_ok=len(ess_ok),
                 ess_falta=[l for l in ess if l['nota'] < 0.999], auto=sum(1 for l in linhas if l['origem'] == 'auto'),
-                marcados=sum(1 for l in linhas if l['origem'] == 'marcacao'), sem=sum(1 for l in linhas if l['origem'] == 'sem'),
+                marcados=sum(1 for l in linhas if l['origem'] in ('marcacao', 'externo')), sem=sum(1 for l in linhas if l['origem'] == 'sem'),
                 vencidas=sum(1 for l in linhas if l['vencida']), total=len(linhas), hoje=hoje)
+
+
+# ---------- 11/12/2026: serviços externos que também atendem o critério ----------
+def externos(banco, ciclo=CICLO):
+    out = {}
+    try:
+        for x in db.todos(banco, 'SELECT * FROM pntp_externos WHERE ciclo=%s ORDER BY id', (ciclo,)):
+            out.setdefault(x['criterio'], []).append(x)
+    except Exception:
+        pass
+    return out
+
+
+def validar_externo(c, nome, link, itens):
+    erros = []
+    link = (link or '').strip()
+    if not (link.startswith('https://') or link.startswith('http://')) or not _endereco_ok(link):
+        erros.append('Informe o endereço completo do serviço externo (começando com https://).')
+    if not any(itens.values()):
+        erros.append('Marque ao menos um item que o serviço externo cumpre.')
+    elif not itens.get('disponibilidade'):
+        erros.append('Sem disponibilidade, os demais itens não contam: marque a disponibilidade ou desmarque os outros.')
+    if any(itens.get(i) for i in ITENS if not c['itens'][i]):
+        erros.append('Há item marcado que não se aplica a este critério.')
+    return erros
+
+
+def gravar_externo(banco, cid, nome, link, itens, por, ciclo=CICLO, eid=None):
+    from psycopg.types.json import Jsonb
+    nome = ' '.join((nome or '').split())[:120]
+    if eid:
+        db.exe(banco, 'UPDATE pntp_externos SET nome=%s, link=%s, itens=%s, por=%s, em=now() WHERE id=%s AND ciclo=%s AND criterio=%s',
+               (nome, link.strip(), Jsonb(itens), por, eid, ciclo, cid))
+    else:
+        db.exe(banco, 'INSERT INTO pntp_externos (ciclo, criterio, nome, link, itens, por) VALUES (%s,%s,%s,%s,%s,%s)', (ciclo, cid, nome, link.strip(), Jsonb(itens), por))
+
+
+def apagar_externo(banco, cid, eid, ciclo=CICLO):
+    db.exe(banco, 'DELETE FROM pntp_externos WHERE id=%s AND ciclo=%s AND criterio=%s', (eid, ciclo, cid))
+
+
+def _do_externo(c, x, hoje):
+    """Itens que um serviço externo cumpre; a atualidade marcada vale 30 dias, como na marcação do controle interno."""
+    itens = {i: bool((x['itens'] or {}).get(i)) and c['itens'][i] for i in ITENS}
+    vencida = itens.get('atualidade') and x['em'] and x['em'].date() < hoje - timedelta(days=VALIDADE_MARCACAO)
+    if vencida:
+        itens['atualidade'] = False
+    return itens, bool(vencida)
+
+
+def texto_externos(l):
+    return '; '.join(f"{x['nome'] or 'Serviço externo'} ({x['link']}): " + ', '.join(NOME_ITEM[i] for i in ITENS if (x['itens'] or {}).get(i))
+                     for x in l.get('externos') or [])

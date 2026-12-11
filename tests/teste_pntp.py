@@ -132,7 +132,7 @@ checa(m and m['evidencias']['disponibilidade']['secao'] == 'TESTE: rodapé, link
 checa(aud('13.3 — locais da evidência') == 1, 'locais na auditoria')
 r = adm.get('/admin/pntp.csv')
 l66 = next(x for x in csv.reader(io.StringIO(r.content.decode('utf-8-sig')), delimiter=';') if x[0] == '9.3')
-checa('Série histórica: /teste-concursos?ano=2025 (TESTE: filtro por ano)' in l66[-2], f'CSV com a coluna do checklist: {l66[-2]}')
+checa('Série histórica: /teste-concursos?ano=2025 (TESTE: filtro por ano)' in l66[-3], f'CSV com a coluna do checklist: {l66[-3]}')  # 11/12/2026: + coluna dos serviços externos
 post(adm, '/admin/pntp', {'criterio': '9.3', 'acao': 'apagar'}); db.exe(PM, "DELETE FROM pntp_marcacoes WHERE criterio='13.3'")
 
 # 5) perfis: editor não vê; procuradoria marca

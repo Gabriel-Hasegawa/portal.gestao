@@ -50,7 +50,7 @@ def pntp(request: Request, dim: str = '', sit: str = ''):
     if sit == 'falta':
         linhas = [l for l in linhas if l['nota'] < 0.999]
     elif sit == 'marcar':
-        linhas = [l for l in linhas if l['origem'] in ('sem', 'marcacao')]
+        linhas = [l for l in linhas if l['origem'] in ('sem', 'marcacao', 'externo')]
     elif sit == 'essenciais':
         linhas = [l for l in linhas if l['c']['classe'] == 'essencial']
     grupos = {}
@@ -98,6 +98,30 @@ async def pntp_marcar(request: Request):
     return ir(volta, f"Critério {c['id']} marcado.", request)
 
 
+@r.post('/pntp/externo')
+async def pntp_externo(request: Request):
+    """11/12/2026: serviço externo (link) que também atende o critério, com os itens que ele cumpre."""
+    u = exige(request, 'pntp_marcar')
+    o = request.state.orgao
+    f = await ler_form(request)
+    c = P.por_id(f.get('criterio', ''))
+    if not c or o['tipo'] not in c['aplica']:
+        raise HTTPException(404, 'Critério não encontrado.')
+    volta = f"/admin/pntp?dim={c['dimensao']}#c-{c['id'].replace('.', '-')}"
+    eid = int(f['id']) if str(f.get('id') or '').isdigit() else None
+    if f.get('acao') == 'apagar' and eid:
+        P.apagar_externo(o['banco'], c['id'], eid)
+        auditar(request, f"PNTP {P.CICLO}: critério {c['id']} — serviço externo retirado")
+        return ir(volta, f"Serviço externo retirado do critério {c['id']}.", request)
+    itens = {i: f.get(f'ext_{i}') == '1' for i in P.ITENS if c['itens'][i]}
+    erros = P.validar_externo(c, f.get('nome'), f.get('link'), itens)
+    if erros:
+        return ir(volta, f"Critério {c['id']}: serviço externo não foi salvo. " + ' '.join(erros), request)
+    P.gravar_externo(o['banco'], c['id'], f.get('nome'), f.get('link'), itens, u['nome'], eid=eid)
+    auditar(request, f"PNTP {P.CICLO}: critério {c['id']} — serviço externo {f.get('link', '')[:200]} ({', '.join(P.NOME_ITEM[i] for i, v in itens.items() if v)})")
+    return ir(volta, f"Serviço externo do critério {c['id']} salvo.", request)
+
+
 def _onde_txt(w):
     if w['tipo'] == PO.FALTA:
         return 'Ainda não existe no portal: ' + w['nota']
@@ -114,14 +138,14 @@ def pntp_csv(request: Request):
     av = P.avaliar(o, rotas=_rotas(request))
     out = io.StringIO()
     w = csv.writer(out, delimiter=';')
-    w.writerow(['Critério', 'Dimensão', 'Classificação', 'Pergunta'] + [P.NOME_ITEM[i] for i in P.ITENS] + ['Nota do critério (%)', 'Origem', 'Evidência', 'Detalhe', 'Onde no portal (checklist)', 'Onde preencher no painel'])
+    w.writerow(['Critério', 'Dimensão', 'Classificação', 'Pergunta'] + [P.NOME_ITEM[i] for i in P.ITENS] + ['Nota do critério (%)', 'Origem', 'Evidência', 'Detalhe', 'Onde no portal (checklist)', 'Onde preencher no painel', 'Serviços externos'])
     for l in av['linhas']:
         c = l['c']
         vals = ['Não se aplica' if not c['itens'][i] else ('Sim' if l['itens'] and l['itens'].get(i) else 'Não') for i in P.ITENS]
-        origem = {'auto': 'Medido pelo portal', 'marcacao': f"Marcado por {l['marcacao']['por']}" if l['marcacao'] else 'Marcado', 'sem': 'Sem marcação'}[l['origem']]
+        origem = {'externo': 'Serviço externo', 'auto': 'Medido pelo portal', 'marcacao': f"Marcado por {l['marcacao']['por']}" if l['marcacao'] else 'Marcado', 'sem': 'Sem marcação'}[l['origem']]
         link = l['link'] or ''
         if link.startswith('/'):
             link = f"https://{o['dominio']}{link}"
-        w.writerow([c['id'], c['dimensao'], P.NOME_CLASSE[c['classe']], c['texto']] + vals + [f"{100 * l['nota']:.0f}", origem, link, l['det'] or l['dica'], P.texto_locais(l), _onde_txt(PO.onde(c['id'], o['tipo']))])
+        w.writerow([c['id'], c['dimensao'], P.NOME_CLASSE[c['classe']], c['texto']] + vals + [f"{100 * l['nota']:.0f}", origem, link, l['det'] or l['dica'], P.texto_locais(l), _onde_txt(PO.onde(c['id'], o['tipo'])), P.texto_externos(l)])
     nome = f"autoavaliacao-pntp-{P.CICLO}-{o['slug']}.csv"
     return Response('﻿' + out.getvalue(), media_type='text/csv; charset=utf-8', headers={'Content-Disposition': f'attachment; filename="{nome}"'})
