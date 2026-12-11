@@ -42,7 +42,7 @@
 <section class="caixa"><h2>{{ titulo }}</h2><p class="sub">{{ sub }}</p>
 {# 11/12/2026: botões por ano (o mais recente aberto) e "Todos"; sem JavaScript, aparecem todos #}
 {% if itens %}{% set anos = itens|map(attribute='ano')|reject('none')|unique|sort(reverse=true)|list %}
-{% if anos|length > 1 %}<div class="anos-filtro" role="group" aria-label="{{ titulo }} por ano" hidden>{% for a in anos %}<button type="button" class="ano" data-ano="{{ a }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ a }} <small>({{ itens|selectattr('ano', 'equalto', a)|list|length }})</small></button>{% endfor %}<button type="button" class="ano" data-ano="" aria-pressed="false">Todos <small>({{ itens|length }})</small></button></div>{% endif %}
+{% if anos|length > 1 %}<div class="anos-filtro" role="group" aria-label="{{ titulo }} por ano" hidden>{% for a in anos %}<button type="button" class="ano" data-ano="{{ a }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ a }}</button>{% endfor %}<button type="button" class="ano" data-ano="" aria-pressed="false">Todos</button></div>{% endif %}
 <ul class="lista-prop" data-anos="{{ itens|map(attribute='ano')|join(',') }}">{% for p in itens %}{{ cartao_prop(p, autor=False) }}{% endfor %}</ul>
 {% else %}<p class="vazio"><strong>A carregar.</strong> Nenhum registro importado nesta categoria.</p>{% endif %}
 </section>

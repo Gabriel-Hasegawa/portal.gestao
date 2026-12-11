@@ -1310,3 +1310,5 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .anos-filtro .ano[aria-pressed="true"]{background:var(--cor);border-color:var(--cor);color:#fff}.anos-filtro .ano[aria-pressed="true"] small{color:#fff}
 .anos-filtro .ano:focus-visible{outline:3px solid var(--destaque);outline-offset:2px}
 .lista-prop li[hidden]{display:none!important}
+/* 11/12/2026: botões de ano numa linha só (rola na horizontal se não couber) */
+.anos-filtro{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:2px;scrollbar-width:thin}.anos-filtro .ano{flex:0 0 auto;min-height:34px;padding:0 12px}
