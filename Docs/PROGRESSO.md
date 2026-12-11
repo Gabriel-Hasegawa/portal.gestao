@@ -3777,3 +3777,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 11/12/2026 — uni97: correção da atualização do nó
 - cmbora: atualizar-no.log parou em "provision falhou" (CheckViolation fontes_fonte_check, financas_camara). Causa: migrations_local/004_local_fontes_tempo.sql com a lista antiga. Corrigido; rodar a atualização do nó de novo.
+
+## 11/12/2026 — uni98: banner da Câmara 580px e cartões de proposições
+- .hero.leg min-height 580px; lista-prop com ícones, zebra e "Continue lendo" (140 caracteres).
