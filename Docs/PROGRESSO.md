@@ -3811,3 +3811,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 11/12/2026 — uni110: botões de ano do perfil do vereador numa linha, sem contagem
 
 ## 11/12/2026 — uni111: página da licitação reorganizada, com os contratos do processo
+
+## 11/12/2026 — uni112: lista de licitações abre em todas, com a linha inteira clicável
