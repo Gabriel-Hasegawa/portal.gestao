@@ -3803,3 +3803,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 11/12/2026 — uni106: painel da execução no PNCP na página da licitação (migração 083)
 
 ## 11/12/2026 — uni107: perfil do vereador com proposições por ano
+
+## 11/12/2026 — uni108: PNTP com serviços externos por critério (migração 084)
