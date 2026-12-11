@@ -3795,3 +3795,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 11/12/2026 — uni103: licitação com agendamento, linha do tempo e PNCP
 - Migração 082 (publicar_em, modalidade/processo separados, pncp_*, licitacao_eventos); pncp_sincronizar no worker (6 h).
+
+## 11/12/2026 — uni104: aba "De onde vêm os dados" em Licitações e contratos
