@@ -24,7 +24,9 @@ def licitacao(request: Request, lid: int):
         raise HTTPException(404, 'Licitação não encontrada.')
     # 07/12/2026: edital/documentos — o link da fonte; sem ele, o portal de transparência da contratada (Sistemas externos)
     link_doc = _link_doc(ctx, x)
+    # 11/12/2026: linha do tempo das movimentações (portal e PNCP) e o vínculo com a contratação no PNCP
     return templates.TemplateResponse(request, 'portal/licitacao.html', dict(ctx, x=x, link_doc=link_doc, link_externo=not x.get('link'), anexos=L.anexos(b, lid), local=LA.local, ext=LA.ext_de, tam=LA.tamanho_txt,
+        eventos=L.eventos(b, lid), pncp_link=L.pncp_link(x.get('pncp_id')) or (x['link'] if x['fonte'] == 'pncp' else ''),
         fonte_nome=FONTES_CONTRATO.get(x['fonte'], 'Empresa terceirizada (sistema da Prefeitura)'),
         legal_txt='Lei 14.133/2021, arts. 54, 94 e 174; LAI (Lei 12.527/2011), art. 8º, § 1º, IV.'))
 

@@ -18,7 +18,7 @@
 <div class="acoes-form"><button class="btn sec">Filtrar</button></div></form>
 {% if itens %}<div class="tabela"><table><caption class="sr">Licitações cadastradas no painel</caption><thead><tr><th scope="col">Processo</th><th scope="col">Propostas até</th><th scope="col">Situação</th><th scope="col" class="num">Valor estimado</th><th scope="col">Documentos</th></tr></thead><tbody>
 {% for x in itens %}<tr><td><a href="/admin/licitacoes/{{ x.id }}"><strong>{{ x.modalidade }} {{ x.numero }}</strong></a><br><small>{{ x.objeto[:160] }}{{ '…' if x.objeto|length > 160 }}</small></td>
-<td>{{ x.encerramento|br if x.encerramento else '—' }}</td><td><span class="chip {{ 'ok' if x.aberta }}">{{ x.situacao }}</span></td><td class="num">{{ x.valor|moeda if x.valor is not none else '—' }}</td>
+<td>{{ x.encerramento|br if x.encerramento else '—' }}</td><td><span class="chip {{ 'ok' if x.aberta }}">{{ x.situacao }}</span>{% if x.agendada %}<br><span class="chip alerta">publica em {{ x.publicar_em.strftime('%d/%m %H:%M') }}</span>{% endif %}{% if x.pncp_id %}<br><small>PNCP vinculado</small>{% endif %}</td><td class="num">{{ x.valor|moeda if x.valor is not none else '—' }}</td>
 <td>{% if x.docs %}<span class="chip ok">{{ x.docs }} documento(s)</span>{% else %}<span class="chip alerta">sem documentos</span>{% endif %}</td></tr>{% endfor %}
 </tbody></table></div>{% if itens|length == 300 %}<p class="legal">Mostrando as 300 mais recentes: use a busca.</p>{% endif %}
 {% else %}{{ vazio('Nenhuma licitação cadastrada no painel' ~ (' com esses filtros' if f.q or f.situacao else '') ~ '.', '/admin/licitacoes/nova', 'Cadastrar licitação') }}{% endif %}</section>

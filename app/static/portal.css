@@ -1276,3 +1276,17 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 .aval-card{display:flex;flex-direction:column;background:#fff;border:1px solid var(--bd);border-top:4px solid var(--cor);border-radius:14px;padding:16px 18px}
 .aval-card h3{margin:0 0 6px}.aval-card p{margin:0 0 6px}.aval-num{font-size:2rem;font-weight:800;line-height:1.1;color:var(--cor)}.aval-lk{margin-top:auto!important;padding-top:8px}
 .aval-cx{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:18px 20px;margin:0 0 22px}.aval-cx h2{margin-top:0}
+
+/* 11/12/2026: linha do tempo das movimentações da licitação (data à esquerda, marcador na linha, texto e download à direita) */
+.lic-tempo{margin-top:28px}.lic-tempo ol{list-style:none;margin:16px 0 0;padding:0;position:relative}
+.lic-tempo ol::before{content:"";position:absolute;left:132px;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--bd)}
+.lic-tempo li{display:grid;grid-template-columns:118px 1fr;gap:34px;position:relative;padding:0 0 18px}
+.lic-tempo li::before{content:"";position:absolute;left:125px;top:4px;width:17px;height:17px;border-radius:50%;background:var(--cor);box-shadow:0 0 0 4px #fff}
+.lic-tempo li.pncp::before{background:var(--destaque)}
+.lic-tempo time{display:flex;flex-direction:column;align-items:flex-end;text-align:right;color:var(--cor);font-weight:700;font-size:var(--fs-meta)}
+.lic-tempo time .h{font-weight:500;color:var(--sub)}
+.lic-tempo .ev{background:var(--fd);border:1px solid var(--bd);border-radius:14px;padding:12px 16px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.lic-tempo .ev p{margin:0;line-height:1.45}.lic-tempo .ev .orig{color:var(--sub);font-size:var(--fs-meta)}
+.lic-tempo .ev .btn{min-height:36px;padding:0 14px;font-size:var(--fs-meta)}
+@media (max-width:640px){.lic-tempo ol::before{left:7px}.lic-tempo li{grid-template-columns:1fr;gap:6px;padding-left:28px}
+.lic-tempo li::before{left:0}.lic-tempo time{flex-direction:row;gap:8px;align-items:baseline;text-align:left}}

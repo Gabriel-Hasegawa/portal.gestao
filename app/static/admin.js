@@ -694,3 +694,52 @@ document.querySelectorAll('[data-icone-sel]').forEach(function (sel) {
     if (el) prev.innerHTML = el.innerHTML;
   });
 });
+
+// 11/12/2026: licitação — arrastar vários documentos de uma vez; a fase vem pelo nome do arquivo e pode ser corrigida.
+// Cada arquivo vira um campo do próprio formulário (novo_arquivo_N, novo_tipo_N, novo_data_N): salva junto com o cadastro.
+(function () {
+  var box = document.getElementById('lic-arrastar');
+  if (!box || typeof DataTransfer === 'undefined') return;
+  box.hidden = false;
+  var zona = box.querySelector('.lic-zona'), input = document.getElementById('lic-arquivos'), fila = document.getElementById('lic-fila');
+  var tipos = (box.getAttribute('data-tipos') || '').split('|'), n = 100, MAX = 60;
+  var PALPITES = [['Ata de registro de preços', /ata.{0,6}registro|\barp\b/], ['Homologação', /homolog/], ['Adjudicação', /adjudic/],
+    ['Ratificação', /ratific/], ['Extrato do contrato', /extrato/], ['Aditivo', /aditiv|aditamento/], ['Contrato', /contrato/],
+    ['Retificação / errata', /retific|errata/], ['Esclarecimento / impugnação', /esclarec|impugna|recurso/],
+    ['Ata da sessão', /\bata\b|sessao|julgamento|habilita/], ['Revogação / anulação', /revoga|anula|cancelamento|deserta|fracassad/],
+    ['Aviso de licitação', /aviso/], ['Anexo do edital', /anexo|termo.{0,4}refer|memorial|planilha|projeto|minuta|\btr\b|\betp\b|estudo/],
+    ['Edital', /edital/]];
+  function palpite(nome) {
+    var t = nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[_\-.]+/g, ' ');
+    for (var i = 0; i < PALPITES.length; i++) if (PALPITES[i][1].test(t)) return PALPITES[i][0];
+    return '';
+  }
+  function tamanho(b) { return b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+  function el(tag, attrs, txt) { var e = document.createElement(tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (txt) e.textContent = txt; return e; }
+  function juntar(files) {
+    Array.prototype.forEach.call(files, function (f) {
+      if (fila.children.length >= MAX) return;
+      n += 1;
+      var li = el('li'), dt = new DataTransfer(); dt.items.add(f);
+      var arq = el('input', { type: 'file', name: 'novo_arquivo_' + n, hidden: '' }); arq.files = dt.files;
+      var nome = el('span', { 'class': 'nome' }, f.name); nome.appendChild(el('small', {}, tamanho(f.size)));
+      var lt = el('label', {}, 'Fase'), sel = el('select', { name: 'novo_tipo_' + n, required: '' }), p = palpite(f.name);
+      sel.appendChild(el('option', { value: '' }, '— escolha —'));
+      tipos.forEach(function (t) { var o = el('option', {}, t); if (t === p) o.selected = true; sel.appendChild(o); });
+      lt.appendChild(sel);
+      if (!p) lt.appendChild(el('span', { 'class': 'alerta' }, ' confira a fase'));
+      var ld = el('label', {}, 'Data do documento'); ld.appendChild(el('input', { type: 'date', name: 'novo_data_' + n }));
+      var tira = el('button', { type: 'button', 'class': 'btn-link perigo' }, 'tirar');
+      tira.addEventListener('click', function () { li.remove(); });
+      li.appendChild(nome); li.appendChild(lt); li.appendChild(ld); li.appendChild(tira); li.appendChild(arq);
+      fila.appendChild(li);
+    });
+  }
+  zona.addEventListener('click', function () { input.click(); });
+  zona.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+  input.addEventListener('change', function () { juntar(input.files); input.value = ''; });
+  ['dragenter', 'dragover'].forEach(function (ev) { zona.addEventListener(ev, function (e) { e.preventDefault(); zona.classList.add('sobre'); }); });
+  ['dragleave', 'dragend'].forEach(function (ev) { zona.addEventListener(ev, function () { zona.classList.remove('sobre'); }); });
+  zona.addEventListener('drop', function (e) { e.preventDefault(); zona.classList.remove('sobre'); if (e.dataTransfer) juntar(e.dataTransfer.files); });
+  ['dragover', 'drop'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault(); }); });
+})();

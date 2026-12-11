@@ -2,35 +2,63 @@
 {% block h1 %}{{ (x.modalidade ~ ' ' ~ x.numero) if x else 'Cadastrar licitação' }}{% endblock %}
 {% block conteudo %}{% set C = csrf_token(request) %}
 {{ voltar('/admin/licitacoes') }}
-{% if x %}<p>{% if x.criado_por %}Cadastrada por {{ x.criado_por }} · {% endif %}<a href="/licitacao/{{ x.id }}" target="_blank" rel="noopener">ver no portal ↗</a></p>{% endif %}
-<section class="cx form-tela"><form class="campos" method="post" action="/admin/licitacoes/salvar" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}">{% if x %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}
+{% if x %}<p>{% if x.criado_por %}Cadastrada por {{ x.criado_por }} · {% endif %}{% if agendada %}<span class="chip alerta">Publicação agendada para {{ x.publicar_em.strftime('%d/%m/%Y às %H:%M') }}</span>{% else %}<a href="/licitacao/{{ x.id }}" target="_blank" rel="noopener">ver no portal ↗</a>{% endif %}</p>{% endif %}
+<section class="cx form-tela"><form class="campos" method="post" action="/admin/licitacoes/salvar" enctype="multipart/form-data" id="lic-form"><input type="hidden" name="csrf" value="{{ C }}">{% if x %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}
 <h2>Identificação</h2>
-<div class="grade2"><label>Modalidade<input name="modalidade" list="lic-mods" value="{{ x.modalidade if x else '' }}" maxlength="60" required></label>
-<label>Número do processo ou do edital<input name="numero" value="{{ x.numero if x else '' }}" maxlength="40" placeholder="Ex.: 012/2026" required></label></div>
+{# 11/12/2026: modalidade (tipo, número, ano) e processo (número, ano) em campos separados #}
+<div class="grade3"><label>Tipo de modalidade<input name="modalidade" list="lic-mods" value="{{ x.modalidade if x else '' }}" maxlength="60" required></label>
+<label>Número da modalidade<input name="modalidade_numero" value="{{ x.modalidade_numero if x else '' }}" maxlength="20" placeholder="Ex.: 012" required></label>
+<label>Ano da modalidade<input name="modalidade_ano" type="number" min="2000" max="{{ hoje.year + 1 }}" value="{{ (x.modalidade_ano or '') if x else hoje.year }}" required></label></div>
 <datalist id="lic-mods">{% for m in modalidades %}<option value="{{ m }}">{% endfor %}</datalist>
-<div class="grade2"><label>Ano<input name="ano" type="number" min="2000" max="{{ hoje.year + 1 }}" value="{{ x.ano if x else hoje.year }}" required></label>
+<div class="grade3"><label>Número do processo<input name="processo_numero" value="{{ x.processo_numero if x else '' }}" maxlength="20" placeholder="Ex.: 459"></label>
+<label>Ano do processo<input name="processo_ano" type="number" min="2000" max="{{ hoje.year + 1 }}" value="{{ (x.processo_ano or '') if x else '' }}"></label>
 <label>Situação<select name="situacao" required>{% for s in situacoes %}<option {{ 'selected' if (x and x.situacao == s) or (not x and s == 'Aberta') }}>{{ s }}</option>{% endfor %}</select></label></div>
+{% if x and not x.modalidade_numero %}<p class="legal">Número cadastrado antes da separação dos campos: <strong>{{ x.numero }}</strong>. Preencha número e ano da modalidade.</p>{% endif %}
 <label>Objeto<textarea name="objeto" rows="3" maxlength="800" required>{{ x.objeto if x else '' }}</textarea></label>
 <label>Secretaria ou departamento (opcional)<input name="unidade" value="{{ x.unidade if x else '' }}" maxlength="200"></label>
-<h2>Datas e valor</h2>
-<div class="grade2"><label>Data de publicação do edital<input name="data" type="date" value="{{ x.data if x and x.data else '' }}"></label>
-<label>Valor estimado (R$, opcional)<input name="valor" inputmode="decimal" value="{{ ('%.2f'|format(x.valor)).replace('.', ',') if x and x.valor is not none else '' }}" placeholder="Ex.: 125000,00"></label></div>
+<h2>Publicação, datas e valor</h2>
+<div class="grade2"><label>Agendar a publicação (data e hora, opcional)<input name="publicar_em" type="datetime-local" value="{{ x.publicar_em.strftime('%Y-%m-%dT%H:%M') if x and x.publicar_em else '' }}"></label>
+<label>Data de publicação do edital<input name="data" type="date" value="{{ x.data if x and x.data else '' }}"></label></div>
+<p class="legal">Com o agendamento, a licitação e os documentos só aparecem no portal a partir da data e hora escolhidas. Em branco, publica ao salvar.</p>
 <div class="grade2"><label>Propostas até (data e hora)<input name="encerramento" type="datetime-local" value="{{ x.encerramento.strftime('%Y-%m-%dT%H:%M') if x and x.encerramento else '' }}"></label>
 <label>Sessão pública / abertura (data e hora)<input name="abertura" type="datetime-local" value="{{ x.abertura.strftime('%Y-%m-%dT%H:%M') if x and x.abertura else '' }}"></label></div>
+<label>Valor estimado (R$, opcional)<input name="valor" inputmode="decimal" value="{{ ('%.2f'|format(x.valor)).replace('.', ',') if x and x.valor is not none else '' }}" placeholder="Ex.: 125000,00"></label>
 <p class="legal">Aparece entre as licitações “em aberto” da página enquanto a situação for Aberta ou Em andamento.</p>
+<h2 id="pncp">Contratação no PNCP</h2>
+<label>Identificação no PNCP (opcional)<input name="pncp_id" value="{{ x.pncp_id if x else '' }}" maxlength="200" placeholder="Ex.: 44544906000142-1-000544/2025 ou o endereço da página no PNCP"></label>
+<p class="legal">Com o vínculo, os documentos, o histórico, os resultados e a situação da contratação no PNCP passam a aparecer nesta licitação e na linha do tempo, atualizados a cada {{ 6 }} horas. A mesma contratação deixa de aparecer em separado na lista do portal.</p>
+{% if x and x.pncp_id %}<p>{% if pncp_link %}<a href="{{ pncp_link }}" target="_blank" rel="noopener">abrir no PNCP ↗</a> · {% endif %}{% if x.pncp_sync_em %}lido em {{ x.pncp_sync_em|br }}{% else %}ainda não lido{% endif %}{% if x.pncp_situacao %} · situação no PNCP: <strong>{{ x.pncp_situacao }}</strong>{% endif %}{% if x.pncp_erro %} · <span class="chip alerta">{{ x.pncp_erro }}</span>{% endif %}
+<button class="btn sec pequeno" form="lic-pncp">Atualizar do PNCP agora</button></p>{% endif %}
 <h2>Documentos do processo</h2>
-<p class="legal">Inclua os documentos de cada fase, do aviso e do edital até a homologação, a ratificação e o extrato do contrato. Envie o arquivo ({{ aceitos }}; PDF até 40 MB) ou informe o link. Eles aparecem na página da licitação, na ordem das fases.</p>
-{% if anexos %}<ul class="lic-docs-adm">{% for a in anexos %}<li><span><strong>{{ a.tipo }}</strong>{% if a.titulo %} — {{ a.titulo }}{% endif %}{% if a.data %} · {{ a.data|br }}{% endif %}
+<p class="legal">Inclua os documentos de cada fase, do aviso e do edital até a homologação, a ratificação e o extrato do contrato. Envie o arquivo ({{ aceitos }}; PDF até 40 MB) ou informe o link. Eles aparecem na página da licitação, na ordem das fases, e cada um entra na linha do tempo.</p>
+{% if anexos %}<ul class="lic-docs-adm">{% for a in anexos %}<li><span><strong>{{ a.tipo }}</strong>{% if a.titulo %} — {{ a.titulo }}{% endif %}{% if a.data %} · {{ a.data|br }}{% endif %}{% if a.origem == 'pncp' %} · <span class="chip">PNCP</span>{% endif %}
 · <a href="{{ a.url }}" target="_blank" rel="noopener">{% if local(a.url) %}abrir{% if a.tamanho %} ({{ tam(a.tamanho) }}){% endif %}{% else %}link externo{% endif %}</a></span>
-<label class="marca"><input type="checkbox" name="remover_anexo_{{ a.id }}" value="1"> remover</label></li>{% endfor %}</ul>{% endif %}
-<fieldset class="lic-novos"><legend>Incluir documentos</legend>
-{% for i in range(1, novos + 1) %}<div class="lic-novo"><div class="grade2"><label>Tipo<select name="novo_tipo_{{ i }}"><option value="">—</option>{% for t in tipos_anexo %}<option {{ 'selected' if i == 1 and not anexos and t == 'Edital' }}>{{ t }}</option>{% endfor %}</select></label>
+{% if a.origem != 'pncp' %}<label class="marca"><input type="checkbox" name="remover_anexo_{{ a.id }}" value="1"> remover</label>{% endif %}</li>{% endfor %}</ul>{% endif %}
+{# 11/12/2026: arrastar vários documentos de uma vez; a fase vem pelo nome do arquivo e pode ser corrigida antes de salvar #}
+<div class="lic-arrastar" id="lic-arrastar" data-tipos="{{ tipos_anexo|join('|') }}" hidden>
+<div class="lic-zona" tabindex="0" role="button" aria-describedby="lic-zona-d"><strong>Arraste os documentos para cá</strong> <span id="lic-zona-d">ou clique para escolher. A fase de cada um (edital, homologação…) é sugerida pelo nome do arquivo; confira antes de salvar.</span></div>
+<input type="file" id="lic-arquivos" multiple accept=".pdf,.docx,.odt,.png,.jpg,.jpeg,.webp,application/pdf" hidden>
+<ol class="lic-fila" id="lic-fila" aria-live="polite"></ol></div>
+<fieldset class="lic-novos" id="lic-novos"><legend>Incluir documentos um a um</legend>
+{% for i in range(1, novos + 1) %}<div class="lic-novo"><div class="grade2"><label>Fase<select name="novo_tipo_{{ i }}"><option value="">—</option>{% for t in tipos_anexo %}<option {{ 'selected' if i == 1 and not anexos and t == 'Edital' }}>{{ t }}</option>{% endfor %}</select></label>
 <label>Data do documento<input name="novo_data_{{ i }}" type="date"></label></div>
 <div class="grade2"><label>Arquivo<input type="file" name="novo_arquivo_{{ i }}" accept=".pdf,.docx,.odt,.png,.jpg,.jpeg,.webp,application/pdf"></label>
 <label>Ou link<input name="novo_link_{{ i }}" inputmode="url" placeholder="https://"></label></div>
 <label>Descrição (opcional)<input name="novo_titulo_{{ i }}" maxlength="200" placeholder="Ex.: Retificação nº 1 — novo prazo"></label></div>{% endfor %}
 <p class="legal">Precisa de mais? Salve e inclua os próximos.</p></fieldset>
-{{ acoes('Salvar' if x else 'Cadastrar e publicar', '/admin/licitacoes') }}</form></section>
+{{ acoes('Salvar' if x else 'Cadastrar', '/admin/licitacoes') }}</form></section>
+{% if x and x.pncp_id %}<form id="lic-pncp" method="post" action="/admin/licitacoes/pncp" hidden><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}"></form>{% endif %}
+{% if x %}<section class="cx" id="linha-tempo"><h2>Linha do tempo</h2>
+<p class="legal">As movimentações entram sozinhas: publicação do edital, cada documento, mudança de situação e de datas e, com o vínculo, tudo o que acontece no PNCP. Registre aqui o que não vem de um documento (ex.: sessão suspensa, prazo de impugnação).</p>
+<form class="campos" method="post" action="/admin/licitacoes/movimentacao"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}">
+<div class="grade2"><label>Movimentação<input name="texto" maxlength="1000" required placeholder="Ex.: Sessão suspensa para análise das propostas."></label>
+<label>Data e hora (em branco: agora)<input name="quando" type="datetime-local"></label></div>
+<div class="acoes-form"><button class="btn sec">Registrar movimentação</button></div></form>
+{% if eventos %}<ol class="lic-tempo-adm">{% for e in eventos %}<li><time>{{ e.quando.strftime('%d/%m/%Y %H:%M') }}</time>{% if e.quando > agora %} <span class="chip alerta">agendada</span>{% endif %}
+<span>{{ e.texto }}{% if e.a_url %} · <a href="{{ e.a_url }}" target="_blank" rel="noopener">documento</a>{% endif %}</span>
+<small>{{ {'pncp': 'PNCP', 'manual': 'escrita no painel', 'portal': 'automática'}[e.origem] or e.origem }}{% if e.criado_por and e.origem != 'pncp' %} · {{ e.criado_por }}{% endif %}</small>
+{% if e.origem == 'manual' %}<form method="post" action="/admin/licitacoes/movimentacao"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}"><input type="hidden" name="apagar_evento" value="{{ e.id }}"><button class="btn-link">retirar</button></form>{% endif %}</li>{% endfor %}</ol>
+{% else %}<p class="vazio">Nenhuma movimentação ainda.</p>{% endif %}</section>{% endif %}
 {% if x %}<section class="cx"><h2>Apagar</h2><form method="post" action="/admin/licitacoes/apagar"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}">
 <p>Tira a licitação da página e apaga os documentos guardados no portal. Use só para cadastro feito por engano; licitação encerrada, revogada ou anulada continua na lista com a situação atualizada.</p><button class="btn perigo">Apagar esta licitação</button></form></section>{% endif %}
 {% endblock %}

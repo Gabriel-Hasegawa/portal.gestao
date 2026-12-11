@@ -73,7 +73,7 @@ p = anon.get('/transparencia/licitacoes?situacao=todas&ano=2025').text
 checa('Objeto sistema em andamento' in p and 'Construção da creche' in p and 'Objeto sistema homologado' not in p, 'ano do processo pelo número')
 # página da licitação
 d = anon.get(f"/licitacao/{x['id']}").text
-checa('Pregão Eletrônico nº 012/2026' in d and 'Retificação nº 1' in d and edital in d and 'Em aberto' in d and d.index('Edital') < d.index('Retificação'), 'página da licitação com documentos')
+checa('Pregão Eletrônico nº 012/2026' in d and 'Retificação nº 1' in d and edital in d and 'Em aberto' in d and d[d.index('h-docs'):].index('Edital') < d[d.index('h-docs'):].index('Retificação'), 'página da licitação com documentos')  # 11/12/2026: ordem das fases no quadro de documentos (a linha do tempo vem antes)
 fio = db.um(PM, "SELECT id FROM licitacoes WHERE chave='fio:1'")['id']
 d = anon.get(f'/licitacao/{fio}').text
 checa('Edital e documentos' in d and '2025' in d, 'processo do sistema com link e ano')

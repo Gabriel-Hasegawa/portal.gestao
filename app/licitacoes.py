@@ -93,13 +93,15 @@ def fontes_usadas(pub):
 def onde(banco, pub='?', chave=CHAVE):
     """(sql, params) que restringe às fontes publicadas de cada modalidade; ('', []) sem escolha."""
     pub = publicadas(banco, chave) if pub == '?' else pub
+    # 11/12/2026: licitações — o edital agendado só aparece na hora, e a contratação do PNCP vinculada a um cadastro não aparece em dobro
+    extra = f' AND {VISIVEL_SQL} AND {SEM_DUPLICADA_SQL}' if chave == CHAVE else ''
     if not pub:
-        return '', []
+        return (f'(TRUE{extra})', []) if extra else ('', [])
     partes, p = [], []
     for g, fs in pub.items():
         if fs:
             partes.append(f'({GRUPO_SQL}=%s AND fonte = ANY(%s))'); p += [g, fs]
-    return ('(' + ' OR '.join(partes) + ')' if partes else 'FALSE'), p
+    return ('((' + ' OR '.join(partes) + ')' + extra + ')' if partes else 'FALSE'), p
 
 def resumo(banco, tabela='licitacoes'):
     """Por modalidade e fonte: registros, em aberto (contratos: vigentes) e valores (para a tela do painel)."""
@@ -177,6 +179,10 @@ def tick(segundos=30):
                 processar(o, segundos)
         except Exception:
             pass
+    try:  # 11/12/2026: licitações vinculadas ao PNCP (cada uma a cada 6 horas)
+        pncp_tick()
+    except Exception:
+        pass
 
 
 
@@ -235,3 +241,221 @@ def pntp(b, h):
         '8.5': item(xs, lambda x: 'Ata de registro de preços' in x['tipos'], 'a ata de registro de preços',
                     'nenhuma licitação publicada com a ata de registro de preços anexada.'),
     }
+
+
+
+# ---- 11/12/2026: agendamento, linha do tempo das movimentações e vínculo com a contratação no PNCP ----
+# Edital agendado: fora do portal (lista, página, contagens) até a data e hora escolhidas.
+AGORA_SQL = "(now() AT TIME ZONE 'America/Sao_Paulo')"
+VISIVEL_SQL = f"(publicar_em IS NULL OR publicar_em <= {AGORA_SQL})"
+# Contratação do PNCP já vinculada a uma licitação do cadastro: aparece só uma vez (a do cadastro, com tudo junto).
+SEM_DUPLICADA_SQL = "NOT (fonte = 'pncp' AND numero IN (SELECT pncp_id FROM licitacoes WHERE fonte = 'manual' AND pncp_id <> ''))"
+
+# Fase do documento pelo nome do arquivo (quem arrasta vários de uma vez só confere).
+_PALPITES = (('Ata de registro de preços', r'ata.{0,6}registro|\barp\b'), ('Homologação', r'homolog'), ('Adjudicação', r'adjudic'),
+             ('Ratificação', r'ratific'), ('Extrato do contrato', r'extrato'), ('Aditivo', r'aditiv|aditamento'),
+             ('Contrato', r'contrato'), ('Retificação / errata', r'retific|errata'), ('Esclarecimento / impugnação', r'esclarec|impugna|recurso'),
+             ('Ata da sessão', r'\bata\b|sess[aã]o|julgamento|habilita'), ('Revogação / anulação', r'revoga|anula|cancelamento|deserta|fracassad'),
+             ('Aviso de licitação', r'aviso|extrato.{0,4}edital'), ('Anexo do edital', r'anexo|termo.{0,4}refer|memorial|planilha|projeto|minuta|\btr\b|\betp\b|estudo'),
+             ('Edital', r'edital'))
+# Tipos de documento do PNCP → fase do nosso cadastro.
+_PNCP_TIPOS = {'Aviso de Contratação Direta': 'Aviso de licitação', 'Edital': 'Edital', 'Minuta do Contrato': 'Anexo do edital',
+               'Termo de Referência': 'Anexo do edital', 'Anteprojeto': 'Anexo do edital', 'Projeto Básico': 'Anexo do edital',
+               'Estudo Técnico Preliminar': 'Anexo do edital', 'Projeto Executivo': 'Anexo do edital', 'Mapa de Riscos': 'Anexo do edital',
+               'DFD': 'Anexo do edital', 'Ata de Registro de Preço': 'Ata de registro de preços', 'Contrato': 'Contrato',
+               'Termo de Rescisão': 'Revogação / anulação', 'Termo Aditivo': 'Aditivo', 'Termo de Apostilamento': 'Aditivo'}
+
+
+def palpite_tipo(nome):
+    import re, unicodedata
+    t = unicodedata.normalize('NFKD', str(nome or '').lower()).encode('ascii', 'ignore').decode()
+    t = re.sub(r'[_\-.]+', ' ', t)
+    return next((tipo for tipo, rx in _PALPITES if re.search(rx, t)), '')
+
+
+def evento(b, lid, texto, quando=None, anexo_id=None, url='', origem='portal', chave='', criado_por=''):
+    """Grava uma movimentação na linha do tempo (com chave: uma vez só; a mesma chave atualiza texto e data)."""
+    cols = 'licitacao_id, texto, anexo_id, url, origem, chave, criado_por' + (', quando' if quando else '')
+    vals = [lid, texto[:1000], anexo_id, url, origem, chave, criado_por] + ([quando] if quando else [])
+    sql = f"INSERT INTO licitacao_eventos ({cols}) VALUES ({', '.join(['%s'] * len(vals))})"
+    if chave:
+        sql += (" ON CONFLICT (licitacao_id, chave) WHERE chave <> '' DO UPDATE SET texto = EXCLUDED.texto, anexo_id = EXCLUDED.anexo_id, url = EXCLUDED.url"
+                + (', quando = EXCLUDED.quando' if quando else ''))
+    db.exe(b, sql, vals)
+
+
+def eventos(b, lid, publico=True):
+    """Linha do tempo, do mais recente para o mais antigo. No portal, só o que já aconteceu (o agendado aparece na hora)."""
+    return db.todos(b, f"""SELECT e.*, a.url a_url, a.tamanho a_tam, a.tipo a_tipo FROM licitacao_eventos e
+                          LEFT JOIN licitacao_anexos a ON a.id = e.anexo_id
+                          WHERE e.licitacao_id = %s{(' AND e.quando <= ' + AGORA_SQL) if publico else ''}
+                          ORDER BY e.quando DESC, e.id DESC""", (lid,))
+
+
+def quando_br(d):
+    return d.strftime('%d/%m/%Y às %H:%M') if d else ''
+
+
+# ---- PNCP ----
+PNCP_APP = 'https://pncp.gov.br/app/editais/{cnpj}/{ano}/{seq}'
+PNCP_CONSULTA = 'https://pncp.gov.br/api/consulta/v1/orgaos/{cnpj}/compras/{ano}/{seq}'
+PNCP_API = 'https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}'
+PNCP_INTERVALO_H = 6
+
+
+def pncp_partes(s):
+    """Identificador da contratação no PNCP → (cnpj, ano, sequencial). Aceita o número de controle
+    (44544906000142-1-000544/2025) ou o endereço da página no PNCP (.../editais/44544906000142/2025/544)."""
+    import re
+    s = str(s or '').strip()
+    m = re.search(r'(\d{14})-\d+-0*(\d{1,7})/(\d{4})', s)
+    if m:
+        return m.group(1), int(m.group(3)), int(m.group(2))
+    m = re.search(r'(?:editais|compras)/(\d{14})/(\d{4})/0*(\d{1,7})', s)
+    if m:
+        return m.group(1), int(m.group(2)), int(m.group(3))
+    return None
+
+
+def pncp_id_de(s):
+    p = pncp_partes(s)
+    return f'{p[0]}-1-{p[2]:06d}/{p[1]}' if p else ''
+
+
+def pncp_link(pid):
+    p = pncp_partes(pid)
+    return PNCP_APP.format(cnpj=p[0], ano=p[1], seq=p[2]) if p else ''
+
+
+def _pncp_get(url):
+    import httpx
+    from .coletores.comum import buscar
+    try:
+        return buscar('pncp', url, {}, tentativas=4, timeout=40)
+    except httpx.HTTPStatusError as e:
+        if e.response is not None and e.response.status_code == 404:
+            return None
+        raise
+    except ValueError:  # corpo vazio (ex.: contratação sem atas) não é erro
+        return []
+
+
+def _dt(v):
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(str(v)[:19]) if v else None
+    except ValueError:
+        return None
+
+
+_SIT_PNCP = {'Revogada': 'Revogada', 'Anulada': 'Anulada', 'Suspensa': 'Suspensa'}
+
+
+def pncp_sincronizar(b, lid):
+    """Lê a contratação vinculada no PNCP e replica no cadastro: dados, documentos (com a fase), histórico e resultados.
+    Devolve um resumo; o erro fica em pncp_erro e a próxima tentativa vem no ciclo seguinte."""
+    from decimal import Decimal
+    x = db.um(b, 'SELECT * FROM licitacoes WHERE id = %s', (lid,))
+    p = pncp_partes(x and x['pncp_id'])
+    if not p:
+        return 'sem identificador do PNCP'
+    cnpj, ano, seq = p
+    k = dict(cnpj=cnpj, ano=ano, seq=seq)
+    try:
+        c = _pncp_get(PNCP_CONSULTA.format(**k))
+        if not c:
+            raise ValueError('contratação não encontrada no PNCP: confira o identificador')
+        arqs = _pncp_get(PNCP_API.format(**k) + '/arquivos') or []
+        hist = _pncp_get(PNCP_API.format(**k) + '/historico') or []
+        res = {}
+        for n in sorted({h.get('itemNumero') for h in hist if h.get('categoriaLogManutencao') == 5 and h.get('itemNumero')})[:40]:
+            for r in (_pncp_get(PNCP_API.format(**k) + f'/itens/{n}/resultados') or []):
+                res[(n, r.get('sequencialResultado'))] = r
+    except Exception as e:
+        msg = str(e) if isinstance(e, ValueError) else f'PNCP fora do ar ou lento ({type(e).__name__}); nova tentativa em breve'
+        db.exe(b, 'UPDATE licitacoes SET pncp_erro = %s, pncp_sync_em = now() WHERE id = %s', (msg[:300], lid))
+        return msg
+    novos = 0
+    # documentos: entram como documentos do processo, com a fase; o que o PNCP retirou sai daqui também
+    ativos = {}
+    for a in arqs:
+        url = a.get('url') or a.get('uri') or ''
+        if not url:
+            continue
+        if not a.get('statusAtivo', True):
+            continue
+        ativos[a.get('sequencialDocumento')] = url
+        tipo = _PNCP_TIPOS.get(a.get('tipoDocumentoNome') or '') or palpite_tipo(a.get('titulo')) or 'Outros'
+        dt = _dt(a.get('dataPublicacaoPncp'))
+        tit = ' '.join(str(a.get('titulo') or '').replace('_', ' ').split())[:200]
+        ja = db.um(b, "SELECT id FROM licitacao_anexos WHERE licitacao_id = %s AND origem = 'pncp' AND origem_url = %s", (lid, url))
+        if ja:
+            db.exe(b, 'UPDATE licitacao_anexos SET tipo = %s, titulo = %s WHERE id = %s', (tipo, tit, ja['id']))
+        else:
+            db.exe(b, "INSERT INTO licitacao_anexos (licitacao_id, tipo, titulo, url, data, criado_por, origem, origem_url) VALUES (%s,%s,%s,%s,%s,'PNCP','pncp',%s)",
+                   (lid, tipo, tit, url, dt.date() if dt else None, url))
+            novos += 1
+    for a in db.todos(b, "SELECT id, origem_url FROM licitacao_anexos WHERE licitacao_id = %s AND origem = 'pncp'", (lid,)):
+        if a['origem_url'] not in ativos.values():
+            db.exe(b, 'DELETE FROM licitacao_anexos WHERE id = %s', (a['id'],))
+    anexo_do = {s: db.um(b, "SELECT id FROM licitacao_anexos WHERE licitacao_id = %s AND origem = 'pncp' AND origem_url = %s", (lid, u)) for s, u in ativos.items()}
+    # histórico: cada registro do PNCP vira uma movimentação
+    for h in hist:
+        quando = _dt(h.get('logManutencaoDataInclusao'))
+        acao = (h.get('tipoLogManutencaoNome') or 'Atualização').strip()
+        cat = (h.get('categoriaLogManutencaoNome') or 'Contratação').strip()
+        anexo = None
+        if h.get('categoriaLogManutencao') == 6 or h.get('documentoTitulo'):
+            tit = ' '.join(str(h.get('documentoTitulo') or '').replace('_', ' ').split())
+            texto = f"PNCP: {acao.lower()} de documento. {(h.get('documentoTipo') or 'Documento').upper()}{' / ' + tit if tit else ''}."
+            anexo = anexo_do.get(h.get('documentoSequencial'))
+        elif h.get('categoriaLogManutencao') == 5:
+            r = res.get((h.get('itemNumero'), h.get('itemResultadoSequencial'))) or {}
+            forn = r.get('nomeRazaoSocialFornecedor')
+            val = r.get('valorTotalHomologado')
+            texto = f"PNCP: resultado do item {h.get('itemNumero')}" + (f' — {forn}' if forn else '') + (
+                f" (R$ {Decimal(str(val)):,.2f})".replace(',', 'X').replace('.', ',').replace('X', '.') if val is not None else '') + '.'
+            if acao != 'Inclusão':
+                texto = texto[:-1] + f' ({acao.lower()}).'
+        elif h.get('categoriaLogManutencao') == 4:
+            texto = f"PNCP: {acao.lower()} do item {h.get('itemNumero')}."
+        else:
+            texto = f'PNCP: {acao.lower()} da {cat.lower()}.'
+        if h.get('justificativa'):
+            texto += f" Justificativa: {' '.join(str(h['justificativa']).split())[:400]}"
+        chave = 'pncp:' + ':'.join(str(h.get(c) or '') for c in ('logManutencaoDataInclusao', 'tipoLogManutencao', 'categoriaLogManutencao',
+                                                                   'documentoSequencial', 'itemNumero', 'itemResultadoSequencial'))
+        evento(b, lid, texto, quando=quando, anexo_id=anexo['id'] if anexo else None, origem='pncp', chave=chave, criado_por='PNCP')
+    # situação da contratação: revogada, anulada ou suspensa no PNCP vale no cadastro
+    sit = (c.get('situacaoCompraNome') or '').strip()
+    if sit and sit != x['pncp_situacao']:
+        evento(b, lid, f'PNCP: situação da contratação — {sit}.', quando=_dt(c.get('dataAtualizacao')), origem='pncp',
+               chave=f'pncp-sit:{sit}', criado_por='PNCP')
+    nova_sit = _SIT_PNCP.get(sit.split()[0] if sit else '', '')
+    if nova_sit and nova_sit != x['situacao']:
+        evento(b, lid, f"Situação alterada de {x['situacao'] or 'não informada'} para {nova_sit} (conforme o PNCP).", origem='pncp',
+               chave=f'pncp-situacao:{nova_sit}', criado_por='PNCP')
+        db.exe(b, 'UPDATE licitacoes SET situacao = %s WHERE id = %s', (nova_sit, lid))
+    hom = c.get('valorTotalHomologado')
+    db.exe(b, """UPDATE licitacoes SET pncp_situacao = %s, pncp_homologado = %s, pncp_erro = '', pncp_sync_em = now(),
+                 valor = coalesce(valor, %s), encerramento = coalesce(encerramento, %s), abertura = coalesce(abertura, %s) WHERE id = %s""",
+           (sit, hom, c.get('valorTotalEstimado'), _dt(c.get('dataEncerramentoProposta')), _dt(c.get('dataAberturaProposta')), lid))
+    return f'{len(hist)} movimentação(ões) e {len(ativos)} documento(s) no PNCP' + (f', {novos} documento(s) novo(s)' if novos else '')
+
+
+def pncp_tick(limite=3):
+    """Worker: atualiza do PNCP as licitações vinculadas (cada uma a cada 6 horas; poucas por volta, a API é lenta)."""
+    from . import orgaos
+    for o in orgaos.todos():
+        b = o['banco']
+        try:
+            xs = db.todos(b, f"""SELECT id FROM licitacoes WHERE fonte = 'manual' AND pncp_id <> ''
+                                 AND (pncp_sync_em IS NULL OR pncp_sync_em < now() - interval '{PNCP_INTERVALO_H} hours')
+                                 ORDER BY pncp_sync_em NULLS FIRST LIMIT %s""", (limite,))
+        except Exception:
+            continue
+        for x in xs:
+            try:
+                pncp_sincronizar(b, x['id'])
+            except Exception:
+                db.exe(b, "UPDATE licitacoes SET pncp_erro = 'falha ao ler o PNCP', pncp_sync_em = now() WHERE id = %s", (x['id'],))

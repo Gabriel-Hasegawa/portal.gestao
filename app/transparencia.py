@@ -162,7 +162,7 @@ def _escolhidas(banco, b, tabela, chave):
     (o cadastro e o PNCP só aparecem como fonte se houver registro deles)."""
     pub = LIC.publicadas(banco, chave)
     if pub:  # fontes escolhidas por modalidade: (sql, params)
-        b['so_fontes'] = LIC.onde(banco, pub)
+        b['so_fontes'] = LIC.onde(banco, pub, chave)  # 11/12/2026: com a chave (licitações têm regras próprias)
         usadas = LIC.fontes_usadas(pub)
         b['fontes'] = {k: v for k, v in BASES[tabela]['fontes'].items() if k in usadas}
     else:
