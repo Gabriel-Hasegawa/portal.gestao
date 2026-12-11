@@ -154,8 +154,8 @@ t = pm.get('/transparencia/metricas?ano=2025&mes=3'); ok('Mostrando março de 20
 ok(pm.get('/transparencia/metricas?ano=2025&mes=x').status_code == 200, 'mês inválido nas métricas')
 db.set_cfg(B, sistemas.CHAVE, {'transparencia': {'url': 'https://transparencia.exemplo.test/bora', 'empresa': 'Empresa Exemplo Ltda', 'nova_aba': True}})
 t = pm.get('/transparencia')
-ok('class="banner-terceiro"' in t.text and 'https://transparencia.exemplo.test/bora' in t.text and 'Precisa ir além dos números?' in t.text, 'banner do sistema terceiro na Transparência')
-ok('class="banner-transp"' not in t.text, 'a Transparência não usa o banner comum')
+ok('class="banner-transp" href="https://transparencia.exemplo.test/bora"' in t.text and 'Transparência em detalhes' in t.text and 'Precisa ir além dos números?' not in t.text, 'banner do sistema terceiro na Transparência')
+# 11/12/2026: a pedido, a Transparência passa a usar o mesmo banner do painel (Transparência em detalhes)
 from app import catalogo
 db.exe(db.PLATAFORMA, "SELECT 1")
 pn = pm.get('/painel')

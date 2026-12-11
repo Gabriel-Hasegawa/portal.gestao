@@ -317,10 +317,10 @@ if pm.get('/painel').status_code == 200:
     # 07/12/2026: a faixa do painel leva ao NOSSO portal da transparência
     ok(pm.get('/painel'), txt='class="banner-transp" href="/transparencia"', nome='painel: faixa leva ao portal da transparência do órgão')
 # 07/12/2026: dentro da Transparência, a faixa do sistema terceiro é outra (texto e visual próprios)
-ok(pm.get('/transparencia'), txt='class="banner-terceiro" href="https://transparencia.exemplo.test/portal"', nome='transparência: faixa do sistema terceiro')
+ok(pm.get('/transparencia'), txt='class="banner-transp" href="https://transparencia.exemplo.test/portal"', nome='transparência: faixa do sistema terceiro')
 checa('Empresa Exemplo' in pm.get('/transparencia').text, 'transparência: faixa com o nome da empresa')
 # a Câmara tem os seus endereços (banco próprio): sem cadastro, nada aparece; com cadastro, leva ao sistema dela
-checa('banner-terceiro' not in cm.get('/transparencia').text, 'cm: sem endereço cadastrado, sem faixa')
+checa('transparencia.exemplo.test' not in cm.get('/transparencia').text, 'cm: sem endereço cadastrado, sem faixa')
 db.set_cfg(CM, SIS.CHAVE, {'transparencia': {'url': 'https://camara-transp.exemplo.test/', 'empresa': ''}, 'diario': {'url': 'https://diario.exemplo.test/', 'empresa': ''}})
 r = cm.get('/transparencia').text
 checa('href="https://camara-transp.exemplo.test/"' in r and 'transparencia.exemplo.test/portal' not in r, 'cm: faixa leva ao portal da contratada da Câmara')

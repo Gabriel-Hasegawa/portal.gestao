@@ -14,9 +14,5 @@
 <span class="bt-d">Receitas, despesas, licitações, contratos, diárias, pessoal e a série histórica, com filtro por exercício e mês e download dos dados.</span></span>
 <span class="bt-ir">Acessar <span aria-hidden="true">›</span></span></a>{% endmacro %}
 {# 07/12/2026: dentro do nosso portal da transparência, o banner do sistema da empresa terceira é diferente (texto e visual) #}
-{% macro banner_terceiro(x) %}<a class="banner-terceiro" href="{{ x.url }}"{{ abre(x.nova_aba) }}>
-<span class="bx-ico" aria-hidden="true">{{ icone('integ', 28) }}</span>
-<span class="bx-txt"><span class="bx-rot">Sistema oficial de gestão{% if x.empresa %} · {{ x.empresa }}{% endif %} <span class="chip">site externo</span></span>
-<strong>Precisa ir além dos números?</strong>
-<span class="bx-d">Notas de empenho, documentos fiscais, liquidações e relatórios contábeis completos ficam no sistema de transparência {{ 'mantido por ' ~ x.empresa if x.empresa else 'da empresa contratada' }}, de onde este portal lê os dados.</span></span>
-<span class="bx-ir">Consultar no sistema <span aria-hidden="true">↗</span>{{ aviso(x.nova_aba) }}</span></a>{% endmacro %}
+{# 11/12/2026: a barra do sistema da empresa terceira passa a ter o mesmo visual e texto do banner "Transparência em detalhes" do painel #}
+{% macro banner_terceiro(x) %}{{ banner_transp(x) }}{% endmacro %}
