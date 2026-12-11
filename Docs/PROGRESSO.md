@@ -3770,3 +3770,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 11/12/2026 — uni95: cartão Proposições nas Publicações oficiais da Câmara
 - Escolha em Painel → Página inicial → Cartões de "Publicações oficiais"; Proposições só aparece para a Câmara.
+
+## 11/12/2026 — uni96: finanças da própria Câmara no painel
+- Fonte financas_camara, origem manual (Prefeitura: Fiorilli consolidado, unidade CAMARA; ou Câmara: dados GOVBR coletados). cmbora: preencher base https://borasp.dcfiorilli.com.br:879/transparencia/versaoJson/ e empresa 2 depois da atualização do nó.
+- Home da Câmara: títulos "Acompanhe a gestão do município" / "Números oficiais do Município de Borá".
