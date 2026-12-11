@@ -3815,3 +3815,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 11/12/2026 — uni112: lista de licitações abre em todas, com a linha inteira clicável
 
 ## 11/12/2026 — uni113: PNTP, aba "Onde atende cada item" (endereço e seção por item, para o questionário)
+
+## 11/12/2026 — uni114: saúde pelo DigiSUS Gestor, CNES e BNAFAR (PNTP 18.1, 18.2 e 18.5)
