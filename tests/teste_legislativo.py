@@ -399,7 +399,7 @@ if not db.um(CM, "SELECT 1 FROM auditoria WHERE acao LIKE '%%excluir_leg (17)%%'
 h = ok(cm.get('/'), txt='Últimas sessões', nome='home com sessões').text
 ses = re.search(r'id="h-ses".*?</section>', h, re.S); proj = re.search(r'id="h-proj".*?</section>', h, re.S)
 ls = re.findall(r'<li><a href="(/sessoes/\d+)"', ses.group(0)) if ses else []
-lp = re.findall(r'<li><a href="(/proposicoes/\d+)"', proj.group(0)) if proj else []
+lp = re.findall(r'class="pr-tit"><a href="(/proposicoes/\d+)"', proj.group(0)) if proj else []
 if not ls: falha('cartão Últimas sessões sem link para cada sessão')
 if not lp: falha('cartão Projetos e proposições sem link para cada proposição')
 for u_ in ls[:2] + lp[:2]:
