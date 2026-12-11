@@ -61,7 +61,7 @@ main.home{padding-top:0}
 .hero .pop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:var(--fs-desc);text-shadow:none;color:#E5E9EE}
 .hero .pop a{min-height:40px;padding:0 16px;display:inline-flex;align-items:center;border:1px solid rgba(255,255,255,.6);border-radius:999px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none}
 .hero .cred{position:absolute;right:16px;top:12px;margin:0;padding:4px 10px;border-radius:6px;background:rgba(11,22,32,.65);color:#fff;font-size:var(--fs-etq);z-index:1}
-.hero.leg{min-height:580px}.hero.leg .int{display:flex;flex-wrap:wrap;gap:28px;align-items:center;padding-top:56px;padding-bottom:64px}
+.hero.leg{min-height:580px}.hero.leg .int{display:flex;flex-wrap:wrap;gap:28px;align-items:center;padding-top:56px;padding-bottom:124px}
 .hero.leg .txt{flex:3 1 480px;max-width:none}
 .hero.leg::after{background:linear-gradient(90deg,rgba(20,38,22,.94) 0%,rgba(20,38,22,.84) 45%,rgba(20,38,22,.4) 80%,rgba(20,38,22,.18) 100%)}
 .prox{flex:2 1 300px;background:#fff;color:var(--tx);border-radius:18px;padding:22px;box-shadow:0 12px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:10px;text-shadow:none}
@@ -75,7 +75,8 @@ main.home{padding-top:0}
 .atalhos a:hover{box-shadow:0 14px 34px rgba(11,22,32,.24)}
 .atalhos .ico{width:52px;height:52px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;background:var(--cor-clara);color:var(--cor)}
 .atalhos strong{display:block;font-size:var(--fs-h3-p);line-height:1.25}.atalhos span.d{font-size:var(--fs-desc);color:var(--sub)}
-.atalhos.leg{margin-top:28px;margin-bottom:40px}
+/* 11/12/2026: na Câmara os atalhos também ficam metade sobre a foto, como na Prefeitura */
+.atalhos.leg{margin-top:-94px;margin-bottom:40px}
 /* cartões de atalho no padrão da Câmara para os dois órgãos (10/11/2026): ícone em cima, borda superior na cor do órgão */
 .atalhos a{box-shadow:none;border:1px solid var(--bd);border-top:4px solid var(--cor);flex-direction:column;align-items:flex-start;gap:4px}
 

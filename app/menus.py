@@ -56,7 +56,7 @@ ATALHOS_PADRAO = {
                   ('Ouvidoria e e-SIC', 'Reclame, sugira ou peça informação', '/fale-conosco', 'participacao')],
     'legislativo': [('Sessões e votações', 'Pauta, ata e presença', '/sessoes', 'sessoes'),
                     ('Projetos', 'Indicações, requerimentos e moções', '/proposicoes', 'proposicoes'),
-                    ('Gastos da Câmara', 'Duodécimo, pessoal e relatórios fiscais', '/transparencia', 'grafico'),
+                    ('Transparência da Câmara', 'Duodécimo, pessoal e relatórios fiscais', '/transparencia', 'grafico'),
                     ('Fale com a Câmara', 'e-SIC e Ouvidoria', '/fale-conosco', 'participacao')],
 }
 
@@ -102,6 +102,9 @@ def semear(banco, tipo, cidade=''):
             db.exe(banco, "UPDATE atalhos SET titulo='Ouvidoria e e-SIC', descricao='Reclame, sugira ou peça informação' WHERE titulo='Ouvidoria' AND destino='/ouvidoria' AND descricao='Reclame, sugira, elogie ou denuncie'")
         db.exe(banco, "UPDATE atalhos SET destino='/fale-conosco' WHERE titulo='Ouvidoria e e-SIC' AND destino='/ouvidoria'")
         db.set_cfg(banco, 'atalho_atendimento', True)
+    if not db.cfg(banco, 'atalho_transp_camara'):  # 11/12/2026: "Gastos da Câmara" passa a "Transparência da Câmara" (só o título padrão)
+        db.exe(banco, "UPDATE atalhos SET titulo='Transparência da Câmara' WHERE titulo='Gastos da Câmara'")
+        db.set_cfg(banco, 'atalho_transp_camara', True)
     if not db.um(banco, 'SELECT 1 FROM atalhos LIMIT 1'):
         for i, (t, d, dest, ic) in enumerate(ATALHOS_PADRAO.get(tipo, [])):
             db.exe(banco, 'INSERT INTO atalhos (titulo, descricao, destino, icone, ordem) VALUES (%s,%s,%s,%s,%s)', (t, d, dest, ic, (i + 1) * 10))
