@@ -3813,3 +3813,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 11/12/2026 — uni111: página da licitação reorganizada, com os contratos do processo
 
 ## 11/12/2026 — uni112: lista de licitações abre em todas, com a linha inteira clicável
+
+## 11/12/2026 — uni113: PNTP, aba "Onde atende cada item" (endereço e seção por item, para o questionário)
