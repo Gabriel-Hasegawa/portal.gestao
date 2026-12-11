@@ -161,12 +161,13 @@ def licitacoes(b, p, ano, hoje):
 
 def contratos(b, p, ano, hoje):
     rows = _get(p, 'LicitacoesEContratos/', {'Listagem': 'Contratos', 'Ano': str(ano), 'Empresa': p['empresa'], 'MostraDadosConsolidado': 'False',
-                                             'ContratosApenasPublicados': 'True', 'ConectarExercicio': str(ano)})
+                                             'ContratosApenasPublicados': 'False', 'ConectarExercicio': str(ano)})  # 11/12/2026: todos os contratos, não só os marcados como publicados
     L = [{'chave': chave('ct', ano, r.get('CODIGO'), r.get('PROCLIC')), 'fonte': FONTE, 'ano': ano, 'numero': txt(r.get('CODIGO'), 30),
           'fornecedor': txt(sem_cpf(r.get('FORNECEDOR')), 200), 'objeto': txt(r.get('OBJETO_COMPLETO') or r.get('OBJETO'), 800),
           'modalidade': txt(r.get('MODALI'), 60).title(), 'processo': txt(r.get('PROCLIC'), 30), 'assinatura': data_br(r.get('DTASSI')),
           'inicio': data_br(r.get('VIGENI')), 'fim': data_br(r.get('VENCIMENTO_ATUAL') or r.get('VIGENF')), 'unidade': txt(r.get('CODLO_GESTORNOME'), 200),
-          'valor': num(r.get('VALCON')), 'empenhado': num(r.get('EMPENHADO')), 'liquidado': num(r.get('LIQUIDADO'))} for r in rows]
+          'valor': num(r.get('VALCON')), 'empenhado': num(r.get('EMPENHADO')), 'liquidado': num(r.get('LIQUIDADO')),
+          'situacao': 'Anulado' if txt(r.get('DTANULA')) else ('Encerrado' if txt(r.get('DTENCERRAMENTO')) else None)} for r in rows]
     return gravar(b, 'contratos', L, {'ano': ano}, FONTE)
 
 def transferencias(b, p, ano, hoje):
