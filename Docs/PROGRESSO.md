@@ -3774,3 +3774,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 11/12/2026 — uni96: finanças da própria Câmara no painel
 - Fonte financas_camara, origem manual (Prefeitura: Fiorilli consolidado, unidade CAMARA; ou Câmara: dados GOVBR coletados). cmbora: preencher base https://borasp.dcfiorilli.com.br:879/transparencia/versaoJson/ e empresa 2 depois da atualização do nó.
 - Home da Câmara: títulos "Acompanhe a gestão do município" / "Números oficiais do Município de Borá".
+
+## 11/12/2026 — uni97: correção da atualização do nó
+- cmbora: atualizar-no.log parou em "provision falhou" (CheckViolation fontes_fonte_check, financas_camara). Causa: migrations_local/004_local_fontes_tempo.sql com a lista antiga. Corrigido; rodar a atualização do nó de novo.
