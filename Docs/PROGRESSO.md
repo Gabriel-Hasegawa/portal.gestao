@@ -3767,3 +3767,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 10/12/2026 — uni94: tabela da legislação da Câmara
 - Ato só com o número, em uma linha; Publicação "Portal Prefeitura" para os atos lidos da Prefeitura.
+
+## 11/12/2026 — uni95: cartão Proposições nas Publicações oficiais da Câmara
+- Escolha em Painel → Página inicial → Cartões de "Publicações oficiais"; Proposições só aparece para a Câmara.
