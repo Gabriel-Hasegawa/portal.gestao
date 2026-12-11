@@ -71,6 +71,23 @@ checa(l['origem'] == 'auto' and l['itens']['disponibilidade'] and l['itens']['at
 adm = TestClient(app, base_url='http://pmbora.localhost')
 entrar(adm, 'admin@pmbora.localhost', 'admin123', 'senhaforte123')
 checa('/transparencia/saude-planejamento' in adm.get('/admin/pntp/onde').text, 'onde atende: endereço do 18.1')
+# perfil da unidade (11/12/2026): a Secretaria de Saúde publica as consultas no perfil
+from apoio import tok
+from app import estrutura as E_
+db.exe(PM, "DELETE FROM secretarias WHERE nome='Secretaria de Saúde (teste consultas)'")
+sid_ = db.um(PM, "INSERT INTO secretarias (nome, sigla) VALUES ('Secretaria de Saúde (teste consultas)', 'SSTC') RETURNING id")['id']
+E_.garantir_slugs(PM)
+un = db.um(PM, 'SELECT id, slug FROM secretarias WHERE id=%s', (sid_,))
+UA = f"/admin/estrutura/{un['id']}"
+r = adm.get(UA + '?aba=consultas')
+checa('Dados das consultas' in r.text and 'name="c_saude-planejamento"' in r.text and 'name="c_saude-estoque"' in r.text, 'aba de consultas na unidade')
+r = adm.post(UA, data={'csrf': tok(adm, UA + '?aba=consultas'), 'acao': 'consultas', 'c_saude-planejamento': '1', 'c_saude-estoque': '1', 'c_inexistente': '1'}, follow_redirects=True)
+checa('2 consulta(s) publicada(s)' in r.text, 'consultas salvas (só as disponíveis)')
+p = anon.get(f"/estrutura/{un['slug']}").text
+checa('Planejamento da saúde' in p and 'href="/transparencia/saude-planejamento"' in p and 'Abrir PDF' in p and 'DIPIRONA 500 MG' in p and 'Unidades e serviços de saúde' not in p, 'perfil mostra as consultas escolhidas')
+db.exe(PM, "UPDATE secretarias SET consultas='[]' WHERE id=%s", (un['id'],))
+checa('Planejamento da saúde' not in anon.get(f"/estrutura/{un['slug']}").text, 'sem consultas, perfil sem a seção')
+db.exe(PM, 'DELETE FROM secretarias WHERE id=%s', (sid_,))
 for t in ('saude_instrumentos', 'saude_unidades', 'saude_estoque'):
     db.exe(PM, f"DELETE FROM {t} WHERE chave LIKE 't:%%'")
 print('ERROS', erros or 'nenhum')

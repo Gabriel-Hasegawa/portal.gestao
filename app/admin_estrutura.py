@@ -15,8 +15,8 @@ from .admin import T
 
 r = APIRouter(prefix='/_a')
 ABAS = [('dados', 'Dados'), ('competencias', 'Competências e norma'), ('historia', 'História'), ('responsavel', 'Responsável'),
-        ('atendimento', 'Contatos e horários'), ('redes', 'Redes sociais'), ('galeria', 'Fotos e vídeos'), ('perguntas', 'Perguntas frequentes')]
-ABAS_SIMPLES = [('dados', 'Dados')]      # 07/12/2026: cadastro simplificado, tudo numa tela
+        ('atendimento', 'Contatos e horários'), ('redes', 'Redes sociais'), ('galeria', 'Fotos e vídeos'), ('perguntas', 'Perguntas frequentes'), ('consultas', 'Dados das consultas')]
+ABAS_SIMPLES = [('dados', 'Dados'), ('consultas', 'Dados das consultas')]      # 07/12/2026: cadastro simplificado, tudo numa tela
 GERE = {'admin', 'publicador'}             # criam, movem, publicam e apagam unidades
 EDITA_TUDO = {'admin', 'publicador', 'editor'}
 
@@ -326,6 +326,8 @@ def unidade(request: Request, sid: int, aba: str = 'dados', ed: int = 0):
     if aba == 'perguntas':
         faq = E.perguntas(b, sid, publicas=False)
         extra.update(faq=faq, ed=next((p for p in faq if p['id'] == ed), None))
+    if aba == 'consultas':  # 11/12/2026
+        extra.update(consultas_disp=E.consultas_disponiveis(request.state.orgao))
     if aba == 'galeria':
         extra.update(midias=E.midias(b, sid), albuns=db.todos(b, 'SELECT id, titulo, publicado, secretaria_id FROM albuns ORDER BY id DESC LIMIT 200'))
     from .admin_fase9 import REDES
@@ -341,7 +343,7 @@ async def unidade_post(request: Request, sid: int):
     acao = f.get('acao', '')
     aba = {'dados': 'dados', 'modo': 'dados', 'foto': 'dados', 'sem_foto': 'dados', 'competencias': 'competencias', 'historia': 'historia', 'atendimento': 'atendimento',
            'redes': 'redes', 'dir_salvar': 'responsavel', 'dir_encerrar': 'responsavel', 'dir_apagar': 'responsavel', 'dir_sem_foto': 'responsavel',
-           'midia_foto': 'galeria', 'midia_video': 'galeria', 'midia_apagar': 'galeria', 'albuns': 'galeria', 'faq_salvar': 'perguntas', 'faq_apagar': 'perguntas'}.get(acao)
+           'midia_foto': 'galeria', 'midia_video': 'galeria', 'midia_apagar': 'galeria', 'albuns': 'galeria', 'faq_salvar': 'perguntas', 'faq_apagar': 'perguntas', 'consultas': 'consultas'}.get(acao)
     if not aba and acao not in ('apagar', 'publicar'):
         raise HTTPException(400)
     volta = f'/admin/estrutura/{sid}?aba={aba}'
@@ -393,6 +395,12 @@ async def unidade_post(request: Request, sid: int):
             texto, html = _rico(f, 'historia')
             db.exe(b, 'UPDATE secretarias SET historia=%s, historia_html=%s, exemplo=FALSE, atualizado_em=now() WHERE id=%s', (texto, html, sid))
             msg = 'História salva.'
+        elif acao == 'consultas':  # 11/12/2026: dados de consultas externas no perfil
+            from psycopg.types.json import Jsonb
+            disp = [k for k, _ in E.consultas_disponiveis(o)]
+            escolha = [k for k in disp if f.get(f'c_{k}') == '1']
+            db.exe(b, 'UPDATE secretarias SET consultas=%s, atualizado_em=now() WHERE id=%s', (Jsonb(escolha), sid))
+            msg = f'{len(escolha)} consulta(s) publicada(s) no perfil.' if escolha else 'Nenhuma consulta no perfil.'
         elif acao == 'atendimento':
             msg = _atendimento(b, sid, f)
         elif acao == 'redes':

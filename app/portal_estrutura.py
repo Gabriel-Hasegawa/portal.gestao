@@ -75,6 +75,7 @@ def unidade(request: Request, slug: str):
     x = E.perfil(ctx['orgao']['banco'], slug[:80], ctx['mods'], defeso=ctx['defeso'])
     if not x:
         raise HTTPException(404, 'Unidade não encontrada.')
+    x['consultas_pub'] = E.consultas_publicas(ctx['orgao'], x)  # 11/12/2026
     from . import fase8 as F8
     return templates.TemplateResponse(request, 'portal/estrutura_unidade.html', dict(ctx, x=x, quando=F8.quando, legal='estrutura'))
 

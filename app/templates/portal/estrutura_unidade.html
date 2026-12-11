@@ -55,6 +55,13 @@
 
 {% if x.historia_html or x.historia %}<section class="un-sec" aria-labelledby="h-hist"><h2 id="h-hist">História</h2>{{ texto(x.historia_html, x.historia) }}</section>{% endif %}
 
+{# 11/12/2026: dados de consultas externas escolhidos no cadastro da unidade #}
+{% for c in x.consultas_pub %}<section class="un-sec un-consulta" aria-labelledby="h-cons-{{ loop.index }}"><h2 id="h-cons-{{ loop.index }}">{{ c.titulo }}</h2>
+<p class="un-cons-fonte">Fonte: {{ c.fonte }}{% if c.atualizado %} · atualizado em {{ c.atualizado|br }}{% endif %}</p>
+{% if c.linhas %}<div class="tabela"><table><caption class="sr">{{ c.titulo }}</caption><thead><tr>{% for k, rot, fmt in c.colunas %}<th scope="col"{% if fmt == 'n' %} class="num"{% endif %}>{{ rot }}</th>{% endfor %}</tr></thead>
+<tbody>{% for l in c.linhas %}<tr>{% for k, rot, fmt in c.colunas %}{% set v = l[k] %}<td{% if fmt == 'n' %} class="num"{% endif %}>{% if v is none or v == '' %}—{% elif fmt == 'd' %}{{ v|br }}{% elif fmt == 'url' %}<a href="{{ v }}" target="_blank" rel="noopener">{{ c.url_rotulo }} ↗</a>{% elif fmt == 'n' and v is number and v != v|int %}{{ '%.2f'|format(v) }}{% elif fmt == 'n' %}{{ v|int }}{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+<p><a class="btn sec" href="{{ c.href }}">Ver {{ 'todos os ' ~ c.n ~ ' registros' if c.n > c.linhas|length else 'na Transparência' }}</a></p>
+{% else %}<p class="vazio">{{ c.vazio }}</p><p><a href="{{ c.href }}">Ver a página na Transparência</a></p>{% endif %}</section>{% endfor %}
 {% if x.vinculadas %}<section class="un-sec" aria-labelledby="h-vinc"><h2 id="h-vinc">Unidades vinculadas</h2>
 <ul class="un-vinculadas">{% for v in x.vinculadas %}<li><a href="{{ v.url }}"><span class="un-tipo">{{ v.tipo_nome }}</span><strong>{{ v.nome }}</strong>{% if v.telefone %}<small>{{ v.telefone }}</small>{% endif %}</a></li>{% endfor %}</ul></section>{% endif %}
 

@@ -410,3 +410,30 @@ def rotulo_botao(banco, leg=False):
     if dep:
         return 'Departamentos'
     return 'Estrutura administrativa' if t else 'Secretarias e departamentos'
+
+
+# 11/12/2026: dados de consultas externas no perfil da unidade (ex.: Secretaria de Saúde mostra o planejamento do DigiSUS, as
+# unidades do CNES e o estoque da BNAFAR). As consultas possíveis são as bases da Transparência marcadas com "perfil".
+def consultas_disponiveis(o):
+    from . import transparencia as TR
+    return [(k, b) for k, b in TR.bases_do(o).items() if b.get('perfil')]
+
+
+def consultas_publicas(o, x):
+    """Para cada consulta escolhida na unidade: título, as primeiras linhas, o total e o link para a página completa."""
+    disp = dict(consultas_disponiveis(o))
+    out = []
+    for k in x.get('consultas') or []:
+        b = disp.get(k)
+        if not b:
+            continue
+        pf = b['perfil']
+        cols = [c[0] for c in pf['colunas']]
+        try:
+            n = db.um(o['banco'], f"SELECT count(*) n, max(coletado_em) t FROM {b['tabela']} WHERE {pf['onde']}")
+            linhas = db.todos(o['banco'], f"SELECT {', '.join(cols)} FROM {b['tabela']} WHERE {pf['onde']} ORDER BY {pf['ordem']} LIMIT %s", (pf['limite'],))
+        except Exception:
+            continue
+        out.append(dict(chave=k, titulo=b['titulo'], desc=b['desc'], fonte=' · '.join(b['fontes'].values()), colunas=pf['colunas'], linhas=linhas, n=n['n'], atualizado=n['t'],
+                        url_rotulo=b.get('url_rotulo') or 'Abrir', vazio=b.get('vazio_txt') or 'Nenhum registro ainda.', href=f'/transparencia/{k}'))
+    return out

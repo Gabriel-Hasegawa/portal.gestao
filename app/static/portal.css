@@ -1327,3 +1327,5 @@ fieldset.ident-modo legend{font-weight:700;padding:0 4px}
 tr.linha-link{cursor:pointer}tr.linha-link>td{border-bottom:1px solid var(--bd);padding-top:14px;padding-bottom:14px;vertical-align:top}
 tbody>tr.linha-link:nth-child(even)>td{background:#F6F8FA}tr.linha-link:hover>td{background:var(--cor-clara)}
 tr.linha-link:focus-within>td{background:var(--cor-clara)}
+/* 11/12/2026: consultas externas no perfil da unidade */
+.un-consulta .un-cons-fonte{color:var(--sub);font-size:var(--fs-meta);margin:-4px 0 10px}.un-consulta .tabela{margin-bottom:10px}

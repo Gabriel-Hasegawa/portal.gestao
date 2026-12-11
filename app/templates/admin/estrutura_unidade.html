@@ -161,5 +161,13 @@
 {# ================= PERGUNTAS ================= #}
 {% elif aba == 'perguntas' %}
 {% include 'admin/_estrutura_faq.html' %}
+{# 11/12/2026: dados de consultas externas (Transparência) no perfil da unidade #}
+{% elif aba == 'consultas' %}
+<section class="cx form-tela"><h2>Dados das consultas no perfil da unidade</h2>
+<p>Marque os dados coletados automaticamente que devem aparecer na página desta unidade no portal, com as primeiras linhas e o link para a página completa na Transparência. Ex.: na Secretaria de Saúde, o planejamento do DigiSUS, as unidades do CNES e o estoque de medicamentos.</p>
+{% if consultas_disp %}<form class="campos" method="post" action="{{ A }}">{{ csrf_acao('consultas') }}
+<fieldset><legend>Publicar no perfil</legend>{% for k, c in consultas_disp %}<label class="check"><input type="checkbox" name="c_{{ k }}" value="1" {{ 'checked' if k in (x.consultas or []) }}> <span><strong>{{ c.titulo }}</strong> — {{ c.desc }} <small>(fonte: {{ c.fontes.values()|join(', ') }}; <a href="/transparencia/{{ k }}" target="_blank" rel="noopener">ver a página</a>)</small></span></label>{% endfor %}</fieldset>
+{{ acoes('Salvar') }}</form>
+{% else %}<p class="vazio">Nenhuma consulta disponível para este órgão.</p>{% endif %}</section>
 {% endif %}
 {% endblock %}
