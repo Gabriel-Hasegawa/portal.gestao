@@ -1,4 +1,5 @@
 {% extends 'portal/base.html' %}
+{% from 'partials/prop_cartao.html' import cartao_prop with context %}
 {% block titulo %}{{ v.nome }} — {{ ident.nome }}{% endblock %}
 {% block conteudo %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/vereadores?leg={{ v.legislatura }}">Vereadores · {{ v.legislatura }}ª Legislatura</a><span aria-hidden="true">›</span><span aria-current="page">{{ v.nome }}</span></nav>
@@ -39,7 +40,7 @@
 <div class="duas-col">
 {% for titulo, sub, itens in grupos %}
 <section class="caixa"><h2>{{ titulo }}</h2><p class="sub">{{ sub }}</p>
-{% if itens %}<ul class="itens">{% for p in itens %}<li><a href="/proposicoes/{{ p.id }}"><strong style="font-size:var(--fs-peq)">{{ p.tipo }} nº {{ p.numero }}/{{ p.ano }}</strong></a><span style="display:block">{{ p.ementa }}</span><small style="color:var(--sub)">{{ p.situacao }}</small></li>{% endfor %}</ul>
+{% if itens %}<ul class="lista-prop">{% for p in itens %}{{ cartao_prop(p, autor=False) }}{% endfor %}</ul>
 {% else %}<p class="vazio"><strong>A carregar.</strong> Nenhum registro importado nesta categoria.</p>{% endif %}
 </section>
 {% endfor %}

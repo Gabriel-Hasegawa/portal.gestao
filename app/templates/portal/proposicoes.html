@@ -1,4 +1,5 @@
 {% extends 'portal/base.html' %}
+{% from 'partials/prop_cartao.html' import cartao_prop with context %}
 {% block titulo %}Projetos e proposições — {{ ident.nome }}{% endblock %}
 {% block conteudo %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><span aria-current="page">Projetos e proposições</span></nav>
@@ -12,7 +13,5 @@
 <label>Autor<input name="autor" value="{{ f.autor }}"></label><label>Texto<input name="q" type="search" value="{{ f.q }}"></label>
 <span class="botoes"><button class="btn" type="submit">Filtrar</button><a class="btn sec" href="/proposicoes">Limpar</a></span></form>
 <p role="status" style="margin:14px 0 8px"><strong>{{ props|length }}</strong> proposição(ões){% if props|length == 500 %} (mostrando as 500 mais recentes){% endif %}</p>
-<div class="tabela"><table><caption class="sr">Proposições</caption><thead><tr><th scope="col">Proposição</th><th scope="col">Ementa</th><th scope="col">Autoria</th><th scope="col">Situação</th></tr></thead><tbody>
-{% for p in props %}<tr><td style="white-space:nowrap"><a href="/proposicoes/{{ p.id }}">{{ p.tipo }} nº {{ p.numero }}/{{ p.ano }}</a></td><td>{{ p.ementa }}</td><td>{{ p.autor }}</td><td><span class="chip">{{ p.situacao }}</span></td></tr>{% else %}<tr><td colspan="4">Nenhuma proposição com esses filtros.</td></tr>{% endfor %}
-</tbody></table></div>
+<ul class="lista-prop lista-prop-pag">{% for p in props %}{{ cartao_prop(p, limite=220) }}{% else %}<li><div class="pr"><p class="pr-em">Nenhuma proposição com esses filtros.</p></div></li>{% endfor %}</ul>
 {% if notas.proposicoes %}<p class="legal" style="margin-top:10px">{{ notas.proposicoes }}</p>{% endif %}{% endblock %}

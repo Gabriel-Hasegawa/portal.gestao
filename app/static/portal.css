@@ -135,7 +135,9 @@ dl.kpis dt{font-size:var(--fs-peq);color:var(--sub)}dl.kpis dd{margin:0}dl.kpis 
 .lista-cartao li a:hover strong{text-decoration:underline}.lista-cartao small{font-size:var(--fs-meta);color:var(--sub)}
 .lista-cartao>a:last-child,.lista-cartao>.rodape-link{margin-top:auto;padding-top:12px;font-weight:600}
 /* 11/12/2026: projetos e proposições — ícone do tipo, linhas alternadas, ementa resumida com "Continue lendo" */
+.lista-prop{list-style:none;margin:0;padding:0}.lista-prop-pag{margin-top:8px}
 .lista-prop li{border-bottom:0;border-radius:14px;margin:0 0 6px}.lista-prop li:nth-child(even){background:#F3F6FA}.lista-prop li:nth-child(odd){background:#fff;border:1px solid #EEF0F3}
+.lista-prop .pr-tx small{font-size:var(--fs-meta);color:var(--sub)}
 .lista-prop li>div.pr{display:flex;flex-direction:row;gap:12px;align-items:flex-start;padding:12px 14px}
 .lista-prop li a{display:inline;padding:0}
 .lista-prop .pr-ic{flex:0 0 40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--cor) 12%,#fff);color:var(--cor)}
