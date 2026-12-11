@@ -3783,3 +3783,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 11/12/2026 — uni99: cartão de proposição em todas as páginas
 - cartao_prop na home, /proposicoes e /vereador/{id}.
+
+## 11/12/2026 — uni100: atalhos da Câmara sobre a foto
+- .atalhos.leg margin-top -94px; atalho renomeado para "Transparência da Câmara" (cfg atalho_transp_camara).
