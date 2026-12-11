@@ -3780,3 +3780,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 11/12/2026 — uni98: banner da Câmara 580px e cartões de proposições
 - .hero.leg min-height 580px; lista-prop com ícones, zebra e "Continue lendo" (140 caracteres).
+
+## 11/12/2026 — uni99: cartão de proposição em todas as páginas
+- cartao_prop na home, /proposicoes e /vereador/{id}.
