@@ -3829,3 +3829,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 14/12/2026 — uni119: Finanças da Câmara com origem automática (Câmara primeiro, Prefeitura no que faltar), emendas impositivas da Prefeitura e duodécimo dos repasses na home
 
 ## 14/12/2026 — uni120: Câmara — opção de prestação de contas numa seção só na página inicial (contas + emendas + Acompanhe a gestão + barra da transparência)
+
+## 14/12/2026 — uni121: emendas da home só do exercício (oculta sem emendas) e virada do ano do duodécimo
