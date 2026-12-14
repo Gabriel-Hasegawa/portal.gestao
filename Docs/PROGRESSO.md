@@ -3821,3 +3821,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 11/12/2026 — uni115: dados das consultas de saúde no perfil da Secretaria (Estrutura → unidade → Dados das consultas)
 
 ## 14/12/2026 — uni116: na legislação da Câmara, as normas vindas da Prefeitura abrem em outra página
+
+## 14/12/2026 — uni117: opção "usar só o portal externo" da transparência (pedido para o cmbora: só o botão para a GOVBR da Câmara)
