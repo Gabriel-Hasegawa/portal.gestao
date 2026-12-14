@@ -95,6 +95,9 @@ def home(request: Request):
         dados['projetos'] = db.todos(b, "SELECT * FROM proposicoes ORDER BY (tipo = 'Indicação'), ano DESC, numero DESC LIMIT 4")
         dados['emendas'] = db.um(b, "SELECT count(*) n, coalesce(sum(valor),0) total, coalesce(sum(pago_cadastro),0) pago, coalesce(sum(pago_empenho),0) pago_emp, count(*) FILTER (WHERE conferencia='divergente') divergentes FROM emendas")
         dados['financas'] = db.cfg(b, 'financas', {})
+        from .coletores import financas_camara as _FC  # 14/12/2026: duodécimo dos repasses (Câmara primeiro, senão Prefeitura)
+        _r = (_FC.atual(b).get('resumo') or {})
+        dados['duo'] = dict(_r['duodecimo'], ano=_r.get('ano'), periodo=_r.get('periodo', '')) if _r.get('duodecimo') and _r.get('ano') == config.hoje().year else None
     if ctx['mods'].get('bi'):  # bloco "Acompanhe a gestão": até 4 indicadores em destaque, no cartão único com ⓘ
         from . import painel as P
         dados['indicadores'] = [P.cartao(m, o) for m in P.destaques(b)]

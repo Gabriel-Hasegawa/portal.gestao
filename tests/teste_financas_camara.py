@@ -41,7 +41,7 @@ try:
     # provisionamento: a Câmara ganha a fonte com a Prefeitura como padrão; a Prefeitura não
     provision.configurar_painel(o_cm); provision.configurar_painel(o_pm)
     f = db.um(db.LOCAL, "SELECT * FROM fontes WHERE orgao_id=%s AND fonte='financas_camara'", (o_cm['id'],))
-    checa(f and f['params'].get('origem') == 'prefeitura', f'padrão da Câmara: {f and f["params"]}')
+    checa(f and f['params'].get('origem') in ('prefeitura', 'auto'), f'padrão da Câmara: {f and f["params"]}')
     checa(not db.um(db.LOCAL, "SELECT 1 FROM fontes WHERE orgao_id=%s AND fonte='financas_camara'", (o_pm['id'],)), 'Prefeitura com financas_camara')
     checa('financas_camara' in CS.ESQUEMA and 'origem' in CS.ESCOLHAS['financas_camara'], 'fonte sem esquema no painel')
 
@@ -68,6 +68,41 @@ try:
     r = FC.coletar(o_cm, dict(p, origem='camara'), hoje)
     checa(not r[0][1] and 'mantido' in r[0][3] and len(chamadas) == n0, f'origem Câmara sem dados: {r}')
     checa((FC.atual(CM).get('resumo') or {}).get('origem') == 'prefeitura', 'resumo válido apagado')
+
+    # 14/12/2026: origem automática — Câmara primeiro, o que faltar da Prefeitura; emendas da Prefeitura sem cadastro próprio
+    from app.coletores import fiorilli as FI
+    chamadas_em = []
+    FI.emendas = lambda b, pp, ano, hj: chamadas_em.append((b, pp.get('empresa'), ano)) or 3
+    pa = dict(p, origem='auto', emendas='prefeitura')
+    db.exe(CM, 'DELETE FROM despesas_unidade WHERE ano=%s', (A,))
+    db.exe(CM, 'DELETE FROM transferencias WHERE ano=%s', (A,))
+    db.exe(CM, "DELETE FROM emendas WHERE split_part(numero, '/', 2)=%s", (str(A),))
+    r = FC.coletar(o_cm, pa, hoje)
+    rs = FC.atual(CM).get('resumo') or {}
+    checa(r[0][1] and rs.get('origem') == 'auto' and rs['despesa']['dotacao'] == 1650000, f'auto sem dado da Câmara: Prefeitura ({r})')
+    checa(any(x[0] == 'emendas' and x[1] and x[2] == 3 for x in r) and chamadas_em and chamadas_em[-1][0] == CM, f'emendas lidas da Prefeitura: {r} {chamadas_em}')
+    cols = [x['column_name'] for x in db.todos(CM, "SELECT column_name FROM information_schema.columns WHERE table_name='despesas_unidade'")]
+    vals = {'chave': f'teste-auto-{A}', 'fonte': 'govbr', 'ano': A, 'dotacao_atualizada': 500000, 'empenhado': 300000, 'liquidado': 250000, 'pago': 200000}
+    vals = {k: v for k, v in vals.items() if k in cols}
+    for k in ('unidade', 'mes', 'orgao', 'codigo'):
+        if k in cols and k not in vals:
+            vals[k] = {'mes': 0, 'codigo': '01'}.get(k, 'Câmara')
+    db.exe(CM, f"INSERT INTO despesas_unidade ({', '.join(vals)}) VALUES ({', '.join(['%s'] * len(vals))})", tuple(vals.values()))
+    r = FC.coletar(o_cm, pa, hoje)
+    rs = FC.atual(CM).get('resumo') or {}
+    checa(rs.get('despesa', {}).get('dotacao') == 500000, f'auto: despesa da Câmara tem prioridade ({rs.get("despesa")})')
+    checa((rs.get('duodecimo') or {}).get('recebido') == 95800 and 'duodécimo' in rs.get('fonte', ''), f'auto: duodécimo da Prefeitura quando a Câmara não tem ({rs.get("duodecimo")}, {rs.get("fonte")})')
+    th = cm.get('/').text
+    if 'Quanto custa a Câmara' in th:
+        checa('Recebido da Prefeitura' in th and 'R$ 95.800' in th, 'home: duodécimo dos repasses')
+    db.exe(CM, "INSERT INTO emendas (numero, autor, objeto, valor, fonte) VALUES (%s, 'Vereador Teste', 'Teste', 10, 'cadastro da Câmara')", (f'999/{A}',))
+    n0 = len(chamadas_em)
+    r = FC.coletar(o_cm, pa, hoje)
+    checa(len(chamadas_em) == n0 and any(x[0] == 'emendas' and 'própria Câmara' in x[3] for x in r), f'emendas: cadastro da Câmara tem prioridade ({r})')
+    r = FC.coletar(o_cm, dict(pa, emendas='nao'), hoje)
+    checa(not any(x[0] == 'emendas' for x in r), 'emendas desligadas')
+    db.exe(CM, "DELETE FROM emendas WHERE numero=%s", (f'999/{A}',))
+    db.exe(CM, 'DELETE FROM despesas_unidade WHERE chave=%s', (f'teste-auto-{A}',))
 
     # home: títulos do bloco "Acompanhe a gestão"
     from app import painel as PN

@@ -1,7 +1,10 @@
 """Finanças da PRÓPRIA Câmara no painel de indicadores (fonte 'financas_camara', 11/12/2026).
 
 Bloco "Dinheiro público da Câmara": orçamento (dotação atualizada), empenhado, liquidado e pago da Câmara, mês a mês, e o
-duodécimo recebido da Prefeitura. A origem é escolhida no painel administrativo e NUNCA muda sozinha:
+duodécimo recebido da Prefeitura. A origem é escolhida no painel administrativo:
+  origem='auto'       (14/12/2026, padrão) o dado da Câmara tem prioridade; o que ela não tiver (despesa ou duodécimo)
+                       vem dos dados abertos da Prefeitura; as emendas impositivas também vêm da Prefeitura quando a
+                       Câmara não tem cadastro próprio no exercício;
   origem='prefeitura'  API pública de dados abertos do sistema contábil da Prefeitura (Fiorilli, VersaoJson), em modo
                        consolidado, filtrando a unidade da Câmara (parâmetro `unidade`, padrão CAMARA) e as transferências
                        em que a Câmara paga ou recebe;
@@ -15,7 +18,7 @@ from .. import config, db
 from .comum import buscar, num
 
 CFG = 'financas_camara'
-ORIGENS = {'prefeitura': 'Dados abertos da Prefeitura (sistema contábil, consolidado)', 'camara': 'Dados abertos da Câmara (portal da transparência dela)'}
+ORIGENS = {'auto': 'Automático (Câmara primeiro; o que faltar, da Prefeitura)', 'prefeitura': 'Dados abertos da Prefeitura (sistema contábil, consolidado)', 'camara': 'Dados abertos da Câmara (portal da transparência dela)'}
 
 
 def _norm(s):
@@ -100,6 +103,44 @@ def de_camara(o, p, hoje):
             'duodecimo': _duodecimo([dict(m) for m in movs]), 'serie': []}
 
 
+def de_auto(o, p, hoje):
+    """Câmara primeiro; da Prefeitura só o que faltar. Devolve (resumo ou None, aviso da Prefeitura)."""
+    rc = de_camara(o, p, hoje)
+    rp, aviso = None, ''
+    if p.get('base') and p.get('empresa') and (not rc or not rc.get('duodecimo')):
+        try:
+            rp = de_prefeitura(o, p, hoje)
+        except Exception as e:
+            aviso = f'{type(e).__name__}: {str(e)[:120]}'
+    if rc:
+        if not rc.get('duodecimo') and rp and rp.get('duodecimo'):
+            rc['duodecimo'] = rp['duodecimo']
+            rc['fonte_duodecimo'] = rp['fonte']
+            rc['fonte'] += '; duodécimo: ' + rp['fonte']
+        rc['origem'] = 'auto'
+        return rc, aviso
+    if rp:
+        rp['origem'] = 'auto'
+        return rp, aviso
+    return None, aviso
+
+
+def emendas_prefeitura(o, p, hoje):
+    """Emendas impositivas dos vereadores lidas da API da Prefeitura (Fiorilli), só se a Câmara não tiver cadastro próprio no
+    exercício (o dado da Câmara tem prioridade). Devolve (ok, n, mensagem) ou None quando não se aplica."""
+    if (p.get('emendas') or 'prefeitura') == 'nao' or (p.get('origem') or 'auto') == 'camara':
+        return None
+    if not (p.get('base') and p.get('empresa')):
+        return None
+    b, ano = o['banco'], hoje.year
+    proprias = db.um(b, "SELECT count(*) n FROM emendas WHERE split_part(numero, '/', 2)=%s AND coalesce(fonte, '') NOT ILIKE 'Fiorilli%%'", (str(ano),))['n']
+    if proprias:
+        return (True, proprias, f'emendas: {proprias} do cadastro da própria Câmara em {ano} (prioridade dela; Prefeitura não consultada)')
+    from . import fiorilli as FI
+    n = FI.emendas(b, {'base': p['base'], 'empresa': str(p['empresa']), '_tipo': 'legislativo'}, ano, hoje)
+    return (True, n, f'emendas: {n} emenda(s) impositiva(s) de {ano} lidas da API da Prefeitura')
+
+
 def atual(b):
     return db.cfg(b, CFG, {}) or {}
 
@@ -108,7 +149,7 @@ def pendencias(o):
     from .. import consultas as CS
     f = CS.fonte_do(o, 'financas_camara') or {}
     p = f.get('params') or {}
-    if (p.get('origem') or 'prefeitura') == 'prefeitura' and not (p.get('base') and p.get('empresa')):
+    if (p.get('origem') or 'auto') in ('prefeitura', 'auto') and not (p.get('base') and p.get('empresa')):
         return ['informar a API de dados abertos da Prefeitura e o código da entidade']
     return []
 
@@ -118,19 +159,33 @@ def coletar(o, p, hoje=None):
     if o['tipo'] != 'legislativo':
         return [('resumo', False, 0, 'só para a Câmara')]
     b = o['banco']
-    origem = p.get('origem') or 'prefeitura'
+    origem = p.get('origem') or 'auto'
     guardado = atual(b)
+    extra = []
     try:
-        r = de_prefeitura(o, p, hoje) if origem == 'prefeitura' else de_camara(o, p, hoje)
+        em = emendas_prefeitura(o, p, hoje)
+        if em:
+            extra.append(('emendas',) + em)
+    except Exception as e:
+        extra.append(('emendas', False, 0, f'emendas da Prefeitura: {type(e).__name__}: {str(e)[:150]}'))
+    aviso = ''
+    try:
+        if origem == 'auto':
+            r, aviso = de_auto(o, p, hoje)
+        else:
+            r = de_prefeitura(o, p, hoje) if origem == 'prefeitura' else de_camara(o, p, hoje)
         erro = '' if r else ('a unidade da Câmara não veio na consulta consolidada da Prefeitura' if origem == 'prefeitura'
+                             else 'ainda não há despesas da Câmara coletadas do portal dela' + (f' e a Prefeitura falhou ({aviso})' if aviso else '' if p.get('base') and p.get('empresa') else ' e a API da Prefeitura não foi informada') if origem == 'auto'
                              else 'ainda não há despesas da Câmara coletadas do portal dela')
     except Exception as e:
         r, erro = None, f'{type(e).__name__}: {str(e)[:150]}'
     if not r:
         guardado.update({'falha_em': config.agora().isoformat(), 'falha_msg': erro, 'falha_origem': origem})
         db.set_cfg(b, CFG, guardado)
-        return [('resumo', False, 0, f'{ORIGENS[origem]}: {erro}' + ('; mantido o último resumo válido' if guardado.get('resumo') else ''))]
+        return [('resumo', False, 0, f'{ORIGENS[origem]}: {erro}' + ('; mantido o último resumo válido' if guardado.get('resumo') else ''))] + extra
     r['coletado_em'] = config.agora().isoformat()
     db.set_cfg(b, CFG, {'resumo': r})
     dp = r['despesa']
-    return [('resumo', True, len(r['serie']) or 1, f"{ORIGENS[origem]}: {r['periodo']}, pago R$ {dp['paga']:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.'))]
+    du = r.get('duodecimo') or {}
+    txt = f"{ORIGENS[origem]}: {r['periodo']}, pago R$ {dp['paga']:,.2f}" + (f", duodécimo recebido R$ {du['recebido']:,.2f}" if du.get('recebido') is not None else '')
+    return [('resumo', True, len(r['serie']) or 1, txt.replace(',', 'X').replace('.', ',').replace('X', '.') + (f'; Prefeitura: {aviso}' if aviso else ''))] + extra

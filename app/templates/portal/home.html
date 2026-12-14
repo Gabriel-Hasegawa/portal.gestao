@@ -181,10 +181,11 @@
 {% elif b.chave == 'contas' %}
 {% set f = d.financas or {} %}{% set dtp = f.dtp or [] %}{% set xt = externos.transparencia if externos.transparencia and externos.transparencia.so else none %}
 <section class="painel contas" aria-labelledby="h-contas" style="display:flex;flex-direction:column;gap:16px">
-<div class="cab" style="margin:0"><div><p class="rotulo" style="font-size:var(--fs-meta)">Prestação de contas</p><h2 id="h-contas" style="font-size:var(--fs-h2-gestao)">Quanto custa a Câmara</h2></div>{% if f.fonte %}<span class="atualizado" style="font-size:var(--fs-meta)">Dados do Siconfi e do cadastro</span>{% endif %}</div>
-{% if dtp or f.duodecimo_2026 %}
+<div class="cab" style="margin:0"><div><p class="rotulo" style="font-size:var(--fs-meta)">Prestação de contas</p><h2 id="h-contas" style="font-size:var(--fs-h2-gestao)">Quanto custa a Câmara</h2></div>{% if f.fonte %}<span class="atualizado" style="font-size:var(--fs-meta)">Dados do Siconfi e {{ 'dos repasses da Prefeitura' if d.duo else 'do cadastro' }}</span>{% endif %}</div>
+{% if dtp or f.duodecimo_2026 or d.duo %}
 <dl class="kpis">
-{% if f.duodecimo_2026 %}<div><dt>Duodécimo {{ hoje.year }}</dt><dd class="v">{{ f.duodecimo_2026|moeda }}</dd><dd class="d">Repasse anual da Prefeitura</dd></div>{% endif %}
+{% if d.duo %}<div><dt>Duodécimo {{ d.duo.ano }}</dt><dd class="v">{{ d.duo.recebido|moeda }}</dd><dd class="d">Recebido da Prefeitura {{ d.duo.periodo }}{% if d.duo.previsto %} · previsto {{ d.duo.previsto|moeda }}{% endif %}</dd></div>
+{% elif f.duodecimo_2026 %}<div><dt>Duodécimo {{ hoje.year }}</dt><dd class="v">{{ f.duodecimo_2026|moeda }}</dd><dd class="d">Repasse anual da Prefeitura</dd></div>{% endif %}
 {% if dtp %}{% set u = dtp[-1] %}<div style="border-top-color:#146C43"><dt>Despesa com pessoal</dt><dd class="v">{{ u[2]|moeda }}</dd><dd class="d">{{ u[1] }} de {{ u[0] }} (12 meses)</dd></div>
 <div style="border-top-color:#7A4A00"><dt>% da receita corrente líquida</dt><dd class="v">{{ '%.2f'|format(u[3])|replace('.', ',') }}%</dd><dd class="d">Limite legal: 6% (LRF, art. 20)</dd></div>{% endif %}
 </dl>

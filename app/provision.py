@@ -100,7 +100,7 @@ def configurar_painel(o):
         if fonte == 'financas_camara':  # 11/12/2026: finanças da própria Câmara; padrão: dados abertos da Prefeitura (troca só manual)
             if o['tipo'] != 'legislativo':
                 continue
-            params = {'origem': 'prefeitura', 'unidade': 'CAMARA'}
+            params = {'origem': 'auto', 'unidade': 'CAMARA', 'emendas': 'prefeitura'}
         if fonte == 'financas':  # usa a mesma API e entidade da fonte fiorilli do órgão
             fio = db.um(db.LOCAL, "SELECT params FROM fontes WHERE orgao_id=%s AND fonte='fiorilli'", (o['id'],))
             if not fio:
