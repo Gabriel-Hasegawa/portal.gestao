@@ -56,7 +56,7 @@ try:
     checa('aria-label="Áreas do painel"' in h, 'catálogo completo para trocar destaques')
     checa('aria-label="Áreas do painel"' in a.get('/admin/indicadores?area=edu').text, 'abas do catálogo continuam no modo completo')
     h = a.get('/admin/integracoes').text
-    checa('(pausada)' not in h and (not SIS.pausadas(CM) or 'fonte(s) pausada(s)' in h), 'integrações: pausadas fora das abas, com aviso')
+    checa('(pausada)' not in h and 'fonte(s) pausada(s)' not in h and all(f'fonte={x}"' not in h for x in SIS.pausadas(CM)), 'integrações: pausadas ocultas, sem aviso')
 finally:
     SIS.salvar(B, {}) if not ant else None
     db.set_cfg(B, SIS.CHAVE, ant)
