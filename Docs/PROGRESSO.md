@@ -3831,3 +3831,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 14/12/2026 — uni120: Câmara — opção de prestação de contas numa seção só na página inicial (contas + emendas + Acompanhe a gestão + barra da transparência)
 
 ## 14/12/2026 — uni121: emendas da home só do exercício (oculta sem emendas) e virada do ano do duodécimo
+
+## 14/12/2026 — uni122: Câmara — card principal de prestação de contas (3/2 cartões + barra da transparência); Dados abertos no rodapé em Privacidade e acessibilidade
