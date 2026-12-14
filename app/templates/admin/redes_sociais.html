@@ -1,6 +1,7 @@
-{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela with context %}{% from 'partials/credencial.html' import credencial %}{% block h1 %}Redes sociais{% endblock %}
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela with context %}{% from 'partials/credencial.html' import credencial %}{% block h1 %}Dados do órgão{% endblock %}
 {% block conteudo %}{% set C = csrf_token(request) %}{% set V = '/admin/redes-sociais?aba=' ~ aba %}
 {{ cab('Tudo das redes sociais do órgão numa tela só, uma aba por rede. O que é salvo aqui vale para o portal inteiro: ícones no rodapé, bloco “Nas redes” da página inicial e Transmissões.') }}
+{% set exe = orgao.tipo == 'executivo' %}{{ abas_tela('Dados do órgão', [('/admin/identidade?aba=dados', 'Dados e textos', False), ('/admin/identidade?aba=sede', 'Sede', False)] + ([] if exe else [('/admin/identidade?aba=municipio', 'Números do município', False)]) + [('/admin/redes-sociais', 'Redes sociais', True), ('/admin/acesso-govbr', 'Login gov.br', False)]) }}
 {{ abas_tela('Redes sociais', [('/admin/redes-sociais?aba=facebook', 'Facebook e Instagram', aba == 'facebook'), ('/admin/redes-sociais?aba=youtube', 'YouTube', aba == 'youtube'), ('/admin/redes-sociais?aba=outras', 'Outras redes', aba == 'outras')]) }}
 {% if faltas %}<div class="msg alerta" role="status"><strong>Para funcionar por completo, falta:</strong><ul>{% for x in faltas %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
 

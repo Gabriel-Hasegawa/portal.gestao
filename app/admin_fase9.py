@@ -25,7 +25,11 @@ def _fontes(o):
 @r.get('/integracoes')
 def integracoes(request: Request, fonte: str = ''):
     u = exige(request); o = request.state.orgao
-    fs = [dict(f, nome=CS.NOMES.get(f['fonte'], f['fonte'])) for f in _fontes(o)]
+    from . import sistemas as SIS
+    pz = SIS.pausadas(o)  # 14/12/2026: transparência só externa → as fontes pausadas saem das abas (abrem pelo link do aviso)
+    todas = [dict(f, nome=CS.NOMES.get(f['fonte'], f['fonte'])) for f in _fontes(o)]
+    fs = [f for f in todas if f['fonte'] not in pz or f['fonte'] == fonte]
+    ocultas = [f for f in todas if f['fonte'] in pz]
     sel = fonte if fonte in {f['fonte'] for f in fs} else (fs[0]['fonte'] if fs else '')
     ult = {x['f']: x for x in db.todos(db.LOCAL, "SELECT DISTINCT ON (split_part(fonte, ':', 1)) split_part(fonte, ':', 1) f, inicio, ok, mensagem FROM coletas WHERE orgao_slug=%s ORDER BY split_part(fonte, ':', 1), id DESC", (o['slug'],))}
     from . import avisos
@@ -41,7 +45,7 @@ def integracoes(request: Request, fonte: str = ''):
         ag = {'editavel': AG.editavel(sel), 'fixa': AG.FIXAS.get(sel), 'atual': atual, 'propria': bool(fr.get('agenda')), 'descricao': AG.descrever(atual),
               'vezes': AG.vezes_por_dia(atual), 'proximas': AG.proximas(atual, datetime.now(), u_ini, 5) if AG.editavel(sel) else [],
               'minimo': AG._txt_min(AG.MINIMO.get(sel, 60)), 'padrao': AG.descrever(AG.padrao(sel)), 'dias': AG.DIAS}
-    return T('integracoes', request, u, fontes=fs, sel=sel, ult=ult, cp=painel_completo(o, sel) if sel else None, aviso_tv=avisos.transmissoes(o, modulos_do_orgao(o)), ag=ag, pausadas=__import__('app.sistemas', fromlist=['x']).pausadas(o))
+    return T('integracoes', request, u, fontes=fs, sel=sel, ult=ult, cp=painel_completo(o, sel) if sel else None, aviso_tv=avisos.transmissoes(o, modulos_do_orgao(o)), ag=ag, pausadas=pz, ocultas=ocultas)
 
 @r.post('/integracoes/{fonte}/agenda')
 async def integracao_agenda(request: Request, fonte: str):

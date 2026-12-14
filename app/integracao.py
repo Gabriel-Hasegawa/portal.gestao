@@ -166,13 +166,23 @@ def orgao(slug=None, id_=None):
     return next((p for p in de_fora() if (slug and p['slug'] == slug) or (id_ and p['id'] == id_)), None)
 
 
-def parceiros(o):
+def parceiros(o, todos=False):
     """Os outros órgãos do mesmo município, onde quer que estejam. Cada um com mesma_instalacao=True/False."""
     from . import orgaos
     aqui = [dict(x, mesma_instalacao=True) for x in orgaos.todos() if x['ibge'] == o['ibge'] and x['id'] != o['id']]
     ids = {x['id'] for x in aqui}
     fora = [dict(p, mesma_instalacao=False) for p in de_fora() if p['ibge'] == o['ibge'] and p['id'] not in ids and p['id'] != o['id']]
+    if not todos:  # 14/12/2026: vínculo excluído pelo órgão no painel (Órgãos parceiros): não troca mais mensagens com ele
+        fora_ = set(excluidos(o))
+        return [x for x in aqui + fora if x['slug'] not in fora_]
     return aqui + fora
+
+
+def excluidos(o):
+    try:
+        return list(db.cfg(o['banco'], 'parceiros_excluidos', []) or [])
+    except Exception:
+        return []
 
 
 def par(origem, destino):

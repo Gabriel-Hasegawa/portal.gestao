@@ -263,7 +263,7 @@ o_mc = CR.meta_conta  # 04/12/2026: o cadastro do token da Meta confere a págin
 CR.meta_conta = lambda tk: {'pagina_id': '1', 'pagina_nome': 'Página de teste', 'instagram_id': '', 'instagram_usuario': '', 'expira': 0, 'dados_expiram': None, 'escopos': []}
 t = ok(pm.get('/admin/youtube'), txt='não cadastrada', nome='tela YouTube'); t2 = ok(pm.get('/admin/facebook-instagram'), txt='não cadastrada', nome='tela Facebook e Instagram')
 checa('YouTube Data API' in t.text and 'Token da Meta' in t2.text and 'IEG-M' not in t.text + t2.text, 'telas do órgão só com YouTube e Meta')
-checa('/admin/redes-sociais' in pm.get('/admin/').text, 'menu do admin com Redes sociais')
+checa('/admin/redes-sociais' in pm.get('/admin/identidade?aba=dados').text, 'Redes sociais como aba de Dados do órgão (14/12/2026)')
 r = pm.post('/admin/credenciais-api', data={'csrf': tok(pm, '/admin/credenciais-api'), 'fonte': 'youtube', 'acao': 'salvar', 'chave': 'com espaco'}, follow_redirects=True)
 checa('Não gravado' in r.text, 'chave com espaço recusada')
 r = pm.post('/admin/credenciais-api', data={'csrf': tok(pm, '/admin/credenciais-api'), 'fonte': 'iegm', 'acao': 'salvar', 'chave': 'x'}, follow_redirects=True)
