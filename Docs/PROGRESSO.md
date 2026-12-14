@@ -3860,3 +3860,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Exceções em sistemas.TRANSP_EXCECOES (middleware, rotas e menus): concursos, relatórios fiscais, licitações, contratos, transferências.
 - O portal externo da Câmara (GOVBR/Cidade360) não tem licitações/contratos e a consulta de transferências não devolve dados; licitações e contratos são cadastrados pelo painel.
 - financas_camara grava os duodécimos da API da Prefeitura (2023 a 2026) em transferencias da Câmara (fonte financas_camara) para a página Repasses e o PNTP 3.1.
+
+## 14/12/2026 — uni132: repasses deixam de ser exceção à transparência só externa
+- Exceções: concursos, relatórios fiscais, licitações e contratos. Repasses ficam no portal externo (decisão do usuário).
+- Retirada a cópia dos duodécimos da Prefeitura para a tabela transferencias da Câmara (feita no uni131, nunca rodou no nó).
