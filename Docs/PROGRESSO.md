@@ -3855,3 +3855,8 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Gravados 6 registros em pntp_externos do bd_cmb_bora (ciclo 2026): 4.1, 4.2, 4.3, 6.2 (todos os itens), 6.3 (disponibilidade e atualidade), 2.7 (disponibilidade). Cópia antes: /root/pntp_externos_backup_20261214.json no nó (tabela estava vazia).
 - Índice: 22,43% (Inicial, 3/7 essenciais) → 33,62% (Básico, 6/7). Falta o essencial 3.1 (receitas/duodécimos).
 - Não registrado por falta de comprovação: 6.1 (GOVBR não mostra carga horária nem admissão), 11.1 (prestação de contas na GOVBR só até 2023), 8.x/9.x (GOVBR da Câmara não tem página de licitações/contratos).
+
+## 14/12/2026 — uni131: licitações, contratos e repasses como exceção à transparência só externa; repasses da Prefeitura na Câmara
+- Exceções em sistemas.TRANSP_EXCECOES (middleware, rotas e menus): concursos, relatórios fiscais, licitações, contratos, transferências.
+- O portal externo da Câmara (GOVBR/Cidade360) não tem licitações/contratos e a consulta de transferências não devolve dados; licitações e contratos são cadastrados pelo painel.
+- financas_camara grava os duodécimos da API da Prefeitura (2023 a 2026) em transferencias da Câmara (fonte financas_camara) para a página Repasses e o PNTP 3.1.
