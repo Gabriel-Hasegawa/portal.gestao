@@ -33,9 +33,11 @@ h = c.get('/').text
 if 'Quanto custa a Câmara' in h:
     i = h.index('Quanto custa a Câmara'); sec = h[i:h.index('</section>', i)]
     checa(f'href="{U}" target="_blank"' in sec and 'Transparência da Câmara' in sec, 'bloco com o botão para o portal externo')
-    checa('href="/transparencia"' not in sec and 'Transparência em detalhes' not in sec and 'kpis' not in sec, f'bloco sem outro botão nem números: {sec[:600]}')
+    checa('href="/transparencia"' not in sec and 'Transparência em detalhes' not in sec and sec.count('class="btn') == 1, f'bloco com um só botão: {sec[:600]}')
 else:
     print('aviso: bloco Quanto custa a Câmara não está na página inicial de teste')
+checas_ = h.count('Despesa com pessoal') == h0.count('Despesa com pessoal')
+checa(checas_, 'números do bloco continuam aparecendo')
 import re as _re
 for cam in ('/', '/mapa-do-site', '/painel'):
     hh = c.get(cam).text

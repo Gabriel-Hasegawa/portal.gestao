@@ -181,10 +181,7 @@
 {% elif b.chave == 'contas' %}
 {% set f = d.financas or {} %}{% set dtp = f.dtp or [] %}{% set xt = externos.transparencia if externos.transparencia and externos.transparencia.so else none %}
 <section class="painel contas" aria-labelledby="h-contas" style="display:flex;flex-direction:column;gap:16px">
-<div class="cab" style="margin:0"><div><p class="rotulo" style="font-size:var(--fs-meta)">Prestação de contas</p><h2 id="h-contas" style="font-size:var(--fs-h2-gestao)">Quanto custa a Câmara</h2></div>{% if f.fonte and not xt %}<span class="atualizado" style="font-size:var(--fs-meta)">Dados do Siconfi e do cadastro</span>{% endif %}</div>
-{% if xt %}<p style="margin:0">Receitas, despesas, licitações, contratos, pessoal e dados abertos da Câmara estão no Portal da Transparência da Câmara{% if xt.empresa %}, mantido por {{ xt.empresa }}{% endif %}.</p>
-<div class="acoes" style="margin-top:auto"><a class="btn" style="border-radius:999px" href="{{ xt.url }}"{{ ext_abre(xt.nova_aba) }}>Transparência da Câmara <span aria-hidden="true">↗</span>{{ ext_aviso(xt.nova_aba) }}</a></div>
-{% else %}
+<div class="cab" style="margin:0"><div><p class="rotulo" style="font-size:var(--fs-meta)">Prestação de contas</p><h2 id="h-contas" style="font-size:var(--fs-h2-gestao)">Quanto custa a Câmara</h2></div>{% if f.fonte %}<span class="atualizado" style="font-size:var(--fs-meta)">Dados do Siconfi e do cadastro</span>{% endif %}</div>
 {% if dtp or f.duodecimo_2026 %}
 <dl class="kpis">
 {% if f.duodecimo_2026 %}<div><dt>Duodécimo {{ hoje.year }}</dt><dd class="v">{{ f.duodecimo_2026|moeda }}</dd><dd class="d">Repasse anual da Prefeitura</dd></div>{% endif %}
@@ -195,8 +192,8 @@
 <div class="barra" role="img" aria-label="{{ '%.2f'|format(u[3])|replace('.', ',') }}% de um limite de 6%; alerta em 5,4%"><span style="width:{{ [u[3] / 6 * 100, 100]|min }}%"></span><i style="left:90%"></i></div>
 <p class="legal" style="margin:0">Linha tracejada: limite de alerta (5,4%). Fonte: {{ f.fonte }}.</p></div>{% endif %}
 {% else %}<p class="vazio">Dados financeiros a carregar.</p>{% endif %}
-<div class="acoes" style="margin-top:auto"><a class="btn" style="border-radius:999px" href="/transparencia">Transparência da Câmara</a>{% if externos.transparencia %}{{ botao_transp(externos.transparencia) }}{% endif %}</div>
-{% endif %}
+{% if xt %}<div class="acoes" style="margin-top:auto"><a class="btn" style="border-radius:999px" href="{{ xt.url }}"{{ ext_abre(xt.nova_aba) }}>Transparência da Câmara <span aria-hidden="true">↗</span>{{ ext_aviso(xt.nova_aba) }}</a></div>
+{% else %}<div class="acoes" style="margin-top:auto"><a class="btn" style="border-radius:999px" href="/transparencia">Transparência da Câmara</a>{% if externos.transparencia %}{{ botao_transp(externos.transparencia) }}{% endif %}</div>{% endif %}
 </section>
 
 {% elif b.chave == 'emendas' %}
