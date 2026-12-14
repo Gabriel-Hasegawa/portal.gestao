@@ -3849,3 +3849,9 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 14/12/2026 — uni129: card Contas públicas com "Despesas"/"Receitas" sem o complemento
 
 ## 14/12/2026 — uni130: previsão do tempo na região Destaque no painel (migração 087), igual à tela
+
+## 14/12/2026 — autoavaliação PNTP do cmbora com o portal da GOVBR (só dados, sem código)
+- Conferido no portal da transparência da Câmara na GOVBR/Cidade360 (webapp1-bora.cidade360.cloud/pronimtb_cm): despesas por natureza/função/subfunção de 2015 a 2026 (atualizado em 23/11/2026, exporta PDF/Excel/CSV/ODS), credores/empenhos, salários por colaborador mensais de 2021 a 11/2026, tabela de remuneração dos cargos, perguntas frequentes.
+- Gravados 6 registros em pntp_externos do bd_cmb_bora (ciclo 2026): 4.1, 4.2, 4.3, 6.2 (todos os itens), 6.3 (disponibilidade e atualidade), 2.7 (disponibilidade). Cópia antes: /root/pntp_externos_backup_20261214.json no nó (tabela estava vazia).
+- Índice: 22,43% (Inicial, 3/7 essenciais) → 33,62% (Básico, 6/7). Falta o essencial 3.1 (receitas/duodécimos).
+- Não registrado por falta de comprovação: 6.1 (GOVBR não mostra carga horária nem admissão), 11.1 (prestação de contas na GOVBR só até 2023), 8.x/9.x (GOVBR da Câmara não tem página de licitações/contratos).
