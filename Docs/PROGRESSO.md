@@ -3841,3 +3841,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 14/12/2026 — uni125: painel reorganizado (período eleitoral sob Estrutura, redes sociais em Dados do órgão, excluir vínculo com parceiro, integrações sem as fontes pausadas)
 
 ## 14/12/2026 — uni126: integrações sem o aviso das fontes pausadas (ficam só ocultas)
+
+## 14/12/2026 — uni127: card Contas públicas/Licitações com transparência só externa (abria nada por CSP form-action) e relatórios fiscais do Siconfi como exceção
