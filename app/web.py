@@ -539,7 +539,7 @@ def tela_acesso(request, passo=None, console=False):
 
 # ---------- 14/12/2026: transparência só no portal externo ----------
 TRANSP_PROPRIA = ('/_p/transparencia/', '/_p/transparencia.', '/_p/dados/')
-# exceções (lista em sistemas.TRANSP_EXCECOES): concursos, relatórios fiscais, licitações, contratos e repasses
+# exceções (lista em sistemas.TRANSP_EXCECOES): concursos, relatórios fiscais, licitações e contratos
 from .sistemas import TRANSP_EXCECOES as _EXC
 TRANSP_EXCECOES = tuple('/_p' + x for x in _EXC)
 

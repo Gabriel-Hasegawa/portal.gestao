@@ -449,7 +449,7 @@ def _externa(request):
     """14/12/2026: com a opção 'só o portal externo' (Sistemas de terceiros), a transparência própria não é publicada."""
     from . import sistemas as SIS
     p = request.url.path
-    if SIS.excecao(p[3:] if p.startswith('/_p/') else p):  # concursos, relatórios fiscais, licitações, contratos, repasses
+    if SIS.excecao(p[3:] if p.startswith('/_p/') else p):  # concursos, relatórios fiscais, licitações e contratos
         return None
     x = SIS.so_externo(SIS.conf(request.state.orgao['banco']))
     return RedirectResponse(x['url'], 302) if x else None

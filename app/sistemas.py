@@ -91,9 +91,8 @@ def salvar(banco, form):
 
 # 14/12/2026: páginas da transparência que continuam no portal mesmo com a opção 'só o portal externo':
 # concursos (editais cadastrados aqui), relatórios fiscais (Siconfi), licitações e contratos (o portal externo da Câmara
-# não tem essas consultas; cadastro pelo painel) e repasses/duodécimos (lidos dos dados abertos da Prefeitura)
-TRANSP_EXCECOES = ('/transparencia/concursos', '/transparencia/relatorios-fiscais', '/transparencia/licitacoes', '/transparencia/contratos',
-                   '/transparencia/transferencias')
+# não tem essas consultas; cadastro pelo painel). Repasses NÃO são exceção (decisão de 14/12/2026): ficam no portal externo.
+TRANSP_EXCECOES = ('/transparencia/concursos', '/transparencia/relatorios-fiscais', '/transparencia/licitacoes', '/transparencia/contratos')
 
 
 def excecao(caminho):

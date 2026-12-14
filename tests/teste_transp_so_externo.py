@@ -29,8 +29,10 @@ SIS.salvar(B, {'url_transparencia': U, 'aba_transparencia': 'nova', 'so_transp':
 for cam in ('/transparencia', '/transparencia/empenhos', '/transparencia/empenhos.csv', '/transparencia/empenhos.json', '/dados/empenhos.json', '/dados-abertos', '/transparencia/tema/despesas'):
     r = c.get(cam, follow_redirects=False)
     checa(r.status_code == 302 and r.headers.get('location') == U, f'{cam} leva ao portal externo ({r.status_code} {r.headers.get("location")})')
-# 14/12/2026: exceções continuam no portal (concursos, relatórios fiscais, licitações, contratos, repasses)
-for cam in ('/transparencia/licitacoes', '/transparencia/contratos', '/transparencia/transferencias', '/transparencia/licitacoes.csv', '/transparencia/transferencias.csv'):
+# 14/12/2026: exceções continuam no portal (concursos, relatórios fiscais, licitações, contratos); repasses não
+r = c.get('/transparencia/transferencias', follow_redirects=False)
+checa(r.status_code == 302 and r.headers.get('location') == U, 'repasses: portal externo')
+for cam in ('/transparencia/licitacoes', '/transparencia/contratos', '/transparencia/licitacoes.csv'):
     r = c.get(cam, follow_redirects=False)
     checa(r.status_code == 200, f'{cam}: exceção, continua no portal ({r.status_code} {r.headers.get("location")})')
 checa(SIS.trocar_destino('/transparencia/licitacoes', SIS.conf(B)) is None and SIS.trocar_destino('/transparencia/empenhos', SIS.conf(B)), 'menus: exceções não trocam de destino')
