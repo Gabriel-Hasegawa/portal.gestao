@@ -93,11 +93,15 @@ def home(request: Request):
         dados['sessoes'] = db.todos(b, 'SELECT * FROM sessoes WHERE data < %s ORDER BY data DESC LIMIT 4', (hoje,))
         dados['proxima'] = db.um(b, 'SELECT * FROM sessoes WHERE data >= %s ORDER BY data, id LIMIT 1', (hoje,))
         dados['projetos'] = db.todos(b, "SELECT * FROM proposicoes ORDER BY (tipo = 'Indicação'), ano DESC, numero DESC LIMIT 4")
-        dados['emendas'] = db.um(b, "SELECT count(*) n, coalesce(sum(valor),0) total, coalesce(sum(pago_cadastro),0) pago, coalesce(sum(pago_empenho),0) pago_emp, count(*) FILTER (WHERE conferencia='divergente') divergentes FROM emendas")
+        # 14/12/2026: só as impositivas do exercício corrente; sem nenhuma no exercício, o bloco sai da página inicial
+        dados['emendas'] = db.um(b, "SELECT count(*) n, coalesce(sum(valor),0) total, coalesce(sum(pago_cadastro),0) pago, coalesce(sum(pago_empenho),0) pago_emp, count(*) FILTER (WHERE conferencia='divergente') divergentes FROM emendas "
+                                 "WHERE split_part(numero, '/', 2)=%s AND coalesce(esfera, 'MUNICIPAL')='MUNICIPAL'", (str(hoje.year),))
         dados['financas'] = db.cfg(b, 'financas', {})
         from .coletores import financas_camara as _FC  # 14/12/2026: duodécimo dos repasses (Câmara primeiro, senão Prefeitura)
-        _r = (_FC.atual(b).get('resumo') or {})
-        dados['duo'] = dict(_r['duodecimo'], ano=_r.get('ano'), periodo=_r.get('periodo', '')) if _r.get('duodecimo') and _r.get('ano') == config.hoje().year else None
+        _g = _FC.atual(b)
+        # virada do ano: enquanto o exercício novo não tem repasse, fica o do exercício anterior (com o ano dele)
+        _r = next((x for x in (_g.get('resumo'), _g.get('anterior')) if x and x.get('duodecimo') and x.get('ano', 0) >= hoje.year - 1), None)
+        dados['duo'] = dict(_r['duodecimo'], ano=_r['ano'], periodo=_r.get('periodo', ''), encerrado=_r['ano'] < hoje.year) if _r else None
     if ctx['mods'].get('bi'):  # bloco "Acompanhe a gestão": até 4 indicadores em destaque, no cartão único com ⓘ
         from . import painel as P
         dados['indicadores'] = [P.cartao(m, o) for m in P.destaques(b)]

@@ -104,6 +104,14 @@ try:
     db.exe(CM, "DELETE FROM emendas WHERE numero=%s", (f'999/{A}',))
     db.exe(CM, 'DELETE FROM despesas_unidade WHERE chave=%s', (f'teste-auto-{A}',))
 
+    # 14/12/2026: virada do ano guarda o exercício encerrado em 'anterior'
+    db.set_cfg(CM, FC.CFG, {'resumo': dict(FC.atual(CM)['resumo'], ano=A - 1)})
+    r = FC.coletar(o_cm, pa, hoje)
+    g = FC.atual(CM)
+    checa(g.get('resumo', {}).get('ano') == A and (g.get('anterior') or {}).get('ano') == A - 1, f'virada do ano: anterior guardado ({list(g)})')
+    r = FC.coletar(o_cm, pa, hoje)
+    checa((FC.atual(CM).get('anterior') or {}).get('ano') == A - 1, 'anterior continua na coleta seguinte')
+
     # home: títulos do bloco "Acompanhe a gestão"
     from app import painel as PN
     th = cm.get('/').text

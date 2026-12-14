@@ -188,10 +188,10 @@
 {% set f = d.financas or {} %}{% set dtp = f.dtp or [] %}{% set xt = externos.transparencia if externos.transparencia and externos.transparencia.so else none %}
 <section class="painel contas" aria-labelledby="h-contas" style="display:flex;flex-direction:column;gap:16px">
 <div class="cab" style="margin:0"><div><p class="rotulo" style="font-size:var(--fs-meta)">Prestação de contas</p><h2 id="h-contas" style="font-size:var(--fs-h2-gestao)">Quanto custa a Câmara</h2></div>{% if f.fonte %}<span class="atualizado" style="font-size:var(--fs-meta)">Dados do Siconfi e {{ 'dos repasses da Prefeitura' if d.duo else 'do cadastro' }}</span>{% endif %}</div>
-{% if dtp or f.duodecimo_2026 or d.duo %}
+{% if dtp or (f.duodecimo_2026 and hoje.year == 2026) or d.duo %}
 <dl class="kpis">
-{% if d.duo %}<div><dt>Duodécimo {{ d.duo.ano }}</dt><dd class="v">{{ d.duo.recebido|moeda }}</dd><dd class="d">Recebido da Prefeitura {{ d.duo.periodo }}{% if d.duo.previsto %} · previsto {{ d.duo.previsto|moeda }}{% endif %}</dd></div>
-{% elif f.duodecimo_2026 %}<div><dt>Duodécimo {{ hoje.year }}</dt><dd class="v">{{ f.duodecimo_2026|moeda }}</dd><dd class="d">Repasse anual da Prefeitura</dd></div>{% endif %}
+{% if d.duo %}<div><dt>Duodécimo {{ d.duo.ano }}</dt><dd class="v">{{ d.duo.recebido|moeda }}</dd><dd class="d">{% if d.duo.encerrado %}Exercício encerrado: recebido da Prefeitura no ano{% else %}Recebido da Prefeitura {{ d.duo.periodo }}{% endif %}{% if d.duo.previsto %} · previsto {{ d.duo.previsto|moeda }}{% endif %}</dd></div>
+{% elif f.duodecimo_2026 and hoje.year == 2026 %}<div><dt>Duodécimo {{ hoje.year }}</dt><dd class="v">{{ f.duodecimo_2026|moeda }}</dd><dd class="d">Repasse anual da Prefeitura</dd></div>{% endif %}
 {% if dtp %}{% set u = dtp[-1] %}<div style="border-top-color:#146C43"><dt>Despesa com pessoal</dt><dd class="v">{{ u[2]|moeda }}</dd><dd class="d">{{ u[1] }} de {{ u[0] }} (12 meses)</dd></div>
 <div style="border-top-color:#7A4A00"><dt>% da receita corrente líquida</dt><dd class="v">{{ '%.2f'|format(u[3])|replace('.', ',') }}%</dd><dd class="d">Limite legal: 6% (LRF, art. 20)</dd></div>{% endif %}
 </dl>
@@ -203,7 +203,7 @@
 {% else %}<div class="acoes" style="margin-top:auto"><a class="btn" style="border-radius:999px" href="/transparencia">Transparência da Câmara</a>{% if externos.transparencia %}{{ botao_transp(externos.transparencia) }}{% endif %}</div>{% endif %}
 </section>
 
-{% elif b.chave == 'emendas' %}
+{% elif b.chave == 'emendas' and d.emendas and d.emendas.n %}
 {% set em = d.emendas %}
 <section class="emendas-dest" aria-labelledby="h-em">
 <div><span class="selo">Destaque · Orçamento {{ hoje.year }}</span><h2 id="h-em" style="font-size:var(--fs-h2-sec)">Emendas impositivas dos vereadores</h2><p>Parte do orçamento que cada vereador direcionou para a cidade. A Prefeitura é obrigada a executar.</p></div>

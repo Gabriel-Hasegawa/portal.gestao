@@ -184,7 +184,13 @@ def coletar(o, p, hoje=None):
         db.set_cfg(b, CFG, guardado)
         return [('resumo', False, 0, f'{ORIGENS[origem]}: {erro}' + ('; mantido o último resumo válido' if guardado.get('resumo') else ''))] + extra
     r['coletado_em'] = config.agora().isoformat()
-    db.set_cfg(b, CFG, {'resumo': r})
+    novo = {'resumo': r}
+    velho = guardado.get('resumo') or {}
+    if velho.get('ano') and velho['ano'] < r['ano']:  # 14/12/2026: virada do ano, o exercício encerrado fica guardado
+        novo['anterior'] = velho
+    elif (guardado.get('anterior') or {}).get('ano', r['ano']) < r['ano']:
+        novo['anterior'] = guardado['anterior']
+    db.set_cfg(b, CFG, novo)
     dp = r['despesa']
     du = r.get('duodecimo') or {}
     txt = f"{ORIGENS[origem]}: {r['periodo']}, pago R$ {dp['paga']:,.2f}" + (f", duodécimo recebido R$ {du['recebido']:,.2f}" if du.get('recebido') is not None else '')

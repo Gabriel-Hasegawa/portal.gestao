@@ -7,6 +7,8 @@ from app.main import app
 from app import db, orgaos, sistemas as SIS
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from apoio import entrar, tok
+from psycopg.types.json import Jsonb
+comum_json = lambda v: Jsonb(v) if isinstance(v, (dict, list)) else v
 erros = []
 def checa(c, n):
     if not c: erros.append(n)
@@ -40,6 +42,30 @@ try:
     h = c.get('/').text; i = h.find('class="prest-grupo"')
     barra = h[h.find('prest-barra', i):h.find('prest-barra', i) + 600]
     checa(f'href="{U}"' in barra, 'barra para a transparência da empresa')
+    # 14/12/2026: sem emenda impositiva no exercício, o bloco sai (a seção fica com o resto)
+    from app import config as _cfg
+    A = str(_cfg.hoje().year)
+    guard = db.todos(B, "SELECT * FROM emendas WHERE split_part(numero, '/', 2)=%s", (A,))
+    db.exe(B, "DELETE FROM emendas WHERE split_part(numero, '/', 2)=%s", (A,))
+    db.exe(B, "INSERT INTO emendas (numero, autor, objeto, valor, fonte, esfera) VALUES (%s, 'X', 'Y', 10, 'teste', 'MUNICIPAL') ON CONFLICT DO NOTHING", (f'1/{int(A) - 1}',))
+    h = c.get('/').text
+    checa('emendas-dest' not in h, 'sem emenda no exercício: bloco oculto (emenda de ano anterior não conta)')
+    checa('Quanto custa a Câmara' in h, 'o resto continua')
+    db.exe(B, "DELETE FROM emendas WHERE numero=%s", (f'1/{int(A) - 1}',))
+    db.exe(B, "INSERT INTO emendas (numero, autor, objeto, valor, fonte, esfera) VALUES (%s, 'X', 'Y', 10, 'teste', 'MUNICIPAL')", (f'1/{A}',))
+    checa('emendas-dest' in c.get('/').text, 'com emenda no exercício: bloco aparece')
+    db.exe(B, "DELETE FROM emendas WHERE numero=%s", (f'1/{A}',))
+    for g in guard:
+        cols = list(g.keys())
+        db.exe(B, f"INSERT INTO emendas ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))}) ON CONFLICT DO NOTHING", tuple(comum_json(v) for v in g.values()))
+    # virada do ano: resumo novo sem repasse mantém o duodécimo do exercício anterior, com o ano dele
+    from app.coletores import financas_camara as FC
+    c0 = db.cfg(B, FC.CFG, None)
+    db.set_cfg(B, FC.CFG, {'resumo': {'ano': int(A), 'despesa': {'paga': 1}, 'duodecimo': None, 'periodo': 'até hoje'},
+                           'anterior': {'ano': int(A) - 1, 'despesa': {'paga': 1}, 'duodecimo': {'recebido': 1234567.0, 'previsto': None}, 'periodo': 'até 31/12'}})
+    h = c.get('/').text
+    checa(f'Duodécimo {int(A) - 1}' in h and 'Exercício encerrado' in h and 'R$ 1.234.567' in h, 'virada do ano: duodécimo do exercício anterior')
+    db.set_cfg(B, FC.CFG, c0 or {})
     pm = TestClient(app, base_url='http://pmbora.localhost')
     checa('prest-grupo' not in pm.get('/').text, 'Prefeitura não muda')
 finally:
