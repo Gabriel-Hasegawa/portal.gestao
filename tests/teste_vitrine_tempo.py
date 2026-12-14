@@ -73,7 +73,7 @@ h2 = anon.get('/').text
 checa('class="tempo"' in h2 and 'class="tempo-hero"' not in h2 and 'Previsão completa' in h2, 'sem foto principal, a previsão vira faixa discreta no lugar do bloco')
 db.exe(PM, "UPDATE blocos SET visivel=TRUE WHERE pagina='home' AND chave='hero'")
 blocos = [b['chave'] for b in db.todos(PM, "SELECT chave FROM blocos WHERE pagina='home' ORDER BY ordem, id")]
-checa('tempo' in blocos and blocos.index('tempo') == blocos.index('comunicados') - 1, f'bloco "Previsão do tempo" entra logo antes de Comunicados ({blocos[:8]})')
+checa('tempo' in blocos and blocos.index('tempo') == blocos.index('hero') + 1, f'bloco "Previsão do tempo" logo depois do banner, no Destaque (14/12/2026) ({blocos[:8]})')
 db.exe(db.LOCAL, "UPDATE dados_publicos SET coletado_em = now() - interval '7 hours' WHERE ibge=%s AND fonte='tempo'", (IBGE,))
 h3 = anon.get('/').text
 checa(T.previsao(IBGE) is None and 'class="tempo' not in h3 and 'não está disponível' in anon.get('/tempo').text, 'previsão com mais de 6 h some (nunca mostra dado velho como atual)')
@@ -82,7 +82,7 @@ db.exe(db.LOCAL, "UPDATE dados_publicos SET coletado_em = now() WHERE ibge=%s AN
 db.exe(PM, "DELETE FROM blocos WHERE pagina='home' AND chave='tempo'")
 provision.atualizar_layout(PM, 'executivo')
 blocos = [b['chave'] for b in db.todos(PM, "SELECT chave FROM blocos WHERE pagina='home' ORDER BY ordem, id")]
-checa(blocos.index('tempo') == blocos.index('comunicados') - 1, 'atualização acrescenta o bloco antes de Comunicados, sem mexer no resto')
+checa(blocos.index('tempo') == blocos.index('atalhos') - 1, 'atualização acrescenta o bloco no Destaque, antes do Acesso direto, sem mexer no resto')
 
 # ---------- 3) comunicados: miniatura do 1º anexo (PDF → 1ª página) na lista /comunicados; lista na página inicial ----------
 def pdf():

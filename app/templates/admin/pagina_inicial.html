@@ -7,7 +7,7 @@
 {% for b in blocos %}{% set disp = not b.info[2] or mods.get(b.info[2]) %}
 <li data-id="{{ b.id }}" data-chave="{{ b.chave }}" data-regiao="{{ b.regiao }}" data-largura="{{ largura.get(b.chave, '') }}" data-nome="{{ b.info[0] }}" data-travado="{{ 1 if b.info[3] else 0 }}" data-visivel="{{ 1 if b.visivel else 0 }}" tabindex="0" aria-describedby="mapa-ajuda">
 <input type="hidden" name="ordem" value="{{ b.id }}">
-<span class="n">{{ loop.index }}</span><span class="t">{{ b.info[0] }}{% if b.info[3] %} <span class="chip">travado</span>{% endif %}{% if not disp %} <span class="chip alerta">módulo desligado</span>{% endif %}<small>{{ regioes.get(b.regiao, b.regiao) }}</small></span>
+<span class="n">{{ loop.index }}</span><span class="t">{{ b.info[0] }}{% if b.info[3] %} <span class="chip">travado</span>{% endif %}{% if not disp %} <span class="chip alerta">módulo desligado</span>{% endif %}<small>{{ regioes.get(b.regiao, b.regiao) }}{% if b.chave == 'tempo' and b.regiao == 'destaque' %} · sobre a foto do banner{% endif %}</small></span>
 {% if pode('config') %}<span class="ctl"><button class="btn sec" name="acao" value="subir:{{ b.id }}" aria-label="Subir {{ b.info[0] }}">▲</button><button class="btn sec" name="acao" value="descer:{{ b.id }}" aria-label="Descer {{ b.info[0] }}">▼</button>
 {% if not b.info[3] %}<label class="exibir"><input type="checkbox" name="visivel" value="{{ b.id }}" {{ 'checked' if b.visivel }}> exibir</label><button class="btn sec sem-js" name="acao" value="visivel:{{ b.id }}">{{ 'Ocultar' if b.visivel else 'Exibir' }}</button>{% else %}<input type="hidden" name="visivel" value="{{ b.id }}">{% endif %}</span>{% endif %}
 </li>{% endfor %}

@@ -59,7 +59,7 @@ BLOCOS = {
 # Blocos que entram OCULTOS quando são acrescentados (o órgão liga e posiciona em Página inicial)
 COMECA_OCULTO = {'fotos'}
 # Bloco novo entra logo ANTES deste bloco (se o órgão o tiver na mesma região); sem ele, vai para o fim
-ANTES_DE = {'tempo': 'comunicados'}
+ANTES_DE = {'tempo': 'atalhos'}  # 14/12/2026: na região Destaque, logo depois do banner (flutua sobre a foto)
 # Bloco novo entra logo DEPOIS deste bloco, por tipo de órgão (tem prioridade sobre ANTES_DE)
 DEPOIS_DE = {'executivo': {'selos': 'diario'}, 'legislativo': {'selos': 'emendas', 'numeros': 'emendas', 'publicacoes': 'numeros', 'diario': 'publicacoes'}}
 # Pares de blocos que dividem a linha quando vêm um logo depois do outro (largura de cada um)
@@ -68,10 +68,10 @@ PARES = {('diario', 'selos'): ('l65', 'l35')}
 LARGURA = {'contas': 'l55', 'emendas': 'l45', 'sessoes': 'meio', 'projetos': 'meio'}
 REGIOES = [('topo', 'Cabeçalho'), ('avisos', 'Faixa de avisos'), ('destaque', 'Destaque'), ('principal', 'Área principal'), ('lateral', 'Coluna lateral'), ('rodape', 'Rodapé')]
 LAYOUT_PADRAO = {  # Fase 9: + "Nas redes" depois das notícias
-    'executivo': [('acess', 'topo'), ('defeso', 'avisos'), ('hero', 'destaque'), ('atalhos', 'destaque'), ('tempo', 'principal'), ('comunicados', 'principal'), ('protocolo', 'principal'), ('numeros', 'principal'),
+    'executivo': [('acess', 'topo'), ('defeso', 'avisos'), ('hero', 'destaque'), ('tempo', 'destaque'), ('atalhos', 'destaque'), ('comunicados', 'principal'), ('protocolo', 'principal'), ('numeros', 'principal'),
                   ('publicacoes', 'principal'), ('diario', 'principal'), ('selos', 'principal'), ('transmissoes', 'principal'), ('conheca', 'principal'), ('noticias', 'principal'), ('redes', 'principal'), ('sede', 'principal'), ('fotos', 'principal'),
                   ('videos', 'principal'), ('rodape', 'rodape')],
-    'legislativo': [('acess', 'topo'), ('defeso', 'avisos'), ('hero', 'destaque'), ('atalhos', 'destaque'), ('ver', 'principal'), ('tempo', 'principal'), ('comunicados', 'principal'), ('contas', 'principal'), ('emendas', 'principal'),
+    'legislativo': [('acess', 'topo'), ('defeso', 'avisos'), ('hero', 'destaque'), ('tempo', 'destaque'), ('atalhos', 'destaque'), ('ver', 'principal'), ('comunicados', 'principal'), ('contas', 'principal'), ('emendas', 'principal'),
                     ('numeros', 'principal'), ('publicacoes', 'principal'), ('diario', 'principal'),  # 10/12/2026: como na Prefeitura; na Câmara, "Diário Oficial do Município"
                     ('selos', 'principal'), ('sessoes', 'principal'), ('projetos', 'principal'), ('transmissoes', 'principal'), ('videos', 'principal'), ('noticias', 'principal'), ('redes', 'principal'), ('fotos', 'principal'), ('rodape', 'rodape')],
 }

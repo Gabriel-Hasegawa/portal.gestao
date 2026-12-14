@@ -135,7 +135,8 @@ def home(request: Request):
     from . import tempo as T
     dados['tempo'] = T.previsao(o.get('ibge'))
     vis = [x['chave'] for x in blocos]
-    dados['tempo_hero'] = bool(dados['tempo']) and 'tempo' in vis and 'hero' in vis  # com foto principal, a previsão flutua sobre ela
+    # com foto principal, a previsão flutua sobre ela; 14/12/2026: só com o bloco na região Destaque (como o painel mostra)
+    dados['tempo_hero'] = bool(dados['tempo']) and 'hero' in vis and any(x['chave'] == 'tempo' and x['regiao'] == 'destaque' for x in blocos)
     dados['sede_junto'] = bool(dados.get('noticias8')) and 'noticias' in vis and 'sede' in vis
     dados['redes_feed'] = (db.cfg(b, 'redes_feed', {}) or {}).get('itens', [])
     from . import municipio
