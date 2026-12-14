@@ -3837,3 +3837,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 14/12/2026 — uni123: transparência só externa — painel simplificado, coletas pausadas e todas as páginas da transparência própria levando ao portal externo
 
 ## 14/12/2026 — uni124: concursos como exceção da transparência só externa (cadastro e página continuam no portal)
+
+## 14/12/2026 — uni125: painel reorganizado (período eleitoral sob Estrutura, redes sociais em Dados do órgão, excluir vínculo com parceiro, integrações sem as fontes pausadas)
