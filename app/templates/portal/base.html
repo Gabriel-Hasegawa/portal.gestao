@@ -87,9 +87,9 @@
 {% if ident.email %}<li>{{ icone('ouvidoria', 18) }}<span><a href="mailto:{{ ident.email }}">{{ ident.email }}</a></span></li>{% endif %}
 </ul></section>
 <nav class="fcol" aria-labelledby="f-ai"><h2 id="f-ai">Acesso à informação</h2><ul>
-<li><a href="/transparencia">Portal da Transparência</a></li>{% if mods.bi %}<li><a href="/painel">Painel de indicadores</a></li>{% endif %}<li><a href="/e-sic">Acesso à Informação (e-SIC)</a></li><li><a href="/ouvidoria">Ouvidoria</a></li>
+{% set xt_ = externos.transparencia if externos and externos.transparencia and externos.transparencia.so else none %}{% if xt_ %}<li><a href="{{ xt_.url }}"{{ ext_abre(xt_.nova_aba) }}>Portal da Transparência{{ ext_aviso(xt_.nova_aba) }}</a></li>{% else %}<li><a href="/transparencia">Portal da Transparência</a></li>{% endif %}{% if mods.bi %}<li><a href="/painel">Painel de indicadores</a></li>{% endif %}<li><a href="/e-sic">Acesso à Informação (e-SIC)</a></li><li><a href="/ouvidoria">Ouvidoria</a></li>
 {% if leg %}<li><a href="/sessoes">Sessões e votações</a></li>{% endif %}{% if mods.carta %}<li><a href="/servicos">Carta de Serviços</a></li>{% endif %}
-<li><a href="/legislacao">Legislação</a></li><li><a href="/dados-abertos">Dados abertos</a></li></ul></nav>
+<li><a href="/legislacao">Legislação</a></li>{% if not xt_ %}<li><a href="/dados-abertos">Dados abertos</a></li>{% endif %}</ul></nav>
 <nav class="fcol" aria-labelledby="f-inst"><h2 id="f-inst">Institucional</h2><ul>
 {% if leg %}{% if mods.diario or externos.diario %}<li><a href="/diario">Diário Oficial</a></li>{% endif %}<li><a href="/vereadores">Vereadores e Mesa Diretora</a></li><li><a href="/proposicoes">Projetos e proposições</a></li><li><a href="/comissoes">Comissões</a></li><li><a href="/contas">Contas do Prefeito</a></li>{% if mods.emend %}<li><a href="/emendas">Emendas impositivas</a></li>{% endif %}
 {% else %}{% if mods.diario or externos.diario %}<li><a href="/diario">Diário Oficial</a></li>{% endif %}<li><a href="/transparencia/licitacoes">Licitações</a></li><li><a href="/transparencia/contratos">Contratos</a></li><li><a href="/conheca">Conheça {{ ident.nome_curto or 'a cidade' }}</a></li>{% endif %}

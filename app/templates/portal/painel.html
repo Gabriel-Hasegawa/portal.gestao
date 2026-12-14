@@ -23,7 +23,7 @@
 <nav class="ppilulas" aria-label="Áreas do painel">{% for k, nome in abas %}<a href="/painel{{ '' if k == 'tudo' else '?tema=' ~ k }}"{% if aba == k %} aria-current="page"{% endif %}>{{ nome }}</a>{% endfor %}</nav>
 {% if d.selo %}<p class="pselo"><span class="pulso" aria-hidden="true"></span>Finanças lidas do sistema contábil em {{ d.selo|br }}</p>{% endif %}
 </div>
-{{ banner_nosso() }}
+{% if not (externos.transparencia and externos.transparencia.so) %}{{ banner_nosso() }}{% endif %}
 
 {% if d.fin_cm %}{% set c = d.fin_cm %}{# 11/12/2026: finanças da própria Câmara, antes das da Prefeitura #}
 <section class="psec" aria-labelledby="h-fin-cm"><h2 id="h-fin-cm">Dinheiro público da Câmara</h2>

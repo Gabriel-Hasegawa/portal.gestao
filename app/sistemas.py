@@ -55,6 +55,7 @@ def conf(banco):
         if url_valida(x.get('url')):
             out[k] = {'url': x['url'].strip(), 'empresa': (x.get('empresa') or '').strip()[:120], 'nome': nome, 'base': BASE_LEGAL[k],
                       'nova_aba': bool(x.get('nova_aba')),
+                      'so': k == 'transparencia' and bool(x.get('so_externo')),  # 14/12/2026: só o portal externo; a transparência própria fica sem publicação
                       'pedido_simples': bool(x.get('pedido_simples')), 'pedido_simples_em': x.get('pedido_simples_em') or '',
                       'aval': x['aval'].strip() if url_valida(x.get('aval')) else ''}
     return out
@@ -71,6 +72,8 @@ def salvar(banco, form):
             continue
         if url:
             dados[k] = {'url': url, 'empresa': emp, 'nova_aba': form.get(f'aba_{k}') == 'nova'}
+            if k == 'transparencia' and form.get('so_transp') == '1':
+                dados[k]['so_externo'] = True
             av = (form.get(f'aval_{k}') or '').strip()
             if av and k in ('esic', 'ouvidoria'):  # 10/12/2026: link direto para a avaliação do atendimento no sistema externo
                 if not url_valida(av):
@@ -86,10 +89,20 @@ def salvar(banco, form):
     return dados, erros
 
 
+def so_externo(externos):
+    """Portal da transparência externo como ÚNICA transparência (14/12/2026): as páginas próprias (/transparencia,
+    bases, exportações, /dados-abertos) deixam de ser publicadas e levam ao sistema externo."""
+    x = (externos or {}).get('transparencia')
+    return x if x and x.get('so') else None
+
+
 def trocar_destino(destino, externos):
     """Destino de menu/atalho próprio (/diario, /e-sic, /ouvidoria) → sistema externo cadastrado (dict com url e nova_aba) ou None."""
     from .menus import normalizar
-    k = POR_CAMINHO.get(normalizar(destino))
+    n = normalizar(destino)
+    if so_externo(externos) and (n in ('/transparencia', '/dados-abertos') or n.startswith('/transparencia/')):
+        return externos['transparencia']
+    k = POR_CAMINHO.get(n)
     return externos[k] if k and k in externos else None
 
 

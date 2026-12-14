@@ -1,0 +1,46 @@
+# Transparência só pelo portal externo (14/12/2026). Só contra banco de TESTE.
+import os, sys
+if os.environ.get('PG_HOST', 'db') == 'db' or not os.environ.get('TESTE'):
+    sys.exit('Recusado: rode só contra o banco de TESTE (TESTE=1 e PG_HOST de teste).')
+from fastapi.testclient import TestClient
+from app.main import app
+from app import db, orgaos, sistemas as SIS
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from apoio import entrar, tok
+erros = []
+def checa(c, n):
+    if not c: erros.append(n)
+PM = orgaos.por_slug('pm-bora')['banco']
+a = TestClient(app, base_url='http://pmbora.localhost'); entrar(a, 'admin@pmbora.localhost', 'admin123', 'senhaforte123')
+checa('name="so_transp"' in a.get('/admin/sistemas-terceiros').text, 'painel mostra a opção')
+antpm = db.cfg(PM, SIS.CHAVE, {})
+U = 'https://transp.exemplo.test/cm/'
+a.post('/admin/sistemas-terceiros', data={'csrf': tok(a, '/admin/sistemas-terceiros'), 'url_transparencia': U, 'aba_transparencia': 'nova', 'so_transp': '1'})
+checa(SIS.conf(PM)['transparencia']['so'], 'opção gravada')
+checa('checked> Usar só' in a.get('/admin/sistemas-terceiros').text.replace('"checkbox" name="so_transp" value="1" checked', 'checked'), 'painel mostra marcada')
+db.set_cfg(PM, SIS.CHAVE, antpm)
+
+CM = next(o for o in orgaos.todos() if o['tipo'] == 'legislativo')
+B = CM['banco']; ant = db.cfg(B, SIS.CHAVE, {})
+dom = 'cmbora.localhost'
+c = TestClient(app, base_url=f'http://{dom}')
+h0 = c.get('/').text
+SIS.salvar(B, {'url_transparencia': U, 'aba_transparencia': 'nova', 'so_transp': '1'})
+for cam in ('/transparencia', '/transparencia/empenhos', '/transparencia/empenhos.csv', '/transparencia/empenhos.json', '/dados/empenhos.json', '/dados-abertos', '/transparencia/tema/despesas'):
+    r = c.get(cam, follow_redirects=False)
+    checa(r.status_code == 302 and r.headers.get('location') == U, f'{cam} leva ao portal externo ({r.status_code} {r.headers.get("location")})')
+h = c.get('/').text
+if 'Quanto custa a Câmara' in h:
+    i = h.index('Quanto custa a Câmara'); sec = h[i:h.index('</section>', i)]
+    checa(f'href="{U}" target="_blank"' in sec and 'Transparência da Câmara' in sec, 'bloco com o botão para o portal externo')
+    checa('href="/transparencia"' not in sec and 'Transparência em detalhes' not in sec and 'kpis' not in sec, f'bloco sem outro botão nem números: {sec[:600]}')
+else:
+    print('aviso: bloco Quanto custa a Câmara não está na página inicial de teste')
+import re as _re
+for cam in ('/', '/mapa-do-site', '/painel'):
+    hh = c.get(cam).text
+    checa(not _re.search(r'href="/(transparencia|dados-abertos|dados/)', hh), f'{cam}: nenhum link para a transparência própria')
+SIS.salvar(B, {'url_transparencia': U, 'aba_transparencia': 'nova'})
+checa(c.get('/transparencia', follow_redirects=False).status_code == 200, 'desmarcado: transparência própria volta')
+db.set_cfg(B, SIS.CHAVE, ant)
+print('ERROS', erros or 'nenhum'); sys.exit(1 if erros else 0)

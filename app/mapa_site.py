@@ -68,7 +68,11 @@ def secoes(ctx):
         ('Fotos', '/fotos'), ('Vídeos', '/videos'),
         _tem(b, 'SELECT 1 FROM cameras WHERE ativa LIMIT 1') and ('Câmeras ao vivo', '/cameras-ao-vivo'),
         _tem(b, 'SELECT 1 FROM selos WHERE visivel LIMIT 1') and ('Selos e certificações', '/selos'))
-    sec('Portal da Transparência',
+    xt = (ext.get('transparencia') or {}) if (ext.get('transparencia') or {}).get('so') else None  # 14/12/2026: só o portal externo
+    if xt:
+        sec('Portal da Transparência', (f'Portal da Transparência da {org}', xt['url']), mods.get('bi') and ('Painel de indicadores', '/painel'))
+    else:
+      sec('Portal da Transparência',
         ('Página da Transparência', '/transparencia'), *_bases(o),
         mods.get('bi') and ('Painel de indicadores', '/painel'), ('Dados abertos', '/dados-abertos'))
     sec('Acesso à informação e Ouvidoria',

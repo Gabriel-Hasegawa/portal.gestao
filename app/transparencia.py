@@ -5,7 +5,7 @@ import csv, io, json
 from datetime import date, datetime
 from decimal import Decimal
 from fastapi import APIRouter, Request, HTTPException
-from fastapi.responses import Response, JSONResponse
+from fastapi.responses import Response, JSONResponse, RedirectResponse
 from . import config, db, licitacoes as LIC, convenios as CV, pessoal as PS
 from .web import templates, ctx_orgao, br
 
@@ -445,8 +445,16 @@ def agrupar(o, cards, ano=None, mes=None, cfg_fundos=None):
             out.append(c)
     return out
 
+def _externa(request):
+    """14/12/2026: com a opção 'só o portal externo' (Sistemas de terceiros), a transparência própria não é publicada."""
+    from . import sistemas as SIS
+    x = SIS.so_externo(SIS.conf(request.state.orgao['banco']))
+    return RedirectResponse(x['url'], 302) if x else None
+
 @r.get('/transparencia')
 def central(request: Request):
+    if (ext := _externa(request)):
+        return ext
     ctx = ctx_orgao(request); o = ctx['orgao']
     anos, ano, mes = funil(request, o)
     cfg_fundos = db.cfg(o['banco'], 'transparencia_cartoes', {}) or {}
@@ -458,6 +466,8 @@ def central(request: Request):
 
 @r.get('/transparencia/tema/{slug}')
 def tema(request: Request, slug: str):
+    if (ext := _externa(request)):
+        return ext
     """Painel do assunto (10/12/2026): números do período de cada base, acesso à tela, ao CSV e ao JSON e ao sistema de terceiros."""
     ctx = ctx_orgao(request); o = ctx['orgao']
     t = next((x for x in TEMAS if x[0] == slug), None)
@@ -542,21 +552,29 @@ def _export_resp(o, b, nome, q, formato):
 
 @r.get('/transparencia/{nome}.csv')
 def exportar_csv(request: Request, nome: str):
+    if (ext := _externa(request)):
+        return ext
     o, b = _base(request, nome)
     return _export_resp(o, b, nome, request.query_params, 'csv')
 
 @r.get('/transparencia/{nome}.json')
 def exportar_json(request: Request, nome: str):
+    if (ext := _externa(request)):
+        return ext
     o, b = _base(request, nome)
     return _export_resp(o, b, nome, request.query_params, 'json')
 
 @r.get('/dados/{nome}.json')
 def api(request: Request, nome: str):
+    if (ext := _externa(request)):
+        return ext
     o, b = _base(request, nome)
     return _export_resp(o, b, nome, request.query_params, 'json')
 
 @r.get('/transparencia/{nome}')
 def pagina(request: Request, nome: str, pagina: int = 1):
+    if (ext := _externa(request)):
+        return ext
     ctx = ctx_orgao(request); o, b = _base(request, nome)
     pagina = max(1, min(pagina, 10000))
     linhas, n, tot, f = consulta(o, b, request.query_params, pagina=pagina)
@@ -577,6 +595,8 @@ def pagina(request: Request, nome: str, pagina: int = 1):
 
 @r.get('/dados-abertos')
 def dados_abertos(request: Request):
+    if (ext := _externa(request)):
+        return ext
     ctx = ctx_orgao(request); o = ctx['orgao']
     bs = [dict(chave=k, **b, **situacao(o, b)) for k, b in bases_do(o).items()]
     from .portal_painel import blocos_dados_abertos
