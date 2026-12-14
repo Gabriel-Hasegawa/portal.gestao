@@ -41,6 +41,8 @@ try:
     t = pub.get('/legislacao').text
     checa('<strong>120</strong> ato(s)' in t or re.search(r'<strong>1[2-9]\d</strong> ato', t), 'conta todos os atos')
     checa('Página 1 de' in t and t.count('Portal Prefeitura</td>') == 50, 'mostra 50 por página')
+    checa(t.count('target="_blank" rel="noopener" title="Abre no portal da Prefeitura') == 50, 'normas da Prefeitura abrem em outra página')
+    checa('<a href="/legislacao/' not in t or t.count('target="_blank"') == 50, 'normas próprias abrem na mesma página')
     checa('name="origem"' in t and 'name="ordem"' in t and 'acentos não importam' in t, 'filtros de origem e ordem, e dica da busca')
     t3 = pub.get('/legislacao?origem=prefeitura&pagina=3').text
     checa('Página 3 de 3' in t3 and t3.count('Portal Prefeitura</td>') == 20, 'terceira página com os 20 restantes')
