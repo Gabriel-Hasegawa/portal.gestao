@@ -89,6 +89,17 @@ def salvar(banco, form):
     return dados, erros
 
 
+# 14/12/2026: páginas da transparência que continuam no portal mesmo com a opção 'só o portal externo':
+# concursos (editais cadastrados aqui), relatórios fiscais (Siconfi), licitações e contratos (o portal externo da Câmara
+# não tem essas consultas; cadastro pelo painel) e repasses/duodécimos (lidos dos dados abertos da Prefeitura)
+TRANSP_EXCECOES = ('/transparencia/concursos', '/transparencia/relatorios-fiscais', '/transparencia/licitacoes', '/transparencia/contratos',
+                   '/transparencia/transferencias')
+
+
+def excecao(caminho):
+    return (caminho or '').startswith(TRANSP_EXCECOES)
+
+
 def so_externo(externos):
     """Portal da transparência externo como ÚNICA transparência (14/12/2026): as páginas próprias (/transparencia,
     bases, exportações, /dados-abertos) deixam de ser publicadas e levam ao sistema externo."""
@@ -100,7 +111,7 @@ def trocar_destino(destino, externos):
     """Destino de menu/atalho próprio (/diario, /e-sic, /ouvidoria) → sistema externo cadastrado (dict com url e nova_aba) ou None."""
     from .menus import normalizar
     n = normalizar(destino)
-    if so_externo(externos) and (n in ('/transparencia', '/dados-abertos') or n.startswith('/transparencia/')):
+    if so_externo(externos) and (n in ('/transparencia', '/dados-abertos') or n.startswith('/transparencia/')) and not excecao(n):
         return externos['transparencia']
     k = POR_CAMINHO.get(n)
     return externos[k] if k and k in externos else None

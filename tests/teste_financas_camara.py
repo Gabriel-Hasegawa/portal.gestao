@@ -30,6 +30,8 @@ def fio(p, caminho, params):
         return [{'DESCRICAO': 'GABINETE DO PREFEITO', 'EMPENHADO': '999999,00', 'LIQUIDADO': '1', 'PAGO': '1', 'DOTACAO_ATUALIZADA': '1'},
                 {'EMPRESA': '1', 'DESCRICAO': 'SECRETARIA DA CAMARA', 'EMPENHADO': str(669246.09 * f).replace('.', ','), 'LIQUIDADO': '669246,09', 'PAGO': str(661551.10 * f).replace('.', ','), 'DOTACAO_ATUALIZADA': '1650000'}]
     if caminho == 'Transferencias/':
+        if params.get('ConectarExercicio') != str(A):
+            return [{'MES': '3', 'ENTIDADE_PAGADORA': 'PREFEITURA MUNICIPAL', 'ENTIDADE_RECEBEDORA': 'Camara Municipal', 'REPASSE': '87500', 'DEVOLUCAO': '0', 'PREVISTO': '', 'DTLAN': f"10/03/{params['ConectarExercicio']} 00:00:00"}]
         return [{'MES': '1', 'ENTIDADE_PAGADORA': 'PREFEITURA MUNICIPAL DE BORÁ', 'ENTIDADE_RECEBEDORA': 'CÂMARA MUNICIPAL DE BORÁ', 'REPASSE': '25000', 'DEVOLUCAO': '0', 'PREVISTO': '95800'},
                 {'MES': '1', 'ENTIDADE_PAGADORA': 'PREFEITURA MUNICIPAL DE BORÁ', 'ENTIDADE_RECEBEDORA': 'CÂMARA MUNICIPAL DE BORÁ', 'REPASSE': '70800', 'DEVOLUCAO': '0', 'PREVISTO': '95800'},
                 {'MES': '2', 'ENTIDADE_PAGADORA': 'PREFEITURA MUNICIPAL DE BORÁ', 'ENTIDADE_RECEBEDORA': 'FUNDO X', 'REPASSE': '5', 'DEVOLUCAO': '0', 'PREVISTO': '5'}]
@@ -76,6 +78,7 @@ try:
     pa = dict(p, origem='auto', emendas='prefeitura')
     db.exe(CM, 'DELETE FROM despesas_unidade WHERE ano=%s', (A,))
     db.exe(CM, 'DELETE FROM transferencias WHERE ano=%s', (A,))
+    db.exe(CM, 'DELETE FROM transferencias WHERE fonte=%s', (FC.FONTE_REP,))
     db.exe(CM, "DELETE FROM emendas WHERE split_part(numero, '/', 2)=%s", (str(A),))
     r = FC.coletar(o_cm, pa, hoje)
     rs = FC.atual(CM).get('resumo') or {}
@@ -92,6 +95,20 @@ try:
     rs = FC.atual(CM).get('resumo') or {}
     checa(rs.get('despesa', {}).get('dotacao') == 500000, f'auto: despesa da Câmara tem prioridade ({rs.get("despesa")})')
     checa((rs.get('duodecimo') or {}).get('recebido') == 95800 and 'duodécimo' in rs.get('fonte', ''), f'auto: duodécimo da Prefeitura quando a Câmara não tem ({rs.get("duodecimo")}, {rs.get("fonte")})')
+    # 14/12/2026: repasses da Prefeitura gravados na tabela da Câmara (exercício e 3 anteriores), sem duplicar a previsão
+    rr = [x for x in r if x[0] == 'repasses']
+    checa(rr and rr[0][1], f'repasses: {rr}')
+    tr = db.todos(CM, 'SELECT ano, mes, previsto, repasse, data FROM transferencias WHERE fonte=%s AND ano=%s ORDER BY id', (FC.FONTE_REP, A))
+    checa(len(tr) == 2 and sum(float(x['previsto'] or 0) for x in tr) == 95800 and sum(float(x['repasse'] or 0) for x in tr) == 95800, f'repasses do ano: {tr}')
+    checa(all(x['data'] for x in tr), 'repasses com data')
+    q3 = db.um(CM, "SELECT count(*) FILTER (WHERE fonte=%s) f, count(*) FILTER (WHERE coalesce(fonte, '')<>%s) p FROM transferencias WHERE ano=%s", (FC.FONTE_REP, FC.FONTE_REP, A - 3))
+    checa(q3['f'] == 1 or (q3['p'] and not q3['f']), f'série: 3 anos anteriores ({q3})')
+    n1 = len(chamadas)
+    FC.repasses(o_cm, pa, hoje)
+    checa(sum(1 for x in chamadas[n1:] if x[0] == 'Transferencias/') == 1, 'anos anteriores não são relidos')
+    rs = FC.atual(CM).get('resumo') or {}
+    FC.coletar(o_cm, pa, hoje)
+    checa('duodécimo' in (FC.atual(CM).get('resumo') or {}).get('fonte', ''), 'cópia dos repasses não conta como dado próprio da Câmara')
     th = cm.get('/').text
     if 'Quanto custa a Câmara' in th:
         checa('Recebido da Prefeitura' in th and 'R$ 95.800' in th, 'home: duodécimo dos repasses')

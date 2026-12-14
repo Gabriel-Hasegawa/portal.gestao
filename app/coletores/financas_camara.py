@@ -96,7 +96,7 @@ def de_camara(o, p, hoje):
     if not d['n']:
         return None
     f = lambda v: round(float(v), 2) if v is not None else None
-    movs = db.todos(b, 'SELECT mes, pagadora, recebedora, previsto, repasse, devolucao FROM transferencias WHERE ano=%s', (ano,))
+    movs = db.todos(b, "SELECT mes, pagadora, recebedora, previsto, repasse, devolucao FROM transferencias WHERE ano=%s AND coalesce(fonte, '')<>%s", (ano, FONTE_REP))
     return {'origem': 'camara', 'ano': ano, 'ate': hoje.isoformat(), 'periodo': f"até {hoje.strftime('%d/%m/%Y')}",
             'fonte': 'portal da transparência da Câmara (dados coletados pelo portal)', 'link': '/transparencia',
             'despesa': {'dotacao': f(d['dot']), 'empenhada': f(d['emp']), 'liquidada': f(d['liq']), 'paga': f(d['pag'])},
@@ -123,6 +123,67 @@ def de_auto(o, p, hoje):
         rp['origem'] = 'auto'
         return rp, aviso
     return None, aviso
+
+
+FONTE_REP = 'financas_camara'
+ANOS_REP = 3  # série histórica do PNTP: o exercício e os 3 anteriores
+
+
+def _data_br(v):
+    m = re.match(r'(\d{2})/(\d{2})/(\d{4})', str(v or ''))
+    try:
+        return date(int(m.group(3)), int(m.group(2)), int(m.group(1))) if m else None
+    except ValueError:
+        return None
+
+
+def linhas_repasses(rows, ano, hoje):
+    """Movimentos da API da Prefeitura em que a Câmara recebe ou devolve → linhas da tabela transferencias.
+    A previsão do mês vai só na primeira linha do mês (as demais repetem o mesmo valor na API)."""
+    L, prev_visto = [], set()
+    for i, r in enumerate(rows):
+        pag, rec = r.get('ENTIDADE_PAGADORA') or '', r.get('ENTIDADE_RECEBEDORA') or ''
+        if 'camara' not in _norm(rec) and 'camara' not in _norm(pag):
+            continue
+        mes = int(num(r.get('MES')) or 0) or None
+        d = _data_br(r.get('DTLAN'))
+        if not d and mes:
+            d = min(date(ano, mes, calendar.monthrange(ano, mes)[1]), hoje)
+        prev = num(r.get('PREVISTO'))
+        if mes in prev_visto or 'camara' not in _norm(rec):
+            prev = None
+        elif prev:
+            prev_visto.add(mes)
+        L.append({'chave': f"fcr|{ano}|{i}|{r.get('DTLAN') or ''}|{mes}|{num(r.get('REPASSE')) or 0}|{num(r.get('DEVOLUCAO')) or 0}",
+                  'ano': ano, 'mes': mes, 'data': d, 'pagadora': pag[:200], 'recebedora': rec[:200], 'previsto': prev,
+                  'repasse': num(r.get('REPASSE')) or None, 'devolucao': num(r.get('DEVOLUCAO')) or None})
+    return L
+
+
+def repasses(o, p, hoje):
+    """14/12/2026: quando o portal da própria Câmara não traz os repasses (duodécimos), grava os da API da Prefeitura na
+    tabela de transferências da Câmara, para a página Repasses e o critério 3.1 do PNTP. O exercício é relido a cada
+    coleta; os 3 anteriores, só uma vez. Ano com movimentos coletados do portal da Câmara fica como está."""
+    if (p.get('origem') or 'auto') == 'camara' or not (p.get('base') and p.get('empresa')):
+        return None
+    b, n, anos = o['banco'], 0, []
+    for ano in range(hoje.year - ANOS_REP, hoje.year + 1):
+        proprio = db.um(b, "SELECT count(*) n FROM transferencias WHERE ano=%s AND coalesce(fonte, '')<>%s", (ano, FONTE_REP))['n']
+        if proprio:
+            continue
+        if ano < hoje.year and db.um(b, 'SELECT count(*) n FROM transferencias WHERE ano=%s AND fonte=%s', (ano, FONTE_REP))['n']:
+            continue
+        rows = _fio(p, 'Transferencias/', {'Listagem': 'Transf', 'Empresa': str(p['empresa']), 'MostraDadosConsolidado': 'False', 'ConectarExercicio': str(ano)})
+        L = linhas_repasses(rows, ano, hoje)
+        if not L:
+            continue
+        db.exe(b, 'DELETE FROM transferencias WHERE ano=%s AND fonte=%s', (ano, FONTE_REP))
+        for x in L:
+            db.exe(b, 'INSERT INTO transferencias (chave, fonte, coletado_em, ano, mes, data, pagadora, recebedora, previsto, repasse, devolucao) '
+                      'VALUES (%s,%s,now(),%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (chave) DO NOTHING',
+                   (x['chave'], FONTE_REP, x['ano'], x['mes'], x['data'], x['pagadora'], x['recebedora'], x['previsto'], x['repasse'], x['devolucao']))
+        n += len(L); anos.append(ano)
+    return (True, n, f"repasses: {n} movimento(s) da Prefeitura gravados ({', '.join(map(str, anos))})" if anos else 'repasses: nada novo a gravar')
 
 
 def emendas_prefeitura(o, p, hoje):
@@ -168,6 +229,12 @@ def coletar(o, p, hoje=None):
             extra.append(('emendas',) + em)
     except Exception as e:
         extra.append(('emendas', False, 0, f'emendas da Prefeitura: {type(e).__name__}: {str(e)[:150]}'))
+    try:
+        rp_ = repasses(o, p, hoje)
+        if rp_:
+            extra.append(('repasses',) + rp_)
+    except Exception as e:
+        extra.append(('repasses', False, 0, f'repasses da Prefeitura: {type(e).__name__}: {str(e)[:150]}'))
     aviso = ''
     try:
         if origem == 'auto':

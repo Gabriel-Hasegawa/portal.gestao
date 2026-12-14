@@ -29,6 +29,11 @@ SIS.salvar(B, {'url_transparencia': U, 'aba_transparencia': 'nova', 'so_transp':
 for cam in ('/transparencia', '/transparencia/empenhos', '/transparencia/empenhos.csv', '/transparencia/empenhos.json', '/dados/empenhos.json', '/dados-abertos', '/transparencia/tema/despesas'):
     r = c.get(cam, follow_redirects=False)
     checa(r.status_code == 302 and r.headers.get('location') == U, f'{cam} leva ao portal externo ({r.status_code} {r.headers.get("location")})')
+# 14/12/2026: exceções continuam no portal (concursos, relatórios fiscais, licitações, contratos, repasses)
+for cam in ('/transparencia/licitacoes', '/transparencia/contratos', '/transparencia/transferencias', '/transparencia/licitacoes.csv', '/transparencia/transferencias.csv'):
+    r = c.get(cam, follow_redirects=False)
+    checa(r.status_code == 200, f'{cam}: exceção, continua no portal ({r.status_code} {r.headers.get("location")})')
+checa(SIS.trocar_destino('/transparencia/licitacoes', SIS.conf(B)) is None and SIS.trocar_destino('/transparencia/empenhos', SIS.conf(B)), 'menus: exceções não trocam de destino')
 h = c.get('/').text
 if 'Quanto custa a Câmara' in h:
     i = h.index('Quanto custa a Câmara'); sec = h[i:h.index('</section>', i)]
@@ -41,7 +46,8 @@ checa(checas_, 'números do bloco continuam aparecendo')
 import re as _re
 for cam in ('/', '/mapa-do-site', '/painel'):
     hh = c.get(cam).text
-    checa(not _re.search(r'href="/(transparencia|dados-abertos|dados/)', hh), f'{cam}: nenhum link para a transparência própria')
+    lk = [m for m in _re.findall(r'href="(/(?:transparencia|dados-abertos|dados/)[^"]*)"', hh) if not SIS.excecao(m)]
+    checa(not lk, f'{cam}: nenhum link para a transparência própria {lk[:3]}')
 SIS.salvar(B, {'url_transparencia': U, 'aba_transparencia': 'nova'})
 checa(c.get('/transparencia', follow_redirects=False).status_code == 200, 'desmarcado: transparência própria volta')
 db.set_cfg(B, SIS.CHAVE, ant)
