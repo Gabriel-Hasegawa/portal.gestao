@@ -539,7 +539,8 @@ def tela_acesso(request, passo=None, console=False):
 
 # ---------- 14/12/2026: transparência só no portal externo ----------
 TRANSP_PROPRIA = ('/_p/transparencia/', '/_p/transparencia.', '/_p/dados/')
-TRANSP_EXCECOES = ('/_p/transparencia/concursos',)  # editais e documentos de concursos: sempre cadastrados e publicados no portal
+# exceções: concursos (editais e documentos sempre cadastrados no portal) e relatórios fiscais (RREO/RGF lidos do Siconfi)
+TRANSP_EXCECOES = ('/_p/transparencia/concursos', '/_p/transparencia/relatorios-fiscais')
 
 def transp_externa_url(o):
     try:

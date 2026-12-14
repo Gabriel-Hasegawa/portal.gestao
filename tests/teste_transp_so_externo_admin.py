@@ -25,13 +25,19 @@ try:
     checa(c.get('/transparencia/concursos', follow_redirects=False).status_code != 302, 'sem a opção: páginas próprias no ar')
     SIS.salvar(B, {'url_transparencia': U, 'aba_transparencia': 'nova', 'so_transp': '1'})
     h = a.get('/admin/').text
-    for t in ('Cartões da Transparência', 'Métricas e série histórica', 'Planejamento e LRF', 'Convênios e parcerias', 'Diárias e verbas'):
+    for t in ('Cartões da Transparência', 'Métricas e série histórica', 'Convênios e parcerias', 'Diárias e verbas'):
         checa(t not in h, f'menu sem {t}')
     checa('Painel de indicadores' in h and 'Emendas impositivas' in h and 'Contas do Prefeito' in h, 'menu mantém o que continua publicado')
     for rota in ('/transparencia/metricas', '/transparencia/planejamento', '/transparencia/sancoes', '/transparencia/renuncia-de-receitas', '/dados/serie-historica.json', '/transparencia'):
         r = c.get(rota, follow_redirects=False)
         checa(r.status_code == 302 and r.headers.get('location') == U, f'{rota} → portal externo ({r.status_code})')
     checa(c.get('/transparencia/concursos', follow_redirects=False).status_code == 200 and 'Concursos e seleções' in h, 'concursos: exceção, continua no portal e no painel')
+    checa(c.get('/transparencia/relatorios-fiscais', follow_redirects=False).status_code == 200, 'relatórios fiscais (Siconfi): exceção, continua no portal')
+    checa('Planejamento e LRF' in h, 'Planejamento e LRF continua no menu')
+    hh = c.get('/').text
+    if 'pub-contas' in hh:
+        i = hh.find('pub-contas'); k = hh[hh.rfind('<form', 0, i):hh.find('</form>', i)]
+        checa(f'value="{U}"' in k and '/transparencia/relatorios-fiscais' in k and 'window.open' in k, 'card Contas públicas: receitas/despesas no portal externo')
     checa(c.get('/painel', follow_redirects=False).status_code == 200, '/painel continua (indicadores do "Acompanhe a gestão")')
     # coletas
     checa(SIS.coleta_ajustada(CM, 'tcesp', {}) is None and SIS.coleta_ajustada(CM, 'fiorilli', {}) is None, 'tcesp e fiorilli pausados')
