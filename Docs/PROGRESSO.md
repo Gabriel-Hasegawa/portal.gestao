@@ -3823,3 +3823,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 14/12/2026 — uni116: na legislação da Câmara, as normas vindas da Prefeitura abrem em outra página
 
 ## 14/12/2026 — uni117: opção "usar só o portal externo" da transparência (pedido para o cmbora: só o botão para a GOVBR da Câmara)
+
+## 14/12/2026 — uni118: "Quanto custa a Câmara" mantém os números com a transparência só externa (um único botão para a GOVBR)
