@@ -5,7 +5,7 @@
 {% macro banner_transp(x) %}<a class="banner-transp" href="{{ x.url }}"{{ abre(x.nova_aba) }}>
 <span class="bt-ico" aria-hidden="true">{{ icone('grafico', 30) }}</span>
 <span class="bt-txt"><span class="bt-rot">Portal da Transparência {{ 'da Câmara' if leg else 'da Prefeitura' }}</span><strong>Transparência em detalhes</strong>
-<span class="bt-d">Receitas, despesas, licitações, contratos, pessoal e dados abertos em detalhe{% if x.empresa %}, no portal mantido por {{ x.empresa }}{% else %}, no portal da empresa contratada{% endif %}.</span></span>
+<span class="bt-d">Receitas, despesas, licitações, contratos, pessoal e dados abertos em detalhe.</span></span>
 <span class="bt-ir">Acessar <span aria-hidden="true">↗</span>{{ aviso(x.nova_aba) }}</span></a>{% endmacro %}
 {# 07/12/2026: banner do NOSSO portal da transparência (painel de indicadores e demais páginas) #}
 {% macro banner_nosso() %}<a class="banner-transp" href="/transparencia">
