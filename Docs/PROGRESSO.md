@@ -3835,3 +3835,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 14/12/2026 — uni122: Câmara — card principal de prestação de contas (3/2 cartões + barra da transparência); Dados abertos no rodapé em Privacidade e acessibilidade
 
 ## 14/12/2026 — uni123: transparência só externa — painel simplificado, coletas pausadas e todas as páginas da transparência própria levando ao portal externo
+
+## 14/12/2026 — uni124: concursos como exceção da transparência só externa (cadastro e página continuam no portal)
