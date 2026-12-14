@@ -3845,3 +3845,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 14/12/2026 — uni127: card Contas públicas/Licitações com transparência só externa (abria nada por CSP form-action) e relatórios fiscais do Siconfi como exceção
 
 ## 14/12/2026 — uni128: banner do Portal da Transparência sem menção à empresa contratada
+
+## 14/12/2026 — uni129: card Contas públicas com "Despesas"/"Receitas" sem o complemento
