@@ -535,3 +535,32 @@ def tela_acesso(request, passo=None, console=False):
     return {'console': False, 'nome': nome, 'titulo': ident.get('login_titulo') or f'Área restrita — {nome}', 'brasao': (ident.get('brasao') or {}).get('url', ''),
             'cor': ident.get('cor') or o['cor'], 'fundo': ident.get('login'), 'passo': passo, 'acao': '/admin/login', 'esqueci': '/admin/esqueci',
             'govbr': '/admin/govbr', 'voltar': '/admin/login', 'contato': ident.get('email', '')}
+
+
+# ---------- 14/12/2026: transparência só no portal externo ----------
+TRANSP_PROPRIA = ('/_p/transparencia/', '/_p/transparencia.', '/_p/dados/')
+
+def transp_externa_url(o):
+    try:
+        from . import sistemas as SIS
+        x = SIS.so_externo(SIS.conf(o['banco']))
+        return x['url'] if x else None
+    except Exception:
+        return None
+
+class TranspExterna:
+    """Com a opção 'só o portal externo' (Sistemas de terceiros), toda página da transparência própria (inclusive as de
+    concursos, planejamento, métricas, pessoal, contratações e renúncias) leva ao portal da empresa."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope['type'] == 'http':
+            p = scope['path']
+            if p in ('/_p/transparencia', '/_p/dados-abertos') or p.startswith(TRANSP_PROPRIA):
+                o = (scope.get('state') or {}).get('orgao')
+                url = transp_externa_url(o) if o else None
+                if url:
+                    from starlette.responses import RedirectResponse
+                    return await RedirectResponse(url, 302)(scope, receive, send)
+        return await self.app(scope, receive, send)

@@ -36,8 +36,11 @@ def _num(s):
     return float(s)
 
 @r.get('/indicadores')
-def lista(request: Request, area: str = 'fin', sub: str = ''):
+def lista(request: Request, area: str = 'fin', sub: str = '', todos: int = 0):
     u = exige(request, 'config'); _mods(request, u)
+    from . import sistemas as SIS
+    so_ext = SIS.so_externo(request.state.externos if hasattr(request.state, 'externos') else SIS.conf(request.state.orgao['banco']))
+    todos = bool(todos or 'area' in request.query_params or 'sub' in request.query_params)
     b = request.state.orgao['banco']
     itens = []
     for ind in P.catalogo(b, so_visiveis=False):
@@ -77,7 +80,7 @@ def lista(request: Request, area: str = 'fin', sub: str = ''):
                   'periodo': rs.get('periodo', ''), 'fonte': rs.get('fonte', ''), 'coletado': _data(rs.get('coletado_em')), 'falha': _data(g.get('falha_em')), 'falha_msg': g.get('falha_msg', ''),
                   'cadastrada': any(f['fonte'] == 'financas_prefeitura' for f in fontes)}
     return T('indicadores', request, u, itens=itens, fin_pm=fin_pm, fontes=fontes, coletas=coletas, hist=hist, max_dest=P.MAX_DESTAQUES, aviso_cert=aviso_cert, origem_iegm=_origem_iegm(),
-             areas=areas, opcoes_area=opcoes, areas_tema=AREAS_TEMA, temas=P.TEMAS, area=area, subs=[(k, CS.NOMES.get(k, k)) for k in subs], sub=sub, cp=cp,
+             so_ext=so_ext, todos=todos, destaques_lista=[i for i in itens if i['destaque']], areas=areas, opcoes_area=opcoes, areas_tema=AREAS_TEMA, temas=P.TEMAS, area=area, subs=[(k, CS.NOMES.get(k, k)) for k in subs], sub=sub, cp=cp,
              da_aba=[i for i in itens if i['tema'] == area and (i['origem'] == sub or (sub == 'manual' and i['modo'] == 'manual'))])
 
 def coleta_falhou(ind):
@@ -96,7 +99,10 @@ def coletar_agora(o, so=None):
     oo = orgaos.por_id(o['id']) or o
     for f in db.todos(db.LOCAL, 'SELECT fonte, params FROM fontes WHERE orgao_id=%s AND ativo AND fonte = ANY(%s) ORDER BY fonte',
                       (o['id'], [so] if so else list(FONTES_PAINEL))):
-        res += rodar(dict(oo, fonte=f['fonte'], params=f['params']), f['fonte'], f['params'])
+        from . import sistemas as SIS
+        pa = SIS.coleta_ajustada(oo, f['fonte'], f['params'])
+        if pa is not None:
+            res += rodar(dict(oo, fonte=f['fonte'], params=pa), f['fonte'], pa)
     return res
 
 @r.post('/indicadores')

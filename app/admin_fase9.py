@@ -41,7 +41,7 @@ def integracoes(request: Request, fonte: str = ''):
         ag = {'editavel': AG.editavel(sel), 'fixa': AG.FIXAS.get(sel), 'atual': atual, 'propria': bool(fr.get('agenda')), 'descricao': AG.descrever(atual),
               'vezes': AG.vezes_por_dia(atual), 'proximas': AG.proximas(atual, datetime.now(), u_ini, 5) if AG.editavel(sel) else [],
               'minimo': AG._txt_min(AG.MINIMO.get(sel, 60)), 'padrao': AG.descrever(AG.padrao(sel)), 'dias': AG.DIAS}
-    return T('integracoes', request, u, fontes=fs, sel=sel, ult=ult, cp=painel_completo(o, sel) if sel else None, aviso_tv=avisos.transmissoes(o, modulos_do_orgao(o)), ag=ag)
+    return T('integracoes', request, u, fontes=fs, sel=sel, ult=ult, cp=painel_completo(o, sel) if sel else None, aviso_tv=avisos.transmissoes(o, modulos_do_orgao(o)), ag=ag, pausadas=__import__('app.sistemas', fromlist=['x']).pausadas(o))
 
 @r.post('/integracoes/{fonte}/agenda')
 async def integracao_agenda(request: Request, fonte: str):

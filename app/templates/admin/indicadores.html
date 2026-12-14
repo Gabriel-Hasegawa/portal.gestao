@@ -4,7 +4,14 @@
 <p class="legal">Base legal: LRF, art. 48; LAI, arts. 7º e 8º; Lei 14.129/2021. Classe eleitoral: transparência obrigatória (continua no ar no período eleitoral, com textos neutros). Até {{ max_dest }} indicadores em destaque aparecem no bloco “Indicadores em números” da página inicial.</p>
 {% if aviso_cert %}<p class="chip erro" role="alert">{{ aviso_cert }}</p>{% endif %}
 
-<nav class="abas" aria-label="Áreas do painel">{% for k, n in temas %}<a href="/admin/indicadores?area={{ k }}"{% if area == k %} aria-current="page"{% endif %}>{{ n }}</a>{% endfor %}<a href="/admin/indicadores?area=geral"{% if area == 'geral' %} aria-current="page"{% endif %}>Coleta e agrupamento</a></nav>
+{% if so_ext and not todos %}<section class="cx" id="publicados"><h2>Indicadores publicados</h2>
+<p>A transparência está só no portal {% if so_ext.empresa %}da {{ so_ext.empresa }}{% else %}externo{% endif %} (Sistemas de terceiros). Aqui ficam só os indicadores que continuam no ar: os do cartão “Acompanhe a gestão do município” da página inicial (até {{ max_dest }}). As coletas que só alimentam os demais ficam pausadas.</p>
+<div class="tabela"><table><caption class="sr">Indicadores em destaque na página inicial</caption><thead><tr><th scope="col">Indicador</th><th scope="col">Último valor</th><th scope="col">Fonte</th><th scope="col"><span class="sr">Ação</span></th></tr></thead><tbody>
+{% for i in destaques_lista %}<tr><td><strong>{{ i.nome }}</strong><br><small>{{ i.tema_nome }}</small></td><td>{% if i.ult %}{{ i.valor }}<br><small>{{ i.ult.periodo }}</small>{% else %}<span class="chip alerta">aguardando primeira coleta</span>{% endif %}</td><td>{{ i.fonte }}<br><small>{{ 'automático' if i.modo == 'automatico' else 'manual' }}</small></td><td><a class="btn sec" href="/admin/indicadores/{{ i.id }}">Editar<span class="sr"> {{ i.nome }}</span></a></td></tr>
+{% else %}<tr><td colspan="4">Nenhum indicador em destaque: o cartão “Acompanhe a gestão do município” não aparece.</td></tr>{% endfor %}
+</tbody></table></div>
+<p><a class="btn sec" href="/admin/indicadores?todos=1">Trocar os indicadores em destaque (catálogo completo)</a></p></section>
+{% else %}<nav class="abas" aria-label="Áreas do painel">{% for k, n in temas %}<a href="/admin/indicadores?area={{ k }}"{% if area == k %} aria-current="page"{% endif %}>{{ n }}</a>{% endfor %}<a href="/admin/indicadores?area=geral"{% if area == 'geral' %} aria-current="page"{% endif %}>Coleta e agrupamento</a></nav>
 {% if area == 'geral' %}<section class="cx"><h2>Coleta</h2>
 <p>Fontes deste órgão: {% for f in fontes %}<span class="chip {{ 'ok' if f.ativo else 'alerta' }}">{{ f.fonte }} · {{ 'ligada' if f.ativo else 'desligada' }}</span> {% endfor %}</p>
 <form class="inline" method="post" action="/admin/indicadores"><input type="hidden" name="csrf" value="{{ C }}"><button class="btn" name="acao" value="coletar">Coletar agora</button></form>
@@ -51,4 +58,4 @@
 </tbody></table></div>
 {% if cp %}{{ consulta(cp, '/admin/indicadores?area=' ~ area ~ '&sub=' ~ sub, C, pode('config')) }}{% elif sub == 'portal' %}<p class="legal">Estes números vêm do próprio portal (pedidos de e-SIC e manifestações da Ouvidoria), contados a cada hora; não há consulta externa.</p>{% elif sub == 'manual' %}<p class="legal">Lançamento manual: valor, período, fonte informada e motivo, com auditoria; o portal mostra “dado lançado manualmente em &lt;data&gt;”.</p>{% endif %}
 {% endif %}
-{% endblock %}
+{% endif %}{% endblock %}

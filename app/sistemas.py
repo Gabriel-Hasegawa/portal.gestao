@@ -122,3 +122,42 @@ def pagina(request, chave):
         return None
     artigo, intro = INTRO[chave]
     return templates.TemplateResponse(request, 'portal/externo.html', dict(ctx, x=x, chave=chave, artigo=artigo, intro=intro, legal=None))
+
+
+# ---------- 14/12/2026: transparência só no portal externo → coletas só do que ainda é publicado ----------
+PAUSA_SO_EXTERNO = {'fiorilli', 'tcesp', 'convenios'}  # alimentam só a transparência própria
+SEMPRE_COLETA = {'financas_camara', 'siconfi'}  # "Quanto custa a Câmara": duodécimo, emendas, despesa com pessoal
+GOVBR_SO_EXTERNO = ('despesas_unidade', 'transferencias')  # o que as finanças da Câmara leem do próprio órgão (prioridade dela)
+
+def coleta_ajustada(o, fonte, p):
+    """Parâmetros com que a fonte roda; None = coleta pausada. Sem a opção 'só o portal externo', nada muda.
+    Fontes do painel de indicadores só rodam se alimentam um indicador em destaque (cartão "Acompanhe a gestão")."""
+    from . import db
+    p = p or {}
+    try:
+        if fonte in SEMPRE_COLETA or not so_externo(conf(o['banco'])):
+            return p
+    except Exception:
+        return p
+    if fonte in PAUSA_SO_EXTERNO:
+        return None
+    if fonte == 'govbr':
+        bs = [x for x in p.get('bases', []) if x in GOVBR_SO_EXTERNO]
+        return dict(p, bases=bs) if bs else None
+    from . import painel as P
+    chaves = {c['chave'] for c in P.CATALOGO if c.get('coletor') == fonte}
+    if chaves:
+        dest = {r['chave'] for r in db.todos(o['banco'], 'SELECT chave FROM indicadores WHERE destaque AND visivel')}
+        return p if chaves & dest else None
+    return p
+
+def pausadas(o):
+    """Fontes ligadas deste órgão cuja coleta está pausada pela transparência só externa (para o painel)."""
+    from . import db
+    try:
+        if not so_externo(conf(o['banco'])):
+            return set()
+        return {f['fonte'] for f in db.todos(db.LOCAL, 'SELECT fonte, params FROM fontes WHERE orgao_id=%s AND ativo', (o['id'],))
+                if coleta_ajustada(o, f['fonte'], f['params']) is None}
+    except Exception:
+        return set()

@@ -246,8 +246,11 @@ def serie_tick(estado, agora=None):
     finanças) e executa, uma por vez, as cargas de anos anteriores pedidas no painel."""
     from . import serie_historica as SH, orgaos
     agora = agora or datetime.now()
+    from . import sistemas as SIS
     for o in orgaos.todos():
         try:
+            if SIS.so_externo(SIS.conf(o['banco'])):  # 14/12/2026: série histórica e cargas só servem à transparência própria
+                continue
             c = SH.rodar_carga_pendente(o)
             if c:
                 print(datetime.now(), 'CARGA', o['slug'], c[0], 'ok' if c[1] else 'FALHA', c[2][:300], flush=True)
@@ -287,7 +290,12 @@ def main():
                 if f['fonte'] == 'tcesp' and not tcesp_pendente(f, f['params']):
                     ultimo[k] = agora
                     continue
-                rodar(f, f['fonte'], f['params'])
+                from . import sistemas as SIS
+                pa = SIS.coleta_ajustada(f, f['fonte'], f['params'])  # 14/12/2026: transparência só externa
+                if pa is None:
+                    ultimo[k] = agora
+                    continue
+                rodar(f, f['fonte'], pa)
                 ultimo[k] = agora
         except Exception:
             traceback.print_exc()
@@ -307,7 +315,10 @@ if __name__ == '__main__':
         so = set(sys.argv[2:])  # opcional: só estas fontes (ex.: uma-vez fiorilli pncp)
         for f in fontes_ativas():
             if (not so or f['fonte'] in so) and (f['fonte'] not in PAINEL or bi_ligado(f)):
-                rodar(f, f['fonte'], f['params'])
+                from . import sistemas as SIS
+                pa = SIS.coleta_ajustada(f, f['fonte'], f['params'])
+                if pa is not None:
+                    rodar(f, f['fonte'], pa)
         db.fechar()
     else:
         main()

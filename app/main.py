@@ -125,7 +125,9 @@ class Cabecalhos:
 
 # Ordem: a sessão precisa existir antes do roteamento (middlewares rodam de fora para dentro: último adicionado = mais externo)
 from .metricas import Metricas
+from .web import TranspExterna
 app.add_middleware(Metricas)  # 05/12/2026: o mais interno; conta os acessos do portal depois da resposta (app/metricas.py)
+app.add_middleware(TranspExterna)  # 14/12/2026: transparência só externa (depois do roteador: caminho em /_p/…)
 app.add_middleware(PortalOculto)  # já tem a sessão e o caminho /_p/…
 app.add_middleware(SessionMiddleware, secret_key=config.SECRET_KEY, session_cookie='sessao', same_site='lax', https_only=config.COOKIE_SEGURO, max_age=8 * 3600)
 app.add_middleware(RoteadorPorDominio)
