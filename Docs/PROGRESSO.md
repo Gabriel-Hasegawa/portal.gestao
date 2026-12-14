@@ -3819,3 +3819,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 11/12/2026 — uni114: saúde pelo DigiSUS Gestor, CNES e BNAFAR (PNTP 18.1, 18.2 e 18.5)
 
 ## 11/12/2026 — uni115: dados das consultas de saúde no perfil da Secretaria (Estrutura → unidade → Dados das consultas)
+
+## 14/12/2026 — uni116: na legislação da Câmara, as normas vindas da Prefeitura abrem em outra página
