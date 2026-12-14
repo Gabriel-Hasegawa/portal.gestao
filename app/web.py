@@ -539,6 +539,7 @@ def tela_acesso(request, passo=None, console=False):
 
 # ---------- 14/12/2026: transparência só no portal externo ----------
 TRANSP_PROPRIA = ('/_p/transparencia/', '/_p/transparencia.', '/_p/dados/')
+TRANSP_EXCECOES = ('/_p/transparencia/concursos',)  # editais e documentos de concursos: sempre cadastrados e publicados no portal
 
 def transp_externa_url(o):
     try:
@@ -557,7 +558,7 @@ class TranspExterna:
     async def __call__(self, scope, receive, send):
         if scope['type'] == 'http':
             p = scope['path']
-            if p in ('/_p/transparencia', '/_p/dados-abertos') or p.startswith(TRANSP_PROPRIA):
+            if (p in ('/_p/transparencia', '/_p/dados-abertos') or p.startswith(TRANSP_PROPRIA)) and not p.startswith(TRANSP_EXCECOES):
                 o = (scope.get('state') or {}).get('orgao')
                 url = transp_externa_url(o) if o else None
                 if url:
