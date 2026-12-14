@@ -3847,3 +3847,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 14/12/2026 — uni128: banner do Portal da Transparência sem menção à empresa contratada
 
 ## 14/12/2026 — uni129: card Contas públicas com "Despesas"/"Receitas" sem o complemento
+
+## 14/12/2026 — uni130: previsão do tempo na região Destaque no painel (migração 087), igual à tela
