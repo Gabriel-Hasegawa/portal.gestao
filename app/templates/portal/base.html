@@ -89,7 +89,7 @@
 <nav class="fcol" aria-labelledby="f-ai"><h2 id="f-ai">Acesso à informação</h2><ul>
 {% set xt_ = externos.transparencia if externos and externos.transparencia and externos.transparencia.so else none %}{% if xt_ %}<li><a href="{{ xt_.url }}"{{ ext_abre(xt_.nova_aba) }}>Portal da Transparência{{ ext_aviso(xt_.nova_aba) }}</a></li>{% else %}<li><a href="/transparencia">Portal da Transparência</a></li>{% endif %}{% if mods.bi %}<li><a href="/painel">Painel de indicadores</a></li>{% endif %}<li><a href="/e-sic">Acesso à Informação (e-SIC)</a></li><li><a href="/ouvidoria">Ouvidoria</a></li>
 {% if leg %}<li><a href="/sessoes">Sessões e votações</a></li>{% endif %}{% if mods.carta %}<li><a href="/servicos">Carta de Serviços</a></li>{% endif %}
-<li><a href="/legislacao">Legislação</a></li>{% if not xt_ %}<li><a href="/dados-abertos">Dados abertos</a></li>{% endif %}</ul></nav>
+<li><a href="/legislacao">Legislação</a></li></ul></nav>
 <nav class="fcol" aria-labelledby="f-inst"><h2 id="f-inst">Institucional</h2><ul>
 {% if leg %}{% if mods.diario or externos.diario %}<li><a href="/diario">Diário Oficial</a></li>{% endif %}<li><a href="/vereadores">Vereadores e Mesa Diretora</a></li><li><a href="/proposicoes">Projetos e proposições</a></li><li><a href="/comissoes">Comissões</a></li><li><a href="/contas">Contas do Prefeito</a></li>{% if mods.emend %}<li><a href="/emendas">Emendas impositivas</a></li>{% endif %}
 {% else %}{% if mods.diario or externos.diario %}<li><a href="/diario">Diário Oficial</a></li>{% endif %}<li><a href="/transparencia/licitacoes">Licitações</a></li><li><a href="/transparencia/contratos">Contratos</a></li><li><a href="/conheca">Conheça {{ ident.nome_curto or 'a cidade' }}</a></li>{% endif %}
@@ -97,7 +97,7 @@
 {% for v in vizinhos %}<a class="f-viz" href="https://{{ v.dominio }}/"><span><small>{{ 'Poder Legislativo' if v.tipo == 'legislativo' else 'Poder Executivo' }}</small><strong>{{ v.nome }}</strong></span>{{ icone('seta', 18) }}</a>{% endfor %}
 </nav>
 <nav class="fcol" aria-labelledby="f-priv"><h2 id="f-priv">Privacidade e acessibilidade</h2><ul>
-<li><a href="/privacidade">Política de privacidade</a></li><li><a href="/privacidade#encarregado">Encarregado de dados (LGPD)</a></li><li><a href="/acessibilidade">Acessibilidade</a></li><li><a href="/mapa-do-site">Mapa do site</a></li></ul></nav>
+<li><a href="/privacidade">Política de privacidade</a></li><li><a href="/privacidade#encarregado">Encarregado de dados (LGPD)</a></li><li><a href="/acessibilidade">Acessibilidade</a></li><li><a href="/mapa-do-site">Mapa do site</a></li>{% set xd_ = externos.transparencia if externos and externos.transparencia and externos.transparencia.so else none %}<li>{% if xd_ %}<a href="{{ xd_.url }}"{{ ext_abre(xd_.nova_aba) }}>Dados abertos{{ ext_aviso(xd_.nova_aba) }}</a>{% else %}<a href="/dados-abertos">Dados abertos</a>{% endif %}</li></ul></nav>
 </div></div>
 <div class="f3 int">
 {% if ident.redes_v2 %}<nav class="f-redes" aria-label="Redes sociais"><span>Siga {{ 'a Câmara' if leg else 'a Prefeitura' }}</span>{% for r in ident.redes_v2 %}<a href="{{ r.url }}" aria-label="{{ r.nome }}">{{ icone('rede_' ~ r.tipo, 20) }}<span class="rede-nome">{{ r.nome }}</span></a>{% endfor %}</nav>

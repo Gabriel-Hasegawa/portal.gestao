@@ -35,10 +35,41 @@
 
 
 {% macro bloco(b) %}
-{% if d.prest and b.chave in d.prest.chaves and not b.no_grupo %}{% if b.chave == d.prest.primeiro %}
-{# 14/12/2026: prestação de contas da Câmara numa seção só (Painel → Página inicial) #}
-<section class="prest-grupo" aria-labelledby="h-prest"><h2 id="h-prest" class="sr">Prestação de contas da Câmara</h2>
-<div class="prest-cards">{% for k in d.prest.chaves %}{% set h = bloco({'chave': k, 'no_grupo': True}) %}{% if h|trim %}<div class="pc-item pc-{{ k }}">{{ h }}</div>{% endif %}{% endfor %}</div>
+{% if d.prest and b.chave in d.prest.chaves_bloco and not b.no_grupo %}{% if b.chave == d.prest.primeiro %}
+{# 14/12/2026: prestação de contas da Câmara num card principal (Painel → Página inicial): Quanto custa, Acompanhe a gestão e
+   Emendas (só com emendas no exercício), lado a lado; embaixo, a barra do Portal da Transparência configurado #}
+{% set f = d.financas or {} %}{% set dtp = f.dtp or [] %}{% set em = d.emendas %}
+<section class="painel prest-grupo" aria-labelledby="h-prest">
+<div><p class="rotulo">Prestação de contas</p><h2 id="h-prest">Contas da Câmara e gestão do município</h2></div>
+<div class="prest-cards n{{ d.prest.chaves|length }}">
+{% for k in d.prest.chaves %}{% if k == 'contas' %}
+<article class="pc pc-contas" aria-labelledby="h-pc-contas"><h3 id="h-pc-contas">Quanto custa a Câmara</h3>
+{% if dtp or d.duo or (f.duodecimo_2026 and hoje.year == 2026) %}<dl class="pc-kpis">
+{% if d.duo %}<div><dt>Duodécimo {{ d.duo.ano }}</dt><dd class="v">{{ d.duo.recebido|moeda }}</dd><dd class="d">{% if d.duo.encerrado %}Exercício encerrado{% else %}Recebido da Prefeitura {{ d.duo.periodo }}{% endif %}</dd></div>
+{% elif f.duodecimo_2026 and hoje.year == 2026 %}<div><dt>Duodécimo {{ hoje.year }}</dt><dd class="v">{{ f.duodecimo_2026|moeda }}</dd><dd class="d">Repasse anual da Prefeitura</dd></div>{% endif %}
+{% if dtp %}{% set u = dtp[-1] %}<div style="border-top-color:#146C43"><dt>Despesa com pessoal</dt><dd class="v">{{ u[2]|moeda }}</dd><dd class="d">{{ u[1] }} de {{ u[0] }} (12 meses)</dd></div>
+<div style="border-top-color:#7A4A00"><dt>% da receita corrente líquida</dt><dd class="v">{{ '%.2f'|format(u[3])|replace('.', ',') }}%</dd><dd class="d">Limite legal: 6% (LRF, art. 20)</dd></div>{% endif %}
+</dl>
+{% if dtp %}{% set u = dtp[-1] %}<div class="barra" role="img" aria-label="Despesa com pessoal: {{ '%.2f'|format(u[3])|replace('.', ',') }}% de um limite de 6%; alerta em 5,4%"><span style="width:{{ [u[3] / 6 * 100, 100]|min }}%"></span><i style="left:90%"></i></div>{% endif %}
+<p class="pc-fonte">Fonte: Siconfi (RGF do Legislativo){{ ' e repasses da Prefeitura' if d.duo }}.</p>
+{% else %}<p class="vazio">Dados financeiros a carregar.</p>{% endif %}
+</article>
+{% elif k == 'numeros' %}
+<article class="pc pc-gestao" aria-labelledby="h-pc-gestao"><h3 id="h-pc-gestao">Acompanhe a gestão do município</h3>
+<p class="pc-sub">Números oficiais{% if orgao.municipio %} do Município de {{ orgao.municipio.split(' (')[0] }}{% endif %}{% if d.ind_atualizado %}, atualizados em {{ d.ind_atualizado|br }}{% endif %}.</p>
+<ul class="pc-ind">{% for x in d.indicadores %}<li><a href="{{ x.href }}"><span class="l">{{ x.l }}</span><span class="v">{{ x.v }}{% if x.u %} <small>{{ x.u }}</small>{% endif %}</span><span class="d">{{ x.d }}</span></a></li>{% endfor %}</ul>
+</article>
+{% elif k == 'emendas' %}{% set pct = (em.pago_emp / em.total * 100) if em.total else 0 %}
+<article class="pc pc-emendas" aria-labelledby="h-pc-em"><h3 id="h-pc-em">Emendas impositivas {{ hoje.year }}</h3>
+<p class="pc-sub">Parte do orçamento que cada vereador direcionou para a cidade. A Prefeitura é obrigada a executar.</p>
+<dl class="pc-kpis"><div><dt>Emendas</dt><dd class="v">{{ em.n }}</dd><dd class="d">cadastradas</dd></div>
+<div><dt>Valor indicado</dt><dd class="v">{{ em.total|moeda }}</dd><dd class="d">soma das emendas</dd></div>
+<div><dt>Pago (empenhos)</dt><dd class="v">{{ em.pago_emp|moeda }}</dd><dd class="d">{{ '%.1f'|format(pct)|replace('.', ',') }}% do indicado</dd></div></dl>
+<div class="barra" role="img" aria-label="{{ '%.1f'|format(pct)|replace('.', ',') }}% do valor indicado já foi pago"><span style="width:{{ [pct, 100]|min }}%;min-width:4px"></span></div>
+<a class="btn-claro" href="/emendas">Detalhar as emendas {{ icone('seta', 18, 'seta') }}</a>
+</article>
+{% endif %}{% endfor %}
+</div>
 <div class="prest-barra">{% if externos.transparencia %}{{ banner_transp(externos.transparencia) }}{% else %}{{ banner_nosso() }}{% endif %}</div>
 </section>{% endif %}
 {% elif b.chave == 'atalhos' %}

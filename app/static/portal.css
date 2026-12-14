@@ -1330,12 +1330,35 @@ tr.linha-link:focus-within>td{background:var(--cor-clara)}
 /* 11/12/2026: consultas externas no perfil da unidade */
 .un-consulta .un-cons-fonte{color:var(--sub);font-size:var(--fs-meta);margin:-4px 0 10px}.un-consulta .tabela{margin-bottom:10px}
 
-/* 14/12/2026: prestação de contas da Câmara numa seção só (contas + emendas + Acompanhe a gestão + barra da transparência) */
-.prest-grupo{display:flex;flex-direction:column;gap:24px}
-.prest-cards{display:grid;grid-template-columns:55fr 45fr;gap:24px;align-items:stretch}
-.prest-cards>.pc-item{min-width:0;display:flex;flex-direction:column}
-.prest-cards>.pc-item>section{flex:1;margin:0}
-.prest-cards>.pc-numeros{grid-column:1/-1}
-.prest-cards>.pc-item:only-child,.prest-cards>.pc-item:last-child:nth-child(odd):not(.pc-numeros){grid-column:1/-1}
+/* 14/12/2026: prestação de contas da Câmara num card principal: 3, 2 ou 1 cartões lado a lado e a barra da transparência embaixo */
+.painel.prest-grupo{display:flex;flex-direction:column;gap:20px;height:auto}
+.prest-grupo .rotulo{margin:0}
+.prest-grupo h2{margin:2px 0 0}
+.prest-cards{display:grid;gap:20px;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.prest-cards.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.prest-cards.n1{grid-template-columns:minmax(0,1fr)}
+.pc{border:1px solid var(--bd);border-radius:18px;padding:20px;background:var(--fd2);display:flex;flex-direction:column;gap:14px;min-width:0}
+.pc h3{margin:0;font-size:clamp(18px,1.4vw,22px);line-height:1.25}
+.pc-sub{margin:-6px 0 0;color:var(--sub);font-size:var(--fs-peq)}
+.pc-kpis{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.pc-kpis>div{background:#fff;border-radius:12px;padding:12px 14px;border-top:3px solid var(--cor);display:flex;flex-direction:column;gap:2px;min-width:0}
+.pc-kpis dt{font-size:var(--fs-peq);color:var(--sub)}
+.pc-kpis dd{margin:0}
+.pc-kpis dd.v,.pc-ind .v{font-size:clamp(19px,1.5vw,24px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap}
+.pc-kpis dd.d,.pc-ind .d{font-size:var(--fs-meta);color:var(--sub)}
+.pc-ind{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.pc-ind a{display:flex;flex-direction:column;gap:2px;height:100%;box-sizing:border-box;background:#fff;border-radius:12px;padding:12px 14px;border-top:3px solid var(--cor);text-decoration:none;color:inherit}
+.pc-ind a:hover,.pc-ind a:focus-visible{box-shadow:0 2px 12px rgba(16,24,40,.12)}
+.pc-ind .l{font-size:var(--fs-peq);color:var(--sub)}
+.pc-ind .v small{font-size:var(--fs-peq);font-weight:600;color:var(--sub)}
+.pc .barra{margin:0}
+.pc-fonte{margin:auto 0 0;font-size:var(--fs-meta);color:var(--sub)}
+.pc-emendas{background:linear-gradient(135deg,var(--cor-escura) 0%,var(--cor) 70%);color:#fff;border:0}
+.pc-emendas h3{color:#fff}
+.pc-emendas .pc-sub,.pc-emendas .pc-kpis dt,.pc-emendas .pc-kpis dd.d{color:#E3EADF}
+.pc-emendas .pc-kpis>div{background:rgba(255,255,255,.1);border-top-color:rgba(255,255,255,.35)}
+.pc-emendas .barra{background:rgba(255,255,255,.22);height:10px}
+.pc-emendas .btn-claro{margin-top:auto;align-self:flex-start}
 .prest-barra>.banner-transp{margin:0}
-@media (max-width:860px){.prest-cards{grid-template-columns:1fr}}
+@media (max-width:1180px){.prest-cards.n3{grid-template-columns:repeat(2,minmax(0,1fr))}.prest-cards.n3>.pc:last-child{grid-column:1/-1}}
+@media (max-width:760px){.prest-cards.n3,.prest-cards.n2{grid-template-columns:minmax(0,1fr)}.prest-cards.n3>.pc:last-child{grid-column:auto}}

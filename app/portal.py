@@ -202,9 +202,13 @@ def home(request: Request):
     # numa seção só, com a barra da transparência configurada embaixo; a seção fica no lugar do primeiro dos três
     if ctx['orgao']['tipo'] == 'legislativo' and (db.cfg(b, 'home_prestacao', {}) or {}).get('agrupar'):
         grupo = [x for x in principal + lateral if x['chave'] in ('contas', 'emendas', 'numeros')]
-        if len(grupo) >= 2:
-            dados['prest'] = {'chaves': [x['chave'] for x in grupo], 'primeiro': grupo[0]['chave']}
+        tem = {x['chave'] for x in grupo}
+        cards = [k for k in ('contas', 'numeros', 'emendas') if k in tem and (k != 'numeros' or dados.get('indicadores')) and (k != 'emendas' or (dados.get('emendas') or {}).get('n'))]
+        if cards:  # 14/12/2026: card principal na largura toda; os cartões se ajustam a 3, 2 ou 1
+            dados['prest'] = {'chaves': cards, 'chaves_bloco': sorted(tem), 'primeiro': grupo[0]['chave']}
             grupo[0]['largura'] = ''
+            if grupo[0] in lateral:  # a seção vai para a coluna principal, na posição do bloco
+                lateral.remove(grupo[0]); principal.append(grupo[0])
     # 25/11/2026: a busca fica só no banner principal; o atalho de teclado [3] vai para ela (sem o banner, para /busca)
     ancora = '#q-home' if any(x['chave'] == 'hero' for x in destaque) else None
     return templates.TemplateResponse(request, 'portal/home.html', dict(ctx, destaque=destaque, principal=principal, lateral=lateral, d=dados, ancora_busca=ancora))
