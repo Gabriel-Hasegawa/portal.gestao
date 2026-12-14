@@ -1329,3 +1329,13 @@ tbody>tr.linha-link:nth-child(even)>td{background:#F6F8FA}tr.linha-link:hover>td
 tr.linha-link:focus-within>td{background:var(--cor-clara)}
 /* 11/12/2026: consultas externas no perfil da unidade */
 .un-consulta .un-cons-fonte{color:var(--sub);font-size:var(--fs-meta);margin:-4px 0 10px}.un-consulta .tabela{margin-bottom:10px}
+
+/* 14/12/2026: prestação de contas da Câmara numa seção só (contas + emendas + Acompanhe a gestão + barra da transparência) */
+.prest-grupo{display:flex;flex-direction:column;gap:24px}
+.prest-cards{display:grid;grid-template-columns:55fr 45fr;gap:24px;align-items:stretch}
+.prest-cards>.pc-item{min-width:0;display:flex;flex-direction:column}
+.prest-cards>.pc-item>section{flex:1;margin:0}
+.prest-cards>.pc-numeros{grid-column:1/-1}
+.prest-cards>.pc-item:only-child,.prest-cards>.pc-item:last-child:nth-child(odd):not(.pc-numeros){grid-column:1/-1}
+.prest-barra>.banner-transp{margin:0}
+@media (max-width:860px){.prest-cards{grid-template-columns:1fr}}

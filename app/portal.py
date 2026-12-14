@@ -194,6 +194,13 @@ def home(request: Request):
         if par and dados.get(c['chave']):
             a['largura'], c['largura'] = par
     lateral = [x for x in blocos if x['regiao'] == 'lateral']
+    # 14/12/2026: na Câmara, opção do painel de juntar "Quanto custa a Câmara", "Emendas impositivas" e "Acompanhe a gestão"
+    # numa seção só, com a barra da transparência configurada embaixo; a seção fica no lugar do primeiro dos três
+    if ctx['orgao']['tipo'] == 'legislativo' and (db.cfg(b, 'home_prestacao', {}) or {}).get('agrupar'):
+        grupo = [x for x in principal + lateral if x['chave'] in ('contas', 'emendas', 'numeros')]
+        if len(grupo) >= 2:
+            dados['prest'] = {'chaves': [x['chave'] for x in grupo], 'primeiro': grupo[0]['chave']}
+            grupo[0]['largura'] = ''
     # 25/11/2026: a busca fica só no banner principal; o atalho de teclado [3] vai para ela (sem o banner, para /busca)
     ancora = '#q-home' if any(x['chave'] == 'hero' for x in destaque) else None
     return templates.TemplateResponse(request, 'portal/home.html', dict(ctx, destaque=destaque, principal=principal, lateral=lateral, d=dados, ancora_busca=ancora))

@@ -340,7 +340,22 @@ def pagina_inicial(request: Request):
     from . import pub_cartoes as PUBC  # 09/12/2026: cartões de Publicações oficiais
     return T('pagina_inicial', request, u, blocos=[x for x in bl if x['info']], mods=mods, largura=LARGURA, regioes=dict(REGIOES),
              pub=dict(escolhidos=PUBC.escolhidos(request.state.orgao), cartoes=PUBC.cartoes_do(request.state.orgao), maximo=PUBC.MAXIMO,
-                      padrao_txt=', '.join(PUBC.CARTOES[k] for k in PUBC.padrao(request.state.orgao)), proprio=db.cfg(b, 'home_publicacoes', None) is not None))
+                      padrao_txt=', '.join(PUBC.CARTOES[k] for k in PUBC.padrao(request.state.orgao)), proprio=db.cfg(b, 'home_publicacoes', None) is not None),
+             prest=(db.cfg(b, 'home_prestacao', {}) or {}) if request.state.orgao['tipo'] == 'legislativo' else None)
+
+@r.post('/pagina-inicial/prestacao')
+async def pagina_inicial_prestacao(request: Request):
+    """14/12/2026 (Câmara): juntar Quanto custa a Câmara, Emendas impositivas e Acompanhe a gestão numa seção só."""
+    u = exige(request, 'config')
+    form = await request.form()
+    if form.get('csrf') != request.session.get('csrf'):
+        raise HTTPException(400, 'Formulário expirado. Volte e tente de novo.')
+    if request.state.orgao['tipo'] != 'legislativo':
+        raise HTTPException(404)
+    ag = form.get('agrupar') == '1'
+    db.set_cfg(request.state.orgao['banco'], 'home_prestacao', {'agrupar': ag})
+    auditar(request, 'Página inicial: prestação de contas ' + ('numa seção só' if ag else 'em blocos separados'))
+    return ir('/admin/pagina-inicial', 'Prestação de contas ' + ('agrupada numa seção só.' if ag else 'em blocos separados.'), request)
 
 @r.post('/pagina-inicial')
 async def pagina_inicial_post(request: Request):

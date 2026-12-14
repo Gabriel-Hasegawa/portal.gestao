@@ -23,6 +23,13 @@
 </div></section></details>
 </div>
 {% if blocos|selectattr('chave', 'equalto', 'publicacoes')|list %}
+{% if prest is not none %}<section class="cx" aria-labelledby="h-prest"><h2 id="h-prest">Prestação de contas numa seção só</h2>
+<p>Junta “Quanto custa a Câmara”, “Emendas impositivas dos vereadores” e “Acompanhe a gestão do município” numa única seção da página inicial, no lugar do primeiro deles na ordem acima, com uma barra embaixo que leva ao Portal da Transparência configurado: o da empresa contratada, se estiver em Sistemas de terceiros, ou o deste portal.</p>
+<form class="campos" method="post" action="/admin/pagina-inicial/prestacao"><input type="hidden" name="csrf" value="{{ C }}">
+<label class="opc"><input type="checkbox" name="agrupar" value="1" {{ 'checked' if prest.agrupar }}> Agrupar os três blocos numa seção só</label>
+{% if pode('config') %}<div class="acoes-form"><button class="btn">Salvar</button></div>{% endif %}</form>
+<p class="legal">Os blocos continuam com a exibição e a ordem definidas acima: um bloco oculto não entra na seção.</p></section>
+{% endif %}
 <section class="cx" id="publicacoes"><h2>Cartões de “Publicações oficiais”</h2>
 <p>Escolha quais cartões aparecem no bloco e em que ordem (até {{ pub.maximo }}). Padrão deste órgão: {{ pub.padrao_txt }}.{% if not pub.proprio %} <span class="chip">usando o padrão</span>{% endif %}</p>
 <form class="campos" method="post" action="/admin/pagina-inicial/publicacoes"><input type="hidden" name="csrf" value="{{ C }}"><div class="grade2">

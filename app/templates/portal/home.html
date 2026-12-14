@@ -1,6 +1,6 @@
 {% extends 'portal/base.html' %}
 {% from 'partials/prop_cartao.html' import cartao_prop with context %}
-{% from 'partials/externo.html' import botao_transp, abre as ext_abre, aviso as ext_aviso with context %}
+{% from 'partials/externo.html' import botao_transp, banner_transp, banner_nosso, abre as ext_abre, aviso as ext_aviso with context %}
 {% from 'partials/cena.html' import imagem_noticia with context %}
 {% macro cartao_paco(lado=False) %}{% set sd = ident.sede or {} %}
 <section class="paco{{ ' paco-lado' if lado }}" aria-labelledby="h-sede">
@@ -35,7 +35,13 @@
 
 
 {% macro bloco(b) %}
-{% if b.chave == 'atalhos' %}
+{% if d.prest and b.chave in d.prest.chaves and not b.no_grupo %}{% if b.chave == d.prest.primeiro %}
+{# 14/12/2026: prestação de contas da Câmara numa seção só (Painel → Página inicial) #}
+<section class="prest-grupo" aria-labelledby="h-prest"><h2 id="h-prest" class="sr">Prestação de contas da Câmara</h2>
+<div class="prest-cards">{% for k in d.prest.chaves %}{% set h = bloco({'chave': k, 'no_grupo': True}) %}{% if h|trim %}<div class="pc-item pc-{{ k }}">{{ h }}</div>{% endif %}{% endfor %}</div>
+<div class="prest-barra">{% if externos.transparencia %}{{ banner_transp(externos.transparencia) }}{% else %}{{ banner_nosso() }}{% endif %}</div>
+</section>{% endif %}
+{% elif b.chave == 'atalhos' %}
 {# atalhos do topo: exceção à regra da fileira — grupo centralizado, cartões de 230 a 280 px, metade sobre a foto #}
 {% if d.atalhos %}<nav class="atalhos{{ ' leg' if leg }}" aria-label="Acesso direto">
 {% for a in d.atalhos %}<a href="{{ a.destino }}"{% if a.externo %}{{ ext_abre(a.nova_aba) }}{% endif %}><span class="ico">{{ icone(a.icone, 26) }}</span><span><strong>{{ a.titulo }}{% if a.externo %}{{ ext_aviso(a.nova_aba) }}{% endif %}</strong>{% if a.descricao %}<span class="d">{{ a.descricao }}</span>{% endif %}</span></a>{% endfor %}
@@ -90,7 +96,7 @@
 <p class="rotulo">Prestação de contas</p><h2 id="h-num">Acompanhe a gestão{{ ' do município' if leg }}</h2>
 <p class="sub">Números oficiais {{ ('do Município de ' ~ (orgao.municipio or '').split(' (')[0]|trim) if leg and orgao.municipio else ('do município' if leg else 'da Prefeitura') }}.{% if d.ind_atualizado %} Atualizado em {{ d.ind_atualizado|br }} · fonte de cada número no ⓘ.{% endif %}</p>
 {% call fileira_cartoes(d.indicadores|length, 'Indicadores em destaque', 'fil-ics', classe='ics') %}{% for k in d.indicadores %}{{ cartao(k, 'home-' ~ loop.index) }}{% endfor %}{% endcall %}
-<div class="acoes"><a class="btn" href="/painel">Painel de indicadores {{ icone('seta', 18, 'seta') }}</a><a class="btn sec" href="/transparencia">Portal da Transparência</a><a class="btn sec" href="/dados-abertos">Dados abertos</a></div>
+<div class="acoes"><a class="btn" href="/painel">Painel de indicadores {{ icone('seta', 18, 'seta') }}</a>{% if not b.no_grupo %}<a class="btn sec" href="/transparencia">Portal da Transparência</a><a class="btn sec" href="/dados-abertos">Dados abertos</a>{% endif %}</div>
 </section>
 
 {% elif b.chave == 'numeros' and d.numeros %}
@@ -193,7 +199,7 @@
 <div class="barra" role="img" aria-label="{{ '%.2f'|format(u[3])|replace('.', ',') }}% de um limite de 6%; alerta em 5,4%"><span style="width:{{ [u[3] / 6 * 100, 100]|min }}%"></span><i style="left:90%"></i></div>
 <p class="legal" style="margin:0">Linha tracejada: limite de alerta (5,4%). Fonte: {{ f.fonte }}.</p></div>{% endif %}
 {% else %}<p class="vazio">Dados financeiros a carregar.</p>{% endif %}
-{% if xt %}<div class="acoes" style="margin-top:auto"><a class="btn" style="border-radius:999px" href="{{ xt.url }}"{{ ext_abre(xt.nova_aba) }}>Transparência da Câmara <span aria-hidden="true">↗</span>{{ ext_aviso(xt.nova_aba) }}</a></div>
+{% if b.no_grupo %}{% elif xt %}<div class="acoes" style="margin-top:auto"><a class="btn" style="border-radius:999px" href="{{ xt.url }}"{{ ext_abre(xt.nova_aba) }}>Transparência da Câmara <span aria-hidden="true">↗</span>{{ ext_aviso(xt.nova_aba) }}</a></div>
 {% else %}<div class="acoes" style="margin-top:auto"><a class="btn" style="border-radius:999px" href="/transparencia">Transparência da Câmara</a>{% if externos.transparencia %}{{ botao_transp(externos.transparencia) }}{% endif %}</div>{% endif %}
 </section>
 
