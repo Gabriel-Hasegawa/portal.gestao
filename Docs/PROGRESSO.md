@@ -3895,3 +3895,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 15/12/2026 — uni140: PDFs do site antigo não vinham
 - No cmbora (nó atualizado) as pautas foram importadas (360 documentos em 96 sessões) mas 0 PDF; os anexos idem.
 - Causa: o site antigo só entrega o PDF a User-Agent "Mozilla/5.0…". Corrigido; depois de atualizar o nó, rodar de novo "Trazer os anexos do site antigo" (Painel → Proposições).
+
+## 15/12/2026 — uni141: anexos dos projetos (página de detalhes)
+- Nó cmbora atualizado por mim (link de uso único gerado na Gestão; atualização em 30 s). A pasta /srv/dados/cmb-bora/docs estava com dono root (455 arquivos): chown para portal (era a causa de PermissionError).
+- 1ª importação dos anexos: 340 PDFs anexados; restaram 85 projetos sem PDF, porque no site antigo o arquivo dos projetos fica na página de detalhes (autógrafo, lei). Corrigido aqui.
