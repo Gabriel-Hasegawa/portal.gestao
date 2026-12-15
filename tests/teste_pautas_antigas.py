@@ -92,7 +92,8 @@ try:
     PA.avancar(o, 30)
     c = PA.situacao(B)
     checa(c.get('estado') == 'ok' and c.get('itens') == 4 and c.get('pdfs') == 4 and not c.get('falhas'), f'importação: {c}')
-    its = db.todos(B, 'SELECT i.fase, p.tipo, p.numero FROM pauta_itens i JOIN proposicoes p ON p.id=i.proposicao_id WHERE sessao_id=%s ORDER BY ordem', (sid,))
+    its = db.todos(B, 'SELECT i.id, i.fase, p.tipo, p.numero FROM pauta_itens i JOIN proposicoes p ON p.id=i.proposicao_id WHERE sessao_id=%s ORDER BY ordem', (sid,))
+    its_ids = [x['id'] for x in its]
     checa([(x['fase'], x['numero']) for x in its] == [('Requerimentos', 9013), ('Requerimentos', 9012), ('Indicações', 9028), ('Proposituras deliberadas', 9021)], f'itens: {its}')
     p = db.um(B, "SELECT id, situacao, autor, origem FROM proposicoes WHERE tipo='Requerimento' AND numero=9013 AND ano=2026")
     checa(p and p['situacao'] == 'Aprovado' and p['autor'] == VER['nome'] and p['origem'] == 'portal_antigo', f'proposição criada: {p}')
@@ -113,6 +114,18 @@ try:
     checa(f'/proposicoes/{p["id"]}' in c2.get(f'/vereador/{VER["id"]}').text, 'perfil do vereador lista o requerimento')
     checa(t.index('Requerimentos <span') < t.index('Indicações <span') < t.index('Proposituras deliberadas <span'), 'ordem dos grupos')
     checa(c2.get(f'/documento/{d["arquivo"]}').status_code == 200, 'PDF abre')
+
+    # item sem proposição (ofício): página própria com o anexo; a lista da sessão não mostra o anexo
+    iid = db.exe(B, "INSERT INTO pauta_itens (sessao_id, ordem, descricao, fase) VALUES (%s, 99, 'Leitura do Ofício nº 5/2026 da Prefeitura', 'Documentos apresentados') RETURNING id", (sid,))['id']
+    db.exe(B, "INSERT INTO documentos (arquivo, tipo, titulo, descricao, bytes, enviado_por, pauta_item_id, sessao_id) VALUES ('0123456789abcdef0123456789abcdef.pdf', 'outro', 'Ofício 5/2026', '', 1000, 'teste', %s, %s)", (iid, sid))
+    t = c2.get(f'/sessoes/{sid}').text
+    checa(f'href="/sessoes/{sid}/itens/{iid}"' in t and '0123456789abcdef0123456789abcdef.pdf' not in t, 'ofício: link para a página do item, sem anexo na lista')
+    ti = c2.get(f'/sessoes/{sid}/itens/{iid}')
+    checa(ti.status_code == 200 and 'Leitura do Ofício nº 5/2026' in ti.text and '/documento/0123456789abcdef0123456789abcdef.pdf' in ti.text, f'ofício: página com o anexo {ti.status_code}')
+    r = c2.get(f'/sessoes/{sid}/itens/{its_ids[0]}', follow_redirects=False)
+    checa(r.status_code == 303 and r.headers['location'].startswith('/proposicoes/'), 'item com proposição vai para a página dela')
+    checa(c2.get(f'/sessoes/{sid}/itens/999999').status_code == 404, 'item inexistente 404')
+    db.exe(B, 'DELETE FROM documentos WHERE pauta_item_id=%s', (iid,)); db.exe(B, 'DELETE FROM pauta_itens WHERE id=%s', (iid,))
 
     # de novo: a sessão já tem itens, nada muda
     PA.pedir(B, LISTA, 'teste'); PA.avancar(o, 30)

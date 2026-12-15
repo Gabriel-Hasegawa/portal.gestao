@@ -3,7 +3,7 @@ Só mostra o que foi publicado; dados pessoais de quem participa nunca aparecem.
 import re
 from pathlib import Path
 from fastapi import APIRouter, Request, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from . import config, db, legislativo as L
 from .web import templates, ctx_orgao, ler_form, ir
 
@@ -46,7 +46,9 @@ def proposicao(request: Request, pid: int):
     return templates.TemplateResponse(request, 'portal/proposicao.html', dict(ctx, p=p, rotulo=L.rotulo(p), votos_nome=L.VOTOS, doc_tipos=L.DOC_TIPOS,
         autores=db.todos(b, 'SELECT * FROM proposicao_autores WHERE proposicao_id=%s ORDER BY id', (pid,)),
         tram=db.todos(b, 'SELECT * FROM tramitacao WHERE proposicao_id=%s ORDER BY data, id', (pid,)),
-        docs=db.todos(b, 'SELECT * FROM documentos WHERE proposicao_id=%s ORDER BY id', (pid,)),
+        # 15/12/2026: também os PDFs anexados ao item da pauta desta proposição (pauta publicada), que saíram da lista da sessão
+        docs=db.todos(b, """SELECT * FROM documentos WHERE proposicao_id=%s OR pauta_item_id IN (SELECT i.id FROM pauta_itens i JOIN sessoes s ON s.id=i.sessao_id
+                          WHERE i.proposicao_id=%s AND (s.pauta_publicada OR s.votacao_publicada)) ORDER BY id""", (pid, pid)),
         pareceres=db.todos(b, 'SELECT pa.*, c.nome comissao FROM pareceres pa JOIN comissoes c ON c.id=pa.comissao_id WHERE proposicao_id=%s AND publicado ORDER BY data', (pid,)),
         votacoes=votacoes, opinioes=db.todos(b, "SELECT posicao, texto, criado_em FROM opinioes WHERE proposicao_id=%s AND situacao='publicada' ORDER BY id DESC LIMIT 50", (pid,)),
         aberta=p['situacao'] in ('Em tramitação', 'Em comissão', 'Pronta para a pauta'), legal='proposicoes'))
@@ -92,6 +94,21 @@ def sessao(request: Request, sid: int):
         eventos=L.eventos(b, sid) if s['linha_publicada'] else [], videos=L.videos(b, sid), plataformas=L.PLATAFORMAS, tipos_ev=L.EVENTOS, situacoes=L.SITUACOES_SESSAO,
         docs=db.todos(b, "SELECT * FROM documentos WHERE sessao_id=%s AND pauta_item_id IS NULL AND (tipo<>'ata' OR %s)", (sid, s['ata_publicada'])),
         tribuna=s['data'] >= config.hoje() and ctx['mods'].get('sess'), legal='sessoes'))
+
+@r.get('/sessoes/{sid}/itens/{iid}')
+def pauta_item(request: Request, sid: int, iid: int):
+    """15/12/2026: página do item da pauta sem proposição (ofício, documentos diversos…), com os anexos,
+    como a página de um requerimento; a lista da sessão não mostra anexos."""
+    ctx = ctx_orgao(request); b = leg(ctx)
+    s = db.um(b, 'SELECT * FROM sessoes WHERE id=%s', (sid,))
+    it = db.um(b, 'SELECT * FROM pauta_itens WHERE id=%s AND sessao_id=%s', (iid, sid)) if s else None
+    if not it or not (s['pauta_publicada'] or s['votacao_publicada']):
+        raise HTTPException(404, 'Item da pauta não encontrado.')
+    if it['proposicao_id']:
+        return RedirectResponse(f"/proposicoes/{it['proposicao_id']}", 303)
+    votos = db.todos(b, 'SELECT vo.voto, ve.nome, ve.id FROM votos vo JOIN vereadores ve ON ve.id=vo.vereador_id WHERE item_id=%s ORDER BY ve.nome', (iid,)) if s['votacao_publicada'] else []
+    return templates.TemplateResponse(request, 'portal/pauta_item.html', dict(ctx, s=s, it=it, docs=L.docs_item(b, it), votos=votos,
+        votos_nome=L.VOTOS, resultados=L.RESULTADOS_ITEM, legal='sessoes'))
 
 @r.post('/sessoes/{sid}/tribuna')
 async def tribuna(request: Request, sid: int):
