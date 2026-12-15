@@ -230,6 +230,14 @@ def concursos_tick():
     except Exception:
         traceback.print_exc()
 
+def acervo_antigo_tick():
+    """Anexos das proposições trazidos do site antigo da Câmara (15/12/2026): pedido no painel, uma página por vez."""
+    try:
+        from . import acervo_antigo
+        acervo_antigo.tick(30)
+    except Exception:
+        traceback.print_exc()
+
 def pautas_antigas_tick():
     """Pautas das sessões trazidas do site antigo da Câmara (15/12/2026): pedido no painel, uma sessão por vez."""
     try:
@@ -314,6 +322,7 @@ def main():
         legislacao_tick()
         concursos_tick()
         pautas_antigas_tick()
+        acervo_antigo_tick()
         licitacoes_docs_tick()
         cameras_tick(cam)
         serie_tick(ser)

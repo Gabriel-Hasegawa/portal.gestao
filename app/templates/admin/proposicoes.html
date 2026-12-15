@@ -4,4 +4,11 @@
 <form class="inline" method="get" action="/admin/proposicoes" class="quebra mb-12"><label>Tipo <select name="tipo"><option value="">Todos</option>{% for t, s in tipos %}<option {{ 'selected' if f.tipo == t }}>{{ t }}</option>{% endfor %}</select></label> <label>Ano <input name="ano" value="{{ f.ano }}" size="5"></label> <label>Texto <input name="q" value="{{ f.q }}"></label> <button class="btn sec">Filtrar</button></form>
 <div class="tabela"><table><thead><tr><th scope="col">Proposição</th><th scope="col">Ementa</th><th scope="col">Autoria</th><th scope="col">Situação</th><th scope="col">Tramitação · docs</th></tr></thead><tbody>
 {% for p in itens %}<tr><td><a href="/admin/proposicoes/{{ p.id }}">{{ p.tipo }} nº {{ p.numero }}/{{ p.ano }}</a></td><td>{{ p.ementa[:140] }}</td><td>{{ p.autor }}</td><td><span class="chip">{{ p.situacao }}</span></td><td>{{ p.n_tram }} evento(s) · {{ p.n_doc }} PDF</td></tr>{% else %}<tr><td colspan="5">Nenhuma proposição.</td></tr>{% endfor %}
-</tbody></table></div><p class="legal"><strong>Base legal:</strong> {{ BASE_LEGAL.proposicoes }}</p>{% endblock %}
+</tbody></table></div>
+<section class="cx" id="acervo-antigo" style="margin-top:16px"><h2>Trazer os anexos do site antigo</h2>
+<p>{{ sem_pdf }} proposição(ões) estão sem PDF. O portal lê no site antigo as listas de indicações, moções, requerimentos e projetos, ano a ano, e anexa o PDF de cada documento à proposição correspondente. As que ainda não existem no portal são criadas. Proposições que já têm PDF não são alteradas.</p>
+{% if aa.estado %}<p><span class="chip {{ 'ok' if aa.estado == 'ok' else 'erro' if aa.estado == 'erro' else 'alerta' }}">{{ {'pedido': 'na fila', 'rodando': 'em andamento', 'ok': 'concluída', 'erro': 'erro'}[aa.estado] }}</span> {{ aa.msg }}{% if aa.ult_falha %}<small class="bloco">Última falha: {{ aa.ult_falha }}</small>{% endif %}</p>{% endif %}
+<form class="campos" method="post" action="/admin/proposicoes/acervo-antigo"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+<label>Endereço da página inicial do site antigo<input name="url" type="url" required value="{{ aa.url or '' }}" placeholder="https://www.camara.sp.gov.br/"></label>
+<button class="btn" {{ 'disabled' if aa.estado in ('pedido', 'rodando') }}>Trazer os anexos</button></form></section>
+<p class="legal"><strong>Base legal:</strong> {{ BASE_LEGAL.proposicoes }}</p>{% endblock %}

@@ -147,7 +147,21 @@ def proposicoes(request: Request, tipo: str = '', ano: str = '', q: str = ''):
     if q: w.append("(ementa || ' ' || autor) ILIKE %s"); p.append(f'%{q}%')
     itens = db.todos(b, 'SELECT p.*, (SELECT count(*) FROM tramitacao t WHERE t.proposicao_id=p.id) n_tram, (SELECT count(*) FROM documentos d WHERE d.proposicao_id=p.id) n_doc FROM proposicoes p'
                      + (' WHERE ' + ' AND '.join(w) if w else '') + ' ORDER BY ano DESC, tipo, numero DESC LIMIT 300', p)
-    return T('proposicoes', request, u, itens=itens, tipos=L.TIPOS, f={'tipo': tipo, 'ano': ano, 'q': q})
+    from . import acervo_antigo as AA
+    sem_pdf = db.um(b, "SELECT count(*) n FROM proposicoes p WHERE NOT EXISTS (SELECT 1 FROM documentos d WHERE d.proposicao_id=p.id AND d.tipo<>'ata')")['n']
+    return T('proposicoes', request, u, itens=itens, tipos=L.TIPOS, f={'tipo': tipo, 'ano': ano, 'q': q}, aa=AA.situacao(b), sem_pdf=sem_pdf)
+
+@r.post('/proposicoes/acervo-antigo')
+async def proposicoes_acervo_antigo(request: Request):
+    """15/12/2026: traz do site antigo os PDFs das proposições que estão sem anexo (e as que faltam)."""
+    u = exige(request, 'editar'); b = leg_only(request); f = await ler_form(request)
+    from . import acervo_antigo as AA
+    try:
+        AA.pedir(b, f.get('url'), u['nome'])
+    except ValueError as e:
+        return ir('/admin/proposicoes#acervo-antigo', str(e), request)
+    auditar(request, 'Proposições: anexos pedidos ao site antigo')
+    return ir('/admin/proposicoes#acervo-antigo', 'Pedido registrado: os anexos começam a ser trazidos em até 1 minuto. Acompanhe aqui.', request)
 
 @r.get('/proposicoes/{pid}')
 def proposicao(request: Request, pid: str):

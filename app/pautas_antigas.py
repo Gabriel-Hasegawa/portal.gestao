@@ -33,6 +33,11 @@ def _texto(s):
     return re.sub(r'\s+', ' ', H.unescape(re.sub(r'<[^>]+>', ' ', s or ''))).strip()
 
 
+def href(s):
+    """Endereço de um atributo href: só &amp; vira & (html.unescape estragaria '&notid=' e '&copy=')."""
+    return (s or '').replace('&amp;', '&')
+
+
 def grupo_curto(rotulo):
     return _CURTO.get(sem_acento(_texto(rotulo)), _texto(rotulo)[:60])
 
@@ -97,7 +102,7 @@ def ler_lista_sessoes(html, base):
     """Lista de pautas: [{id, tipo, numero, ano, data, url}] (o id é o da sessão no site antigo)."""
     out, vistos = [], set()
     for m in re.finditer(r'<a[^>]+href="([^"]*[?&]id=(\d+)[^"]*)"[^>]*>([\s\S]{0,400}?)</a>', html):
-        href, sid, txt = H.unescape(m.group(1)), m.group(2), _texto(m.group(3))
+        href, sid, txt = globals()['href'](m.group(1)), m.group(2), _texto(m.group(3))
         s = _SESSAO.search(txt)
         if not s or sid in vistos:
             continue
@@ -119,7 +124,7 @@ def ler_grupos(html, base):
         for i, td in enumerate(tds):
             a = re.search(r'href="([^"]*view=LIST-SES-DOC[^"]*)"', td)
             if a and i < len(ths):
-                out.append((grupo_curto(ths[i]), urljoin(base, H.unescape(a.group(1)))))
+                out.append((grupo_curto(ths[i]), urljoin(base, href(a.group(1)))))
     return out
 
 
@@ -143,7 +148,7 @@ def ler_documentos(html):
         if f:
             campos = {H.unescape(n): H.unescape(v) for n, v in re.findall(r'<input[^>]+type="hidden"[^>]+name="([^"]+)"[^>]+value="([^"]*)"', f.group(2))}
             if campos.get('id'):
-                form = {'action': H.unescape(f.group(1)), 'campos': campos}
+                form = {'action': href(f.group(1)), 'campos': campos}
         d = re.search(r'(\d{2})/(\d{2})/(\d{4})', _campo(bloco, 'Data'))
         out.append({'tipo': _texto(m.group(1)), 'numero': int(m.group(2)), 'ano': int(m.group(3)),
                     'data': date(int(d.group(3)), int(d.group(2)), int(d.group(1))) if d else None,
@@ -173,6 +178,16 @@ def situacao_portal(s):
 
 
 # ---------------- gravação ----------------
+def ementa_confere(a, b):
+    """As duas ementas são do mesmo documento? (vazias contam como sim)"""
+    import difflib
+    n = lambda x: re.sub(r'[^a-z0-9]', '', sem_acento(x))
+    a, b = n(a), n(b)
+    if not a or not b or a[:40] == b[:40]:
+        return True
+    return difflib.SequenceMatcher(None, a[:300], b[:300]).ratio() >= 0.6
+
+
 def _proposicao(o, d, quem):
     """Proposição do documento (cria se não existir); devolve (id, criada?)."""
     from . import legislativo as L
@@ -180,8 +195,11 @@ def _proposicao(o, d, quem):
     tipo = tipo_portal(d['tipo'])
     if not tipo:
         raise ValueError(f"tipo de documento desconhecido: {d['tipo']}")
-    p = db.um(b, 'SELECT id FROM proposicoes WHERE tipo=%s AND numero=%s AND ano=%s', (tipo, d['numero'], d['ano']))
+    p = db.um(b, 'SELECT id, ementa FROM proposicoes WHERE tipo=%s AND numero=%s AND ano=%s', (tipo, d['numero'], d['ano']))
     if p:
+        if not ementa_confere(p['ementa'], d.get('ementa')):
+            # ex.: "Projeto de Lei do Executivo nº 5" e "Projeto de Lei nº 5" (de vereador) viram o mesmo tipo no portal
+            raise ValueError(f"{tipo} nº {d['numero']}/{d['ano']} já existe no portal com outra ementa")
         return p['id'], False
     pid = db.exe(b, "INSERT INTO proposicoes (tipo, numero, ano, autor, ementa, situacao, apresentada, origem) VALUES (%s,%s,%s,'',%s,%s,%s,'portal_antigo') RETURNING id",
                  (tipo, d['numero'], d['ano'], (d['ementa'] or f"{tipo} nº {d['numero']}/{d['ano']}")[:2000], situacao_portal(d['situacao']), d['data']))['id']
