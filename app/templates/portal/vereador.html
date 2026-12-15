@@ -17,7 +17,7 @@
 </dl>
 {% if v.bio %}<p style="margin:0">{{ v.bio }}</p>{% else %}<p style="margin:0;color:var(--sub)">Biografia a ser enviada pelo gabinete.</p>{% endif %}
 <dl class="kpis">
-<div><dt>Proposições</dt><dd class="v">{{ props|length }}</dd><dd class="d">nos registros importados</dd></div>
+<div><dt>Proposições</dt><dd class="v">{{ props|length }}</dd><dd class="d">registradas no portal</dd></div>
 {% if emendas %}<div style="border-top-color:#146C43"><dt>Emendas impositivas</dt><dd class="v">{{ emendas|length }}</dd><dd class="d">{{ emendas|sum(attribute='valor')|moeda }} indicados</dd></div>{% endif %}
 <div style="border-top-color:#7A4A00"><dt>Presença</dt>{% if pres.total %}<dd class="v">{{ pres.presente }}/{{ pres.total }}</dd><dd class="d">{{ pres.ausente }} faltas · {{ pres.justificada }} justificadas</dd>{% else %}<dd class="v">—</dd><dd class="d">depende das sessões publicadas</dd>{% endif %}</div>
 </dl>
@@ -44,7 +44,7 @@
 {% if itens %}{% set anos = itens|map(attribute='ano')|reject('none')|unique|sort(reverse=true)|list %}
 {% if anos|length > 1 %}<div class="anos-filtro" role="group" aria-label="{{ titulo }} por ano" hidden>{% for a in anos %}<button type="button" class="ano" data-ano="{{ a }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ a }}</button>{% endfor %}<button type="button" class="ano" data-ano="" aria-pressed="false">Todos</button></div>{% endif %}
 <ul class="lista-prop" data-anos="{{ itens|map(attribute='ano')|join(',') }}">{% for p in itens %}{{ cartao_prop(p, autor=False) }}{% endfor %}</ul>
-{% else %}<p class="vazio"><strong>A carregar.</strong> Nenhum registro importado nesta categoria.</p>{% endif %}
+{% else %}<p class="vazio">Nenhum registro nesta categoria.</p>{% endif %}
 </section>
 {% endfor %}
 </div>

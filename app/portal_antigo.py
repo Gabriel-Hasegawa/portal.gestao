@@ -820,14 +820,12 @@ def _para_midia(o, v_id, arq, uso, alt, quem):
     destino_pasta.mkdir(parents=True, exist_ok=True)
     nome = f'{secrets.token_hex(16)}.webp'
     n = imagens.para_webp(origem, destino_pasta / nome)
-    db.exe(o['banco'], 'INSERT INTO midias (arquivo, uso, alt, credito, bytes, enviado_por) VALUES (%s,%s,%s,%s,%s,%s)', (nome, uso, (alt or '')[:300], 'Portal anterior do órgão', n, quem))
+    db.exe(o['banco'], 'INSERT INTO midias (arquivo, uso, alt, credito, bytes, enviado_por) VALUES (%s,%s,%s,%s,%s,%s)', (nome, uso, (alt or '')[:300], 'Acervo do órgão', n, quem))
     return f'/midia/{nome}'
 
 def _html(it):
     pars = [p for p in (it['texto'] or '').split('\n\n') if p.strip()]
     corpo = ''.join(f'<p>{H.escape(p)}</p>' for p in pars)
-    if it['data_original']:
-        corpo += f"<p><em>Publicado originalmente em {it['data_original'].strftime('%d/%m/%Y')} no portal anterior.</em></p>"
     from .editor import limpar
     return limpar(corpo)[0]
 
@@ -864,12 +862,12 @@ def migrar(o, it_id, destino, alvo, quem):
         if not fotos:
             raise ValueError('Esse item não tem fotos aproveitáveis.')
         aid = db.exe(b, 'INSERT INTO albuns (titulo, descricao, publicado) VALUES (%s,%s,FALSE) RETURNING id',
-                     (titulo[:160], ((it['texto'] or '')[:900] + ('\n\n' if it['texto'] else '') + 'Fotos migradas do portal anterior.')[:1000]))['id']
+                     (titulo[:160], (it['texto'] or '')[:1000]))['id']
         for n, (a, alt_f) in enumerate(fotos):
             alt_f = alt_f if len(alt_f or '') >= 5 else f'Foto {n + 1} do álbum {titulo}'[:300]
             url = _para_midia(o, it['varredura_id'], a, 'album', alt_f, quem)
             db.exe(b, '''INSERT INTO album_fotos (album_id, url, credito, licenca, alt, tem_pessoas, autorizacao_imagem, principal, ordem)
-                         VALUES (%s,%s,'Portal anterior do órgão','Todos os direitos reservados',%s,TRUE,FALSE,%s,%s)''', (aid, url, alt_f[:300], n == 0, n + 1))
+                         VALUES (%s,%s,'Acervo do órgão','Todos os direitos reservados',%s,TRUE,FALSE,%s,%s)''', (aid, url, alt_f[:300], n == 0, n + 1))
         msg, did = f'Álbum criado com {len(fotos)} foto(s), fora do ar. Confira as fotos, a licença e a autorização de uso de imagem antes de publicar.', aid
     elif destino == 'comunicado':
         from . import anexos as AX
@@ -907,7 +905,7 @@ def _vincular_pdf(o, it, arq, destino, alvo, quem):
     shutil.copyfile(pasta(o, it['varredura_id']) / arq['arquivo'], d_pasta / nome)
     st = sem_acento(titulo)
     tipo = ('ata' if re.search(r'\bata\b', st) else 'outro') if destino == 'sessao' else ('parecer' if 'parecer' in st else 'texto')
-    desc = f'{titulo} — documento migrado do portal anterior.'
+    desc = ''   # 15/12/2026: o portal não diz de onde veio o documento
     did = db.exe(b, f"INSERT INTO documentos (arquivo, tipo, titulo, descricao, bytes, enviado_por, {'sessao_id' if destino == 'sessao' else 'proposicao_id'}) VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING id",
                  (nome, tipo, titulo[:200], desc[:1000], arq['bytes'], quem, alvo))['id']
     return did, tipo
@@ -968,7 +966,7 @@ def criar_proposicao(o, it_id, d, quem):
         raise ValueError(f'{rot} já existe no portal.')
     L.definir_autores(b, pid, autores)
     if apres:
-        L.tramitar(b, pid, apres, 'Apresentação', f'{rot}. Registro migrado do portal anterior.', quem=quem, origem='portal_antigo')
+        L.tramitar(b, pid, apres, 'Apresentação', f'{rot}.', quem=quem, origem='portal_antigo')
     extra = ''
     if arq:
         _vincular_pdf(o, it, arq, 'proposicao', pid, quem); extra = ', com o PDF anexado'

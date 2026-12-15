@@ -207,7 +207,7 @@ def anexar_form(o, pid, rot, form, base, quem):
     tab, aid = form['campos'].get('nome_tabela', ''), form['campos'].get('id', '')
     tipo, nome = TABELAS.get(tab, ('outro', tab.replace('pdf_', '').replace('_', ' ') or 'anexo'))
     marca = f'[site antigo {tab} {aid}]'
-    if db.um(b, 'SELECT 1 x FROM documentos WHERE proposicao_id=%s AND descricao LIKE %s', (pid, f'%{marca}%')):
+    if db.um(b, 'SELECT 1 x FROM documentos WHERE proposicao_id=%s AND origem_ref=%s', (pid, marca)):
         return False
     if tab == 'pdf_projeto' and db.um(b, "SELECT 1 x FROM documentos WHERE proposicao_id=%s AND tipo='texto'", (pid,)):
         return False
@@ -218,8 +218,9 @@ def anexar_form(o, pid, rot, form, base, quem):
     pasta.mkdir(parents=True, exist_ok=True)
     arq = f'{secrets.token_hex(16)}.pdf'
     (pasta / arq).write_bytes(dados)
-    db.exe(b, "INSERT INTO documentos (arquivo, tipo, titulo, descricao, bytes, enviado_por, proposicao_id) VALUES (%s,%s,%s,%s,%s,%s,%s)",
-           (arq, tipo, f'{rot} — {nome}{num}'[:200], f'{rot}: documento migrado do portal anterior. {marca}', len(dados), quem, pid))
+    # 15/12/2026: sem dizer de onde veio (a marca fica em origem_ref, que não aparece para o público)
+    db.exe(b, "INSERT INTO documentos (arquivo, tipo, titulo, descricao, bytes, enviado_por, proposicao_id, origem_ref) VALUES (%s,%s,%s,'',%s,%s,%s,%s)",
+           (arq, tipo, f'{rot} — {nome}{num}'[:200], len(dados), quem, pid, marca))
     return True
 
 
@@ -279,8 +280,8 @@ def _anexar(o, pid, d, base, quem):
     nome = f'{secrets.token_hex(16)}.pdf'
     (pasta / nome).write_bytes(dados)
     rot = f"{tipo_portal(d['tipo'])} nº {d['numero']}/{d['ano']}"
-    db.exe(b, "INSERT INTO documentos (arquivo, tipo, titulo, descricao, bytes, enviado_por, proposicao_id) VALUES (%s,'texto',%s,%s,%s,%s,%s)",
-           (nome, f'{rot} — íntegra', f'{rot}: documento migrado do portal anterior.', len(dados), quem, pid))
+    db.exe(b, "INSERT INTO documentos (arquivo, tipo, titulo, descricao, bytes, enviado_por, proposicao_id) VALUES (%s,'texto',%s,'',%s,%s,%s)",
+           (nome, f'{rot} — íntegra', len(dados), quem, pid))
     return True
 
 
