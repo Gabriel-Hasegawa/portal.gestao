@@ -154,10 +154,12 @@ def ler_documentos(html):
             campos = {H.unescape(n): H.unescape(v) for n, v in re.findall(r'<input[^>]+type="hidden"[^>]+name="([^"]+)"[^>]+value="([^"]*)"', f.group(2))}
             if campos.get('id'):
                 form = {'action': href(f.group(1)), 'campos': campos}
+        det = re.search(r'href="([^"]*idprojeto=\d+[^"]*)"', bloco)
         d = re.search(r'(\d{2})/(\d{2})/(\d{4})', _campo(bloco, 'Data'))
         out.append({'tipo': _texto(m.group(1)), 'numero': int(m.group(2)), 'ano': int(m.group(3)),
                     'data': date(int(d.group(3)), int(d.group(2)), int(d.group(1))) if d else None,
-                    'situacao': _campo(bloco, 'Situa'), 'autor': _campo(bloco, 'Autor'), 'ementa': _campo(bloco, 'Ementa'), 'form': form})
+                    'situacao': _campo(bloco, 'Situa'), 'autor': _campo(bloco, 'Autor'), 'ementa': _campo(bloco, 'Ementa'), 'form': form,
+                    'detalhe': href(det.group(1)) if det else None})
     return out
 
 
@@ -183,6 +185,44 @@ def situacao_portal(s):
 
 
 # ---------------- gravação ----------------
+def ler_forms(html):
+    """Formulários de arquivo de uma página (POST indexAjax): [{action, campos}] na ordem da página."""
+    html = re.sub(r'<!--[\s\S]*?-->', '', html)
+    out = []
+    for f in re.finditer(r'<form[^>]+action="([^"]*indexAjax[^"]+)"[^>]*>([\s\S]*?)</form>', html):
+        campos = {H.unescape(n): H.unescape(v) for n, v in re.findall(r'<input[^>]+type="hidden"[^>]+name="([^"]+)"[^>]+value="([^"]*)"', f.group(2))}
+        if campos.get('id') and campos.get('nome_tabela'):
+            out.append({'action': href(f.group(1)), 'campos': campos})
+    return out
+
+
+# arquivo do site antigo (nome_tabela) -> tipo do documento no portal e rótulo
+TABELAS = {'pdf_projeto': ('texto', 'íntegra'), 'pdf_autografo': ('autografo', 'autógrafo'), 'pdf_parecer': ('parecer', 'parecer'),
+           'pdf_lei': ('lei', 'lei'), 'pdf_emenda': ('outro', 'emenda'), 'pdf_veto': ('outro', 'veto'), 'pdf_substitutivo': ('outro', 'substitutivo')}
+
+
+def anexar_form(o, pid, rot, form, base, quem):
+    """Anexa um arquivo do site antigo (marcado pela tabela e id de lá, para não repetir). Devolve True se anexou."""
+    b = o['banco']
+    tab, aid = form['campos'].get('nome_tabela', ''), form['campos'].get('id', '')
+    tipo, nome = TABELAS.get(tab, ('outro', tab.replace('pdf_', '').replace('_', ' ') or 'anexo'))
+    marca = f'[site antigo {tab} {aid}]'
+    if db.um(b, 'SELECT 1 x FROM documentos WHERE proposicao_id=%s AND descricao LIKE %s', (pid, f'%{marca}%')):
+        return False
+    if tab == 'pdf_projeto' and db.um(b, "SELECT 1 x FROM documentos WHERE proposicao_id=%s AND tipo='texto'", (pid,)):
+        return False
+    m = re.search(r'(\d+)-(\d{4})', form['campos'].get('nome_arquivo', ''))
+    num = f' nº {int(m.group(1))}/{m.group(2)}' if (m and tab != 'pdf_projeto') else ''
+    dados = baixar_pdf(base, form)
+    pasta = Path(config.DADOS_DIR) / o['slug'] / 'docs'
+    pasta.mkdir(parents=True, exist_ok=True)
+    arq = f'{secrets.token_hex(16)}.pdf'
+    (pasta / arq).write_bytes(dados)
+    db.exe(b, "INSERT INTO documentos (arquivo, tipo, titulo, descricao, bytes, enviado_por, proposicao_id) VALUES (%s,%s,%s,%s,%s,%s,%s)",
+           (arq, tipo, f'{rot} — {nome}{num}'[:200], f'{rot}: documento migrado do portal anterior. {marca}', len(dados), quem, pid))
+    return True
+
+
 def ementa_confere(a, b):
     """As duas ementas são do mesmo documento? (vazias contam como sim)"""
     import difflib

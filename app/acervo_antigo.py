@@ -64,11 +64,17 @@ def processar_documento(o, d, base, quem):
     if not PA.tipo_portal(d['tipo']):
         return 'ignorado'
     pid, criada = PA._proposicao(o, d, quem)
-    if not d.get('form'):
-        return 'criado' if criada else 'sem_pdf'
-    if PA._anexar(o, pid, d, base, quem):
-        return 'criado' if criada else 'anexado'
-    return 'tem'
+    anexou = bool(d.get('form')) and PA._anexar(o, pid, d, base, quem)
+    if d.get('detalhe'):
+        # projetos: a página de detalhes tem o arquivo do projeto e os anexos (autógrafo, pareceres…); na lista
+        # o "Arquivo" costuma vir vazio (15/12/2026)
+        url = urljoin(base, d['detalhe'])
+        rot = f"{PA.tipo_portal(d['tipo'])} nº {d['numero']}/{d['ano']}"
+        for f in PA.ler_forms(PA.get_html(url)):
+            anexou = PA.anexar_form(o, pid, rot, f, url, quem) or anexou
+    if criada:
+        return 'criado'
+    return 'anexado' if anexou else ('tem' if d.get('form') or d.get('detalhe') else 'sem_pdf')
 
 
 # ---------------- pedido no painel e passo do worker ----------------

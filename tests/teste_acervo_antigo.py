@@ -28,9 +28,11 @@ PAG = {
         + doc('Indica&ccedil;&atilde;o', '9102-2026', '02/02/2026', 'LIDO', 'Fulano', '12', 'Indica a troca de lâmpadas na rua 3.') + '</table>',
     '/?pag=TRAM': '<td class="TxtProjAcess"><a href="?pag=TPT&view=getTPT&tp=1" > Projeto de Lei </a></td><td><a href="?pag=TPT&view=getTPT&tp=8">Contas Municipais</a></td>',
     '/?pag=TPT&view=getTPT&tp=1': '<a href="?pag=TPT&view=getTPT&tp=1&ano=2025&s=">2025</a>',
-    '/?pag=TPT&view=getTPT&tp=1&ano=2025&s=&pg=1': '<table>' + doc('Projeto de Lei', '9103-2025', '05/05/2025', 'APROVADO', 'Prefeito(a) FULANO', '13', 'Dispõe sobre a feira do produtor.', pdf=False)
+    '/?pag=TPT&view=getTPT&tp=1&ano=2025&s=&pg=1': '<table>' + doc('Projeto de Lei', '9103-2025', '05/05/2025', 'APROVADO', 'Prefeito(a) FULANO', '13', 'Dispõe sobre a feira do produtor.', pdf=False).replace('</td></tr>', '<a href="?pag=DET&amp;idprojeto=13&amp;tp=1"><h4>Clique aqui para saber mais detalhes.</h4></a></td></tr>')
         + doc('Projeto de Lei', '9104-2025', '06/05/2025', 'APROVADO', 'Prefeito(a) FULANO', '14', 'Autoriza abertura de crédito suplementar.') + '</table>',
 }
+FORM = lambda tab, i, nome: f'<form name="arq_abre" action="indexAjax.php?pag=ARQ" method="POST"><input type="hidden" name="nome_arquivo" value="{nome}" /><input type="hidden" name="nome_tabela" value="{tab}" /><input type="hidden" name="id" value="{i}" /></form>'
+PAG['/?pag=DET&idprojeto=13&tp=1'] = '<table><tr><td>Arquivo Projeto</td><td>' + FORM('pdf_projeto', '13', 'arquivo_Projeto de Lei_9103-2025.pdf') + '</td></tr></table><h3>Autógrafos</h3><table><tr><td>' + FORM('pdf_autografo', '84', 'arquivo__0027-2025.pdf') + '</td></tr></table>'
 PDF = b'%PDF-1.4 teste acervo\n%%EOF'
 pedidos = []
 def resp(req):
@@ -70,7 +72,9 @@ try:
     checa(d1 and d1['tipo'] == 'texto' and d1['bytes'] == len(PDF), 'PDF anexado à proposição que estava sem')
     checa(not db.um(B, 'SELECT 1 x FROM documentos WHERE proposicao_id=%s', (p4,)), 'ementa diferente: não anexa')
     p3 = db.um(B, "SELECT * FROM proposicoes WHERE tipo='Projeto de Lei' AND numero=9103 AND ano=2025")
-    checa(p3 and p3['autor'] == 'Poder Executivo' and p3['origem'] == 'portal_antigo', f'criada sem PDF: {p3}')
+    checa(p3 and p3['autor'] == 'Poder Executivo' and p3['origem'] == 'portal_antigo', f'projeto criado: {p3}')
+    ds3 = db.todos(B, 'SELECT tipo, titulo FROM documentos WHERE proposicao_id=%s ORDER BY id', (p3['id'],))
+    checa([x['tipo'] for x in ds3] == ['texto', 'autografo'] and 'autógrafo nº 27/2025' in ds3[1]['titulo'], f'projeto: arquivos da página de detalhes {ds3}')
     p2 = db.um(B, "SELECT id FROM proposicoes WHERE tipo='Indicação' AND numero=9102 AND ano=2026")
     checa(p2 and db.um(B, 'SELECT 1 x FROM documentos WHERE proposicao_id=%s', (p2['id'],)), 'criada com PDF')
     pub = TestClient(app, base_url='http://cmbora.localhost')
