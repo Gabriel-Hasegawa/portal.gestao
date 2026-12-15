@@ -3880,3 +3880,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 15/12/2026 — uni136: página do item da pauta
 - Pedido do usuário: ofícios e documentos diversos com o mesmo tratamento dos requerimentos (página própria com o anexo).
+
+## 15/12/2026 — uni137: pauta em cartões
+- Pedido do usuário: separar os itens da pauta no mesmo padrão do portal (antes um texto abaixo do outro).
