@@ -106,7 +106,8 @@ try:
     c2 = TestClient(app, base_url='http://cmbora.localhost')
     t = c2.get(f'/sessoes/{sid}').text
     checa('Requerimentos <span class="chip">2</span>' in t and 'Indicações <span class="chip">1</span>' in t and 'Proposituras deliberadas <span class="chip">1</span>' in t, 'página: grupos com a quantidade')
-    checa(f'href="/proposicoes/{p["id"]}"' in t and f'/documento/{d["arquivo"]}' in t, 'página: documento com link para o teor e o PDF')
+    checa(f'href="/proposicoes/{p["id"]}"' in t and f'/documento/{d["arquivo"]}' not in t, 'página da sessão: link para o registro, sem o anexo')
+    checa(f'/documento/{d["arquivo"]}' in c2.get(f'/proposicoes/{p["id"]}').text, 'página do registro mostra o anexo')
     checa('<strong>Requerimento nº 9013/2026</strong>' in t and 'telefonia' in t, 'página: título e ementa')
     checa(f'Autoria: <a href="/vereador/{VER["id"]}">{VER["nome"]}</a>' in t, 'página: autoria com link para o perfil')
     checa(f'/proposicoes/{p["id"]}' in c2.get(f'/vereador/{VER["id"]}').text, 'perfil do vereador lista o requerimento')
