@@ -77,8 +77,10 @@ def sessao(request: Request, sid: int):
     s = db.um(b, 'SELECT * FROM sessoes WHERE id=%s', (sid,))
     if not s:
         raise HTTPException(404, 'Sessão não encontrada.')
-    itens = db.todos(b, 'SELECT i.*, p.tipo, p.numero, p.ano FROM pauta_itens i LEFT JOIN proposicoes p ON p.id=i.proposicao_id WHERE sessao_id=%s ORDER BY ordem, id', (sid,)) if s['pauta_publicada'] or s['votacao_publicada'] else []
+    itens = db.todos(b, 'SELECT i.*, p.tipo, p.numero, p.ano, p.ementa, p.autor FROM pauta_itens i LEFT JOIN proposicoes p ON p.id=i.proposicao_id WHERE sessao_id=%s ORDER BY ordem, id', (sid,)) if s['pauta_publicada'] or s['votacao_publicada'] else []
     for it in itens:
+        # 15/12/2026: autoria de cada item, com link para o perfil do vereador
+        it['autores'] = db.todos(b, 'SELECT a.nome, a.vereador_id FROM proposicao_autores a WHERE a.proposicao_id=%s ORDER BY a.id', (it['proposicao_id'],)) if it['proposicao_id'] else []
         it['cont'] = L.contagem(b, it['id'])
         it['docs'] = L.docs_item(b, it)
         it['votos'] = db.todos(b, 'SELECT vo.voto, ve.nome, ve.id FROM votos vo JOIN vereadores ve ON ve.id=vo.vereador_id WHERE item_id=%s ORDER BY ve.nome', (it['id'],)) if s['votacao_publicada'] else []

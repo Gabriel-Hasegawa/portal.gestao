@@ -33,7 +33,7 @@ PAGINAS = {
         + doc('Requerimento', '9013-2026', '03/12/2026', 'APROVADO', 'IGOR DONISETE GUIDO', 'pdf_requerimento', '78', 'Requeiro que seja oficiada a empresa de telefonia sobre o sinal.')
         + doc('Requerimento', '9012-2026', '03/12/2026', 'APROVADO', 'IGOR DONISETE GUIDO', 'pdf_requerimento', '77', 'Requeiro informações ao DER sobre o recapeamento.') + '</tbody></table>',
     '/?pag=DOC&view=LIST-SES-DOC&tp=1&id=247': '<table><tbody>' + doc('Indicação', '9028-2026', '10/10/2026', 'LIDO EM PLENÁRIO', 'IVANETE MAXIMINA DE CARVALHO', 'pdf_indicacao', '631', 'Indica programa de atendimento veterinário.') + '</tbody></table>',
-    '/?pag=DOC&view=LIST-SES-DOC&tp=7&id=247': '<table><tbody>' + doc('Projeto de Lei', '9021-2026', '01/10/2026', 'EM TRAMITAÇÃO', 'Poder Executivo', 'pdf_projeto', '120', 'Institui o Prêmio Municipal de Boas Práticas em Alfabetização.') + '</tbody></table>',
+    '/?pag=DOC&view=LIST-SES-DOC&tp=7&id=247': '<table><tbody>' + doc('Projeto de Lei', '9021-2026', '01/10/2026', 'EM TRAMITAÇÃO', 'Prefeito(a) LUIZ CARLOS RODRIGUES', 'pdf_projeto', '120', 'Institui o Prêmio Municipal de Boas Práticas em Alfabetização.') + '</tbody></table>',
 }
 PDF = b'%PDF-1.4 teste pauta\n%%EOF'
 posts = []
@@ -62,6 +62,9 @@ checa(PA.tipo_portal('Indicação') == 'Indicação' and PA.tipo_portal('Projeto
 
 o = next(x for x in orgaos.todos() if x['tipo'] == 'legislativo')
 B = o['banco']
+VER = db.um(B, 'SELECT id, nome FROM vereadores ORDER BY legislatura DESC, id LIMIT 1')
+for k in PAGINAS:
+    PAGINAS[k] = PAGINAS[k].replace('IGOR DONISETE GUIDO', VER['nome'].upper())
 NUMS = (9012, 9013, 9021, 9028)
 def limpar():
     for p in db.todos(B, 'SELECT id FROM proposicoes WHERE ano=2026 AND numero = ANY(%s)', (list(NUMS),)):
@@ -92,7 +95,10 @@ try:
     its = db.todos(B, 'SELECT i.fase, p.tipo, p.numero FROM pauta_itens i JOIN proposicoes p ON p.id=i.proposicao_id WHERE sessao_id=%s ORDER BY ordem', (sid,))
     checa([(x['fase'], x['numero']) for x in its] == [('Requerimentos', 9013), ('Requerimentos', 9012), ('Indicações', 9028), ('Proposituras deliberadas', 9021)], f'itens: {its}')
     p = db.um(B, "SELECT id, situacao, autor, origem FROM proposicoes WHERE tipo='Requerimento' AND numero=9013 AND ano=2026")
-    checa(p and p['situacao'] == 'Aprovado' and p['autor'] == 'Igor Donisete Guido' and p['origem'] == 'portal_antigo', f'proposição criada: {p}')
+    checa(p and p['situacao'] == 'Aprovado' and p['autor'] == VER['nome'] and p['origem'] == 'portal_antigo', f'proposição criada: {p}')
+    checa(db.um(B, 'SELECT vereador_id FROM proposicao_autores WHERE proposicao_id=%s', (p['id'],))['vereador_id'] == VER['id'], 'autor ligado ao vereador')
+    pl = db.um(B, "SELECT autor FROM proposicoes WHERE tipo='Projeto de Lei' AND numero=9021 AND ano=2026")
+    checa(pl and pl['autor'] == 'Poder Executivo', f'prefeito -> Poder Executivo: {pl}')
     d = db.um(B, "SELECT * FROM documentos WHERE proposicao_id=%s", (p['id'],))
     checa(d and d['tipo'] == 'texto' and d['bytes'] == len(PDF), f'PDF anexado: {d}')
     checa(any('nome_tabela=pdf_requerimento' in x and 'id=78' in x for x in posts), 'POST do arquivo com os campos do formulário')
@@ -101,6 +107,9 @@ try:
     t = c2.get(f'/sessoes/{sid}').text
     checa('Requerimentos <span class="chip">2</span>' in t and 'Indicações <span class="chip">1</span>' in t and 'Proposituras deliberadas <span class="chip">1</span>' in t, 'página: grupos com a quantidade')
     checa(f'href="/proposicoes/{p["id"]}"' in t and f'/documento/{d["arquivo"]}' in t, 'página: documento com link para o teor e o PDF')
+    checa('<strong>Requerimento nº 9013/2026</strong>' in t and 'telefonia' in t, 'página: título e ementa')
+    checa(f'Autoria: <a href="/vereador/{VER["id"]}">{VER["nome"]}</a>' in t, 'página: autoria com link para o perfil')
+    checa(f'/proposicoes/{p["id"]}' in c2.get(f'/vereador/{VER["id"]}').text, 'perfil do vereador lista o requerimento')
     checa(t.index('Requerimentos <span') < t.index('Indicações <span') < t.index('Proposituras deliberadas <span'), 'ordem dos grupos')
     checa(c2.get(f'/documento/{d["arquivo"]}').status_code == 200, 'PDF abre')
 

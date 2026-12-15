@@ -185,10 +185,24 @@ def _proposicao(o, d, quem):
         return p['id'], False
     pid = db.exe(b, "INSERT INTO proposicoes (tipo, numero, ano, autor, ementa, situacao, apresentada, origem) VALUES (%s,%s,%s,'',%s,%s,%s,'portal_antigo') RETURNING id",
                  (tipo, d['numero'], d['ano'], (d['ementa'] or f"{tipo} nº {d['numero']}/{d['ano']}")[:2000], situacao_portal(d['situacao']), d['data']))['id']
-    autores = [a.strip().title() if a.strip().isupper() else a.strip() for a in re.split(r'[;,]| e ', d['autor'] or '') if a.strip()]
+    autores = [nome_autor(b, a) for a in re.split(r'[;,]| e ', d['autor'] or '') if a.strip()]
     if autores:
         L.definir_autores(b, pid, autores)
     return pid, True
+
+
+def nome_autor(b, a):
+    """Nome do autor como está no portal: vereador cadastrado (ignorando acentos e maiúsculas), Poder Executivo, ou o nome."""
+    a = re.sub(r'\s+', ' ', a).strip()
+    n = sem_acento(a)
+    if n.startswith('prefeit') or n.startswith('poder executivo') or n.startswith('executivo'):
+        return 'Poder Executivo'
+    if n.startswith('mesa'):
+        return 'Mesa Diretora'
+    for v in db.todos(b, 'SELECT nome, apelido FROM vereadores ORDER BY legislatura DESC'):
+        if sem_acento(v['nome']) == n or (v.get('apelido') and sem_acento(v['apelido']) == n):
+            return v['nome']
+    return a.title() if a.isupper() else a
 
 
 def _anexar(o, pid, d, base, quem):
