@@ -1362,3 +1362,6 @@ tr.linha-link:focus-within>td{background:var(--cor-clara)}
 .prest-barra>.banner-transp{margin:0}
 @media (max-width:1180px){.prest-cards.n3{grid-template-columns:repeat(2,minmax(0,1fr))}.prest-cards.n3>.pc:last-child{grid-column:1/-1}}
 @media (max-width:760px){.prest-cards.n3,.prest-cards.n2{grid-template-columns:minmax(0,1fr)}.prest-cards.n3>.pc:last-child{grid-column:auto}}
+
+/* 15/12/2026: anexos com ícone do tipo de arquivo */
+.docs-arq{list-style:none;padding-left:0}.doc-arq{display:flex;gap:12px;align-items:flex-start}.doc-arq-ic{flex:0 0 auto;line-height:0;padding:0!important;text-decoration:none}.doc-arq .ic-arq{display:block}

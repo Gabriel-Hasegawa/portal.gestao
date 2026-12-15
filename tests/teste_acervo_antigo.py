@@ -79,6 +79,9 @@ try:
     checa(p2 and db.um(B, 'SELECT 1 x FROM documentos WHERE proposicao_id=%s', (p2['id'],)), 'criada com PDF')
     pub = TestClient(app, base_url='http://cmbora.localhost')
     checa(f"/documento/{d1['arquivo']}" in pub.get(f'/proposicoes/{p1}').text, 'portal: anexo na página da proposição')
+    t3 = pub.get(f"/proposicoes/{p3['id']}").text
+    checa('class="ic-arq"' in t3 and '>PDF</text>' in t3 and '(PDF, ' in t3, 'portal: ícone do tipo de arquivo no anexo')
+    checa('[site antigo' not in t3 and 'documento migrado do portal anterior.' in t3, 'portal: marca técnica escondida')
     # de novo: nada muda
     n = db.um(B, 'SELECT count(*) n FROM documentos')['n']
     AA.pedir(B, S, 'teste'); AA.avancar(o, 30)

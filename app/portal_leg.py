@@ -47,8 +47,8 @@ def proposicao(request: Request, pid: int):
         autores=db.todos(b, 'SELECT * FROM proposicao_autores WHERE proposicao_id=%s ORDER BY id', (pid,)),
         tram=db.todos(b, 'SELECT * FROM tramitacao WHERE proposicao_id=%s ORDER BY data, id', (pid,)),
         # 15/12/2026: também os PDFs anexados ao item da pauta desta proposição (pauta publicada), que saíram da lista da sessão
-        docs=db.todos(b, """SELECT * FROM documentos WHERE proposicao_id=%s OR pauta_item_id IN (SELECT i.id FROM pauta_itens i JOIN sessoes s ON s.id=i.sessao_id
-                          WHERE i.proposicao_id=%s AND (s.pauta_publicada OR s.votacao_publicada)) ORDER BY id""", (pid, pid)),
+        docs=_sem_marca(db.todos(b, """SELECT * FROM documentos WHERE proposicao_id=%s OR pauta_item_id IN (SELECT i.id FROM pauta_itens i JOIN sessoes s ON s.id=i.sessao_id
+                          WHERE i.proposicao_id=%s AND (s.pauta_publicada OR s.votacao_publicada)) ORDER BY id""", (pid, pid))),
         pareceres=db.todos(b, 'SELECT pa.*, c.nome comissao FROM pareceres pa JOIN comissoes c ON c.id=pa.comissao_id WHERE proposicao_id=%s AND publicado ORDER BY data', (pid,)),
         votacoes=votacoes, opinioes=db.todos(b, "SELECT posicao, texto, criado_em FROM opinioes WHERE proposicao_id=%s AND situacao='publicada' ORDER BY id DESC LIMIT 50", (pid,)),
         aberta=p['situacao'] in ('Em tramitação', 'Em comissão', 'Pronta para a pauta'), legal='proposicoes'))
@@ -95,6 +95,12 @@ def sessao(request: Request, sid: int):
         docs=db.todos(b, "SELECT * FROM documentos WHERE sessao_id=%s AND pauta_item_id IS NULL AND (tipo<>'ata' OR %s)", (sid, s['ata_publicada'])),
         tribuna=s['data'] >= config.hoje() and ctx['mods'].get('sess'), legal='sessoes'))
 
+def _sem_marca(docs):
+    """Tira da descrição a marca técnica da importação do site antigo ("[site antigo pdf_autografo 84]")."""
+    for d in docs:
+        d['descricao'] = re.sub(r'\s*\[site antigo [^\]]*\]', '', d.get('descricao') or '')
+    return docs
+
 @r.get('/sessoes/{sid}/itens/{iid}')
 def pauta_item(request: Request, sid: int, iid: int):
     """15/12/2026: página do item da pauta sem proposição (ofício, documentos diversos…), com os anexos,
@@ -107,7 +113,7 @@ def pauta_item(request: Request, sid: int, iid: int):
     if it['proposicao_id']:
         return RedirectResponse(f"/proposicoes/{it['proposicao_id']}", 303)
     votos = db.todos(b, 'SELECT vo.voto, ve.nome, ve.id FROM votos vo JOIN vereadores ve ON ve.id=vo.vereador_id WHERE item_id=%s ORDER BY ve.nome', (iid,)) if s['votacao_publicada'] else []
-    return templates.TemplateResponse(request, 'portal/pauta_item.html', dict(ctx, s=s, it=it, docs=L.docs_item(b, it), votos=votos,
+    return templates.TemplateResponse(request, 'portal/pauta_item.html', dict(ctx, s=s, it=it, docs=_sem_marca(L.docs_item(b, it)), votos=votos,
         votos_nome=L.VOTOS, resultados=L.RESULTADOS_ITEM, legal='sessoes'))
 
 @r.post('/sessoes/{sid}/tribuna')

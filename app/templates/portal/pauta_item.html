@@ -1,13 +1,14 @@
 {% extends 'portal/base.html' %}
 {% block titulo %}{{ it.descricao|truncate(80, true, '…', 0) }} — {{ s.nome }} — {{ ident.nome }}{% endblock %}
 {% block conteudo %}
+{% from 'partials/arquivo.html' import icone_arq, tipo_arq %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/sessoes">Sessões</a><span aria-hidden="true">›</span><a href="/sessoes/{{ s.id }}">{{ s.nome }}</a><span aria-hidden="true">›</span><span aria-current="page">Item {{ it.ordem }} da pauta</span></nav>
 <h1>{{ it.descricao }}</h1>
 <p class="intro" style="margin-bottom:10px">Item {{ it.ordem }} da pauta da <a href="/sessoes/{{ s.id }}">{{ s.nome }}</a> · {{ s.data|br }}{% if s.hora %} às {{ s.hora }}{% endif %}</p>
 <div class="tags" style="margin-bottom:16px">{% if it.fase %}<span class="tag forte">{{ it.fase }}</span>{% endif %}{% if s.votacao_publicada and it.resultado %}<span class="tag">{{ resultados[it.resultado] }}</span>{% endif %}</div>
 {% if it.observacao %}<p>{{ it.observacao }}</p>{% endif %}
 <section class="caixa" aria-labelledby="h-docs"><h2 id="h-docs">Documentos</h2><p class="sub">Arquivos do item (PDF)</p>
-{% if docs %}<ul class="itens">{% for d in docs %}<li><a href="/documento/{{ d.arquivo }}"><strong>{{ d.titulo }}</strong></a> <small>(PDF{{ ', ' ~ (d.bytes / 1024)|round|int ~ ' KB' if d.bytes }})</small>{% if d.descricao %}<span style="display:block;font-size:var(--fs-peq);color:var(--sub)">{{ d.descricao }}</span>{% endif %}</li>{% endfor %}</ul>{% else %}<p class="vazio">Nenhum documento anexado.</p>{% endif %}</section>
+{% if docs %}<ul class="itens docs-arq">{% for d in docs %}<li class="doc-arq"><a class="doc-arq-ic" href="/documento/{{ d.arquivo }}" tabindex="-1" aria-hidden="true">{{ icone_arq(d.arquivo) }}</a><span><a href="/documento/{{ d.arquivo }}"><strong>{{ d.titulo }}</strong></a> <small>({{ tipo_arq(d.arquivo) }}{{ ', ' ~ (d.bytes / 1024)|round|int ~ ' KB' if d.bytes }})</small>{% if d.descricao %}<span style="display:block;font-size:var(--fs-peq);color:var(--sub)">{{ d.descricao }}</span>{% endif %}</span></li>{% endfor %}</ul>{% else %}<p class="vazio">Nenhum documento anexado.</p>{% endif %}</section>
 {% if s.votacao_publicada and votos %}<section class="caixa" style="margin-top:16px" aria-labelledby="h-vot"><h2 id="h-vot">Votação nominal</h2><ul class="itens">{% for v in votos %}<li><a href="/vereador/{{ v.id }}">{{ v.nome }}</a>: {{ votos_nome.get(v.voto, v.voto) }}</li>{% endfor %}</ul></section>{% endif %}
 <p style="margin-top:16px"><a href="/sessoes/{{ s.id }}">← Voltar à pauta da sessão</a></p>
 {% endblock %}

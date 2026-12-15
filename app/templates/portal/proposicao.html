@@ -1,6 +1,7 @@
 {% extends 'portal/base.html' %}
 {% block titulo %}{{ rotulo }} — {{ ident.nome }}{% endblock %}
 {% block conteudo %}
+{% from 'partials/arquivo.html' import icone_arq, tipo_arq %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/proposicoes">Projetos e proposições</a><span aria-hidden="true">›</span><span aria-current="page">{{ rotulo }}</span></nav>
 <h1>{{ rotulo }}</h1>
 <p class="intro" style="margin-bottom:10px">{{ p.ementa }}</p>{{ legal_topo(legal) }}
@@ -13,7 +14,7 @@
 {% if tram %}<ol class="passos">{% for t in tram %}<li><span class="n {{ 'pago' if 'Aprovad' in t.descricao else 'anul' if 'Rejeitad' in t.descricao else '' }}" aria-hidden="true">{{ loop.index }}</span><span><strong>{{ t.fase }}</strong><span style="display:block;font-size:var(--fs-peq);color:#374151">{{ t.descricao }}</span></span><span class="q"><span>{{ t.data|br }}</span></span></li>{% endfor %}</ol>
 {% else %}<p class="vazio">Sem eventos de tramitação registrados.</p>{% endif %}</section>
 <section class="caixa" aria-labelledby="h-docs"><h2 id="h-docs">Documentos</h2><p class="sub">Texto, pareceres, autógrafo e norma publicada (PDF)</p>
-{% if docs %}<ul class="itens">{% for d in docs %}<li><a href="/documento/{{ d.arquivo }}"><strong>{{ d.titulo }}</strong></a> <small>(PDF, {{ (d.bytes / 1024)|round|int }} KB · {{ doc_tipos.get(d.tipo, d.tipo) }})</small><span style="display:block;font-size:var(--fs-peq);color:var(--sub)">{{ d.descricao }}</span></li>{% endfor %}</ul>{% else %}<p class="vazio">Nenhum documento anexado.</p>{% endif %}
+{% if docs %}<ul class="itens docs-arq">{% for d in docs %}<li class="doc-arq"><a class="doc-arq-ic" href="/documento/{{ d.arquivo }}" tabindex="-1" aria-hidden="true">{{ icone_arq(d.arquivo) }}</a><span><a href="/documento/{{ d.arquivo }}"><strong>{{ d.titulo }}</strong></a> <small>({{ tipo_arq(d.arquivo) }}{{ ', ' ~ (d.bytes / 1024)|round|int ~ ' KB' if d.bytes }} · {{ doc_tipos.get(d.tipo, d.tipo) }})</small>{% if d.descricao %}<span style="display:block;font-size:var(--fs-peq);color:var(--sub)">{{ d.descricao }}</span>{% endif %}</span></li>{% endfor %}</ul>{% else %}<p class="vazio">Nenhum documento anexado.</p>{% endif %}
 {% if pareceres %}<h3 style="margin-top:14px">Pareceres das comissões</h3><ul class="itens">{% for pa in pareceres %}<li><strong>{{ pa.comissao }}</strong> · {{ pa.data|br }} · {{ pa.conclusao }}{% if pa.relator %} (relator: {{ pa.relator }}){% endif %}{% if pa.texto %}<span style="display:block;font-size:var(--fs-peq)">{{ pa.texto }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}</section>
 </div>
 {% for v in votacoes %}<section class="caixa" style="margin-bottom:16px" aria-labelledby="h-v{{ v.id }}"><h2 id="h-v{{ v.id }}">{{ 'Votação simbólica' if v.modo_votacao == 'simbolica' else 'Votação nominal' }} · <a href="/sessoes/{{ v.sessao_id }}">{{ v.sessao }}</a> ({{ v.data|br }})</h2>
