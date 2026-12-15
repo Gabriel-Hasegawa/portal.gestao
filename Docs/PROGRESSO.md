@@ -3902,3 +3902,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 15/12/2026 — uni142: ícone do tipo de arquivo nos anexos
 - Pedido do usuário: nos documentos (requerimentos, indicações…), ícone de PDF ou do tipo do anexo.
+
+## 15/12/2026 — uni143: sem menção ao portal anterior
+- Pedido do usuário: o portal não deve dizer de onde o registro/documento foi tirado (exceto cargas por API, que podem citar a fonte).
+- Código das importações não grava mais essas menções; migração 088 limpa as já gravadas (documentos, tramitação, conteúdos, álbuns, mídias) e cria documentos.origem_ref.
