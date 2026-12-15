@@ -3883,3 +3883,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 15/12/2026 — uni137: pauta em cartões
 - Pedido do usuário: separar os itens da pauta no mesmo padrão do portal (antes um texto abaixo do outro).
+
+## 15/12/2026 — uni138: quantidade de últimas sessões
+- Pedido do usuário: escolher quantas sessões aparecem na página inicial. Painel → Sessões → Exibição no portal (1 a 20; padrão 4).
