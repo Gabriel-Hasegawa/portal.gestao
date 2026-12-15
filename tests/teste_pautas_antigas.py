@@ -41,6 +41,8 @@ def resp(req):
     u = req.url
     caminho = u.raw_path.decode()
     if req.method == 'POST' and caminho.startswith('/indexAjax.php'):
+        if not req.headers.get('user-agent', '').startswith('Mozilla/5.0'):
+            return httpx.Response(200, text='<!DOCTYPE html><html>página do site</html>')
         posts.append(req.content.decode())
         return httpx.Response(200, text="<script>location.href='./temp/15122026arquivo_x.pdf';</script>")
     if caminho.startswith('/temp/'):

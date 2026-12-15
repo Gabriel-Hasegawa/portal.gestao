@@ -46,7 +46,12 @@ def grupo_curto(rotulo):
 def _cliente():
     from . import legis_arquivos as LA
     return httpx.Client(timeout=httpx.Timeout(30.0, connect=10.0), follow_redirects=False, transport=LA.TRANSPORTE,
-                        headers={'User-Agent': config.USER_AGENT + ' (pautas das sessoes do proprio orgao)'})
+                        headers={'User-Agent': UA})
+
+
+# 15/12/2026: o site antigo (Webline) não entrega o PDF a quem não se apresenta como navegador ("Mozilla/5.0"):
+# devolve uma página do site no lugar do script com o endereço do arquivo
+UA = 'Mozilla/5.0 (compatible; ' + config.USER_AGENT + '; acervo do proprio orgao)'
 
 
 def _conferir(url):
