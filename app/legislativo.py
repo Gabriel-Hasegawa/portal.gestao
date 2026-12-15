@@ -279,6 +279,13 @@ def hora(h):
 def proximo_numero_sessao(b, tipo, ano):
     return db.um(b, 'SELECT coalesce(max(numero), 0) + 1 n FROM sessoes WHERE tipo=%s AND extract(year FROM data)=%s', (tipo, ano))['n']
 
+def sessoes_home(b) -> int:
+    """Quantas sessões o bloco "Últimas sessões" da página inicial mostra (Painel → Sessões; 1 a 20; padrão 4). 15/12/2026."""
+    try:
+        return min(20, max(1, int((db.cfg(b, 'sessoes_home', {}) or {}).get('qtd') or 4)))
+    except (TypeError, ValueError):
+        return 4
+
 def nome_sessao(numero, tipo, ano):
     return f'{numero}ª Sessão {tipo} de {ano}'
 

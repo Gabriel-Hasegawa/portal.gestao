@@ -284,8 +284,23 @@ async def comissao_post(request: Request, cid: str):
 def sessoes(request: Request):
     u = exige(request); b = leg_only(request)
     from . import pautas_antigas as PA
-    return T('sessoes', request, u, tipos_sessao=L.TIPOS_SESSAO, situacoes=L.SITUACOES_SESSAO, hoje=config.hoje(), pa=PA.situacao(b),
+    return T('sessoes', request, u, tipos_sessao=L.TIPOS_SESSAO, situacoes=L.SITUACOES_SESSAO, hoje=config.hoje(), pa=PA.situacao(b), qtd_home=L.sessoes_home(b),
              itens=db.todos(b, 'SELECT s.*, (SELECT count(*) FROM pauta_itens i WHERE i.sessao_id=s.id) n_itens FROM sessoes s ORDER BY data DESC, id DESC'))
+
+@r.post('/sessoes/exibicao')
+async def sessoes_exibicao(request: Request):
+    """15/12/2026: quantas sessões aparecem em "Últimas sessões" na página inicial do portal."""
+    u = exige(request, 'editar'); b = leg_only(request); f = await ler_form(request)
+    try:
+        n = int(f.get('qtd') or 0)
+    except ValueError:
+        n = 0
+    if not 1 <= n <= 20:
+        return ir('/admin/sessoes#exibicao', 'Informe de 1 a 20 sessões.', request)
+    c = db.cfg(b, 'sessoes_home', {}) or {}; c['qtd'] = n
+    db.set_cfg(b, 'sessoes_home', c)
+    auditar(request, f'Sessões: página inicial mostra {n} sessões')
+    return ir('/admin/sessoes#exibicao', f'Pronto: a página inicial mostra as últimas {n} sessões.', request)
 
 @r.post('/sessoes/pautas-antigas')
 async def sessoes_pautas_antigas(request: Request):

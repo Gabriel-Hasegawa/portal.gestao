@@ -84,6 +84,15 @@ try:
     a = TestClient(app, base_url='http://cmbora.localhost'); entrar(a, 'admin@cmbora.localhost', 'admin123', 'senhaforte123')
     h = a.get('/admin/sessoes').text
     checa('Trazer as pautas do site antigo' in h and 'action="/admin/sessoes/pautas-antigas"' in h, 'painel: caixa do pedido')
+    # quantas sessões na página inicial
+    from app import legislativo as L
+    q0 = db.cfg(B, 'sessoes_home', None)
+    checa('action="/admin/sessoes/exibicao"' in h and L.sessoes_home(B) == ((q0 or {}).get('qtd') or 4), 'painel: campo da quantidade')
+    a.post('/admin/sessoes/exibicao', data={'csrf': tok(a, '/admin/sessoes'), 'qtd': '7'}, follow_redirects=False)
+    checa(L.sessoes_home(B) == 7, 'quantidade salva')
+    a.post('/admin/sessoes/exibicao', data={'csrf': tok(a, '/admin/sessoes'), 'qtd': '50'}, follow_redirects=False)
+    checa(L.sessoes_home(B) == 7, 'quantidade fora de 1 a 20 recusada')
+    db.set_cfg(B, 'sessoes_home', q0 or {})
     r = a.post('/admin/sessoes/pautas-antigas', data={'csrf': tok(a, '/admin/sessoes'), 'url': 'https://camara.exemplo.test/sem-pagina'}, follow_redirects=False)
     checa(PA.situacao(B).get('estado') != 'pedido' or PA.situacao(B).get('url') != 'https://camara.exemplo.test/sem-pagina', 'endereço sem pag= recusado')
     r = a.post('/admin/sessoes/pautas-antigas', data={'csrf': tok(a, '/admin/sessoes'), 'url': LISTA}, follow_redirects=False)

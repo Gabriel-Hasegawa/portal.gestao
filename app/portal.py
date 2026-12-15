@@ -90,7 +90,8 @@ def home(request: Request):
              'numeros': db.cfg(b, 'numeros')}  # "números do município": preenchido pelos coletores (Fase 4); vazio = bloco oculto
     if o['tipo'] == 'legislativo':
         dados.update(dados_camara(b, hoje))
-        dados['sessoes'] = db.todos(b, 'SELECT * FROM sessoes WHERE data < %s ORDER BY data DESC LIMIT 4', (hoje,))
+        from . import legislativo as _L
+        dados['sessoes'] = db.todos(b, 'SELECT * FROM sessoes WHERE data < %s ORDER BY data DESC, id DESC LIMIT %s', (hoje, _L.sessoes_home(b)))  # quantas: Painel → Sessões
         dados['proxima'] = db.um(b, 'SELECT * FROM sessoes WHERE data >= %s ORDER BY data, id LIMIT 1', (hoje,))
         dados['projetos'] = db.todos(b, "SELECT * FROM proposicoes ORDER BY (tipo = 'Indicação'), ano DESC, numero DESC LIMIT 4")
         # 14/12/2026: só as impositivas do exercício corrente; sem nenhuma no exercício, o bloco sai da página inicial
