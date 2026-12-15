@@ -3891,3 +3891,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Pedido do usuário: projetos e proposições só tinham o registro; trazer os anexos como nas pautas.
 - cmbora tem 374 proposições sem PDF (281 indicações, 70 projetos de lei/complementares, 13 requerimentos, 4 moções…).
 - Painel → Proposições → "Trazer os anexos do site antigo", com o endereço https://www.camarabora.sp.gov.br/ (59 listas por ano conferidas, sem gravar).
+
+## 15/12/2026 — uni140: PDFs do site antigo não vinham
+- No cmbora (nó atualizado) as pautas foram importadas (360 documentos em 96 sessões) mas 0 PDF; os anexos idem.
+- Causa: o site antigo só entrega o PDF a User-Agent "Mozilla/5.0…". Corrigido; depois de atualizar o nó, rodar de novo "Trazer os anexos do site antigo" (Painel → Proposições).
