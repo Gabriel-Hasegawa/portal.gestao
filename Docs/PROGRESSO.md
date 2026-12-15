@@ -3877,3 +3877,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 15/12/2026 — uni135: pauta sem anexos na lista
 - Pedido do usuário: na página da sessão a pauta lista só os registros; o anexo aparece ao abrir o registro.
+
+## 15/12/2026 — uni136: página do item da pauta
+- Pedido do usuário: ofícios e documentos diversos com o mesmo tratamento dos requerimentos (página própria com o anexo).
