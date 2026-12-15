@@ -3864,3 +3864,9 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 14/12/2026 — uni132: repasses deixam de ser exceção à transparência só externa
 - Exceções: concursos, relatórios fiscais, licitações e contratos. Repasses ficam no portal externo (decisão do usuário).
 - Retirada a cópia dos duodécimos da Prefeitura para a tabela transferencias da Câmara (feita no uni131, nunca rodou no nó).
+
+## 15/12/2026 — uni133: pautas das sessões com os documentos do site antigo
+- Pedido do usuário: na sessão (ex.: 16/2026), além da quantidade, listar requerimentos, indicações e proposituras com o teor.
+- No cmbora as 124 sessões importadas só tinham o texto da pauta com as quantidades ("2 requerimentos encontrado(s)…") e nenhum item.
+- Novo: app/pautas_antigas.py + caixa em Painel → Sessões ("Trazer as pautas do site antigo") + worker; página da sessão agrupa os itens.
+- Endereço da página Pautas do site antigo da Câmara: https://www.camarabora.sp.gov.br/?pag=T1RFPU9EUT1PVGc9T1RrPU9EWT1PV0U9TnpVPU9HVT1ZVEE9&pg=1
