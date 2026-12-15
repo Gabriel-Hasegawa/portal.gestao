@@ -56,6 +56,14 @@ COMPLETA = {'nome': 'Emitir segunda via de teste', 'descricao': 'Gera a segunda 
 r = red.post('/admin/carta/salvar', data={'csrf': tok(red, '/admin/carta/novo'), 'acao': 'enviar', 'nome': 'Emitir segunda via de teste', 'descricao': 'x'}, follow_redirects=True)
 checa('faltam campos obrigatórios' in r.text, 'ficha incompleta não é enviada para validação')
 sid = db.um(PM, "SELECT id FROM servicos WHERE nome='Emitir segunda via de teste'")['id']
+# 15/12/2026: com a opção do órgão, a ficha incompleta pode ser enviada (só o básico é exigido)
+db.set_cfg(PM, 'carta', dict(db.cfg(PM, 'carta', {}) or {}, permite_incompleta=True))
+checa(CT.bloqueia(PM, db.um(PM, 'SELECT * FROM servicos WHERE id=%s', (sid,))) == ['Categoria', 'Público'], 'opção: só o básico bloqueia')
+r = ok(red.get(f'/admin/carta/{sid}'), txt='o órgão permite publicar assim', nome='aviso de ficha incompleta permitida')
+db.set_cfg(PM, 'carta', dict(db.cfg(PM, 'carta', {}) or {}, permite_incompleta=False))
+r = adm.post('/admin/carta-monitoramento', data={'csrf': tok(adm, '/admin/carta-monitoramento'), 'acao': 'config', 'revisao_meses': '12', 'categorias': '\n'.join(CT.CATEGORIAS_PADRAO), 'permite_incompleta': '1'}, follow_redirects=True)
+checa(CT.permite_incompleta(PM), 'opção salva na configuração da Carta')
+db.set_cfg(PM, 'carta', dict(db.cfg(PM, 'carta', {}) or {}, permite_incompleta=False))
 s = db.um(PM, 'SELECT * FROM servicos WHERE id=%s', (sid,))
 checa(s['situacao'] == 'rascunho' and s['secretaria_id'] == SA, 'rascunho na secretaria do redator')
 def enviar(c, dados, acao='enviar'):

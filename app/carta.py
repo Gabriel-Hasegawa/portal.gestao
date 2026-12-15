@@ -106,6 +106,21 @@ def versao(banco, sid, situacao, quem, comentario=''):
     dados = {k: (v.isoformat() if hasattr(v, 'isoformat') else v) for k, v in s.items()}
     db.exe(banco, 'INSERT INTO servico_versoes (servico_id, situacao, quem, comentario, dados) VALUES (%s,%s,%s,%s,%s)', (sid, situacao, quem, comentario[:1000], Jsonb(dados)))
 
+# 15/12/2026: o órgão pode permitir enviar, autorizar e publicar fichas com os complementos do art. 7º em branco
+# (Carta → Monitoramento → Configuração). O básico continua obrigatório; a ficha pública só mostra as seções preenchidas.
+BASICO = ('nome', 'descricao', 'secretaria_id', 'categoria', 'publicos')
+
+def permite_incompleta(banco):
+    return bool((db.cfg(banco, 'carta', {}) or {}).get('permite_incompleta'))
+
+def bloqueia(banco, s):
+    """Campos que impedem enviar, autorizar ou publicar: todos os obrigatórios ou, se o órgão permitir, só o básico."""
+    f = faltando(s)
+    if permite_incompleta(banco):
+        basicos = {CAMPOS[k][0] for k in BASICO}
+        f = [x for x in f if x in basicos]
+    return f
+
 def prazo_revisao(banco):
     try:
         m = int((db.cfg(banco, 'carta', {}) or {}).get('revisao_meses', 12))
@@ -119,7 +134,7 @@ def publicar(banco, s, quem):
         raise ValueError('Só fichas AUTORIZADAS pelo responsável da secretaria podem ser publicadas.')
     if resumo_conteudo(s) != s['autorizado_hash']:
         raise ValueError('O conteúdo mudou depois da autorização: a ficha precisa ser validada de novo.')
-    if faltando(s):
+    if bloqueia(banco, s):
         raise ValueError('A ficha tem campo obrigatório vazio.')
     rev = config.hoje() + timedelta(days=30 * prazo_revisao(banco))
     snap = {k: s.get(k) for k in list(CAMPOS) + ['slug', 'exemplo', 'ordem']}

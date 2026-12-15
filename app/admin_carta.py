@@ -45,7 +45,7 @@ def _categorias(b):
 def novo(request: Request):
     u = exige(request, 'carta_redigir'); u = _usuario(request); b = request.state.orgao['banco']
     return T('carta_ficha', request, u, s=None, campos=CT.CAMPOS, secretarias=_secretarias(b), categorias=_categorias(b), publicos=CT.PUBLICOS, formas=CT.FORMAS,
-             faltam=[], avisos=[], versoes=[], validar=(False, ''), situacoes=CT.SITUACOES, aval=None)
+             faltam=[], incompleta_ok=False, avisos=[], versoes=[], validar=(False, ''), situacoes=CT.SITUACOES, aval=None)
 
 @r.get('/carta/{sid}')
 def ver(request: Request, sid: int):
@@ -55,7 +55,7 @@ def ver(request: Request, sid: int):
         raise HTTPException(404)
     textos = ' '.join(str(s.get(k) or '') for k in ('descricao', 'requisitos', 'documentos', 'etapas', 'prioridades', 'comunicacao', 'manifestacoes', 'acompanhamento'))
     return T('carta_ficha', request, u, s=s, campos=CT.CAMPOS, secretarias=_secretarias(b), categorias=_categorias(b), publicos=CT.PUBLICOS, formas=CT.FORMAS,
-             faltam=CT.faltando(s), avisos=CT.avisos_linguagem(textos), situacoes=CT.SITUACOES,
+             faltam=CT.faltando(s), incompleta_ok=CT.permite_incompleta(b), avisos=CT.avisos_linguagem(textos), situacoes=CT.SITUACOES,
              versoes=db.todos(b, 'SELECT id, situacao, quem, comentario, quando FROM servico_versoes WHERE servico_id=%s ORDER BY id DESC LIMIT 30', (sid,)),
              validar=CT.pode_validar(b, u, s) if u['perfil'] in ('validador', 'admin') else (False, ''), aval=CT.avaliacao_resumo(b, sid),
              mudou_desde_autorizacao=bool(s['autorizado_hash']) and CT.resumo_conteudo(s) != s['autorizado_hash'])
@@ -111,7 +111,7 @@ async def salvar(request: Request):
         if s['situacao'] in ('autorizado', 'publicado') and CT.resumo_conteudo(s) != s['autorizado_hash']:
             db.exe(b, "UPDATE servicos SET situacao='rascunho' WHERE id=%s", (sid,)); s['situacao'] = 'rascunho'
         if acao == 'enviar':
-            falta = CT.faltando(s)
+            falta = CT.bloqueia(b, s)
             if falta:
                 CT.versao(b, sid, s['situacao'], u['nome'], 'Salvou')
                 return ir(f'/admin/carta/{sid}', 'Salvo, mas não enviado: faltam campos obrigatórios (art. 7º): ' + '; '.join(falta) + '.', request)
@@ -141,7 +141,7 @@ async def salvar(request: Request):
             CT.versao(b, sid, 'devolvido', u['nome'], com)
             auditar(request, f"Carta: “{s['nome']}” devolvida ao redator")
             return ir('/admin/carta?aba=validacao', 'Ficha devolvida com o comentário.', request)
-        if CT.faltando(s):
+        if CT.bloqueia(b, s):
             return ir(volta, 'A ficha tem campo obrigatório vazio; devolva ao redator.', request)
         db.exe(b, "UPDATE servicos SET situacao='autorizado', autorizado_por=%s, autorizado_em=now(), autorizado_ato=%s, autorizado_hash=%s, comentario='' WHERE id=%s",
                (u['nome'], ato, CT.resumo_conteudo(s), sid))
@@ -267,7 +267,7 @@ def monitoramento(request: Request):
                            WHERE e.recebido > %s GROUP BY s.nome ORDER BY count(e.id) DESC""", (config.hoje() - timedelta(days=90),))
     coment = db.todos(b, "SELECT a.*, s.nome FROM servico_avaliacoes a JOIN servicos s ON s.id=a.servico_id WHERE a.comentario<>'' AND a.moderacao='pendente' ORDER BY a.id DESC LIMIT 50")
     return T('carta_monitor', request, u, tot=tot, no_ar=no_ar, por_sec=por_sec, aval=aval, manif=manif, coment=coment, vencidas=CT.vencidas(b),
-             revisao=CT.prazo_revisao(b), categorias=_categorias(b), situacoes=CT.SITUACOES)
+             revisao=CT.prazo_revisao(b), incompleta_ok=CT.permite_incompleta(b), categorias=_categorias(b), situacoes=CT.SITUACOES)
 
 @r.post('/carta-monitoramento')
 async def monitoramento_post(request: Request):
@@ -278,8 +278,8 @@ async def monitoramento_post(request: Request):
         cats = [c.strip()[:80] for c in (f.get('categorias') or '').splitlines() if c.strip()]
         if not m.isdigit() or not 1 <= int(m) <= 36 or not cats:
             return ir('/admin/carta-monitoramento', 'Revisão entre 1 e 36 meses e pelo menos uma categoria.', request)
-        cfg.update(revisao_meses=int(m), categorias=cats); db.set_cfg(b, 'carta', cfg)
-        auditar(request, f'Carta: revisão a cada {m} meses; {len(cats)} categorias')
+        cfg.update(revisao_meses=int(m), categorias=cats, permite_incompleta=f.get('permite_incompleta') == '1'); db.set_cfg(b, 'carta', cfg)
+        auditar(request, f"Carta: revisão a cada {m} meses; {len(cats)} categorias; fichas incompletas {'permitidas' if cfg['permite_incompleta'] else 'bloqueadas'}")
         return ir('/admin/carta-monitoramento', 'Configuração salva.', request)
     if f.get('acao') in ('coment_lido', 'coment_remover'):
         i = int(f.get('id') or 0)

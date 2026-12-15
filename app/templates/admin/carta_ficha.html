@@ -5,7 +5,7 @@
 {% if s and s.situacao == 'devolvido' and s.comentario %}<p class="msg alerta" role="alert"><strong>Devolvida pelo responsável:</strong> {{ s.comentario }}</p>{% endif %}
 {% if s and s.publicado_dados and s.situacao != 'publicado' %}<p class="msg info" role="status">A versão publicada anteriormente continua no ar até esta nova versão ser autorizada e publicada.</p>{% endif %}
 {% if s and s.autorizado_por %}<p class="legal">Última autorização: {{ s.autorizado_por }} ({{ s.autorizado_ato }}) em {{ s.autorizado_em|br }}{% if mudou_desde_autorizacao %} · <strong>o conteúdo mudou depois disso</strong>{% endif %}.</p>{% endif %}
-{% if faltam %}<p class="msg aviso" role="status"><strong>Faltam {{ faltam|length }} campo(s) obrigatório(s)</strong> para enviar à validação: {{ faltam|join('; ') }}.</p>{% endif %}
+{% if faltam %}<p class="msg aviso" role="status">{% if incompleta_ok %}<strong>{{ faltam|length }} campo(s) do art. 7º em branco</strong> (o órgão permite publicar assim; a ficha pública não mostra essas seções): {{ faltam|join('; ') }}.{% else %}<strong>Faltam {{ faltam|length }} campo(s) obrigatório(s)</strong> para enviar à validação: {{ faltam|join('; ') }}.{% endif %}</p>{% endif %}
 {% if avisos %}<div class="avisos-ling" role="note"><strong>Sugestões de linguagem simples (não bloqueiam):</strong><ul>{% for a in avisos %}<li>{{ a }}</li>{% endfor %}</ul></div>{% endif %}
 {% set editavel = pode('carta_redigir') and (not s or s.situacao in ('rascunho', 'devolvido', 'autorizado', 'publicado') or (s.situacao == 'em_validacao' and validar[0])) %}
 <form class="campos ficha-carta" method="post" action="/admin/carta/salvar"><input type="hidden" name="csrf" value="{{ C }}">{% if s %}<input type="hidden" name="id" value="{{ s.id }}">{% endif %}
