@@ -230,6 +230,14 @@ def concursos_tick():
     except Exception:
         traceback.print_exc()
 
+def pautas_antigas_tick():
+    """Pautas das sessões trazidas do site antigo da Câmara (15/12/2026): pedido no painel, uma sessão por vez."""
+    try:
+        from . import pautas_antigas
+        pautas_antigas.tick(30)
+    except Exception:
+        traceback.print_exc()
+
 def cameras_tick(estado):
     """Câmeras ao vivo: mantém o conversor de vídeo igual às câmeras ativas (a cada minuto; avisa só quando muda)."""
     from . import vitrine as VT
@@ -305,6 +313,7 @@ def main():
         portal_antigo_tick()
         legislacao_tick()
         concursos_tick()
+        pautas_antigas_tick()
         licitacoes_docs_tick()
         cameras_tick(cam)
         serie_tick(ser)

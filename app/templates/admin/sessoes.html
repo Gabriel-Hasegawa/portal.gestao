@@ -14,5 +14,13 @@
 {% for s in itens %}<tr><td><a href="/admin/sessoes/{{ s.id }}">{{ s.nome }}</a>{% if s.origem == 'importacao' %} <span class="chip">importada</span>{% endif %}<small class="bloco">{{ s.tipo }}</small></td><td>{{ s.data|br }} · {{ s.hora }}</td>
 <td><span class="chip {{ 'ok' if s.situacao == 'realizada' else 'erro' if s.situacao == 'cancelada' else 'alerta' if s.data < hoje else '' }}">{{ situacoes[s.situacao] }}{% if s.situacao == 'agendada' and s.data < hoje %} · sem registro{% endif %}</span></td><td>{{ s.n_itens }}</td>
 {% for c in (s.pauta_publicada, s.presenca_publicada, s.linha_publicada, s.votacao_publicada, s.ata_publicada) %}<td><span class="chip {{ 'ok' if c else '' }}">{{ 'Publicada' if c else '—' }}</span></td>{% endfor %}</tr>{% else %}<tr><td colspan="9">Nenhuma sessão ainda. Use “Agendar sessão”.</td></tr>{% endfor %}
-</tbody></table></div><p class="legal"><strong>Base legal:</strong> {{ BASE_LEGAL.sessoes }}</p>
+</tbody></table></div>
+<section class="cx" id="pautas-antigas" style="margin-top:16px"><h2>Trazer as pautas do site antigo</h2>
+<p>Para cada sessão sem itens na pauta, o portal lê no site antigo os documentos da pauta (requerimentos, indicações, moções, proposituras) e os coloca na pauta da sessão, com o PDF de cada um. Na página da sessão, o cidadão vê a lista e abre o teor de cada documento.</p>
+{% if pa.estado %}<p><span class="chip {{ 'ok' if pa.estado == 'ok' else 'erro' if pa.estado == 'erro' else 'alerta' }}">{{ {'pedido': 'na fila', 'rodando': 'em andamento', 'ok': 'concluída', 'erro': 'erro'}[pa.estado] }}</span> {{ pa.msg }}{% if pa.ult_falha %}<small class="bloco">Última falha: {{ pa.ult_falha }}</small>{% endif %}</p>{% endif %}
+<form class="campos" method="post" action="/admin/sessoes/pautas-antigas"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+<label>Endereço da página “Pautas” do site antigo (Sessão → Pautas)<input name="url" type="url" required value="{{ pa.url or '' }}" placeholder="https://www.camara.sp.gov.br/?pag=…"></label>
+<button class="btn" {{ 'disabled' if pa.estado in ('pedido', 'rodando') }}>Trazer as pautas</button></form>
+<p class="legal">Sessões que já têm itens na pauta não são alteradas. Proposições que ainda não existem no portal são criadas com os dados do site antigo.</p></section>
+<p class="legal"><strong>Base legal:</strong> {{ BASE_LEGAL.sessoes }}</p>
 {% endif %}{% endblock %}

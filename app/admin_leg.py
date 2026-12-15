@@ -283,8 +283,21 @@ async def comissao_post(request: Request, cid: str):
 @r.get('/sessoes')
 def sessoes(request: Request):
     u = exige(request); b = leg_only(request)
-    return T('sessoes', request, u, tipos_sessao=L.TIPOS_SESSAO, situacoes=L.SITUACOES_SESSAO, hoje=config.hoje(),
+    from . import pautas_antigas as PA
+    return T('sessoes', request, u, tipos_sessao=L.TIPOS_SESSAO, situacoes=L.SITUACOES_SESSAO, hoje=config.hoje(), pa=PA.situacao(b),
              itens=db.todos(b, 'SELECT s.*, (SELECT count(*) FROM pauta_itens i WHERE i.sessao_id=s.id) n_itens FROM sessoes s ORDER BY data DESC, id DESC'))
+
+@r.post('/sessoes/pautas-antigas')
+async def sessoes_pautas_antigas(request: Request):
+    """15/12/2026: traz do site antigo os documentos da pauta de cada sessão (requerimentos, indicações, moções…)."""
+    u = exige(request, 'editar'); b = leg_only(request); f = await ler_form(request)
+    from . import pautas_antigas as PA
+    try:
+        PA.pedir(b, f.get('url'), u['nome'])
+    except ValueError as e:
+        return ir('/admin/sessoes#pautas-antigas', str(e), request)
+    auditar(request, 'Sessões: pautas pedidas ao site antigo')
+    return ir('/admin/sessoes#pautas-antigas', 'Pedido registrado: as pautas começam a ser lidas em até 1 minuto. Acompanhe aqui.', request)
 
 def _dados_sessao(b, s):
     membros = L.vereadores_atuais(b)
