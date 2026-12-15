@@ -3870,3 +3870,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - No cmbora as 124 sessões importadas só tinham o texto da pauta com as quantidades ("2 requerimentos encontrado(s)…") e nenhum item.
 - Novo: app/pautas_antigas.py + caixa em Painel → Sessões ("Trazer as pautas do site antigo") + worker; página da sessão agrupa os itens.
 - Endereço da página Pautas do site antigo da Câmara: https://www.camarabora.sp.gov.br/?pag=T1RFPU9EUT1PVGc9T1RrPU9EWT1PV0U9TnpVPU9HVT1ZVEE9&pg=1
+
+## 15/12/2026 — uni134: autoria nos itens da pauta
+- Pedido do usuário: mostrar título e autor de cada documento da pauta e ligar ao perfil do vereador.
+- Página da sessão mostra título, ementa e "Autoria" com link para o perfil; a importação liga o autor ao vereador cadastrado (Prefeito → Poder Executivo).
