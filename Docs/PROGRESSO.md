@@ -3886,3 +3886,8 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 15/12/2026 — uni138: quantidade de últimas sessões
 - Pedido do usuário: escolher quantas sessões aparecem na página inicial. Painel → Sessões → Exibição no portal (1 a 20; padrão 4).
+
+## 15/12/2026 — uni139: anexos das proposições do site antigo
+- Pedido do usuário: projetos e proposições só tinham o registro; trazer os anexos como nas pautas.
+- cmbora tem 374 proposições sem PDF (281 indicações, 70 projetos de lei/complementares, 13 requerimentos, 4 moções…).
+- Painel → Proposições → "Trazer os anexos do site antigo", com o endereço https://www.camarabora.sp.gov.br/ (59 listas por ano conferidas, sem gravar).
