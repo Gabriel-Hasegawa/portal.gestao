@@ -3874,3 +3874,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 15/12/2026 — uni134: autoria nos itens da pauta
 - Pedido do usuário: mostrar título e autor de cada documento da pauta e ligar ao perfil do vereador.
 - Página da sessão mostra título, ementa e "Autoria" com link para o perfil; a importação liga o autor ao vereador cadastrado (Prefeito → Poder Executivo).
+
+## 15/12/2026 — uni135: pauta sem anexos na lista
+- Pedido do usuário: na página da sessão a pauta lista só os registros; o anexo aparece ao abrir o registro.
