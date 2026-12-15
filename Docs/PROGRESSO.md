@@ -3906,3 +3906,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 15/12/2026 — uni143: sem menção ao portal anterior
 - Pedido do usuário: o portal não deve dizer de onde o registro/documento foi tirado (exceto cargas por API, que podem citar a fonte).
 - Código das importações não grava mais essas menções; migração 088 limpa as já gravadas (documentos, tramitação, conteúdos, álbuns, mídias) e cria documentos.origem_ref.
+
+## 15/12/2026 — uni144: Carta com fichas incompletas (opção do órgão)
+- Pedido do usuário após importar 35 cartas no pmbora (planilha da Prefeitura convertida; Departamento de Educação e Cultura criado, sigla DE): poder publicar sem os complementos.
+- Opção em Carta → Monitoramento → Configuração; só o básico continua obrigatório.
