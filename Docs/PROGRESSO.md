@@ -3899,3 +3899,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 15/12/2026 — uni141: anexos dos projetos (página de detalhes)
 - Nó cmbora atualizado por mim (link de uso único gerado na Gestão; atualização em 30 s). A pasta /srv/dados/cmb-bora/docs estava com dono root (455 arquivos): chown para portal (era a causa de PermissionError).
 - 1ª importação dos anexos: 340 PDFs anexados; restaram 85 projetos sem PDF, porque no site antigo o arquivo dos projetos fica na página de detalhes (autógrafo, lei). Corrigido aqui.
+
+## 15/12/2026 — uni142: ícone do tipo de arquivo nos anexos
+- Pedido do usuário: nos documentos (requerimentos, indicações…), ícone de PDF ou do tipo do anexo.
