@@ -2,13 +2,13 @@
 {% block titulo %}Fale conosco — {{ ident.nome }}{% endblock %}
 {% block conteudo %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><span aria-current="page">Fale conosco</span></nav>
-<h1>Fale conosco</h1><p class="intro">Endereço, horário e os canais para falar com a {{ 'Câmara' if leg else 'Prefeitura' }}: ouvidoria, pedido de informação e atendimento presencial.</p>{{ legal_topo(legal) }}
+<h1>Fale conosco</h1><p class="intro">Endereço, horário e os canais para falar com a {{ 'Câmara' if leg else 'Prefeitura' }}: ouvidoria, pedido de informação{% if ident.protocolo_url %}, protocolo digital{% endif %} e atendimento presencial.</p>{{ legal_topo(legal) }}
 <div class="duas"><section class="caixa" aria-labelledby="h-canais"><h2 id="h-canais">Canais de atendimento</h2><ul class="f-ic contato">
 {% if ident.endereco %}<li>{{ icone('local', 18) }}<span>{{ ident.endereco }}</span></li>{% endif %}{% if ident.horario %}<li>{{ icone('relogio', 18) }}<span>{{ ident.horario }}</span></li>{% endif %}
 {% if ident.telefone %}<li>{{ icone('telefone', 18) }}<span>{{ ident.telefone }}</span></li>{% endif %}{% if ident.whatsapp %}<li>{{ icone('whatsapp', 18) }}<span>WhatsApp {{ ident.whatsapp }}</span></li>{% endif %}
 {% if ident.email %}<li>{{ icone('ouvidoria', 18) }}<span><a href="mailto:{{ ident.email }}">{{ ident.email }}</a></span></li>{% endif %}</ul></section>
-<section class="caixa" aria-labelledby="h-pedir"><h2 id="h-pedir">Pedidos e manifestações</h2><p>Reclamações, sugestões, elogios e denúncias vão para a Ouvidoria. Pedidos de informação pública, para o e-SIC. Os dois geram um protocolo para acompanhar.</p>
-<div class="acoes"><a class="btn" href="/ouvidoria">Ouvidoria</a><a class="btn sec" href="/e-sic">Pedido de informação (e-SIC)</a></div>
+<section class="caixa" aria-labelledby="h-pedir"><h2 id="h-pedir">Pedidos e manifestações</h2><p>Reclamações, sugestões, elogios e denúncias vão para a Ouvidoria. Pedidos de informação pública, para o e-SIC. Os dois geram um protocolo para acompanhar.{% if ident.protocolo_url %} Requerimentos e processos administrativos são abertos e acompanhados pela internet no Protocolo digital, sem ir à {{ 'Câmara' if leg else 'Prefeitura' }}.{% endif %}</p>
+<div class="acoes"><a class="btn" href="/ouvidoria">Ouvidoria</a><a class="btn sec" href="/e-sic">Pedido de informação (e-SIC)</a>{% if ident.protocolo_url %}<a class="btn sec" href="{{ ident.protocolo_url }}" target="_blank" rel="noopener">Protocolo digital <span class="sr">(abre em nova aba)</span></a>{% endif %}</div>
 <form class="campos" action="/acesso" style="margin-top:16px"><label>Acompanhe seu pedido<input name="protocolo" placeholder="Número do protocolo, ex.: OUV-2026-ABC123"></label><button class="btn sec" type="submit">Consultar</button></form></section></div>
 <section class="secao" id="unidades" aria-labelledby="h-un"><h2 id="h-un">Unidades e horários</h2>{% if ident.sede and ident.sede.titulo %}<p><strong>{{ ident.sede.titulo }}</strong>{% if ident.sede.predio %} ({{ ident.sede.predio }}){% endif %} · {{ ident.sede.endereco or ident.endereco }}{% if ident.horario %} · {{ ident.horario }}{% endif %}</p>{% endif %}
 {% set com_contato = unidades|selectattr('telefone')|list + unidades|rejectattr('telefone')|selectattr('email')|list %}

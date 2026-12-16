@@ -53,7 +53,7 @@ ATALHOS_PADRAO = {
     'executivo': [('Serviços online', 'Peça e acompanhe sem sair de casa', '/servicos', 'atendimento'),
                   ('Portal da Transparência', 'Receitas, despesas, contratos e obras', '/transparencia', 'grafico'),
                   ('Diário Oficial', 'Edições e busca no acervo', '/diario', 'diario'),
-                  ('Ouvidoria e e-SIC', 'Reclame, sugira ou peça informação', '/fale-conosco', 'participacao')],
+                  ('Ouvidoria, e-SIC e Protocolo', 'Reclame, peça informação ou abra um protocolo', '/fale-conosco', 'participacao')],
     'legislativo': [('Sessões e votações', 'Pauta, ata e presença', '/sessoes', 'sessoes'),
                     ('Projetos', 'Indicações, requerimentos e moções', '/proposicoes', 'proposicoes'),
                     ('Transparência da Câmara', 'Duodécimo, pessoal e relatórios fiscais', '/transparencia', 'grafico'),
@@ -102,6 +102,9 @@ def semear(banco, tipo, cidade=''):
             db.exe(banco, "UPDATE atalhos SET titulo='Ouvidoria e e-SIC', descricao='Reclame, sugira ou peça informação' WHERE titulo='Ouvidoria' AND destino='/ouvidoria' AND descricao='Reclame, sugira, elogie ou denuncie'")
         db.exe(banco, "UPDATE atalhos SET destino='/fale-conosco' WHERE titulo='Ouvidoria e e-SIC' AND destino='/ouvidoria'")
         db.set_cfg(banco, 'atalho_atendimento', True)
+    if tipo == 'executivo' and not db.cfg(banco, 'atalho_protocolo'):  # 16/12/2026: o card de atendimento ganha o Protocolo
+        db.exe(banco, "UPDATE atalhos SET titulo='Ouvidoria, e-SIC e Protocolo', descricao=CASE WHEN descricao='Reclame, sugira ou peça informação' THEN 'Reclame, peça informação ou abra um protocolo' ELSE descricao END WHERE titulo='Ouvidoria e e-SIC'")
+        db.set_cfg(banco, 'atalho_protocolo', True)
     if not db.cfg(banco, 'atalho_transp_camara'):  # 11/12/2026: "Gastos da Câmara" passa a "Transparência da Câmara" (só o título padrão)
         db.exe(banco, "UPDATE atalhos SET titulo='Transparência da Câmara' WHERE titulo='Gastos da Câmara'")
         db.set_cfg(banco, 'atalho_transp_camara', True)

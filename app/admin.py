@@ -636,7 +636,7 @@ def auditoria(request: Request):
 # ---------- identidade ----------
 CAMPOS_ID = [('nome', 'Nome do órgão'), ('prefixo', 'Linha acima do nome no cabeçalho (ex.: Poder Executivo, Poder Legislativo)'), ('nome_curto', 'Nome curto (menus e títulos, ex.: “Conheça” + nome do município)'),
              ('subtitulo', 'Linha abaixo do nome (ex.: Estado de São Paulo)'), ('cnpj', 'CNPJ'), ('endereco', 'Endereço'), ('telefone', 'Telefone'), ('whatsapp', 'WhatsApp'),
-             ('email', 'E-mail de atendimento'), ('horario', 'Horário'), ('encarregado', 'Encarregado de dados (LGPD)'), ('encarregado_email', 'E-mail do encarregado'),
+             ('email', 'E-mail de atendimento'), ('horario', 'Horário'), ('protocolo_url', 'Link do protocolo digital (ex.: 1Doc), aparece no Fale conosco'), ('encarregado', 'Encarregado de dados (LGPD)'), ('encarregado_email', 'E-mail do encarregado'),
              ('login_titulo', 'Título da tela de login (vazio = “Entrar no painel”)'), ('hero_rotulo', 'Destaque: rótulo'), ('hero_titulo', 'Destaque: título'),
              ('hero_texto', 'Destaque: texto'), ('busca_dica', 'Destaque: exemplo na busca'), ('creditos', 'Créditos das fotos (rodapé)')]
 COR = re.compile(r'^#[0-9A-Fa-f]{6}$')
@@ -739,6 +739,11 @@ async def identidade_post(request: Request):
             if k in ('cor', 'cor_destaque') and f[k] and not COR.match(f[k]):
                 return ir(volta_segura(f, '/admin/identidade'), 'Cor inválida: use o formato #RRGGBB.', request)
             ident[k] = f[k][:400]
+    pu = (ident.get('protocolo_url') or '').strip()  # 16/12/2026: protocolo digital (PNTP 15.3)
+    if pu and not re.match(r'^https?://', pu, re.I):
+        pu = 'https://' + pu
+    if 'protocolo_url' in ident:
+        ident['protocolo_url'] = pu if re.match(r'^https?://[^\s/]+\.[^\s]+$', pu) else ''
     if 'redes' in f:
         ident['redes'] = [r for r in _linhas(f['redes']) if r[1].startswith('https://')]
     if 'conheca_titulo' in f:

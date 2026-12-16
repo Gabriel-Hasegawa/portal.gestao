@@ -286,6 +286,8 @@ def medir(orgao, hoje, rotas=()):
         R['15.1'] = sim(f"Encarregado: {ident['encarregado']}.", '/privacidade#encarregado')
     R['15.2'] = sim('Política de privacidade publicada.', '/privacidade')
     R['15.4'] = sim('Dados abertos em CSV e JSON, com API e regras de uso na página.', '/dados-abertos')
+    if (ident.get('protocolo_url') or '').startswith('http'):  # 16/12/2026: Fale conosco com Ouvidoria, e-SIC e Protocolo digital
+        R['15.3'] = sim('Atendimento digital no Fale conosco: Ouvidoria e e-SIC online com protocolo, e Protocolo digital para requerimentos.', '/fale-conosco')
     from . import governo_digital as _GD  # 09/12/2026: norma local do Governo Digital vinculada no painel
     _gn, _gu, _ga = _GD.norma(b)
     R['15.5'] = (sim(f"Norma que regulamenta a Lei 14.129/2021 publicada: {_gn}" + (' (na Política de privacidade, na Carta de Serviços e na Legislação do portal).' if _ga else '.'), _gu or '/servicos#governo-digital') if _gn and _gu else
