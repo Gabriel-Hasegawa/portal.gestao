@@ -3963,3 +3963,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ### 16/12/2026 — Legislação no perfil dos departamentos (uni159)
 - Migração 095; marcação no cadastro do ato (inclusive do Diário); seção "Legislação da unidade" no portal.
   Testes: teste_leg_unidades, teste_legislacao_cadastro, teste_estrutura, teste_padrao_leis ok.
+
+### 16/12/2026 — Protocolo digital com página própria (uni160)
+- Sistema de terceiros "protocolo"; /protocolo; menu Protocolo e "Acesso à Informação (e-SIC)"; outros canais nas páginas externas.
+  Testes: teste_protocolo, teste_atalhos_camara, teste_atendimento, teste_esic_externo_pntp, teste_sic_externo, teste_pntp_externos, teste_menu_cidade, teste_transp_so_externo ok.
