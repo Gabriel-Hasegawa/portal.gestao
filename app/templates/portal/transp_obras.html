@@ -1,0 +1,37 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}Obras — Transparência — {{ ident.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><span aria-current="page">Obras</span></nav>
+<h1>Obras</h1>
+<p class="intro">Obras públicas no mapa e em lista: objeto, situação, empresa contratada, datas de início e de conclusão, percentual concluído, planilha contratada, medições com os valores pagos e a relação das obras paralisadas.</p>
+<p class="legal legal-topo"><strong>Base legal:</strong> LAI (Lei 12.527/2011), art. 8º, § 1º, V; Lei 14.133/2021, art. 94; Lei 14.133/2021, art. 115, § 6º (obras paralisadas).</p>
+<nav class="sumario" aria-label="Nesta página"><a href="#mapa">Mapa</a> · <a href="#lista">Lista de obras</a> · <a href="#paralisadas">Obras paralisadas</a></nav>
+<ul class="obras-resumo" aria-label="Obras por situação">{% for k, v in SIT.items() %}{% if resumo[k] %}<li><a href="/transparencia/obras?situacao={{ k }}#lista"><span class="obra-sit" style="--c:{{ CORES[k] }}">{{ v }}</span> <strong>{{ resumo[k] }}</strong></a></li>{% endif %}{% endfor %}</ul>
+{% if mapa.pontos and mapa.centro %}<link rel="stylesheet" href="/static/vendor/leaflet-1.9.4/leaflet.css"><script src="/static/vendor/leaflet-1.9.4/leaflet.js" defer></script><script src="/static/mapa.js?v=3" defer></script>
+<section id="mapa" class="mapa-cams-b" aria-labelledby="h-mapa"><h2 id="h-mapa">Mapa das obras</h2>
+<div class="mapa-cams" data-mapa-obras role="region" aria-label="Mapa com as obras (a lista abaixo traz as mesmas obras)"><noscript><p class="vazio">O mapa precisa de JavaScript; as obras estão na lista abaixo.</p></noscript></div>
+<p class="legenda-mapa">{% for k, v in SIT.items() %}<span class="obra-sit" style="--c:{{ CORES[k] }}">{{ v }}</span> {% endfor %}</p>
+<script type="application/json" id="dados-obras">{{ mapa|tojson }}</script></section>{% endif %}
+<section id="lista" aria-labelledby="h-lista"><h2 id="h-lista">Lista de obras</h2>
+<form class="filtros" method="get" action="/transparencia/obras#lista"><label>Palavra-chave<input name="q" value="{{ q }}" placeholder="obra, empresa, bairro"></label>
+<label>Situação<select name="situacao"><option value="">Todas</option>{% for k, v in SIT.items() %}<option value="{{ k }}" {{ 'selected' if k == situacao }}>{{ v }}</option>{% endfor %}</select></label>
+{% if anos %}<label>Ano<select name="ano"><option value="0">Todos</option>{% for a in anos %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label>{% endif %}
+<button class="btn sec">Filtrar</button>{% if q or situacao or ano %} <a href="/transparencia/obras#lista">Limpar</a>{% endif %}</form>
+{% if obras %}<div class="tabela"><table><caption class="sr">Obras</caption><thead><tr><th scope="col">Obra</th><th scope="col">Situação</th><th scope="col">Empresa contratada</th><th scope="col">Início</th><th scope="col">Conclusão</th><th scope="col">Valor contratado</th><th scope="col">Pago</th></tr></thead><tbody>
+{% for x in obras %}<tr><td><a href="/transparencia/obras/{{ x.id }}"><strong>{{ x.titulo }}</strong></a>{% if x.bairro or x.endereco %}<br><small>{{ x.bairro or x.endereco }}</small>{% endif %}</td>
+<td><span class="obra-sit" style="--c:{{ x.cor }}">{{ x.situacao_txt }}</span><div class="obra-barra" role="img" aria-label="{{ '%.0f'|format(x.percentual) }}% concluído"><span style="width:{{ x.percentual|float }}%"></span></div><small>{{ '%.0f'|format(x.percentual) }}% concluído</small></td>
+<td>{{ x.empresa or '—' }}</td><td>{{ x.inicio.strftime('%d/%m/%Y') if x.inicio else '—' }}</td>
+<td>{% if x.conclusao %}{{ x.conclusao.strftime('%d/%m/%Y') }}{% elif x.previsao %}previsão {{ x.previsao.strftime('%d/%m/%Y') }}{% else %}—{% endif %}</td>
+<td>{{ x.valor|moeda if x.valor is not none else '—' }}</td><td>{{ x.pago|moeda }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p><a href="/transparencia/obras?formato=csv{% if situacao %}&situacao={{ situacao }}{% endif %}{% if ano %}&ano={{ ano }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}">Baixar em CSV (planilha)</a></p>
+{% elif n_total %}<p class="vazio">Nenhuma obra com esses filtros.</p>{% else %}<p class="vazio">Nenhuma obra publicada.</p>{% endif %}</section>
+<section id="paralisadas" aria-labelledby="h-par"><h2 id="h-par">Obras paralisadas</h2>
+{% if paralisadas %}<div class="tabela"><table><caption class="sr">Obras paralisadas</caption><thead><tr><th scope="col">Obra</th><th scope="col">Paralisada desde</th><th scope="col">Motivo</th><th scope="col">Responsável pela inexecução</th><th scope="col">Reinício previsto</th></tr></thead><tbody>
+{% for x in paralisadas %}<tr><td><a href="/transparencia/obras/{{ x.id }}">{{ x.titulo }}</a></td><td>{{ x.par_desde.strftime('%d/%m/%Y') if x.par_desde else '—' }}</td><td>{{ x.par_motivo }}</td><td>{{ x.par_responsavel }}</td><td>{{ x.par_reinicio.strftime('%d/%m/%Y') if x.par_reinicio else '—' }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% elif declaracao %}<p><strong>Não há obras paralisadas</strong> (declaração de {{ declaracao.data_ref.strftime('%d/%m/%Y') }}, por {{ declaracao.declarante }}{% if declaracao.cargo %}, {{ declaracao.cargo }}{% endif %}).</p>
+<ul class="lista-docs"><li><a class="arq-link" href="{{ declaracao.url_assinada or '/transparencia/obras/declaracao/' ~ declaracao.id ~ '.pdf' }}" target="_blank" rel="noopener">{{ arq_icone('x.pdf', 'x.pdf') }}<span class="arq-txt"><strong>Declaração de inexistência de obras paralisadas</strong><small>{{ declaracao.data_ref.strftime('%d/%m/%Y') }}{% if declaracao.url_assinada %} · assinada{% endif %}</small></span></a></li></ul>
+{% else %}<p class="vazio">Nenhuma obra paralisada informada.</p>{% endif %}
+{% set ant = declaracoes|rejectattr('id', 'equalto', declaracao.id if declaracao else 0)|list %}{% if ant %}<details><summary>Declarações anteriores ({{ ant|length }})</summary><ul class="lista-docs">{% for d in ant %}<li><a href="{{ d.url_assinada or '/transparencia/obras/declaracao/' ~ d.id ~ '.pdf' }}" target="_blank" rel="noopener">Declaração de {{ d.data_ref.strftime('%d/%m/%Y') }}</a></li>{% endfor %}</ul></details>{% endif %}</section>
+{% endblock %}

@@ -1454,3 +1454,19 @@ tr.linha-link:focus-within>td{background:var(--cor-clara)}
 
 /* 16/12/2026: julgamento das contas */
 .gov-contas{display:block;margin-top:4px}.docs-ic .arq-link{margin:2px 0}
+
+/* Obras (16/12/2026) */
+.obra-sit{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-meta);font-weight:700;white-space:nowrap}
+.obra-sit::before{content:'';width:11px;height:11px;border-radius:50%;background:var(--c,#1d4ed8);flex:none}
+.obra-barra{height:6px;border-radius:4px;background:var(--cor-clara,#e5e7eb);overflow:hidden;margin:6px 0 2px;max-width:160px}
+.obra-barra.grande{height:12px;max-width:420px}
+.obra-barra span{display:block;height:100%;background:var(--cor,#1d4ed8)}
+.obras-resumo{display:flex;flex-wrap:wrap;gap:10px 22px;list-style:none;padding:0;margin:12px 0 20px}
+.obras-resumo a{text-decoration:none}
+.legenda-mapa{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 0}
+.mapa-obra{height:320px;min-height:240px;margin:12px 0 6px}
+.obra-dl{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:8px 18px;margin:0 0 16px}
+.obra-dl dt{font-weight:700}.obra-dl dd{margin:0}
+@media (max-width:640px){.obra-dl{grid-template-columns:1fr}.obra-dl dd{margin-bottom:6px}}
+.obra-fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;list-style:none;padding:0}
+.obra-fotos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;border:1px solid var(--bd)}

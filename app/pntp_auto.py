@@ -231,6 +231,9 @@ def medir(orgao, hoje, rotas=()):
         from . import educacao as _ED  # 16/12/2026
         R.update(_ED.pntp(b, hoje))
 
+    from . import obras as _OB  # 16/12/2026: obras (10.1 a 10.4), Prefeitura e Câmara
+    R.update(_OB.pntp(b, hoje))
+
     # 12. SIC
     from . import atendimento as AT
     at = AT.conf(b)

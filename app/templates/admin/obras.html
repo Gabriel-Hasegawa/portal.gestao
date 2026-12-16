@@ -1,0 +1,135 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, acoes with context %}{% block h1 %}Obras{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ C }}">{% endmacro %}
+{% macro dt(v) %}{{ v.strftime('%d/%m/%Y') if v else '—' }}{% endmacro %}
+<link rel="stylesheet" href="/static/vendor/leaflet-1.9.4/leaflet.css"><script src="/static/vendor/leaflet-1.9.4/leaflet.js" defer></script><script src="/static/mapa.js?v=3" defer></script>
+{% if not x and not form %}
+{{ cab('Obras do órgão com localização no mapa, planilha contratada, medições, fotos e documentos, obras paralisadas e a declaração de que não há obras paralisadas. Publica em Transparência › Obras (PNTP 10.1 a 10.4).', '/admin/obras?novo=1', 'Nova obra', extra=[('/transparencia/obras', 'Ver no portal')]) }}
+<nav class="abas" aria-label="Partes de Obras">{% for k, n in ABAS.items() %}<a href="/admin/obras?aba={{ k }}"{% if k == aba %} aria-current="page"{% endif %}>{{ n }}</a>{% endfor %}</nav>
+{% if aba == 'lista' %}<section class="cx"><form class="filtros" method="get" action="/admin/obras"><label>Buscar<input name="q" value="{{ q }}" placeholder="nome, empresa, bairro"></label>
+<label>Situação<select name="situacao"><option value="">Todas</option>{% for k, v in SIT.items() %}<option value="{{ k }}" {{ 'selected' if k == situacao }}>{{ v }}</option>{% endfor %}</select></label><button class="btn sec">Filtrar</button></form>
+{% if obras %}<div class="tabela"><table><thead><tr><th scope="col">Obra</th><th scope="col">Situação</th><th scope="col">Empresa</th><th scope="col">Prazo</th><th scope="col">Planilha / medições</th><th scope="col">Portal</th></tr></thead><tbody>
+{% for i in obras %}<tr><td><a href="/admin/obras?id={{ i.id }}"><strong>{{ i.titulo }}</strong></a>{% if i.bairro %}<br><small>{{ i.bairro }}</small>{% endif %}{% if i.lat is none %}<br><small class="aviso">sem localização</small>{% endif %}</td>
+<td>{{ i.situacao_txt }}<br><small>{{ '%.0f'|format(i.percentual) }}% concluído</small></td><td>{{ i.empresa or '—' }}</td><td>{{ dt(i.inicio) }} a {{ dt(i.conclusao or i.previsao) }}</td>
+<td>{{ i.n_itens }} item(ns) · {{ i.n_medicoes }} medição(ões)</td><td>{{ 'Publicada' if i.publicado else 'Não publicada' }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="vazio">Nenhuma obra cadastrada. Use "Nova obra" ou comece pelas sugestões dos contratos.</p>{% endif %}</section>
+{% elif aba == 'sugestoes' %}<section class="cx"><h2>Contratos com objeto de obra ({{ sugestoes|length }})</h2>
+<p>Contratos do PNCP e do sistema de contabilidade com objeto de obra, reforma, pavimentação e semelhantes, vigentes ou encerrados há menos de 2 anos, que ainda não viraram obra. "Criar obra" copia objeto, empresa, valor e vigência; a obra nasce sem publicar, para você completar a localização, a situação e o percentual.</p>
+{% if sugestoes %}<div class="tabela"><table><thead><tr><th scope="col">Contrato</th><th scope="col">Objeto</th><th scope="col">Empresa</th><th scope="col">Valor</th><th scope="col">Vigência</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
+{% for c in sugestoes %}<tr><td>{{ c.numero }}<br><small>{{ c.fonte }}</small></td><td>{{ c.objeto }}</td><td>{{ c.fornecedor }}</td><td>{{ c.valor|moeda if c.valor is not none else '—' }}</td><td>{{ dt(c.inicio) }} a {{ dt(c.fim) }}</td>
+<td><form method="post" action="/admin/obras">{{ csrf() }}<input type="hidden" name="contrato" value="{{ c.id }}"><button class="btn sec" name="acao" value="de_contrato">Criar obra</button></form></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="vazio">Nenhum contrato pendente.</p>{% endif %}</section>
+{% else %}<section class="cx"><h2>Obras paralisadas ({{ paralisadas|length }})</h2>
+{% if paralisadas %}<p>Enquanto houver obra paralisada, o portal mostra a relação abaixo e a declaração de inexistência não pode ser emitida.</p><div class="tabela"><table><thead><tr><th scope="col">Obra</th><th scope="col">Desde</th><th scope="col">Motivo</th><th scope="col">Responsável</th><th scope="col">Reinício previsto</th></tr></thead><tbody>
+{% for i in paralisadas %}<tr><td><a href="/admin/obras?id={{ i.id }}">{{ i.titulo }}</a></td><td>{{ dt(i.par_desde) }}</td><td>{{ i.par_motivo }}</td><td>{{ i.par_responsavel }}</td><td>{{ dt(i.par_reinicio) }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p>Não há obra marcada como paralisada. {% if vigente %}A declaração de {{ dt(vigente.data_ref) }} está valendo até {{ dt(vigente_ate) }}.{% else %}<strong>Emita a declaração</strong> para atender o item 10.4: ela vale por 6 meses.{% endif %}</p>
+<details class="cx-det"{% if not vigente %} open{% endif %}><summary>Declarar que não há obras paralisadas</summary>
+<form class="campos" method="post" action="/admin/obras">{{ csrf() }}<div class="grade2">
+<label>Data de referência<input type="date" name="data_ref" required value="{{ hoje }}"></label>
+<label>Nome de quem declara<input name="declarante" required maxlength="160" placeholder="Prefeito(a), secretário(a) ou diretor(a) de Obras"></label>
+<label>Cargo<input name="cargo" maxlength="160" placeholder="Diretor(a) do Departamento de Obras"></label></div>
+<label>Texto<textarea name="texto" rows="4">{{ texto_decl }}</textarea></label>
+<p class="dica">A data do texto acompanha a data de referência quando você não mudar o texto. Depois de gerar, baixe o PDF, assine (à mão ou com certificado digital) e envie a versão assinada abaixo; até lá, o portal publica a versão gerada.</p>
+<div class="acoes-form"><button class="btn" name="acao" value="declarar">Gerar declaração</button></div></form></details>{% endif %}</section>
+<section class="cx"><h2>Declarações emitidas ({{ declaracoes|length }})</h2>{% if declaracoes %}<div class="tabela"><table><thead><tr><th scope="col">Data</th><th scope="col">Declarante</th><th scope="col">Documento</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
+{% for d in declaracoes %}<tr><td>{{ dt(d.data_ref) }}</td><td>{{ d.declarante }}{% if d.cargo %}<br><small>{{ d.cargo }}</small>{% endif %}</td>
+<td><a href="/admin/obras/declaracao/{{ d.id }}.pdf" target="_blank" rel="noopener">PDF gerado</a>{% if d.url_assinada %} · <a href="{{ d.url_assinada }}" target="_blank" rel="noopener">assinada</a>{% endif %}
+<form method="post" action="/admin/obras" enctype="multipart/form-data" class="inline">{{ csrf() }}<input type="hidden" name="declaracao" value="{{ d.id }}"><label class="sr" for="ass{{ d.id }}">PDF assinado</label><input id="ass{{ d.id }}" type="file" name="arquivo" accept=".pdf"><button class="btn sec" name="acao" value="assinada">Enviar assinada</button></form></td>
+<td><form method="post" action="/admin/obras" class="inline">{{ csrf() }}<input type="hidden" name="declaracao" value="{{ d.id }}"><button class="btn sec perigo" name="acao" value="apagar_declaracao" onclick="return confirm('Apagar esta declaração?')">Apagar</button></form></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="vazio">Nenhuma declaração emitida.</p>{% endif %}</section>{% endif %}
+
+{% else %}{# ---------- ficha da obra ---------- #}
+{{ cab((x.titulo if x else 'Nova obra'), none, none, extra=[('/admin/obras', 'Voltar à lista')] + ([('/transparencia/obras/' ~ x.id, 'Ver no portal')] if x and x.publicado else [])) }}
+{% if x %}<nav class="abas" aria-label="Partes da obra">{% for k, n in PARTES.items() %}<a href="/admin/obras?id={{ x.id }}&parte={{ k }}"{% if k == parte %} aria-current="page"{% endif %}>{{ n }}</a>{% endfor %}</nav>{% endif %}
+{% if not x or parte == 'dados' %}
+<section class="cx form-tela"><form class="campos" method="post" action="/admin/obras">{{ csrf() }}{% if x %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}
+<h2>Identificação</h2><div class="grade2">
+<label>Nome da obra<input name="titulo" required maxlength="200" value="{{ x.titulo if x }}" placeholder="Centro de Convenções"></label>
+<label>Tipo<select name="tipo">{% for t in TIPOS %}<option {{ 'selected' if x and x.tipo == t }}>{{ t }}</option>{% endfor %}</select></label>
+<label>Área / secretaria<input name="categoria" maxlength="80" value="{{ x.categoria if x }}" placeholder="Educação, Saúde, Infraestrutura…"></label>
+<label>Fonte do recurso<input name="fonte_recurso" maxlength="200" value="{{ x.fonte_recurso if x }}" placeholder="Próprio, convênio estadual, emenda federal…"></label></div>
+<label>Objeto<textarea name="objeto" rows="3" maxlength="4000">{{ x.objeto if x }}</textarea></label>
+<h2>Localização</h2><div class="grade2">
+<label>Endereço<input name="endereco" maxlength="300" value="{{ x.endereco if x }}" placeholder="Rua, número"></label>
+<label>Bairro<input name="bairro" maxlength="120" value="{{ x.bairro if x }}"></label></div>
+<label>Latitude e longitude<input id="coord" name="coord" maxlength="600" value="{{ '%.6f, %.6f'|format(x.lat, x.lon) if x and x.lat is not none else '' }}" placeholder="-22.123456, -49.123456 ou cole o link do Google Maps"></label>
+<p class="dica">Digite as coordenadas, cole o link do Google Maps (o portal tira a latitude e a longitude do link) ou clique no ponto exato no mapa abaixo.</p>
+{% set c0 = (x.lat ~ ',' ~ x.lon) if x and x.lat is not none else ((centro.lat ~ ',' ~ centro.lon) if centro else '-22.6,-48.9') %}
+<div class="mapa-escolher" data-mapa-escolher="coord" data-centro="{{ c0 }}" role="region" aria-label="Mapa para marcar a obra (o campo acima recebe a posição)"></div>
+<h2>Contrato e execução</h2><div class="grade2">
+<label>Empresa contratada<input name="empresa" maxlength="200" value="{{ x.empresa if x }}"></label>
+<label>CNPJ da empresa<input name="empresa_cnpj" maxlength="20" value="{{ x.empresa_cnpj if x }}" placeholder="liga os pagamentos do sistema de contabilidade"></label>
+<label>Nº do contrato<input name="contrato_numero" maxlength="60" value="{{ x.contrato_numero if x }}"></label>
+<label>Processo<input name="processo" maxlength="60" value="{{ x.processo if x }}"></label>
+<label>Valor contratado (R$)<input name="valor" inputmode="decimal" value="{{ x.valor if x and x.valor is not none }}"></label>
+<label>Percentual concluído (%)<input name="percentual" inputmode="decimal" value="{{ x.percentual if x else 0 }}"></label>
+<label>Início da obra<input type="date" name="inicio" value="{{ x.inicio or '' if x }}"></label>
+<label>Previsão de conclusão<input type="date" name="previsao" value="{{ x.previsao or '' if x }}"></label>
+<label>Conclusão (real)<input type="date" name="conclusao" value="{{ x.conclusao or '' if x }}"></label>
+<label>Situação<select name="situacao" id="sit-obra">{% for k, v in SIT.items() %}<option value="{{ k }}" {{ 'selected' if (x and x.situacao == k) or (not x and k == 'andamento') }}>{{ v }}</option>{% endfor %}</select></label>
+<label>Responsável técnico<input name="responsavel_tecnico" maxlength="200" value="{{ x.responsavel_tecnico if x }}" placeholder="Nome, CREA/CAU"></label>
+<label>Fiscal do contrato<input name="fiscal" maxlength="200" value="{{ x.fiscal if x }}"></label></div>
+{% if x and x.contrato_id %}<input type="hidden" name="contrato_id" value="{{ x.contrato_id }}">{% endif %}
+<fieldset class="cx-det"><legend>Se a obra estiver paralisada (PNTP 10.4)</legend><div class="grade2">
+<label>Paralisada desde<input type="date" name="par_desde" value="{{ x.par_desde or '' if x }}"></label>
+<label>Previsão de reinício<input type="date" name="par_reinicio" value="{{ x.par_reinicio or '' if x }}"></label>
+<label>Responsável pela paralisação<input name="par_responsavel" maxlength="200" value="{{ x.par_responsavel if x }}" placeholder="Prefeitura, empresa, órgão concedente…"></label></div>
+<label>Motivo<textarea name="par_motivo" rows="2" maxlength="2000">{{ x.par_motivo if x }}</textarea></label></fieldset>
+<label class="chk"><input type="checkbox" name="publicado" value="1" {{ 'checked' if not x or x.publicado }}> Publicar no portal</label>
+{{ acoes('Salvar', '/admin/obras') }}</form>
+{% if x %}<form method="post" action="/admin/obras" class="inline">{{ csrf() }}<input type="hidden" name="id" value="{{ x.id }}"><button class="btn sec perigo" name="acao" value="apagar" onclick="return confirm('Apagar a obra com planilha, medições e arquivos?')">Apagar obra</button></form>{% endif %}</section>
+
+{% elif parte == 'planilha' %}<section class="cx"><h2>Planilha contratada ({{ itens|length }} itens)</h2>
+<p>Quantitativos, preços unitários e totais do contrato (PNTP 10.2). Envie um CSV com as colunas <strong>item; descrição; unidade; quantidade; preço unitário; total</strong> (o total é opcional). No Excel: Arquivo › Salvar como › CSV. Enviar de novo substitui a planilha.</p>
+<form method="post" action="/admin/obras" enctype="multipart/form-data" class="campos">{{ csrf() }}<input type="hidden" name="id" value="{{ x.id }}">
+<label>Arquivo CSV<input type="file" name="arquivo" accept=".csv,.txt" required></label>
+<div class="acoes-form"><button class="btn" name="acao" value="planilha">Importar planilha</button> <a class="btn sec" href="/admin/obras/modelo-planilha.csv">Baixar modelo</a></div></form>
+<p class="dica">Se tiver só o PDF da planilha orçamentária, anexe em "Fotos e documentos", tipo "Planilha orçamentária".</p>
+{% if itens %}<div class="tabela"><table><thead><tr><th scope="col">Item</th><th scope="col">Descrição</th><th scope="col">Un.</th><th scope="col">Qtde contratada</th><th scope="col">Preço unit.</th><th scope="col">Total</th><th scope="col">Executado</th></tr></thead><tbody>
+{% for i in itens %}<tr><td>{{ i.item }}</td><td>{{ i.descricao }}</td><td>{{ i.unidade }}</td><td>{{ i.quantidade|float|round(2) }}</td><td>{{ i.preco_unit|moeda }}</td><td>{{ i.total|moeda }}</td><td>{{ i.executado|float|round(2) }}</td></tr>{% endfor %}
+<tr><th scope="row" colspan="5">Total</th><td><strong>{{ itens|sum(attribute='total')|moeda }}</strong></td><td></td></tr></tbody></table></div>{% endif %}</section>
+
+{% elif parte == 'medicoes' %}<section class="cx form-tela"><h2>{{ 'Editar medição' if med else 'Nova medição' }}</h2>
+<form class="campos" method="post" action="/admin/obras" enctype="multipart/form-data">{{ csrf() }}<input type="hidden" name="id" value="{{ x.id }}">{% if med %}<input type="hidden" name="mid" value="{{ med.id }}">{% endif %}<div class="grade2">
+<label>Nº da medição<input name="numero" inputmode="numeric" value="{{ med.numero if med else (medicoes|length + 1) }}"></label>
+<label>Data da medição<input type="date" name="data" required value="{{ med.data if med else hoje }}"></label>
+<label>Período de<input type="date" name="periodo_ini" value="{{ med.periodo_ini or '' if med }}"></label>
+<label>até<input type="date" name="periodo_fim" value="{{ med.periodo_fim or '' if med }}"></label>
+<label>Valor medido (R$)<input name="valor_medido" inputmode="decimal" value="{{ med.valor_medido if med }}" placeholder="em branco: soma dos itens executados"></label>
+<label>Valor pago (R$)<input name="valor_pago" inputmode="decimal" value="{{ med.valor_pago if med }}"></label>
+<label>Data do pagamento<input type="date" name="data_pagamento" value="{{ med.data_pagamento or '' if med }}"></label>
+<label>Percentual acumulado da obra (%)<input name="percentual" inputmode="decimal" value="{{ med.percentual if med and med.percentual is not none }}"></label>
+<label>Boletim de medição (PDF)<input type="file" name="boletim" accept=".pdf"></label>
+<label>Fotos desta medição<input type="file" name="fotos" accept="image/*" multiple></label></div>
+<label>Observação<input name="obs" maxlength="1000" value="{{ med.obs if med }}"></label>
+{% if itens %}<details{% if med and med.itens %} open{% endif %}><summary>Quantidades executadas por item (PNTP 10.3)</summary>
+<p class="dica">Preencha só os itens executados nesta medição, ou envie um CSV com <strong>item; quantidade</strong>.</p>
+<label>CSV de execução<input type="file" name="execucao" accept=".csv,.txt"></label>
+{% set feitos = {} %}{% if med %}{% for mi in med.itens %}{% set _ = feitos.update({mi.item: mi.quantidade}) %}{% endfor %}{% endif %}
+<div class="tabela"><table><thead><tr><th scope="col">Item</th><th scope="col">Descrição</th><th scope="col">Un.</th><th scope="col">Contratado</th><th scope="col">Executado (acum.)</th><th scope="col">Nesta medição</th></tr></thead><tbody>
+{% for i in itens %}<tr><td>{{ i.item }}</td><td>{{ i.descricao }}</td><td>{{ i.unidade }}</td><td>{{ i.quantidade|float|round(2) }}</td><td>{{ i.executado|float|round(2) }}</td><td><label class="sr" for="qe{{ i.id }}">Quantidade do item {{ i.item }}</label><input id="qe{{ i.id }}" name="qe_{{ i.id }}" inputmode="decimal" size="8" value="{{ feitos.get(i.item, '') }}"></td></tr>{% endfor %}
+</tbody></table></div></details>{% else %}<p class="dica">Importe a planilha contratada para informar as quantidades executadas por item.</p>{% endif %}
+<div class="acoes-form"><button class="btn" name="acao" value="medicao">Salvar medição</button>{% if med %} <a class="btn sec" href="/admin/obras?id={{ x.id }}&parte=medicoes">Cancelar</a>{% endif %}</div></form></section>
+<section class="cx"><h2>Medições ({{ medicoes|length }})</h2>{% if medicoes %}<div class="tabela"><table><thead><tr><th scope="col">Nº</th><th scope="col">Data</th><th scope="col">Medido</th><th scope="col">Pago</th><th scope="col">% acumulado</th><th scope="col">Boletim</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
+{% for m in medicoes %}<tr><td>{{ m.numero }}</td><td>{{ dt(m.data) }}</td><td>{{ m.valor_medido|moeda }}</td><td>{{ m.valor_pago|moeda }}{% if m.data_pagamento %}<br><small>{{ dt(m.data_pagamento) }}</small>{% endif %}</td><td>{{ '%.1f'|format(m.percentual) ~ '%' if m.percentual is not none else '—' }}</td>
+<td>{% if m.url %}<a href="{{ m.url }}" target="_blank" rel="noopener">abrir</a>{% else %}—{% endif %}{% if m.itens %}<br><small>{{ m.itens|length }} item(ns)</small>{% endif %}</td>
+<td><a class="btn sec" href="/admin/obras?id={{ x.id }}&parte=medicoes&mid={{ m.id }}">Editar</a> <form method="post" action="/admin/obras" class="inline">{{ csrf() }}<input type="hidden" name="id" value="{{ x.id }}"><input type="hidden" name="mid" value="{{ m.id }}"><button class="btn sec perigo" name="acao" value="apagar_medicao" onclick="return confirm('Apagar esta medição?')">Apagar</button></form></td></tr>{% endfor %}
+<tr><th scope="row" colspan="2">Total</th><td><strong>{{ medicoes|sum(attribute='valor_medido')|moeda }}</strong></td><td><strong>{{ medicoes|sum(attribute='valor_pago')|moeda }}</strong></td><td colspan="3"></td></tr></tbody></table></div>{% else %}<p class="vazio">Nenhuma medição.</p>{% endif %}</section>
+<section class="cx"><h2>Pagamentos no sistema de contabilidade</h2>{% if pagamentos %}<p>Empenhos para o CNPJ da empresa (referência para conferir os valores pagos).</p><div class="tabela"><table><thead><tr><th scope="col">Empenho</th><th scope="col">Data</th><th scope="col">Empenhado</th><th scope="col">Liquidado</th><th scope="col">Pago</th></tr></thead><tbody>
+{% for p in pagamentos %}<tr><td>{{ p.numero }}/{{ p.ano }}</td><td>{{ dt(p.data) }}</td><td>{{ p.empenhado|moeda }}</td><td>{{ p.liquidado|moeda }}</td><td>{{ p.pago|moeda }}</td></tr>{% endfor %}</tbody></table></div>
+{% elif x.empresa_cnpj %}<p class="vazio">Nenhum empenho encontrado para o CNPJ {{ x.empresa_cnpj }}.</p>{% else %}<p class="vazio">Informe o CNPJ da empresa nos dados da obra para ver os empenhos.</p>{% endif %}</section>
+
+{% else %}<section class="cx form-tela"><h2>Adicionar fotos ou documentos</h2>
+<form class="campos" method="post" action="/admin/obras" enctype="multipart/form-data">{{ csrf() }}<input type="hidden" name="id" value="{{ x.id }}"><div class="grade2">
+<label>Tipo<select name="tipo">{% for k, v in ARQ.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<label>Título<input name="titulo" maxlength="200" placeholder="Contrato nº…, Aditivo 1, Fachada…"></label>
+<label>Arquivos<input type="file" name="arquivo" multiple accept=".pdf,.docx,.odt,image/*"></label>
+<label>Ou link<input name="url" inputmode="url" maxlength="400" placeholder="https://"></label></div>
+<div class="acoes-form"><button class="btn" name="acao" value="arquivo">Adicionar</button></div></form></section>
+<section class="cx"><h2>Arquivos ({{ arquivos|length }})</h2>{% if arquivos %}<div class="tabela"><table><thead><tr><th scope="col">Tipo</th><th scope="col">Título</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
+{% for a in arquivos %}<tr><td>{{ a.tipo_txt }}</td><td><a href="{{ a.url }}" target="_blank" rel="noopener">{{ a.titulo or a.tipo_txt }}</a></td><td><form method="post" action="/admin/obras" class="inline">{{ csrf() }}<input type="hidden" name="id" value="{{ x.id }}"><input type="hidden" name="aid" value="{{ a.id }}"><button class="btn sec perigo" name="acao" value="apagar_arquivo" onclick="return confirm('Apagar este arquivo?')">Apagar</button></form></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="vazio">Nenhum arquivo.</p>{% endif %}</section>{% endif %}
+{% endif %}
+<style>.mapa-escolher{height:320px;border:1px solid var(--bd,#ccc);border-radius:12px;margin:6px 0 18px;z-index:0}</style>
+{% endblock %}

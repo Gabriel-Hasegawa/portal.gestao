@@ -1,0 +1,41 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}{{ x.titulo }} — Obras — {{ ident.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><a href="/transparencia/obras">Obras</a><span aria-hidden="true">›</span><span aria-current="page">{{ x.titulo }}</span></nav>
+<h1>{{ x.titulo }}</h1>
+<p><span class="obra-sit" style="--c:{{ x.cor }}">{{ x.situacao_txt }}</span>{% if x.categoria %} · {{ x.categoria }}{% endif %}{% if x.tipo %} · {{ x.tipo }}{% endif %}</p>
+<div class="obra-barra grande" role="img" aria-label="{{ '%.0f'|format(x.percentual) }}% concluído"><span style="width:{{ x.percentual|float }}%"></span></div><p><strong>{{ '%.0f'|format(x.percentual) }}% concluído</strong></p>
+<nav class="sumario" aria-label="Nesta página"><a href="#dados">Dados da obra</a>{% if itens %} · <a href="#planilha">Planilha contratada</a>{% endif %} · <a href="#medicoes">Medições e pagamentos</a>{% if fotos %} · <a href="#fotos">Fotos</a>{% endif %}{% if docs %} · <a href="#docs">Documentos</a>{% endif %}</nav>
+<section id="dados" aria-labelledby="h-dados" class="obra-ficha"><h2 id="h-dados">Dados da obra</h2>
+<dl class="obra-dl">{% if x.objeto %}<dt>Objeto</dt><dd>{{ x.objeto }}</dd>{% endif %}
+<dt>Empresa contratada</dt><dd>{{ x.empresa or '—' }}{% if x.empresa_cnpj %} <small>(CNPJ {{ x.empresa_cnpj }})</small>{% endif %}</dd>
+{% if x.contrato_numero or x.processo %}<dt>Contrato</dt><dd>{{ x.contrato_numero or '—' }}{% if x.processo %} · processo {{ x.processo }}{% endif %}{% if x.contrato_id %} · <a href="/contrato/{{ x.contrato_id }}">ver contrato</a>{% endif %}</dd>{% endif %}
+<dt>Valor contratado</dt><dd>{{ x.valor|moeda if x.valor is not none else '—' }}</dd>
+<dt>Valor medido / pago</dt><dd>{{ medido|moeda }} / {{ pago|moeda }}</dd>
+{% if x.fonte_recurso %}<dt>Fonte do recurso</dt><dd>{{ x.fonte_recurso }}</dd>{% endif %}
+<dt>Início da obra</dt><dd>{{ x.inicio.strftime('%d/%m/%Y') if x.inicio else '—' }}</dd>
+<dt>{{ 'Conclusão' if x.conclusao else 'Previsão de conclusão' }}</dt><dd>{{ (x.conclusao or x.previsao).strftime('%d/%m/%Y') if (x.conclusao or x.previsao) else '—' }}{% if x.dias_restantes is not none and not x.conclusao %} <small>({{ x.dias_restantes ~ ' dia(s) restante(s)' if x.dias_restantes >= 0 else (-x.dias_restantes) ~ ' dia(s) além do previsto' }})</small>{% endif %}</dd>
+<dt>Local</dt><dd>{{ x.endereco or '' }}{% if x.bairro %}{{ ', ' if x.endereco }}{{ x.bairro }}{% endif %}{% if not x.endereco and not x.bairro %}—{% endif %}{% if x.lat is not none %} <small>({{ '%.6f'|format(x.lat) }}, {{ '%.6f'|format(x.lon) }})</small>{% endif %}</dd>
+{% if x.responsavel_tecnico %}<dt>Responsável técnico</dt><dd>{{ x.responsavel_tecnico }}</dd>{% endif %}
+{% if x.fiscal %}<dt>Fiscal do contrato</dt><dd>{{ x.fiscal }}</dd>{% endif %}
+{% if x.situacao == 'paralisada' %}<dt>Paralisada desde</dt><dd>{{ x.par_desde.strftime('%d/%m/%Y') if x.par_desde else '—' }}</dd><dt>Motivo da paralisação</dt><dd>{{ x.par_motivo }}</dd><dt>Responsável pela inexecução</dt><dd>{{ x.par_responsavel }}</dd><dt>Reinício previsto</dt><dd>{{ x.par_reinicio.strftime('%d/%m/%Y') if x.par_reinicio else '—' }}</dd>{% endif %}
+</dl>
+{% if x.lat is not none %}<link rel="stylesheet" href="/static/vendor/leaflet-1.9.4/leaflet.css"><script src="/static/vendor/leaflet-1.9.4/leaflet.js" defer></script><script src="/static/mapa.js?v=3" defer></script>
+<div class="mapa-cams mapa-obra" data-mapa-ponto data-lat="{{ x.lat }}" data-lon="{{ x.lon }}" data-nome="{{ x.titulo }}" role="region" aria-label="Mapa com a localização da obra"></div>
+<p><a href="https://www.openstreetmap.org/?mlat={{ x.lat }}&mlon={{ x.lon }}#map=18/{{ x.lat }}/{{ x.lon }}" target="_blank" rel="noopener">Abrir no OpenStreetMap</a> · <a href="https://www.google.com/maps?q={{ x.lat }},{{ x.lon }}" target="_blank" rel="noopener">Abrir no Google Maps</a></p>{% endif %}</section>
+{% if itens %}<section id="planilha" aria-labelledby="h-pl"><h2 id="h-pl">Planilha contratada</h2><p>Quantitativos e preços unitários e totais do contrato, com o executado até a última medição.</p>
+<div class="tabela"><table><caption class="sr">Itens contratados e executados</caption><thead><tr><th scope="col">Item</th><th scope="col">Descrição</th><th scope="col">Unidade</th><th scope="col">Qtde contratada</th><th scope="col">Preço unitário</th><th scope="col">Total contratado</th><th scope="col">Qtde executada</th><th scope="col">Valor executado</th></tr></thead><tbody>
+{% for i in itens %}<tr><td>{{ i.item }}</td><td>{{ i.descricao }}</td><td>{{ i.unidade }}</td><td>{{ '%.2f'|format(i.quantidade)|replace('.', ',') }}</td><td>{{ i.preco_unit|moeda }}</td><td>{{ i.total|moeda }}</td><td>{{ '%.2f'|format(i.executado)|replace('.', ',') }}</td><td>{{ (i.executado * i.preco_unit)|moeda }}</td></tr>{% endfor %}
+<tr><th scope="row" colspan="5">Total</th><td><strong>{{ itens|sum(attribute='total')|moeda }}</strong></td><td></td><td></td></tr></tbody></table></div></section>{% endif %}
+<section id="medicoes" aria-labelledby="h-med"><h2 id="h-med">Medições e pagamentos</h2>
+{% if medicoes %}<div class="tabela"><table><caption class="sr">Medições</caption><thead><tr><th scope="col">Medição</th><th scope="col">Data</th><th scope="col">Período</th><th scope="col">Valor medido</th><th scope="col">Valor pago</th><th scope="col">% acumulado</th><th scope="col">Boletim</th></tr></thead><tbody>
+{% for m in medicoes %}<tr><td>{{ m.numero }}ª</td><td>{{ m.data.strftime('%d/%m/%Y') }}</td><td>{% if m.periodo_ini %}{{ m.periodo_ini.strftime('%d/%m/%Y') }} a {{ m.periodo_fim.strftime('%d/%m/%Y') if m.periodo_fim else '' }}{% else %}—{% endif %}</td>
+<td>{{ m.valor_medido|moeda }}</td><td>{{ m.valor_pago|moeda }}{% if m.data_pagamento %}<br><small>{{ m.data_pagamento.strftime('%d/%m/%Y') }}</small>{% endif %}</td><td>{{ ('%.1f'|format(m.percentual))|replace('.', ',') ~ '%' if m.percentual is not none else '—' }}</td>
+<td>{% if m.url %}<a href="{{ m.url }}" target="_blank" rel="noopener">abrir</a>{% else %}—{% endif %}</td></tr>
+{% if m.itens %}<tr class="sub"><td></td><td colspan="6"><details><summary>Itens executados nesta medição ({{ m.itens|length }})</summary><ul>{% for i in m.itens %}<li>{{ i.item }} {{ i.descricao }}: {{ ('%.2f'|format(i.quantidade))|replace('.', ',') }} {{ i.unidade }} × {{ i.preco_unit|moeda }} = {{ i.valor|moeda }}</li>{% endfor %}</ul></details></td></tr>{% endif %}{% endfor %}
+<tr><th scope="row" colspan="3">Total</th><td><strong>{{ medido|moeda }}</strong></td><td><strong>{{ pago|moeda }}</strong></td><td colspan="2"></td></tr></tbody></table></div>
+{% else %}<p class="vazio">Nenhuma medição publicada.</p>{% endif %}</section>
+{% if fotos %}<section id="fotos" aria-labelledby="h-fotos"><h2 id="h-fotos">Fotos da obra</h2><ul class="obra-fotos">{% for a in fotos %}<li><a href="{{ a.url }}" target="_blank" rel="noopener"><img src="{{ a.url }}" alt="{{ a.titulo or 'Foto da obra' }}" loading="lazy"></a>{% if a.titulo %}<small>{{ a.titulo }}</small>{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+{% if docs %}<section id="docs" aria-labelledby="h-docs"><h2 id="h-docs">Documentos da obra</h2><ul class="lista-docs">{% for a in docs %}<li><a class="arq-link" href="{{ a.url }}" target="_blank" rel="noopener">{{ arq_icone(a.url, 'x.pdf' if a.url.startswith('/legislacao/arquivo/') else '') }}<span class="arq-txt"><strong>{{ a.titulo or a.tipo_txt }}</strong><small>{{ a.tipo_txt }}</small></span></a></li>{% endfor %}</ul></section>{% endif %}
+<p><a href="/transparencia/obras">← Todas as obras</a></p>
+{% endblock %}

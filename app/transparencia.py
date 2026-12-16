@@ -308,6 +308,7 @@ TEMAS = [
     ('saude', 'Saúde', 'dados', 'Planejamento da saúde (plano, PAS, RDQA e RAG), unidades de saúde e estoque de medicamentos.',
      ['saude-planejamento', 'saude-unidades', 'saude-estoque']),
     ('educacao', 'Educação', 'dados', 'Plano de educação, lista de espera das creches, Conselho do Fundeb e recursos recebidos.', ['educacao']),
+    ('obras', 'Obras', 'dados', 'Obras no mapa, com situação, empresa, prazos, percentual, planilha contratada, medições e obras paralisadas.', ['obras']),
 ]
 TEMA_DE = {m: t[0] for t in TEMAS for m in t[4]}
 NOMES_MES = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
@@ -336,6 +337,13 @@ def cartoes_extras(o, mods):
     if not leg:  # 08/12/2026: PPA, LDO e LOA (PNTP 11.8 a 11.10)
         x.append(dict(chave='planejamento', href='/transparencia/planejamento', titulo='Planejamento orçamentário', icone='indicadores', rot='PPA · LDO · LOA', filtra=False,
                       desc='Plano Plurianual, Lei de Diretrizes Orçamentárias e Lei Orçamentária Anual de cada período, com os anexos e as alterações.'))
+    try:  # 16/12/2026: Obras (PNTP 10.1 a 10.4), Prefeitura e Câmara, quando há obra ou declaração
+        from . import obras as _OB
+        if _OB.tem_dados(o['banco']):
+            x.append(dict(chave='obras', href='/transparencia/obras', titulo='Obras', icone='dados', rot='Mapa, medições e paralisadas', filtra=False,
+                          desc='Obras no mapa, com situação, empresa, prazos, percentual concluído, planilha contratada, medições e obras paralisadas.'))
+    except Exception:
+        pass
     if not leg:  # 16/12/2026: Educação (PNTP 19.1 a 19.3)
         x.append(dict(chave='educacao', href='/transparencia/educacao', titulo='Educação', icone='dados', rot='Plano, creches e Fundeb', filtra=False,
                       desc='Plano Municipal de Educação, lista de espera das creches, Conselho do Fundeb e recursos do FNDE e do Fundeb.'))
@@ -498,6 +506,62 @@ def transp_educacao(request: Request, ano: int = 0):
     d, cr = ED.creche_atual(b)
     return templates.TemplateResponse(request, 'portal/transp_educacao.html', dict(ctx, docs=ED.documentos(b), creche_d=d, creche=cr, membros=ED.conselho(b),
         anos=anos, ano=ano, resumo=ED.resumo(b, ano) if ano else [], repasses=ED.repasses(b, ano) if ano else [], FONTES=ED.FONTES))
+
+
+@r.get('/transparencia/obras')
+def transp_obras(request: Request, situacao: str = '', ano: int = 0, q: str = '', formato: str = ''):
+    """16/12/2026: obras com mapa, situação, empresa, prazos, percentual, planilha, medições e paralisadas (PNTP 10.1 a 10.4)."""
+    from . import obras as OB
+    ctx = ctx_orgao(request); b = ctx['orgao']['banco']
+    xs = OB.listar(b, so_publicadas=True, situacao=situacao, ano=ano, q=q.strip()[:80])
+    if formato == 'csv':
+        import csv as _csv, io as _io
+        buf = _io.StringIO(); w = _csv.writer(buf, delimiter=';')
+        w.writerow(['obra', 'objeto', 'tipo', 'situacao', 'percentual', 'empresa', 'cnpj', 'contrato', 'valor_contratado', 'valor_pago', 'inicio',
+                    'previsao_conclusao', 'conclusao', 'endereco', 'bairro', 'latitude', 'longitude', 'paralisacao_motivo', 'paralisacao_responsavel', 'reinicio_previsto'])
+        for x in xs:
+            w.writerow([x['titulo'], x['objeto'], x['tipo'], x['situacao_txt'], x['percentual'], x['empresa'], x['empresa_cnpj'], x['contrato_numero'],
+                        x['valor'] if x['valor'] is not None else '', x['pago'], x['inicio'] or '', x['previsao'] or '', x['conclusao'] or '', x['endereco'], x['bairro'],
+                        x['lat'] if x['lat'] is not None else '', x['lon'] if x['lon'] is not None else '', x['par_motivo'], x['par_responsavel'], x['par_reinicio'] or ''])
+        return Response(buf.getvalue().encode('utf-8-sig'), media_type='text/csv; charset=utf-8', headers={'Content-Disposition': 'attachment; filename="obras.csv"'})
+    todas = OB.listar(b, so_publicadas=True) if (situacao or ano or q) else xs
+    pontos = [dict(id=x['id'], nome=x['titulo'], lat=x['lat'], lon=x['lon'], sit=x['situacao_txt'], cor=x['cor'], pc=float(x['percentual']),
+                   local=x['bairro'] or x['endereco'], url=f"/transparencia/obras/{x['id']}") for x in xs if x['lat'] is not None]
+    centro = None
+    try:
+        from . import vitrine as VT
+        centro = VT.centro(ctx['orgao'].get('ibge'))
+    except Exception:
+        pass
+    par = [x for x in todas if x['situacao'] == 'paralisada']
+    return templates.TemplateResponse(request, 'portal/transp_obras.html', dict(ctx, obras=xs, n_total=len(todas), anos=OB.anos(b), ano=ano, situacao=situacao, q=q,
+        SIT=OB.SITUACOES, CORES=OB.CORES, mapa=dict(centro=centro or (dict(lat=pontos[0]['lat'], lon=pontos[0]['lon']) if pontos else None), pontos=pontos),
+        paralisadas=par, declaracao=None if par else OB.declaracao_vigente(b), declaracoes=OB.declaracoes(b),
+        resumo={k: sum(1 for x in todas if x['situacao'] == k) for k in OB.SITUACOES}))
+
+
+@r.get('/transparencia/obras/declaracao/{did}.pdf')
+def transp_obras_declaracao(request: Request, did: int):
+    from . import obras as OB
+    ctx = ctx_orgao(request); o = ctx['orgao']
+    d = db.um(o['banco'], 'SELECT * FROM obra_declaracoes WHERE id=%s', (did,))
+    if not d:
+        raise HTTPException(404)
+    return Response(OB.pdf_declaracao(d, o['nome'], o.get('municipio') or ''), media_type='application/pdf',
+                    headers={'Content-Disposition': f'inline; filename="declaracao-obras-paralisadas-{d["data_ref"]}.pdf"'})
+
+
+@r.get('/transparencia/obras/{oid}')
+def transp_obra(request: Request, oid: int):
+    from . import obras as OB
+    ctx = ctx_orgao(request); b = ctx['orgao']['banco']
+    x = OB.uma(b, oid)
+    if not x or not x['publicado']:
+        raise HTTPException(404)
+    meds = OB.medicoes(b, oid); arqs = OB.arquivos(b, oid)
+    return templates.TemplateResponse(request, 'portal/obra.html', dict(ctx, x=x, itens=OB.itens(b, oid), medicoes=meds,
+        fotos=[a for a in arqs if a['tipo'] == 'foto'], docs=[a for a in arqs if a['tipo'] != 'foto'],
+        pago=sum(m['valor_pago'] for m in meds), medido=sum(m['valor_medido'] for m in meds)))
 
 
 @r.get('/transparencia/julgamento-das-contas')

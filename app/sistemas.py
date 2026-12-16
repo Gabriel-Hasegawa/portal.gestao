@@ -101,7 +101,7 @@ def salvar(banco, form):
 TRANSP_EXCECOES = ('/transparencia/concursos', '/transparencia/relatorios-fiscais', '/transparencia/licitacoes', '/transparencia/contratos',
                    '/transparencia/complementares',  # 16/12/2026: página que reúne as exceções (botão do card de prestação de contas)
                    '/transparencia/diarias-valores',  # 16/12/2026: tabela de valores das diárias sempre no portal (ou só o link da legislação)
-                   '/transparencia/julgamento-das-contas', '/transparencia/educacao')  # 16/12/2026: julgamento das contas (o portal externo não publica)
+                   '/transparencia/julgamento-das-contas', '/transparencia/educacao', '/transparencia/obras')  # 16/12/2026: julgamento das contas (o portal externo não publica)
 #  # 16/12/2026: tabela de valores das diárias sempre no portal (ou só o link da legislação)
 
 
@@ -132,6 +132,7 @@ def excecao(caminho, externos=None):
 
 
 DESC_EXCECOES = {
+    '/transparencia/obras': 'Obras no mapa, com situação, empresa, prazos, percentual, planilha contratada, medições e obras paralisadas.',
     '/transparencia/educacao': 'Plano de educação, lista de espera das creches, Conselho do Fundeb e recursos do FNDE e do Fundeb.',
     '/transparencia/julgamento-das-contas': 'Parecer do Tribunal de Contas e julgamento pela Câmara das contas anuais do Prefeito.',
     '/transparencia/licitacoes': 'Processos de compra e contratação, com o edital e o resultado de cada um.',
@@ -173,6 +174,9 @@ def excecoes_do(externos, banco=None):
         from . import educacao as _ED
         if banco and _ED.tem_dados(banco):
             fixas.append(('Educação', '/transparencia/educacao'))
+        from . import obras as _OB
+        if banco and _OB.tem_dados(banco):
+            fixas.append(('Obras', '/transparencia/obras'))
     except Exception:
         pass
     return fixas + [(EXCECOES_OPCIONAIS[m][1], EXCECOES_OPCIONAIS[m][0]) for m in x.get('manter') or [] if m in EXCECOES_OPCIONAIS] + ([('Valores das diárias', di)] if di else [])

@@ -79,3 +79,33 @@
     else{iniciar()}
   });
 })();
+
+/* Obras (16/12/2026): [data-mapa-obras] com pontos em <script id="dados-obras">; [data-mapa-ponto] mostra uma obra. */
+(function(){
+  if(!window.L) return;
+  var OSM='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  var ATRIB='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+  function txt(s){var d=document.createElement('div'); d.textContent=s==null?'':String(s); return d.innerHTML}
+  function mapa(el, lat, lon, z){var m=L.map(el, {scrollWheelZoom:false}).setView([lat, lon], z); L.tileLayer(OSM, {maxZoom:19, attribution:ATRIB}).addTo(m);
+    m.on('focus', function(){m.scrollWheelZoom.enable()}); m.on('blur', function(){m.scrollWheelZoom.disable()}); return m}
+  var el=document.querySelector('[data-mapa-obras]'), dd=document.getElementById('dados-obras');
+  if(el && dd){
+    var d; try{d=JSON.parse(dd.textContent)}catch(e){d=null}
+    if(d && d.centro){
+      var m=mapa(el, d.centro.lat, d.centro.lon, 15), lim=[];
+      (d.pontos||[]).forEach(function(p){
+        if(typeof p.lat!=='number'||typeof p.lon!=='number') return;
+        var mk=L.circleMarker([p.lat, p.lon], {radius:10, weight:3, color:'#fff', fillColor:p.cor||'#1d4ed8', fillOpacity:.95}).addTo(m);
+        mk.bindTooltip(txt(p.nome));
+        mk.bindPopup('<strong>'+txt(p.nome)+'</strong><br>'+txt(p.sit)+' · '+Math.round(p.pc||0)+'% concluído'+(p.local?'<br>'+txt(p.local):'')+'<br><a href="'+txt(p.url)+'">Ver obra</a>');
+        lim.push([p.lat, p.lon]);
+      });
+      if(lim.length>1){m.fitBounds(lim, {padding:[40,40], maxZoom:17})}else if(lim.length===1){m.setView(lim[0], 16)}
+    }
+  }
+  document.querySelectorAll('[data-mapa-ponto]').forEach(function(b){
+    var la=+b.getAttribute('data-lat'), lo=+b.getAttribute('data-lon');
+    if(!isFinite(la)||!isFinite(lo)){b.hidden=true; return}
+    var m=mapa(b, la, lo, 17); L.marker([la, lo], {title:b.getAttribute('data-nome')||'', alt:'Obra'}).addTo(m);
+  });
+})();
