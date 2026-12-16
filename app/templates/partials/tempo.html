@@ -18,7 +18,8 @@
 {% macro tempo_hero(t, cidade) %}{% if t %}
 <div class="tempo-hero-w"><div class="th-int"><section class="tempo-hero" aria-labelledby="h-tempo-h">
 <h2 id="h-tempo-h" class="sr">Tempo em {{ cidade }}</h2>
+<a class="th-link" href="/tempo"><span class="sr">Previsão do tempo — abrir a previsão completa. </span>
 <p class="th-agora">{{ icone(t.icone, 22) }}<span><span class="sr">Agora: </span>{% if t.temp is not none %}<b>{{ t.temp }} °C</b> {% endif %}<span class="th-txt">{{ t.texto }}</span></span></p>
 <ul class="th-dias">{% for d in t.dias[:2] %}<li><span class="t-dia">{{ d.rotulo }}</span>{{ icone(d.icone, 18) }}<span class="sr">{{ d.texto }}, </span><span><span class="sr">máxima </span>{{ d.max }}°<span class="th-min"><span class="sr">, mínima </span><span aria-hidden="true">/</span>{{ d.min }}°</span></span>{% if d.chuva_prob is not none %}<span class="th-chuva">{{ icone('gota', 14) }}{{ d.chuva_prob }}%<span class="sr"> de chance de chuva</span></span>{% endif %}</li>{% endfor %}</ul>
-<a class="th-mais" href="/tempo">Previsão completa<span class="sr"> do tempo em {{ cidade }}</span> {{ icone('seta', 16, 'seta') }}</a>
+<span class="th-mais" aria-hidden="true">Previsão completa {{ icone('seta', 16, 'seta') }}</span></a>
 </section></div></div>{% endif %}{% endmacro %}
