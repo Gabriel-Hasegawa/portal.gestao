@@ -197,3 +197,17 @@ async def baixar(request: Request):
     if falhas:
         msg += f' {falhas} tentativa(s) falharam (veja a lista abaixo).'
     return ir('/admin/legislacao', msg if n or ok or falhas else 'Nenhum documento externo para baixar.', request)
+
+@r.post('/legislacao/salarial')
+async def salarial(request: Request):
+    """16/12/2026: marca o ato (de qualquer origem) como alteração salarial, para o Padrão remuneratório (PNTP 6.3)."""
+    u = exige(request, 'editar'); _so_executivo(request); b = request.state.orgao['banco']
+    f = await ler_form(request)
+    lid = int(f['id']) if str(f.get('id') or '').isdigit() else 0
+    x = db.um(b, 'SELECT tipo, numero, ano FROM legislacao WHERE id=%s', (lid,))
+    if not x:
+        return ir('/admin/legislacao', 'Ato não encontrado.', request)
+    sim = f.get('salarial') == '1'
+    db.exe(b, 'UPDATE legislacao SET alteracao_salarial=%s WHERE id=%s', (sim, lid))
+    auditar(request, f"Legislação: {x['tipo']} {x['numero']}/{x['ano']} {'marcado' if sim else 'desmarcado'} como alteração salarial")
+    return ir(f'/admin/legislacao/{lid}', 'Marcado como alteração salarial: aparece no Padrão remuneratório.' if sim else 'Retirado do Padrão remuneratório.', request)

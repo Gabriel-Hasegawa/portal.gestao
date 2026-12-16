@@ -3,9 +3,20 @@
 {% block conteudo %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><span aria-current="page">Padrão remuneratório</span></nav>
 <h1>Padrão remuneratório dos cargos</h1>
-<p class="intro" style="margin-bottom:6px">Cargos e funções da folha de pagamento com a referência salarial, o valor inicial do cargo, a carga horária e quantas pessoas ocupam cada um. A remuneração de cada servidor está em <a href="/transparencia/servidores">Pessoal e remuneração</a>.</p>
+{% if cad %}<p class="intro" style="margin-bottom:6px">Cargos e funções com a referência salarial definida em lei. O valor de cada referência é fixado pelas leis de alteração salarial listadas abaixo da tabela, atualizadas a cada revisão geral ou reajuste. A remuneração de cada servidor está em <a href="/transparencia/servidores">Pessoal e remuneração</a>.</p>{% else %}<p class="intro" style="margin-bottom:6px">Cargos e funções da folha de pagamento com a referência salarial, o valor inicial do cargo, a carga horária e quantas pessoas ocupam cada um. A remuneração de cada servidor está em <a href="/transparencia/servidores">Pessoal e remuneração</a>.</p>{% endif %}
 <p class="legal legal-topo"><strong>Base legal:</strong> {{ legal_txt }}</p>
-<p class="atualizado" style="margin-bottom:6px">Fonte: Folha de pagamento (Fiorilli) · {% if atualizado %}atualizado em {{ atualizado|br }}{% else %}aguardando a primeira coleta{% endif %}</p>
+{% if cad %}<section aria-labelledby="h-cargos"><h2 id="h-cargos">Cargos e referências salariais</h2>
+<div class="cab" style="margin:8px 0 10px"><p style="margin:0" role="status"><strong>{{ cad|length }}</strong> cargo(s)</p><span class="botoes"><a class="btn sec" href="/transparencia/padrao-remuneratorio.csv?fonte=lei" download>Baixar CSV</a></span></div>
+<div class="tabela"><table><caption class="sr">Cargos e referências salariais</caption><thead><tr><th scope="col">Cargo ou função</th><th scope="col">Vínculo</th><th scope="col">Referência salarial</th><th scope="col">Lei</th></tr></thead><tbody>
+{% for x in cad %}<tr><td>{{ x.cargo }}</td><td>{{ vinculos[x.vinculo] }}</td><td>{{ x.referencia or '—' }}</td><td>{% if x.legislacao_id %}<a href="/legislacao/{{ x.legislacao_id }}">{{ x.ato }}</a>{% else %}{{ x.ato or '—' }}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section aria-labelledby="h-leis" style="margin-top:22px"><h2 id="h-leis">Valores das referências: leis de alteração salarial</h2>
+<p class="sub">O valor de cada referência é fixado por lei e muda a cada revisão geral ou reajuste. A primeira da lista é a mais recente.</p>
+{% if leis_sal %}<ul class="lista-leis">{% for l in leis_sal %}<li><a href="/legislacao/{{ l.id }}"><strong>{{ l.tipo }} nº {{ l.numero }}/{{ l.ano }}</strong></a>{% if l.data %} · {{ l.data|br }}{% endif %}{% if loop.first %} <span class="chip">mais recente</span>{% endif %}<br><small>{{ l.ementa }}</small></li>{% endfor %}</ul>
+{% else %}<p class="vazio">Nenhuma lei de alteração salarial cadastrada.</p>{% endif %}</section>
+{% if linhas %}<h2 style="margin-top:26px">Pela folha de pagamento</h2>{% endif %}
+{% endif %}
+{% if linhas or not cad %}<p class="atualizado" style="margin-bottom:6px">Fonte: Folha de pagamento (Fiorilli) · {% if atualizado %}atualizado em {{ atualizado|br }}{% else %}aguardando a primeira coleta{% endif %}</p>
 {% if cob %}<form class="filtros" method="get" action="/transparencia/padrao-remuneratorio" aria-label="Escolher a folha">
 <label>Ano<select name="ano">{% for a in cob|sort(reverse=true) %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label>
 <label>Mês<select name="mes">{% for m in cob.get(ano, []) %}<option value="{{ m }}" {{ 'selected' if m == mes }}>{{ meses[m] }}</option>{% endfor %}</select></label>
@@ -16,5 +27,5 @@
 <thead><tr><th scope="col">Cargo ou função</th><th scope="col">Referência salarial</th><th scope="col" class="num">Valor inicial do cargo</th><th scope="col" class="num">Carga horária (h/semana)</th><th scope="col">Vínculo</th><th scope="col">Ato de criação</th><th scope="col" class="num">Ocupantes</th></tr></thead>
 <tbody>{% for l in linhas %}<tr><td>{{ l.cargo }}</td><td>{{ l.referencia or '—' }}</td><td class="num">{{ l.valor_inicial|moeda if l.valor_inicial is not none else '—' }}</td><td class="num">{{ l.carga_horaria or '—' }}</td><td>{{ l.vinculos or '—' }}</td><td>{{ l.atos or '—' }}</td><td class="num">{{ l.ocupantes }}</td></tr>{% endfor %}</tbody></table></div>
 <p class="legal" style="margin-top:10px">Valor inicial: vencimento do primeiro nível do cargo no plano de cargos, como cadastrado no sistema de folha. “—”: o sistema de folha não tem o valor desse cargo.</p>
-{% else %}<p class="vazio">A folha de pagamento ainda não foi coletada.</p>{% endif %}
+{% else %}<p class="vazio">A folha de pagamento ainda não foi coletada.</p>{% endif %}{% endif %}
 {% endblock %}

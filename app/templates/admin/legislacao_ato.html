@@ -28,4 +28,7 @@
 {% if x %}<section class="cx"><h2>Apagar</h2><form method="post" action="/admin/legislacao/apagar"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}">
 <p>Tira o ato da Legislação do portal e apaga o documento guardado. Use só para cadastro feito por engano; ato revogado continua na lista, marcado como revogado.</p><button class="btn perigo">Apagar este ato</button></form></section>{% endif %}
 {% endif %}
+{% if x and orgao.tipo == 'executivo' %}<section class="cx"><h2>Padrão remuneratório</h2><form method="post" action="/admin/legislacao/salarial"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}">
+<label class="check"><input type="checkbox" name="salarial" value="1"{{ ' checked' if x.alteracao_salarial }}> Este ato é de alteração salarial (revisão geral, reajuste, tabela de referências ou subsídio): aparece no Padrão remuneratório do portal, abaixo da tabela de cargos</label>
+<div class="acoes"><button class="btn sec">Salvar a marcação</button></div></form></section>{% endif %}
 {% endblock %}

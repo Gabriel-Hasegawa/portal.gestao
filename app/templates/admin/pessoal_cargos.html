@@ -1,0 +1,23 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import abas_tela, acoes with context %}
+{% block h1 %}Pessoal{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ abas_tela('Pessoal', [('/admin/pessoal/estagiarios', 'Estagiários', False), ('/admin/pessoal/terceirizados', 'Terceirizados', False), ('/admin/pessoal/folha', 'Folha de pagamento', False), ('/admin/pessoal/cargos', 'Cargos e referências', True)]) }}
+<div class="tela-cab"><p>Padrão remuneratório pela lei (PNTP 6.3): cada cargo com a referência salarial. O valor de cada referência fica nas leis de alteração salarial (revisão geral, reajuste, subsídios), listadas abaixo da tabela no portal. A cada reajuste, basta marcar a lei nova. <a href="/transparencia/padrao-remuneratorio">Ver no portal</a>.</p></div>
+
+<section class="cx form-tela"><h2>Leis de alteração salarial ({{ leis|length }})</h2>
+<p>Aparecem no portal da mais recente para a mais antiga. Também dá para marcar na tela de cada ato da Legislação.</p>
+{% if leis %}<ul>{% for l in leis %}<li><a href="/legislacao/{{ l.id }}">{{ l.tipo }} nº {{ l.numero }}/{{ l.ano }}</a>{% if l.data %} ({{ l.data|br }}){% endif %} — {{ l.ementa[:140] }}
+<form method="post" action="/admin/pessoal/cargos" style="display:inline"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="desmarcar"><input type="hidden" name="id" value="{{ l.id }}"><button class="btn sec">Tirar da lista</button></form></li>{% endfor %}</ul>
+{% else %}<p class="vazio">Nenhuma lei marcada.</p>{% endif %}
+<form class="campos" method="post" action="/admin/pessoal/cargos"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="lei">
+<div class="grade2"><label>Marcar lei<input name="lei" maxlength="80" placeholder="ex.: Lei 909/2026" required></label><div class="acoes"><button class="btn">Marcar</button></div></div></form></section>
+
+<section class="cx form-tela"><h2>Cargos e referências ({{ itens|length }})</h2>
+<form class="campos" method="post" action="/admin/pessoal/cargos"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="salvar">
+<label>Um cargo por linha: <code>Cargo; Referência; Vínculo; Lei</code>. Vínculo: efetivo, comissão, função ou político (vazio = efetivo). Lei: a que cria o cargo ou fixa a referência (ex.: LC 25/2015), opcional. Dá para colar de uma planilha (colunas separadas por tabulação).
+<textarea name="cargos" rows="20" spellcheck="false" placeholder="Motorista; 32; efetivo; Lei Complementar 25/2015">{{ texto }}</textarea></label>
+{{ acoes('Salvar') }}</form></section>
+{% if itens %}<section class="cx"><h2>Como aparece no portal</h2><div class="tabela"><table><caption class="sr">Cargos e referências</caption><thead><tr><th scope="col">Cargo</th><th scope="col">Vínculo</th><th scope="col">Referência</th><th scope="col">Lei</th></tr></thead><tbody>
+{% for x in itens %}<tr><td>{{ x.cargo }}</td><td>{{ vinculos[x.vinculo] }}</td><td>{{ x.referencia or '—' }}</td><td>{% if x.legislacao_id %}<a href="/legislacao/{{ x.legislacao_id }}">{{ x.ato }}</a>{% else %}{{ x.ato or '—' }}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></section>{% endif %}
+{% endblock %}

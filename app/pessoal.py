@@ -138,6 +138,10 @@ def padrao(b, ano=None, mes=None):
 
 
 def pntp_63(b, hoje):
+    from . import padrao_leis as PL
+    pl = PL.pntp(b, hoje)  # 16/12/2026: cargos e referências pela lei
+    if pl:
+        return pl
     ano, mes, linhas = padrao(b)
     if not linhas:
         return dict(itens={i: False for i in ('disponibilidade', 'atualidade', 'serie', 'gravacao', 'filtro')},

@@ -1436,3 +1436,6 @@ tr.linha-link:focus-within>td{background:var(--cor-clara)}
 .gov-galeria li.atual{border-color:var(--cor);box-shadow:0 0 0 2px var(--cor-clara)}
 .gov-galeria img,.gov-galeria .ini{width:100%;max-width:160px;aspect-ratio:4/5;height:auto;border-radius:10px;object-fit:cover;background:var(--cor-clara);color:var(--cor);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:2rem}
 .gov-galeria small{color:var(--sub);font-size:var(--fs-peq)}
+
+/* 16/12/2026: padrão remuneratório pela lei */
+.lista-leis{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.lista-leis li{background:#fff;border:1px solid var(--bd,#dde3ea);border-radius:12px;padding:10px 12px}.lista-leis small{color:var(--sub)}

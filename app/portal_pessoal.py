@@ -37,7 +37,9 @@ def padrao(request: Request):
     cob, ano, mes = _escolha(request, o)
     _, _, linhas = PS.padrao(o['banco'], ano, mes) if ano else (None, None, [])
     at = db.um(o['banco'], 'SELECT max(coletado_em) t FROM servidores')['t']
+    from . import padrao_leis as PL
     return templates.TemplateResponse(request, 'portal/padrao_remuneratorio.html', dict(ctx, cob=cob, ano=ano, mes=mes, linhas=linhas, meses=MESES, atualizado=at,
+        cad=PL.cargos(o['banco']), leis_sal=PL.leis(o['banco']), vinculos=PL.VINCULOS,
         legal_txt='LAI (Lei 12.527/2011), art. 8º; Constituição, art. 39, § 6º; PNTP 2026, critério 6.3.'))
 
 
@@ -46,9 +48,17 @@ def padrao_csv(request: Request):
     o = ctx_orgao(request)['orgao']
     if o['tipo'] != 'executivo':
         raise HTTPException(404)
+    buf = io.StringIO(); w = csv.writer(buf)
+    from . import padrao_leis as PL
+    if request.query_params.get('fonte') == 'lei':
+        w.writerow(['cargo', 'vinculo', 'referencia', 'lei', 'leis_de_alteracao_salarial'])
+        ls = '; '.join(f"{l['tipo']} {l['numero']}/{l['ano']}" for l in PL.leis(o['banco']))
+        for x in PL.cargos(o['banco']):
+            w.writerow([x['cargo'], PL.VINCULOS.get(x['vinculo'], x['vinculo']), x['referencia'], x['ato'], ls])
+        return Response('\ufeff' + buf.getvalue(), media_type='text/csv; charset=utf-8',
+                        headers={'Content-Disposition': f'attachment; filename="{o["slug"]}-cargos-referencias.csv"'})
     _, ano, mes = _escolha(request, o)
     _, _, linhas = PS.padrao(o['banco'], ano, mes) if ano else (None, None, [])
-    buf = io.StringIO(); w = csv.writer(buf)
     w.writerow(['ano', 'mes', 'cargo', 'referencia', 'valor_inicial', 'carga_horaria_semanal', 'vinculos', 'ato_criacao', 'ocupantes'])
     for l in linhas:
         w.writerow([ano, mes, l['cargo'], l['referencia'], '' if l['valor_inicial'] is None else float(l['valor_inicial']), l['carga_horaria'] or '', l['vinculos'] or '', l['atos'] or '', l['ocupantes']])

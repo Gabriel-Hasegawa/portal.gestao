@@ -76,6 +76,48 @@ def inicio(request: Request):
     return ir('/admin/pessoal/estagiarios', '', request)
 
 
+# ---------------- 16/12/2026: cargos e referências pela lei (PNTP 6.3) ----------------
+from . import padrao_leis as PL
+
+def _so_prefeitura(request):
+    if request.state.orgao['tipo'] != 'executivo':
+        raise HTTPException(404)
+
+@r.get('/pessoal/cargos')
+def cargos(request: Request):
+    u = exige(request, 'editar'); _so_prefeitura(request); b = request.state.orgao['banco']
+    return T('pessoal_cargos', request, u, itens=PL.cargos(b), texto=PL.como_texto(b), leis=PL.leis(b), vinculos=PL.VINCULOS)
+
+@r.post('/pessoal/cargos')
+async def cargos_post(request: Request):
+    u = exige(request, 'editar'); _so_prefeitura(request); b = request.state.orgao['banco']
+    f = await ler_form(request)
+    volta = '/admin/pessoal/cargos'
+    acao = f.get('acao')
+    if acao == 'lei':
+        from . import fase8 as F
+        lid = F.localizar(b, f.get('lei') or '')
+        if not lid:
+            return ir(volta, f"Não marcada: “{(f.get('lei') or '').strip()}” não está na Legislação (escreva como Lei 909/2026).", request)
+        PL.marcar(b, lid, True)
+        auditar(request, f"Padrão remuneratório: lei {f.get('lei')} marcada como alteração salarial")
+        return ir(volta, 'Lei marcada como alteração salarial.', request)
+    if acao == 'desmarcar':
+        lid = int(f['id']) if str(f.get('id') or '').isdigit() else 0
+        PL.marcar(b, lid, False)
+        return ir(volta, 'Lei retirada da lista.', request)
+    if acao != 'salvar':
+        raise HTTPException(400)
+    try:
+        linhas = PL.ler(b, f.get('cargos') or '')
+    except ValueError as e:
+        return ir(volta, f'Não salvo: {e}.', request)
+    PL.gravar(b, linhas, u['nome'])
+    auditar(request, f'Padrão remuneratório: {len(linhas)} cargos salvos')
+    sem = sum(1 for x in linhas if x['ato'] and not x['legislacao_id'])
+    return ir(volta, f'{len(linhas)} cargo(s) salvo(s).' + (f' {sem} lei(s) citada(s) não estão na Legislação: aparecem sem link.' if sem else ''), request)
+
+
 @r.get('/pessoal/novo/{aba}')
 def novo(request: Request, aba: str):
     u = exige(request, 'editar')

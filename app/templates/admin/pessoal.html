@@ -1,7 +1,7 @@
 {% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, voltar, acoes, vazio with context %}
 {% block h1 %}Pessoal{% endblock %}
 {% block conteudo %}{% set C = csrf_token(request) %}
-{{ abas_tela('Pessoal', [('/admin/pessoal/estagiarios', 'Estagiários', aba == 'estagiarios'), ('/admin/pessoal/terceirizados', 'Terceirizados', aba == 'terceirizados'), ('/admin/pessoal/folha', 'Folha de pagamento', aba == 'folha')]) }}
+{{ abas_tela('Pessoal', [('/admin/pessoal/estagiarios', 'Estagiários', aba == 'estagiarios'), ('/admin/pessoal/terceirizados', 'Terceirizados', aba == 'terceirizados'), ('/admin/pessoal/folha', 'Folha de pagamento', aba == 'folha')] + ([('/admin/pessoal/cargos', 'Cargos e referências', False)] if orgao.tipo == 'executivo' else [])) }}
 {% if aba == 'folha' %}{# ---------------- folha (Fiorilli) ---------------- #}
 <div class="tela-cab"><p>Servidores, cargos, carga horária e remuneração vêm do sistema de folha (Fiorilli) na coleta automática. Os meses do ano que faltarem são buscados sozinhos; os anos anteriores entram pela <a href="/admin/serie-historica">carga da série histórica</a>.</p></div>
 {% if coletas %}{% set c = coletas[0] %}<p>Última coleta da folha: {% if c.ok %}<span class="chip ok">ok</span>{% else %}<span class="chip alerta">falhou</span>{% endif %} {{ c.mensagem }} ({{ c.fim.strftime('%d/%m/%Y %H:%M') if c.fim else '' }})</p>{% endif %}
