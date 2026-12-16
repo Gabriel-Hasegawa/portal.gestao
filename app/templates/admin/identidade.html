@@ -34,7 +34,7 @@
 {% endif %}
 
 {% if aba == 'dados' %}
-{% set GR = [('Órgão', ['nome', 'prefixo', 'nome_curto', 'subtitulo', 'cnpj']), ('Atendimento', ['endereco', 'telefone', 'whatsapp', 'email', 'horario', 'protocolo_url']), ('Proteção de dados (LGPD)', ['encarregado', 'encarregado_email']), ('Textos do portal', ['hero_rotulo', 'hero_titulo', 'hero_texto', 'busca_dica', 'login_titulo', 'creditos'])] %}
+{% set GR = [('Órgão', ['nome', 'prefixo', 'nome_curto', 'subtitulo', 'cnpj']), ('Atendimento', ['endereco', 'telefone', 'whatsapp', 'email', 'horario']), ('Proteção de dados (LGPD)', ['encarregado', 'encarregado_email']), ('Textos do portal', ['hero_rotulo', 'hero_titulo', 'hero_texto', 'busca_dica', 'login_titulo', 'creditos'])] %}
 {% set rot = dict(campos) %}
 <section class="cx form-tela"><form class="campos" method="post" action="/admin/identidade"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="volta" value="/admin/identidade?aba=dados">
 {% for g, ks in GR %}<fieldset><legend>{{ g }}</legend><div class="grade2">{% for k in ks %}<label>{{ rot[k] }}{% if k in ('hero_texto', 'creditos') %}<textarea name="{{ k }}" rows="2" {{ 'disabled' if not pode_cfg }}>{{ ident.get(k, '') }}</textarea>{% else %}<input name="{{ k }}" value="{{ ident.get(k, '') }}" {{ 'disabled' if not pode_cfg }}>{% endif %}</label>{% endfor %}

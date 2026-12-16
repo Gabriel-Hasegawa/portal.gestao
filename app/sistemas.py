@@ -23,6 +23,7 @@ SISTEMAS = {
     'diario': ('Diário Oficial', 'Sistema onde o órgão publica os atos oficiais.', '/diario'),
     'esic': ('e-SIC', 'Sistema de pedidos de acesso à informação (LAI).', '/e-sic'),
     'ouvidoria': ('Ouvidoria', 'Sistema de reclamações, sugestões, elogios e denúncias.', '/ouvidoria'),
+    'protocolo': ('Protocolo digital', 'Sistema de requerimentos e processos administrativos pela internet (ex.: 1Doc).', '/protocolo'),  # 16/12/2026
 }
 POR_CAMINHO = {c: k for k, (_, _, c) in SISTEMAS.items() if c}
 
@@ -31,6 +32,7 @@ BASE_LEGAL = {
     'diario': 'Constituição Federal, art. 37 (princípio da publicidade)',
     'esic': 'Lei nº 12.527/2011 (LAI), arts. 9º a 14',
     'ouvidoria': 'Lei nº 13.460/2017, arts. 9º a 17',
+    'protocolo': 'Lei nº 14.129/2021 (Governo Digital), arts. 3º e 14; Lei nº 13.460/2017, art. 5º',
 }
 
 
@@ -185,6 +187,7 @@ INTRO = {
     'diario': ('o', 'Atos oficiais publicados pelo órgão: leis, decretos, portarias, editais e demais publicações.'),
     'esic': ('o', 'Peça qualquer informação pública. Você não precisa explicar o motivo do pedido.'),
     'ouvidoria': ('a', 'Reclamações, sugestões, elogios, denúncias e solicitações sobre os serviços públicos.'),
+    'protocolo': ('o', 'Abra requerimentos e processos administrativos e acompanhe o andamento pela internet, sem precisar ir pessoalmente.'),
 }
 
 
@@ -196,7 +199,8 @@ def pagina(request, chave):
     if not x or chave not in INTRO:
         return None
     artigo, intro = INTRO[chave]
-    return templates.TemplateResponse(request, 'portal/externo.html', dict(ctx, x=x, chave=chave, artigo=artigo, intro=intro, legal=None))
+    outros = [(k, n, c) for k, (n, _, c) in SISTEMAS.items() if k in ('ouvidoria', 'esic', 'protocolo') and k != chave and (k in ctx['externos'] or k != 'protocolo')]
+    return templates.TemplateResponse(request, 'portal/externo.html', dict(ctx, x=x, chave=chave, artigo=artigo, intro=intro, legal=None, outros=outros))
 
 
 # ---------- 14/12/2026: transparência só no portal externo → coletas só do que ainda é publicado ----------
@@ -243,3 +247,20 @@ def pausadas(o):
                 if coleta_ajustada(o, f['fonte'], f['params']) is None}
     except Exception:
         return set()
+
+
+def migrar_protocolo(banco):
+    """16/12/2026: o link do protocolo digital, cadastrado por algumas horas em Dados do órgão, passa para Sistemas de terceiros."""
+    ident = db.cfg(banco, 'identidade', {}) or {}
+    pu = (ident.get('protocolo_url') or '').strip()
+    dados = db.cfg(banco, CHAVE, {}) or {}
+    if pu and url_valida(pu) and not dados.get('protocolo'):
+        dados['protocolo'] = {'url': pu, 'empresa': '1Doc' if '1doc.com.br' in pu else '', 'nova_aba': True}
+        db.set_cfg(banco, CHAVE, dados)
+    if 'protocolo_url' in ident:
+        ident.pop('protocolo_url')
+        db.set_cfg(banco, 'identidade', ident)
+
+
+def tem_protocolo(banco):
+    return bool(conf(banco).get('protocolo'))

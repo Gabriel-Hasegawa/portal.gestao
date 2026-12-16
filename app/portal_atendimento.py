@@ -41,6 +41,14 @@ def esic(request: Request):
     return _pagina(request, 'pedido')
 
 
+@r.get('/protocolo')
+def protocolo(request: Request):
+    """16/12/2026: Protocolo digital (sistema de terceiros, ex.: 1Doc), página igual à da Ouvidoria e do e-SIC."""
+    from . import sistemas as SIS
+    pg = SIS.pagina(request, 'protocolo')
+    return pg if pg else RedirectResponse('/fale-conosco', status_code=302)
+
+
 @r.post('/acesso')
 async def enviar(request: Request):
     o = request.state.orgao

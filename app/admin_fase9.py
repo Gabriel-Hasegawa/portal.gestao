@@ -530,6 +530,9 @@ async def sistemas_terceiros_salvar(request: Request):
         cad = {k: {'url': f.get(f'url_{k}', ''), 'empresa': f.get(f'empresa_{k}', ''), 'nova_aba': f.get(f'aba_{k}') == 'nova'} for k in SIS.SISTEMAS}
         return T('sistemas_terceiros', request, u, sis=SIS.SISTEMAS, cad=cad, base=SIS.BASE_LEGAL, erros=erros, excecoes_opc=SIS.EXCECOES_OPCIONAIS)
     auditar(request, 'Sistemas de terceiros: ' + (', '.join(SIS.SISTEMAS[k][0] for k in dados) or 'nenhum endereço'))
+    from . import menus as MN
+    o = request.state.orgao
+    MN.semear(o['banco'], o['tipo'], MN.cidade_do_orgao(o['banco']))  # 16/12/2026: item Protocolo no menu
     return ir('/admin/sistemas-terceiros', 'Endereços salvos.', request)
 
 

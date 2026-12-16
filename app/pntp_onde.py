@@ -110,7 +110,7 @@ ONDE = {
     '14.3': _l(('/admin/carta', 'Carta de Serviços')),
     '15.1': _l(('/admin/lgpd', 'LGPD e governo digital'), nota='Nome e e-mail do encarregado de dados.'),
     '15.2': _p('Vem pronto: política de privacidade.'),
-    '15.3': _l(('/admin/identidade', 'Dados do órgão'), ('/admin/carta', 'Carta de Serviços'), nota='Em Dados do órgão › Atendimento, informe o link do Protocolo digital: ele aparece no Fale conosco ao lado da Ouvidoria e do e-SIC. Na Carta de Serviços, o link do atendimento digital de cada serviço.'),
+    '15.3': _l(('/admin/sistemas-terceiros', 'Sistemas de terceiros'), ('/admin/carta', 'Carta de Serviços'), nota='Em Sistemas de terceiros, informe o endereço do Protocolo digital: ele ganha página própria (/protocolo), item no menu e botão no Fale conosco. Na Carta de Serviços, o link do atendimento digital de cada serviço.'),
     '15.4': _p('Vem pronto: dados abertos em CSV e JSON, com API.'),
     '15.5': _l(('/admin/lgpd', 'LGPD e governo digital'), LEG, nota='Vincule o ato da Legislação do portal que regulamenta a Lei 14.129/2021 (cadastre-o antes, se ainda não estiver lá).'),
     '15.6': _l(('/avaliacao', 'Página Avaliação do portal (pública)'), ('/admin/sistemas-terceiros', 'Sistemas de terceiros'), nota='A página pública /avaliacao reúne a avaliação das páginas, da Carta de Serviços, da Ouvidoria e do e-SIC; para sistemas de terceiros, cadastre o endereço da avaliação deles.'),

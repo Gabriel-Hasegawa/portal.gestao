@@ -10,4 +10,5 @@
 <p>{{ artigo|capitalize }} {{ x.nome }} {{ 'da Câmara' if leg else 'da Prefeitura' }} funciona em sistema próprio{% if x.empresa %} ({{ x.empresa }}){% endif %}, fora deste portal.</p>
 <p><a class="btn" href="{{ x.url }}"{{ abre(x.nova_aba) }}>Acessar {{ artigo }} {{ x.nome }} <span aria-hidden="true">↗</span>{{ aviso(x.nova_aba) }}</a></p>
 <p class="legal">Endereço: {{ x.url }}</p></section>
+{% if outros %}<section class="caixa" aria-labelledby="h-outros" style="margin-top:16px"><h2 id="h-outros">Outros canais de atendimento</h2><div class="acoes">{% for k, n, c in outros %}<a class="btn sec" href="{{ c }}">{{ 'Acesso à Informação (e-SIC)' if k == 'esic' else n }}</a>{% endfor %}<a class="btn sec" href="/fale-conosco">Fale conosco</a></div></section>{% endif %}
 {% endblock %}

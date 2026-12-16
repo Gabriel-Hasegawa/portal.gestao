@@ -18,7 +18,7 @@ PADRAO = {
         ('institucional', 'Legislação', '/legislacao', '', 'ato'),
         ('institucional', 'Serviços', '/servicos', '', 'serv'),
         ('institucional', 'Ouvidoria', '/ouvidoria', 'ouv', 'serv'),
-        ('institucional', 'e-SIC', '/e-sic', 'sic', 'transp'),
+        ('institucional', 'Acesso à Informação (e-SIC)', '/e-sic', 'sic', 'transp'),
         ('institucional', 'Dados abertos', '/dados-abertos', '', 'transp'),
         ('portal', 'Início', '/', '', 'util'),
         ('portal', 'Notícias', '/noticias', 'noticias', 'util'),
@@ -37,7 +37,7 @@ PADRAO = {
         ('institucional', 'Diário Oficial', '/diario', 'diario', 'ato'),  # 25/11/2026: aparece com o módulo ou com o Diário externo (ex.: o da Prefeitura)
         ('institucional', 'Serviços', '/servicos', 'carta', 'serv'),
         ('institucional', 'Ouvidoria', '/ouvidoria', 'ouv', 'serv'),
-        ('institucional', 'e-SIC', '/e-sic', 'sic', 'transp'),
+        ('institucional', 'Acesso à Informação (e-SIC)', '/e-sic', 'sic', 'transp'),
         ('institucional', 'Dados abertos', '/dados-abertos', '', 'transp'),
         ('portal', 'Início', '/', '', 'util'),
         ('portal', 'Vereadores', '/vereadores', 'ver', 'util'),
@@ -105,6 +105,15 @@ def semear(banco, tipo, cidade=''):
     if tipo == 'executivo' and not db.cfg(banco, 'atalho_protocolo'):  # 16/12/2026: o card de atendimento ganha o Protocolo
         db.exe(banco, "UPDATE atalhos SET titulo='Ouvidoria, e-SIC e Protocolo', descricao=CASE WHEN descricao='Reclame, sugira ou peça informação' THEN 'Reclame, peça informação ou abra um protocolo' ELSE descricao END WHERE titulo='Ouvidoria e e-SIC'")
         db.set_cfg(banco, 'atalho_protocolo', True)
+    if not db.cfg(banco, 'menu_esic_nome'):  # 16/12/2026: "e-SIC" passa a "Acesso à Informação (e-SIC)" (só o rótulo padrão)
+        db.exe(banco, "UPDATE menus SET rotulo='Acesso à Informação (e-SIC)' WHERE destino='/e-sic' AND rotulo='e-SIC'")
+        db.set_cfg(banco, 'menu_esic_nome', True)
+    from . import sistemas as _SIS
+    _SIS.migrar_protocolo(banco)
+    if _SIS.tem_protocolo(banco):  # 16/12/2026: item Protocolo ao lado da Ouvidoria, quando o sistema está cadastrado
+        ov = db.um(banco, "SELECT barra, ordem, classe FROM menus WHERE destino='/ouvidoria'") or {'barra': 'institucional', 'ordem': 900, 'classe': 'transp'}
+        db.exe(banco, "INSERT INTO menus (barra, rotulo, destino, ordem, modulo, classe) VALUES (%s,'Protocolo','/protocolo',%s,'protocolo',%s) ON CONFLICT (destino) DO NOTHING",
+               (ov['barra'], ov['ordem'] + 1, ov['classe']))
     if not db.cfg(banco, 'atalho_transp_camara'):  # 11/12/2026: "Gastos da Câmara" passa a "Transparência da Câmara" (só o título padrão)
         db.exe(banco, "UPDATE atalhos SET titulo='Transparência da Câmara' WHERE titulo='Gastos da Câmara'")
         db.set_cfg(banco, 'atalho_transp_camara', True)
