@@ -3950,3 +3950,8 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ### 16/12/2026 — Padrão remuneratório pela lei (uni156)
 - Migração 094; Pessoal › Cargos e referências; marcação "alteração salarial" na Legislação; portal e PNTP 6.3 pela lei.
   Testes: teste_padrao_leis, teste_legislacao_cadastro, teste_pessoal_diarias, teste_pntp_fontes, teste_ato_busca ok.
+
+### 16/12/2026 — Ouvidoria, e-SIC e Protocolo (uni157)
+- Link do protocolo digital em Dados do órgão; botão no Fale conosco; card renomeado; PNTP 15.3 automático.
+  Testes: teste_protocolo, teste_atalhos_camara, teste_atendimento, teste_esic_externo_pntp, teste_menu_cidade, teste_pntp ok;
+  teste_pntp_onde só com a falha antiga do 15.6 (/avaliacao), que já existia antes.
