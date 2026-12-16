@@ -3923,3 +3923,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 16/12/2026 — uni148: diárias nas informações complementares
 - Pedido do usuário: com algo além do link da legislação, as diárias aparecem em Informações complementares (página do portal); só com o link, vão direto para o link.
+
+## 16/12/2026 — uni149: ícone do tipo de arquivo nos links de legislação
+- Pedido do usuário: onde houver link para legislação, mostrar o ícone da extensão do arquivo. Também sai "acervo importado" da lista da Legislação (regra de não citar a origem).
