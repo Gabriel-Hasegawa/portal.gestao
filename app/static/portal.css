@@ -1442,3 +1442,12 @@ tr.linha-link:focus-within>td{background:var(--cor-clara)}
 
 /* 16/12/2026: detalhes do PNCP integrados ao quadro do processo */
 .lic-pncp{margin-top:6px}.lic-pncp .pncp-bloco{margin-top:12px}.lic-pncp>.legal{margin-top:12px}
+
+/* 16/12/2026: ícone do tipo de arquivo nos documentos */
+.arq-link{display:flex!important;align-items:center;gap:12px;text-decoration:none}
+.arq-txt{display:flex;flex-direction:column;min-width:0}.arq-txt strong{overflow-wrap:anywhere}.arq-txt small{color:var(--sub)}
+.arq-link:hover .arq-txt strong,.arq-link:focus-visible .arq-txt strong{text-decoration:underline}
+.arq-ico{flex:0 0 auto;display:inline-flex}.arq-ico svg{display:block}
+.arq-ico .f{fill:#fff;stroke:currentColor;stroke-width:1.6}.arq-ico .d{fill:none;stroke:currentColor;stroke-width:1.6}
+.arq-ico .e{fill:currentColor}.arq-ico text{fill:#fff;font:700 8px/1 system-ui,sans-serif;letter-spacing:.2px}
+.arq-pdf{color:#b42318}.arq-doc{color:#1d4ed8}.arq-xls{color:#15803d}.arq-img{color:#7e22ce}.arq-zip{color:#a16207}.arq-ppt{color:#c2410c}.arq-outro{color:#475467}

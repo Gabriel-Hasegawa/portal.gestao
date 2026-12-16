@@ -156,6 +156,46 @@ def icone(nome, tam=24, classe=''):
     return Markup(f'<svg class="ic {classe}" width="{tam}" height="{tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="{d}"/></svg>')
 
 templates.env.filters['br'] = br
+
+# 16/12/2026: ícone do tipo de arquivo (PDF, Word, planilha, imagem, compactado...) nas listas de documentos
+_ARQ = {'pdf': ('pdf', 'PDF'), 'doc': ('doc', 'DOC'), 'docx': ('doc', 'DOCX'), 'odt': ('doc', 'ODT'), 'rtf': ('doc', 'RTF'), 'txt': ('doc', 'TXT'),
+        'xls': ('xls', 'XLS'), 'xlsx': ('xls', 'XLSX'), 'ods': ('xls', 'ODS'), 'csv': ('xls', 'CSV'),
+        'png': ('img', 'PNG'), 'jpg': ('img', 'JPG'), 'jpeg': ('img', 'JPG'), 'webp': ('img', 'WEBP'), 'gif': ('img', 'GIF'),
+        'zip': ('zip', 'ZIP'), 'rar': ('zip', 'RAR'), '7z': ('zip', '7Z'), 'ppt': ('ppt', 'PPT'), 'pptx': ('ppt', 'PPTX'), 'odp': ('ppt', 'ODP')}
+
+
+def arq_ext(*textos):
+    """Extensão do arquivo pelo endereço ou pelo nome (o PNCP serve '/arquivos/1', sem extensão; o título traz 'Aviso.pdf.pdf')."""
+    import re as _re
+    for t in textos:
+        m = _re.search(r'\.([A-Za-z0-9]{2,4})(?:[?#].*)?$', str(t or '').strip())
+        if m and m.group(1).lower() in _ARQ:
+            return m.group(1).lower()
+    return ''
+
+
+def arq_icone(*textos):
+    from markupsafe import Markup
+    e = arq_ext(*textos)
+    cls, rot = _ARQ.get(e, ('outro', 'ARQ'))
+    return Markup(f'<span class="arq-ico arq-{cls}" aria-hidden="true"><svg viewBox="0 0 32 40" width="32" height="40" focusable="false">'
+                  f'<path d="M3 2h18l8 8v28H3z" class="f"/><path d="M21 2v8h8" class="d"/>'
+                  f'<rect x="0" y="20" width="32" height="12" rx="2" class="e"/>'
+                  f'<text x="16" y="29.2" text-anchor="middle">{rot}</text></svg></span>')
+
+
+def arq_nome(t):
+    """Título sem a extensão repetida ('Aviso de Dispensa.pdf.pdf' → 'Aviso de Dispensa')."""
+    import re as _re
+    t = str(t or '').strip()
+    while True:
+        n = _re.sub(r'\.(?:' + '|'.join(_ARQ) + r')$', '', t, flags=_re.I).strip()
+        if n == t or not n:
+            return t.replace('_', ' ')
+        t = n
+
+
+templates.env.globals.update(arq_icone=arq_icone, arq_ext=arq_ext, arq_nome=arq_nome)
 def _rico(h):
     from .editor import exibir
     return exibir(h)
