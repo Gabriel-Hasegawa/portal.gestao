@@ -3920,3 +3920,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 16/12/2026 — uni147: menu do painel com as exceções da transparência só externa
 - Pedido do usuário: não achava Diárias no painel do pmbora (o menu escondia tudo da transparência própria). Pessoal e Valores das diárias aparecem quando marcados como exceção.
+
+## 16/12/2026 — uni148: diárias nas informações complementares
+- Pedido do usuário: com algo além do link da legislação, as diárias aparecem em Informações complementares (página do portal); só com o link, vão direto para o link.
