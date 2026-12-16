@@ -31,6 +31,7 @@ def rota(req):
     return httpx.Response(200, content=CSV)
 ED.TRANSPORTE = httpx.MockTransport(rota)
 checa(len(ED.ler_fnde(FNDE)) == 2, 'leitura do FNDE')
+checa(ED.ler_tesouro(CSV, O['municipio'] + ' (SP)', 'SP'), 'município com a UF entre parênteses')
 db.set_cfg(B, 'identidade', dict(db.cfg(B, 'identidade', {}) or {}, cnpj='44.544.906/0001-42'))
 res = ED.sincronizar(O, anos=[2025])
 checa(res['fnde'] == 2 and res['fundeb'] == 1 and not res['erros'], f'importação {res}')

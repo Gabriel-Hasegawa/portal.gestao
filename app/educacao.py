@@ -181,7 +181,7 @@ def ler_tesouro(conteudo: bytes, municipio, uf):
         txt = conteudo.decode('utf-8')
     except UnicodeDecodeError:
         txt = conteudo.decode('latin-1')
-    alvo = _norm(municipio); out = {}
+    alvo = _norm(re.sub(r'\s*[(/].*$|\s+-\s+[A-Z]{2}$', '', municipio or '')); out = {}  # 'Borá (SP)' → BORA
     for row in csv.reader(io.StringIO(txt), delimiter=';'):
         if len(row) < 9 or _norm(row[0]) != alvo or row[1].strip() != uf or 'FUNDEB' not in row[8].upper():
             continue
