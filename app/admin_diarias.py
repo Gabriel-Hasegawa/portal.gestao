@@ -198,8 +198,8 @@ async def valores_salvar(request: Request):
         d['simples_titulo'] = ' '.join(str(f.get('simples_titulo') or '').split())[:200]
         d['simples_col1'] = ' '.join(str(f.get('simples_col1') or '').split())[:60] or 'Sem pernoite'
         d['simples_col2'] = ' '.join(str(f.get('simples_col2') or '').split())[:60] or 'Com pernoite'
-        if not linhas and not simples:
-            raise ValueError('informe ao menos uma linha de valores (na tabela completa ou na tabela como está na norma)')
+        if not linhas and not simples and not d['legislacao_link']:  # 16/12/2026: só o link da legislação também vale
+            raise ValueError('informe ao menos uma linha de valores (na tabela completa ou na tabela como está na norma) ou o link da legislação')
         arq = f.get('documento_arquivo')
         arq = arq if arq is not None and not isinstance(arq, str) and getattr(arq, 'filename', '') else None
         dlink = _link(f.get('documento_link'))

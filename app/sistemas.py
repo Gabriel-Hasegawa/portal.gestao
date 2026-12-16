@@ -97,14 +97,14 @@ def salvar(banco, form):
 # concursos (editais cadastrados aqui), relatórios fiscais (Siconfi), licitações e contratos (o portal externo da Câmara
 # não tem essas consultas; cadastro pelo painel). Repasses NÃO são exceção (decisão de 14/12/2026): ficam no portal externo.
 TRANSP_EXCECOES = ('/transparencia/concursos', '/transparencia/relatorios-fiscais', '/transparencia/licitacoes', '/transparencia/contratos',
-                   '/transparencia/complementares')  # 16/12/2026: página que reúne as exceções (botão do card de prestação de contas)
+                   '/transparencia/complementares',  # 16/12/2026: página que reúne as exceções (botão do card de prestação de contas)
+                   '/transparencia/diarias-valores')  # 16/12/2026: tabela de valores das diárias sempre no portal (ou só o link da legislação)
 
 
 # 16/12/2026: exceções que o órgão escolhe (o portal externo da empresa não publica): estagiários, terceirizados e a
 # tabela de valores das diárias (Sistemas de terceiros → Portal da Transparência).
 EXCECOES_OPCIONAIS = {'estagiarios': ('/transparencia/estagiarios', 'Estagiários'),
-                      'terceirizados': ('/transparencia/terceirizados', 'Terceirizados'),
-                      'diarias-valores': ('/transparencia/diarias-valores', 'Valores das diárias')}
+                      'terceirizados': ('/transparencia/terceirizados', 'Terceirizados')}
 
 
 def excecao(caminho, externos=None):
@@ -123,14 +123,32 @@ DESC_EXCECOES = {
     '/transparencia/estagiarios': 'Lista de estagiários, com a unidade de lotação e o período do estágio.',
     '/transparencia/terceirizados': 'Trabalhadores terceirizados, com a empresa contratada, a função e o local de trabalho.',
     '/transparencia/diarias-valores': 'Valor de cada diária e a legislação que o fixa.',
+    'diarias-link': 'Legislação que fixa o valor das diárias (site externo).',
 }
 
-def excecoes_do(externos):
+def diarias_destino(banco):
+    """16/12/2026: destino de "Valores das diárias" nas informações complementares: a página do portal quando a tabela
+    vigente tem valores; só o link da legislação quando é tudo o que foi cadastrado; None sem tabela."""
+    from . import diarias as DI, config
+    try:
+        xs = DI.tabelas(banco)
+    except Exception:
+        return None
+    t = DI.vigente_em(xs, config.hoje()) or (xs[0] if xs else None)
+    if not t:
+        return None
+    if not t['valores'] and not t['simples'] and (t.get('legislacao_link') or '').strip():
+        return t['legislacao_link'].strip()
+    return '/transparencia/diarias-valores'
+
+
+def excecoes_do(externos, banco=None):
     """(rótulo, caminho) das páginas da transparência própria que continuam publicadas com a opção 'só o portal externo'."""
     x = (externos or {}).get('transparencia') or {}
+    di = diarias_destino(banco) if banco else None
     fixas = [('Licitações', '/transparencia/licitacoes'), ('Contratos', '/transparencia/contratos'), ('Concursos e seleções', '/transparencia/concursos'),
              ('Relatórios fiscais (RREO e RGF)', '/transparencia/relatorios-fiscais')]
-    return fixas + [(EXCECOES_OPCIONAIS[m][1], EXCECOES_OPCIONAIS[m][0]) for m in x.get('manter') or [] if m in EXCECOES_OPCIONAIS]
+    return fixas + [(EXCECOES_OPCIONAIS[m][1], EXCECOES_OPCIONAIS[m][0]) for m in x.get('manter') or [] if m in EXCECOES_OPCIONAIS] + ([('Valores das diárias', di)] if di else [])
 
 
 def so_externo(externos):

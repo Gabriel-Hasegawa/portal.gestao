@@ -20,8 +20,8 @@ checa(SIS.conf(PM)['transparencia']['so'], 'opção gravada')
 checa('checked> Usar só' in a.get('/admin/sistemas-terceiros').text.replace('"checkbox" name="so_transp" value="1" checked', 'checked'), 'painel mostra marcada')
 # 16/12/2026: exceções escolhidas pelo órgão (estagiários, terceirizados, valores das diárias)
 a.post('/admin/sistemas-terceiros', data={'csrf': tok(a, '/admin/sistemas-terceiros'), 'url_transparencia': U, 'aba_transparencia': 'nova', 'so_transp': '1',
-                                          'manter_estagiarios': '1', 'manter_diarias-valores': '1'})
-checa(SIS.conf(PM)['transparencia']['manter'] == ['estagiarios', 'diarias-valores'], f"exceções gravadas: {SIS.conf(PM)['transparencia'].get('manter')}")
+                                          'manter_estagiarios': '1'})
+checa(SIS.conf(PM)['transparencia']['manter'] == ['estagiarios'], f"exceções gravadas: {SIS.conf(PM)['transparencia'].get('manter')}")
 checa('name="manter_terceirizados"' in a.get('/admin/sistemas-terceiros').text, 'painel mostra as exceções opcionais')
 adm_ = a.get('/admin/sistemas-terceiros').text
 checa('href="/admin/pessoal/estagiarios"' in adm_ and 'href="/admin/diarias/valores"' in adm_, 'menu do painel com Pessoal e Valores das diárias (exceções)')
@@ -30,8 +30,20 @@ for cam, cod in (('/transparencia/estagiarios', 200), ('/transparencia/estagiari
                  ('/transparencia/diarias', 302), ('/transparencia/empenhos', 302), ('/transparencia', 302), ('/transparencia/licitacoes', 200)):
     r = p_.get(cam, follow_redirects=False)
     checa(r.status_code == cod, f'pm {cam}: {r.status_code} (esperado {cod})')
+# diárias: com valores → página do portal; só o link → direto para a legislação
+db.exe(PM, "DELETE FROM diarias_tabelas WHERE inicio >= '2031-01-01'")
+tid_ = db.exe(PM, "INSERT INTO diarias_tabelas (inicio, legislacao_link) VALUES ('2031-01-01', 'https://leis.exemplo.test/diarias') RETURNING id")['id']
+import app.config as _cfg
+_hoje = _cfg.hoje; _cfg.hoje = lambda: __import__('datetime').date(2031, 6, 1)
+checa(SIS.diarias_destino(PM) == 'https://leis.exemplo.test/diarias', f'só o link: direto para a legislação ({SIS.diarias_destino(PM)})')
+r0 = p_.get('/transparencia/complementares').text
+checa('href="https://leis.exemplo.test/diarias" rel="noopener external"' in r0, 'complementares com o link da legislação das diárias')
+db.exe(PM, "INSERT INTO diarias_simples (tabela_id, descricao, valor1) VALUES (%s, 'Até 150 km', 50)", (tid_,))
+checa(SIS.diarias_destino(PM) == '/transparencia/diarias-valores', 'com valores: página do portal')
+_cfg.hoje = _hoje
+db.exe(PM, "DELETE FROM diarias_tabelas WHERE id=%s", (tid_,))
 r = p_.get('/transparencia/complementares', follow_redirects=False)
-checa(r.status_code == 200 and 'href="/transparencia/estagiarios"' in r.text and 'href="/transparencia/diarias-valores"' in r.text and 'href="/transparencia/licitacoes"' in r.text
+checa(r.status_code == 200 and 'href="/transparencia/estagiarios"' in r.text and 'href="/transparencia/licitacoes"' in r.text
       and 'href="/transparencia/terceirizados"' not in r.text and U in r.text, f'informações complementares ({r.status_code})')
 hp = p_.get('/').text
 if 'id="h-num"' in hp:
@@ -39,7 +51,7 @@ if 'id="h-num"' in hp:
 else:
     print('aviso: card de prestação de contas não está na página inicial de teste')
 mp = p_.get('/mapa-do-site').text
-checa('href="/transparencia/estagiarios"' in mp and 'href="/transparencia/diarias-valores"' in mp and 'href="/transparencia/terceirizados"' not in mp, 'mapa do site com as exceções')
+checa('href="/transparencia/estagiarios"' in mp and 'href="/transparencia/terceirizados"' not in mp, 'mapa do site com as exceções')
 db.set_cfg(PM, SIS.CHAVE, antpm)
 checa(p_.get('/transparencia/complementares', follow_redirects=False).status_code == 302, 'sem a opção, complementares leva à transparência')
 

@@ -52,5 +52,7 @@ p = pub.get('/transparencia/diarias-valores?ano=2031').text
 checa('href="https://leis.exemplo.test/lei-826"' in p and 'Lei nº 826/2022, art. 5º, § 1º' in p and 'Deslocamento de até 150 km' in p and 'Com pernoite' in p and 'Tabela completa, por cargo e destino' in p and 'Servidores (exemplo)' in p,
       'portal mostra a tabela da norma e a completa')
 checa('Como na norma' in a.get('/admin/diarias/valores').text, 'lista do painel indica a tabela da norma')
+r = a.post('/admin/diarias/valores/salvar', data={'csrf': tok(a, f"/admin/diarias/valores?editar={x['id']}"), 'id': str(x['id']), 'inicio': INI, 'legislacao_link': 'https://leis.exemplo.test/so-link'}, follow_redirects=True)
+checa('salva' in r.text and not DI.tabela(B, x['id'])['simples'], 'só o link da legislação basta para salvar')
 db.exe(B, "DELETE FROM diarias_tabelas WHERE inicio >= '2031-01-01'")
 print('ERROS', erros or 'nenhum'); sys.exit(1 if erros else 0)

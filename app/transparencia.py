@@ -477,7 +477,7 @@ def complementares(request: Request):
     x = SIS.so_externo(ext)
     if not x:
         return RedirectResponse('/transparencia', 302)
-    itens = [(rot, cam, SIS.DESC_EXCECOES.get(cam, '')) for rot, cam in SIS.excecoes_do(ext)]
+    itens = [(rot, cam, SIS.DESC_EXCECOES.get(cam) or (SIS.DESC_EXCECOES['diarias-link'] if cam.startswith('http') else '')) for rot, cam in SIS.excecoes_do(ext, ctx['orgao']['banco'])]
     return templates.TemplateResponse(request, 'portal/transp_complementares.html', dict(ctx, x=x, itens=itens))
 
 @r.get('/transparencia/tema/{slug}')
