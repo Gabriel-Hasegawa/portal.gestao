@@ -4022,3 +4022,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ### 16/12/2026 — PNCP: dispensas e inexigibilidades pela API de consulta (uni179)
 - pmbora: fontes de Dispensa, Dispensa eletrônica e Inexigibilidade = PNCP + cadastro (aprovado; cópia em /tmp/licitacoes_publicar_antes_20261216.json no app).
+
+### 16/12/2026 — PNCP: busca fora do ar não derruba a coleta (uni180)
+- pmbora: dispensas/inexigibilidades só do PNCP (pedido do usuário).
