@@ -4012,3 +4012,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ### 16/12/2026 — Educação: leitura do FNDE (uni175)
 - Colunas pelo cabeçalho de cada programa; agrupamento por sigla.
+
+### 16/12/2026 — Educação: Fundeb leve (uni176)
+- Tesouro: ano atual e anterior; depois só os 3 arquivos mais novos.
