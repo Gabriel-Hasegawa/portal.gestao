@@ -3935,3 +3935,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 16/12/2026 — uni152: mini álbum da notícia
 - Até 10 fotos por notícia, que formam um álbum automático em Fotos e vídeos (título e capa da notícia; publica e sai do ar com ela). Migração 090.
+
+## 16/12/2026 — uni153: destaque numerado com prazo
+- Notícias, comunicados e álbuns: ordem do destaque (maior primeiro) válida até a data informada ou por 7 dias; depois, ordem da data de publicação. Migração 091.
