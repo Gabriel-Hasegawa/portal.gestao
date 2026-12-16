@@ -220,6 +220,8 @@ def sincronizar(o, anos=None, fundeb_max=None):
     b = o['banco']; hoje = config.hoje()
     st = db.cfg(b, CFG, {}) or {}
     anos = anos or (list(range(hoje.year - 1, hoje.year + 1)) if st.get('ok_em') else list(range(2019, hoje.year + 1)))
+    if fundeb_max is None and st.get('ok_em'):  # depois da primeira vez, só os arquivos mais novos do Tesouro (cada mês ~7 MB)
+        fundeb_max = 3
     cnpj = re.sub(r'\D', '', contratacoes.cnpj(b) or '')
     res = dict(fnde=0, fundeb=0, erros=[])
     if cnpj:
@@ -231,7 +233,7 @@ def sincronizar(o, anos=None, fundeb_max=None):
     else:
         res['erros'].append('FNDE: CNPJ da Prefeitura não cadastrado')
     try:
-        res['fundeb'] = importar_fundeb(o, set(anos), fundeb_max)
+        res['fundeb'] = importar_fundeb(o, set(anos) & {hoje.year - 1, hoje.year} or set(anos), fundeb_max)
     except Exception as e:
         res['erros'].append(f'Fundeb: {type(e).__name__}')
     st = dict(st, em=datetime.now().isoformat(timespec='minutes'), ultimo=res)
