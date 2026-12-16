@@ -187,7 +187,7 @@ r = pub.get('/governo', follow_redirects=False); checa(r.status_code == 302 and 
 h = pub.get('/').text
 i = h.find('class="paco')
 checa(i > 0 and 'href="/estrutura"' in h[i:h.find('</section>', i)] and 'Secretarias e departamentos' in h[i:h.find('</section>', i)], 'botão no cartão do Paço')
-t = pub.get('/fale-conosco').text; checa('Secretaria de Teste da Saúde' in t and 'Todas as secretarias e departamentos' in t, 'Fale conosco com os contatos das unidades')
+t = pub.get('/fale-conosco').text; checa('Secretaria de Teste da Saúde' in t and __import__('app.estrutura', fromlist=['x']).rotulo_botao(B) in t, 'Fale conosco com os contatos das unidades')
 b = pub.get('/busca?q=vigilancia').text; checa('Secretaria de Teste da Saúde' in b, 'busca geral encontra a unidade')
 
 # ---------- 10. oculta não aparece; período eleitoral ----------
