@@ -3988,3 +3988,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ### 16/12/2026 — Dados do PNCP no quadro do processo (uni167)
 - licitacao.html: painel do PNCP integrado ao cabeçalho. Testes ok.
+
+### 16/12/2026 — Ícone por extensão nos documentos (uni168)
+- Licitação e contrato. Testes ok.
