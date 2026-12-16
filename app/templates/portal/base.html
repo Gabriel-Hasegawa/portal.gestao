@@ -43,14 +43,14 @@
 <nav class="menu" id="menu" tabindex="-1" aria-label="Portal"><ul>
 {% for m in barras.portal %}<li><a href="{{ m.destino }}"{{ aponta(m.destino) }}{% if m.vivo %} class="vivo"{% endif %}{% if m.externo %}{{ ext_abre(m.nova_aba) }}{% endif %}>{% if m.vivo %}<span class="ponto" aria-hidden="true"></span>{% endif %}{{ m.rotulo }}{% if m.vivo %}<span class="sr"> (transmissão ao vivo agora)</span>{% endif %}{% if m.externo %}{{ ext_aviso(m.nova_aba) }}{% endif %}</a></li>{% endfor %}
 </ul></nav>
-<button type="button" class="btn-menu" aria-expanded="false" aria-controls="menu-cel" hidden>{{ icone('mods', 20) }}<span>Menu</span></button>
 </div></header>
-
-<div class="menu-cel" id="menu-cel" role="dialog" aria-modal="true" aria-labelledby="h-menu-cel" hidden>
+{# 16/12/2026: no celular, barra colorida entre o cabeçalho e a foto, com o botão Menu; o menu abre para baixo, na própria barra #}
+<div class="barra-cel"><div class="int"><button type="button" class="btn-menu" aria-expanded="false" aria-controls="menu-cel" hidden>{{ icone('mods', 20) }}<span>Menu</span><span class="seta-menu" aria-hidden="true"></span></button></div>
+<nav class="menu-cel" id="menu-cel" aria-labelledby="h-menu-cel" hidden><div class="int">
 <div class="cab-menu"><h2 id="h-menu-cel">Menu</h2><button type="button" class="btn sec" data-fechar-menu>Fechar <span aria-hidden="true">✕</span></button></div>
 <h3>Portal</h3><ul>{% for m in barras.portal %}<li><a href="{{ m.destino }}"{{ aponta(m.destino) }}{% if m.externo %}{{ ext_abre(m.nova_aba) }}{% endif %}>{{ m.rotulo }}{% if m.externo %}{{ ext_aviso(m.nova_aba) }}{% endif %}</a></li>{% endfor %}</ul>
 <h3>Transparência e governo</h3><ul>{% for m in barras.institucional %}<li><a href="{{ m.destino }}"{{ aponta(m.destino) }}{% if m.externo %}{{ ext_abre(m.nova_aba) }}{% endif %}>{{ m.rotulo }}{% if m.externo %}{{ ext_aviso(m.nova_aba) }}{% endif %}</a></li>{% endfor %}</ul>
-</div>
+</div></nav></div>
 
 {% if ao_vivo %}<section class="ao-vivo" aria-label="Transmissão ao vivo"><div class="int"><span class="pulso-txt"><span class="ponto" aria-hidden="true"></span>AO VIVO</span><span class="t">{{ ao_vivo.titulo }}</span><a class="btn-vivo" href="/transmissoes">Assistir agora</a></div></section>
 <dialog id="aviso-vivo" aria-labelledby="h-aviso-vivo"><h2 id="h-aviso-vivo">● Transmissão ao vivo</h2><p>{{ ao_vivo.titulo }} está sendo transmitida agora.</p><div class="botoes"><a class="btn" href="/transmissoes">Assistir no portal</a><button class="btn sec" type="button" data-fechar>Agora não</button></div></dialog>

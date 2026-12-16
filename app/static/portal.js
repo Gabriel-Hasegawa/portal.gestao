@@ -5,18 +5,13 @@
   var btn = document.querySelector('.btn-menu'), painel = document.getElementById('menu-cel');
   if (btn && painel) {
     btn.hidden = false;
-    var abrir = function () { painel.hidden = false; btn.setAttribute('aria-expanded', 'true'); document.body.classList.add('menu-aberto'); painel.querySelector(foco).focus(); };
-    var fechar = function () { painel.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('menu-aberto'); btn.focus(); };
-    btn.addEventListener('click', abrir);
-    painel.querySelector('[data-fechar-menu]').addEventListener('click', fechar);
-    painel.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { e.preventDefault(); fechar(); return; }
-      if (e.key !== 'Tab') return;
-      var f = [].slice.call(painel.querySelectorAll(foco)).filter(function (x) { return x.offsetParent !== null; });
-      if (!f.length) return;
-      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
-      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
-    });
+    // 16/12/2026: o menu abre para baixo, dentro da barra (sem cobrir a página); o mesmo botão fecha; Esc fecha
+    var aberto_m = false;
+    var abrir = function () { aberto_m = true; painel.hidden = false; btn.setAttribute('aria-expanded', 'true'); var f = painel.querySelector('a[href]'); if (f) f.focus(); };
+    var fechar = function (volta) { aberto_m = false; painel.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (volta) btn.focus(); };
+    btn.addEventListener('click', function () { if (aberto_m) fechar(false); else abrir(); });
+    var bf = painel.querySelector('[data-fechar-menu]'); if (bf) bf.addEventListener('click', function () { fechar(true); });
+    painel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); fechar(true); } });
   }
   // ---- balões ⓘ (toggletip): botão real; sem JS, o link leva à página do indicador ----
   var aberto = null;

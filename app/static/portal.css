@@ -1398,3 +1398,25 @@ tr.linha-link:focus-within>td{background:var(--cor-clara)}
  main.home .painel .acoes>.btn,main.home .painel .acoes>a{width:100%;box-sizing:border-box;justify-content:center;white-space:nowrap;font-size:var(--fs-desc,1rem);padding:10px 16px;min-height:44px}
 }
 @media (max-width:400px){.barra-acess .so-largo{display:none}}
+
+/* 16/12/2026: celular — nome do órgão numa linha; barra do menu entre o cabeçalho e a foto, menu abre para baixo em tom mais claro */
+.barra-cel{display:none}
+@media (max-width:760px){
+ .topo .int{flex-wrap:nowrap;padding-top:10px;padding-bottom:10px}
+ .marca{min-width:0;gap:10px}.marca img{width:46px}.marca .selo{width:44px;height:44px}
+ .marca .nome{min-width:0}
+ .marca strong{font-size:clamp(14px,4.4vw,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .marca .pre,.marca .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .js .barra-cel{display:block;background:var(--cor);position:relative;z-index:20}
+ .barra-cel>.int{display:flex;align-items:center}
+ .barra-cel .btn-menu{border:0;border-radius:0;background:transparent;color:#fff;padding:0 4px;min-height:46px;width:100%;justify-content:flex-start;gap:10px}
+ .barra-cel .btn-menu:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+ .barra-cel .seta-menu{margin-left:auto;width:9px;height:9px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(45deg);transition:transform .2s}
+ .barra-cel .btn-menu[aria-expanded=true] .seta-menu{transform:rotate(-135deg)}
+ .menu-cel{position:static;inset:auto;z-index:auto;padding:4px 0 16px;overflow:visible;background:color-mix(in srgb,var(--cor) 80%,#fff);color:#fff}
+ .menu-cel .cab-menu{display:none}
+ .menu-cel h3{color:rgba(255,255,255,.82);margin:14px 0 2px}
+ .menu-cel li a,.menu-cel li a[aria-current=page]{color:#fff;border-bottom-color:rgba(255,255,255,.2)}
+ .menu-cel li a[aria-current=page]{font-weight:800;box-shadow:inset 3px 0 0 #F7C948;padding-left:10px}
+ .menu-cel li a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+}
