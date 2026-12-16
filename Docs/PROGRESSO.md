@@ -3946,3 +3946,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ### 16/12/2026 — Estrutura: chefe de gabinete (uni155)
 - Migração 093 (cargo chefe_gabinete); bloco do prefeito, vice e chefe também na página das unidades tipo gabinete. teste_governo ok.
+
+### 16/12/2026 — Padrão remuneratório pela lei (uni156)
+- Migração 094; Pessoal › Cargos e referências; marcação "alteração salarial" na Legislação; portal e PNTP 6.3 pela lei.
+  Testes: teste_padrao_leis, teste_legislacao_cadastro, teste_pessoal_diarias, teste_pntp_fontes, teste_ato_busca ok.
