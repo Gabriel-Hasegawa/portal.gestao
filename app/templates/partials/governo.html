@@ -1,0 +1,9 @@
+{# 16/12/2026: cartão do prefeito(a) / vice (Estrutura organizacional e galeria de prefeitos) #}
+{% macro periodo_gov(d) %}{% if d.inicio and d.fim %}{{ d.inicio|br }} a {{ d.fim|br }}{% elif d.inicio %}desde {{ d.inicio|br }}{% elif d.fim %}até {{ d.fim|br }}{% endif %}{% endmacro %}
+{% macro cartao_gov(g, rotulo, defeso, bio=False) %}<article class="gov-card">{% if g.foto and not defeso %}<img src="{{ g.foto }}" alt="{{ g.foto_alt or ('Foto de ' ~ g.nome) }}" width="120" height="150" loading="lazy">{% else %}<span class="ini" aria-hidden="true">{{ g.nome|iniciais }}</span>{% endif %}
+<div><small class="gov-cargo">{{ rotulo }}</small><h3>{{ g.nome }}</h3>
+{% if g.partido or g.inicio %}<p class="sub">{% if g.partido %}{{ g.partido }}{% endif %}{% if g.partido and g.inicio %} · {% endif %}{% if g.inicio %}mandato {{ periodo_gov(g) }}{% endif %}</p>{% endif %}
+{% if g.email or g.telefone %}<p class="sub">{% if g.email %}<a href="mailto:{{ g.email }}">{{ g.email }}</a>{% endif %}{% if g.email and g.telefone %} · {% endif %}{% if g.telefone %}<a href="tel:{{ g.telefone|replace(' ', '') }}">{{ g.telefone }}</a>{% endif %}</p>{% endif %}
+{% if g.ato %}<p class="sub">{% if g.ato_url %}<a href="{{ g.ato_url }}">{{ g.ato }}</a>{% else %}{{ g.ato }}{% endif %}</p>{% endif %}
+{% if bio and (g.bio_html or g.bio) %}<div class="gov-bio">{% if g.bio_html %}{{ g.bio_html|safe }}{% else %}<p>{{ g.bio }}</p>{% endif %}</div>{% endif %}
+</div></article>{% endmacro %}

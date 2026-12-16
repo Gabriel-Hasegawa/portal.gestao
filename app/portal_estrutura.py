@@ -4,12 +4,13 @@
                            notícias, unidades vinculadas e perguntas frequentes
 /estrutura.csv|.json       dados abertos da estrutura (PNTP: gravação em formato aberto)
 /perguntas-frequentes      perguntas do órgão e de cada unidade (PNTP 2.7)
-/governo                   endereço antigo: leva para /estrutura"""
+/governo                   endereço antigo: leva para /estrutura
+/galeria-de-prefeitos      prefeito(a) e vice em exercício e a galeria dos prefeitos (16/12/2026)"""
 import csv
 import io
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import JSONResponse, Response, RedirectResponse
-from . import estrutura as E
+from . import db, estrutura as E
 from .web import templates, ctx_orgao
 
 r = APIRouter(prefix='/_p')
@@ -43,7 +44,17 @@ def estrutura(request: Request, q: str = '', grupo: str = '', ver: str = ''):
     return templates.TemplateResponse(request, 'portal/estrutura.html', dict(
         ctx, itens=itens, total=len(todas), filtrando=bool(q or grupo), f=dict(q=q, grupo=grupo), grupos=grupos, conf=c, norma_ato=norma_ato,
         organograma=E.aninhar(todas) if ver == 'organograma' else None, ver='organograma' if ver == 'organograma' else 'lista',
-        atualizada=E.atualizada_em(b), n_faq=len(E.perguntas(b, todas=True)), exemplos=any(x['exemplo'] for x in todas), legal='estrutura'))
+        gov=_gov(b, ctx), atualizada=E.atualizada_em(b), n_faq=len(E.perguntas(b, todas=True)), exemplos=any(x['exemplo'] for x in todas), legal='estrutura'))
+
+
+def _gov(b, ctx):
+    """Prefeito(a) e vice em exercício para o topo da estrutura (só Prefeitura)."""
+    if ctx['orgao']['tipo'] == 'legislativo':
+        return None
+    from . import governantes as GV
+    g = GV.atuais(b)
+    g['galeria'] = bool(db.um(b, "SELECT 1 x FROM governantes WHERE cargo='prefeito' LIMIT 1"))
+    return g
 
 
 def _dados(request):
@@ -67,6 +78,18 @@ def estrutura_csv(request: Request):
         w.writerow([x[k] for k, _ in E.COLUNAS_DADOS] + ['sim' if x['exemplo'] else 'não'])
     return Response('﻿' + buf.getvalue(), media_type='text/csv; charset=utf-8',
                     headers={'Content-Disposition': 'attachment; filename="estrutura-organizacional.csv"', 'Cache-Control': 'public, max-age=300'})
+
+
+@r.get('/galeria-de-prefeitos')
+def galeria_prefeitos(request: Request):
+    """16/12/2026: prefeito(a) e vice em exercício e a galeria de todos os mandatos."""
+    from . import governantes as GV
+    ctx = ctx_orgao(request)
+    if ctx['orgao']['tipo'] == 'legislativo':
+        raise HTTPException(404)
+    b = ctx['orgao']['banco']
+    pref, vices = GV.galeria(b)
+    return templates.TemplateResponse(request, 'portal/galeria_prefeitos.html', dict(ctx, atuais=GV.atuais(b), pref=pref, vices=vices))
 
 
 @r.get('/estrutura/{slug}')

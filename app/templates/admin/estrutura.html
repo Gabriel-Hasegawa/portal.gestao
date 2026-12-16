@@ -1,7 +1,7 @@
 {% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, vazio with context %}
 {% block h1 %}Estrutura organizacional{% endblock %}
 {% block conteudo %}{% set C = csrf_token(request) %}
-{{ abas_tela('Estrutura organizacional', [('/admin/estrutura', 'Unidades', True), ('/admin/estrutura/perguntas', 'Perguntas frequentes', False)] + ([('/admin/estrutura/configuracao', 'Norma e organograma', False)] if gere else [])) }}
+{{ abas_tela('Estrutura organizacional', [('/admin/estrutura', 'Unidades', True)] + ([('/admin/estrutura/governo', 'Prefeito, vice e galeria', False)] if gere and orgao.tipo != 'legislativo' else []) + [('/admin/estrutura/perguntas', 'Perguntas frequentes', False)] + ([('/admin/estrutura/configuracao', 'Norma e organograma', False)] if gere else [])) }}
 {{ cab('Secretarias, departamentos, setores e demais unidades, em árvore. Cada unidade tem uma página no portal (/estrutura) com o responsável, as competências, a história, os contatos, os horários, as redes sociais, fotos e vídeos, os serviços da Carta e as notícias dela. A mesma lista é usada pela Carta de Serviços e pelas editorias das notícias.',
        '/admin/estrutura/nova' if gere else None, 'Nova unidade', [('/estrutura', 'Ver no portal')]) }}
 

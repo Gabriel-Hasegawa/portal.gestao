@@ -312,6 +312,96 @@ def _simples(b, sid, f, x):
 
 
 # ---------------- edição de uma unidade (abas) ----------------
+# ---------------- prefeito(a), vice e galeria dos prefeitos (16/12/2026) ----------------
+from . import governantes as GV
+
+def _gov(request):
+    u = exige(request, 'estrutura_ver'); o = request.state.orgao
+    if o['tipo'] == 'legislativo':
+        raise HTTPException(404)
+    if u['perfil'] not in GERE:
+        raise HTTPException(403, 'Só o administrador ou a DTIC cadastram o prefeito, o vice e a galeria.')
+    return u, o, o['banco']
+
+def _antigo_sugerido(b):
+    v = db.um(b, 'SELECT dominio FROM migracao_varreduras ORDER BY id DESC LIMIT 1') if db.um(b, "SELECT to_regclass('migracao_varreduras') t")['t'] else None
+    return f"https://{v['dominio']}/portal/galeria-de-prefeitos/" if v else ''
+
+@r.get('/estrutura/governo')
+def governo(request: Request, id: int = 0, novo: str = ''):
+    u, o, b = _gov(request)
+    ed = db.um(b, 'SELECT * FROM governantes WHERE id=%s', (id,)) if id else None
+    return T('estrutura_governo', request, u, atuais=GV.atuais(b), itens=GV.lista(b), ed=ed, novo=novo in GV.CARGOS and novo,
+             cargos=GV.CARGOS, sugerido=_antigo_sugerido(b))
+
+@r.post('/estrutura/governo')
+async def governo_post(request: Request):
+    u, o, b = _gov(request)
+    f = await _form(request)
+    acao, gid = f.get('acao'), _int(f.get('id'))
+    volta = '/admin/estrutura/governo'
+    g = db.um(b, 'SELECT * FROM governantes WHERE id=%s', (gid,)) if gid else None
+    if gid and not g:
+        raise HTTPException(404)
+    if acao == 'importar':
+        try:
+            msg = GV.importar(o, _txt(f, 'url', 300), u['nome'])
+        except ValueError as e:
+            return ir(volta, f'Importação: {e}', request)
+        auditar(request, f'Estrutura: galeria de prefeitos importada ({msg})')
+        return ir(volta, msg, request)
+    if acao == 'apagar' and g:
+        db.exe(b, 'DELETE FROM governantes WHERE id=%s', (gid,))
+        VT.apagar_arquivo(o, g['foto'])
+        auditar(request, f"Estrutura: mandato de {g['nome']} apagado")
+        return ir(volta, f"Registro de {g['nome']} apagado.", request)
+    if acao == 'sem_foto' and g:
+        db.exe(b, "UPDATE governantes SET foto='', foto_alt='' WHERE id=%s", (gid,))
+        VT.apagar_arquivo(o, g['foto'])
+        return ir(f'{volta}?id={gid}', 'Foto removida.', request)
+    if acao != 'salvar':
+        raise HTTPException(400)
+    aqui = f'{volta}?id={gid}' if gid else f"{volta}?novo={f.get('cargo') or 'prefeito'}"
+    try:
+        cargo = f.get('cargo') if f.get('cargo') in GV.CARGOS else 'prefeito'
+        nome = _txt(f, 'nome', 120)
+        if len(nome) < 3:
+            raise ValueError('informe o nome.')
+        email, tel = _txt(f, 'email', 200).lower(), _txt(f, 'telefone', 40)
+        if email and not E.EMAIL.match(email):
+            raise ValueError('e-mail inválido.')
+        if tel and not E.TEL.match(tel):
+            raise ValueError('telefone inválido.')
+        ato_url = _txt(f, 'ato_url', 300)
+        if ato_url and not (E.URL.match(ato_url) or E.URL_LOCAL.match(ato_url)):
+            raise ValueError('o link do ato deve começar com https:// ou ser uma página do portal.')
+        try:
+            inicio = date.fromisoformat(f['inicio']) if f.get('inicio') else None
+            fim = date.fromisoformat(f['fim']) if f.get('fim') else None
+        except ValueError:
+            raise ValueError('data inválida.')
+        if inicio and fim and fim < inicio:
+            raise ValueError('o fim do mandato não pode ser antes do início.')
+        texto, html = _rico(f, 'bio')
+        campos = {'cargo': cargo, 'nome': nome, 'partido': _txt(f, 'partido', 60), 'inicio': inicio, 'fim': fim, 'email': email, 'telefone': tel,
+                  'ato': _txt(f, 'ato', 200), 'ato_url': ato_url, 'bio': texto, 'bio_html': html, 'foto_alt': _txt(f, 'foto_alt', 300)}
+        img = _arquivo(f, 'foto')
+        if img:
+            campos['foto'] = VT.guardar_imagem(o, await img.read(3 * 1024 * 1024 + 1), 800)
+            campos['foto_alt'] = campos['foto_alt'] or f'Foto de {nome}'
+    except ValueError as e:
+        return ir(aqui, f'Não salvo: {e}', request)
+    if g:
+        db.exe(b, 'UPDATE governantes SET ' + ', '.join(f'{k}=%s' for k in campos) + ' WHERE id=%s', (*campos.values(), gid))
+        if img:
+            VT.apagar_arquivo(o, g['foto'])
+    else:
+        campos['criado_por'] = u['nome']
+        gid = db.exe(b, f"INSERT INTO governantes ({', '.join(campos)}) VALUES ({', '.join(['%s'] * len(campos))}) RETURNING id", tuple(campos.values()))
+    auditar(request, f'Estrutura: {GV.CARGOS[cargo].lower()} {nome} salvo')
+    return ir(volta, f'{nome} salvo.', request)
+
+
 @r.get('/estrutura/{sid}')
 def unidade(request: Request, sid: int, aba: str = 'dados', ed: int = 0):
     u, b, x = _unidade(request, sid)

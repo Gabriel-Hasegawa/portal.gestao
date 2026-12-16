@@ -5,6 +5,7 @@
 {% macro resp(x) %}{% if x.dir_nome %}<span class="un-resp">{% if x.dir_foto %}<img src="{{ x.dir_foto }}" alt="" width="40" height="40" loading="lazy">{% else %}<span class="ini" aria-hidden="true">{{ x.dir_nome|iniciais }}</span>{% endif %}<span><strong>{{ x.dir_nome }}</strong><small>{{ x.dir_cargo }}{% if x.dir_exemplo %} <span class="exemplo">exemplo</span>{% endif %}</small></span></span>{% else %}<span class="un-resp vazio-resp">Responsável a informar</span>{% endif %}{% endmacro %}
 {% macro no_org(n) %}<li>{% set capa = n.miniatura or n.foto %}<a class="org-no{{ ' raiz' if n.nivel == 0 }}" href="{{ n.url }}"><span class="org-foto{{ ' vazio' if not capa }}" aria-hidden="true">{% if capa %}<img src="{{ capa }}" alt="" loading="lazy" width="96" height="96">{% else %}{{ icone(n.icone or 'predio', 26 if n.nivel == 0 else 20) }}{% endif %}</span><span class="org-txt"><span class="org-tipo">{{ n.tipo_nome }}</span><strong>{{ n.nome }}</strong>{% if n.dir_nome %}<small>{{ n.dir_nome }}</small>{% endif %}{% if n.exemplo %}<span class="exemplo">exemplo</span>{% endif %}</span></a>
 {% if n.filhos %}<ul class="org-sub">{% for f in n.filhos %}{{ no_org(f) }}{% endfor %}</ul>{% endif %}</li>{% endmacro %}
+{% from 'partials/governo.html' import cartao_gov %}
 {% block conteudo %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><span aria-current="page">Estrutura organizacional</span></nav>
 <h1>Estrutura organizacional</h1>
@@ -23,6 +24,10 @@
 {% if n_faq %}<a class="btn sec" href="/perguntas-frequentes">Perguntas frequentes {{ icone('seta', 18, 'seta') }}</a>{% endif %}
 <a class="btn sec" href="/estrutura.csv" download>Baixar (CSV)</a><a class="btn sec" href="/estrutura.json">Dados (JSON)</a>
 </div></section>
+{% if gov and (gov.prefeito or gov.vice) %}<section class="gov-atual" aria-labelledby="h-gov"><h2 id="h-gov">Prefeito(a) e vice-prefeito(a)</h2>
+<div class="gov-cards">{% if gov.prefeito %}{{ cartao_gov(gov.prefeito, 'Prefeito(a)', defeso) }}{% endif %}{% if gov.vice %}{{ cartao_gov(gov.vice, 'Vice-prefeito(a)', defeso) }}{% endif %}</div>
+{% if gov.galeria %}<p class="gov-mais"><a class="btn sec" href="/galeria-de-prefeitos">Galeria de prefeitos {{ icone('seta', 18, 'seta') }}</a></p>{% endif %}</section>
+{% elif gov and gov.galeria %}<p class="gov-mais"><a class="btn sec" href="/galeria-de-prefeitos">Galeria de prefeitos {{ icone('seta', 18, 'seta') }}</a></p>{% endif %}
 {% if exemplos %}<p class="vazio est-aviso">As unidades marcadas como <span class="exemplo">exemplo</span> são um modelo e ainda não foram conferidas pelo órgão.</p>{% endif %}
 {% if defeso %}<p class="vazio est-aviso">Período eleitoral: as fotos dos responsáveis ficam fora do ar (Lei 9.504/1997, art. 73, VI, b). Nomes, cargos, competências e contatos continuam aqui.</p>{% endif %}
 

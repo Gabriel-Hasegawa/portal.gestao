@@ -1423,3 +1423,16 @@ tr.linha-link:focus-within>td{background:var(--cor-clara)}
 
 /* 16/12/2026: mini álbum na página da notícia */
 .m-galeria{margin:24px 0}.m-galeria h2{font-size:var(--fs-h2-bloco,1.3rem);margin:0 0 10px}.m-galeria .galeria{margin-bottom:8px}
+
+/* 16/12/2026: prefeito(a), vice e galeria dos prefeitos */
+.gov-atual{margin:18px 0 26px}.gov-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.gov-card{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--bd,#dde3ea);border-radius:14px;padding:14px}
+.gov-card img,.gov-card .ini{flex:0 0 96px;width:96px;height:120px;border-radius:10px;object-fit:cover;background:var(--cor-clara);color:var(--cor);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.6rem}
+.gov-card h3{margin:2px 0 4px;font-size:1.15rem}.gov-card .sub{margin:2px 0}.gov-cargo{color:var(--cor);font-weight:700;text-transform:uppercase;letter-spacing:.03em;font-size:var(--fs-peq)}
+.gov-bio{margin-top:8px;font-size:.95rem}
+.gov-mais{margin-top:10px}
+.gov-galeria{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,170px),1fr));gap:16px}
+.gov-galeria li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;background:#fff;border:1px solid var(--bd,#dde3ea);border-radius:14px;padding:12px}
+.gov-galeria li.atual{border-color:var(--cor);box-shadow:0 0 0 2px var(--cor-clara)}
+.gov-galeria img,.gov-galeria .ini{width:100%;max-width:160px;aspect-ratio:4/5;height:auto;border-radius:10px;object-fit:cover;background:var(--cor-clara);color:var(--cor);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:2rem}
+.gov-galeria small{color:var(--sub);font-size:var(--fs-peq)}

@@ -1,0 +1,44 @@
+{% extends 'admin/base.html' %}{% from 'partials/editor.html' import editor %}{% from 'admin/_tela.html' import abas_tela, acoes with context %}
+{% block h1 %}Prefeito, vice e galeria{% endblock %}
+{% macro periodo(d) %}{% if d.inicio and d.fim %}{{ d.inicio|br }} a {{ d.fim|br }}{% elif d.inicio %}desde {{ d.inicio|br }}{% elif d.fim %}até {{ d.fim|br }}{% else %}sem período{% endif %}{% endmacro %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ abas_tela('Estrutura organizacional', [('/admin/estrutura', 'Unidades', False), ('/admin/estrutura/governo', 'Prefeito, vice e galeria', True), ('/admin/estrutura/perguntas', 'Perguntas frequentes', False), ('/admin/estrutura/configuracao', 'Norma e organograma', False)]) }}
+{% set at = atuais %}
+<section class="cx"><h2>Em exercício hoje</h2>
+<p>O portal mostra como atual o registro mais recente cujo mandato inclui a data de hoje (sem data de fim = em exercício). Os mandatos que já terminaram formam a <a href="/galeria-de-prefeitos">galeria dos prefeitos</a>.</p>
+<ul>
+{% for c, rot in cargos.items() %}<li><strong>{{ rot }}:</strong> {% if at[c] %}<a href="/admin/estrutura/governo?id={{ at[c].id }}">{{ at[c].nome }}</a> ({{ periodo(at[c]) }}){% else %}não cadastrado — <a href="/admin/estrutura/governo?novo={{ c }}">cadastrar</a>{% endif %}</li>{% endfor %}
+</ul>
+<div class="acoes"><a class="btn" href="/admin/estrutura/governo?novo=prefeito">Novo mandato de prefeito(a)</a><a class="btn sec" href="/admin/estrutura/governo?novo=vice">Novo mandato de vice</a><a class="btn sec" href="/galeria-de-prefeitos">Ver no portal</a></div></section>
+
+{% if ed or novo %}{% set x = ed or {'cargo': novo} %}
+<section class="cx form-tela" id="form"><h2>{{ 'Editar' if ed else 'Novo' }}: {{ cargos[x.cargo] }}</h2>
+<form class="campos" method="post" action="/admin/estrutura/governo" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="salvar">{% if ed %}<input type="hidden" name="id" value="{{ ed.id }}">{% endif %}
+<div class="grade2"><label>Cargo<select name="cargo">{% for c, rot in cargos.items() %}<option value="{{ c }}"{{ ' selected' if x.cargo == c }}>{{ rot }}</option>{% endfor %}</select></label>
+<label>Nome<input name="nome" value="{{ x.nome or '' }}" maxlength="120" required></label></div>
+<div class="grade2"><label>Início do mandato<input type="date" name="inicio" value="{{ x.inicio or '' }}"></label>
+<label>Fim do mandato (vazio = em exercício)<input type="date" name="fim" value="{{ x.fim or '' }}"></label></div>
+<div class="grade2"><label>Partido (opcional)<input name="partido" value="{{ x.partido or '' }}" maxlength="60"></label>
+<label>E-mail (opcional)<input type="email" name="email" value="{{ x.email or '' }}" maxlength="200"></label></div>
+<div class="grade2"><label>Telefone (opcional)<input name="telefone" value="{{ x.telefone or '' }}" maxlength="40"></label>
+<label>Ato (diploma, termo de posse…)<input name="ato" value="{{ x.ato or '' }}" maxlength="200"></label></div>
+<label>Link do ato (opcional)<input name="ato_url" value="{{ x.ato_url or '' }}" maxlength="300" placeholder="https://… ou /legislacao/…"></label>
+<div class="grade2"><label>Foto (PNG, JPG ou WEBP até 3 MB){% if x.foto %} — atual: <a href="{{ x.foto }}">ver</a>{% endif %}<input type="file" name="foto" accept="image/png,image/jpeg,image/webp"></label>
+<label>Descrição da foto<input name="foto_alt" value="{{ x.foto_alt or '' }}" maxlength="300" placeholder="ex.: Foto oficial de Fulano"></label></div>
+{{ editor('Biografia (opcional)', x.bio_html or '', x.bio or '', 'bio', 6) }}
+{{ acoes('Salvar') }}</form>
+{% if ed %}<form method="post" action="/admin/estrutura/governo" class="acoes"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ ed.id }}">
+{% if ed.foto %}<button class="btn sec" name="acao" value="sem_foto">Remover a foto</button>{% endif %}<button class="btn perigo" name="acao" value="apagar" onclick="return confirm('Apagar este registro?')">Apagar registro</button></form>{% endif %}
+</section>{% endif %}
+
+<section class="cx"><h2>Mandatos cadastrados ({{ itens|length }})</h2>
+{% if itens %}<div class="tabela"><table><caption class="sr">Mandatos</caption><thead><tr><th scope="col">Foto</th><th scope="col">Nome</th><th scope="col">Cargo</th><th scope="col">Período</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
+{% for g in itens %}<tr><td>{% if g.foto %}<img src="{{ g.foto }}" alt="" width="40" height="40" style="object-fit:cover;border-radius:50%">{% endif %}</td><td>{{ g.nome }}{% if g.partido %} <small>({{ g.partido }})</small>{% endif %}</td><td>{{ cargos[g.cargo] }}</td><td>{{ periodo(g) }}</td><td><a href="/admin/estrutura/governo?id={{ g.id }}#form">Editar</a></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="vazio">Nenhum mandato cadastrado.</p>{% endif %}</section>
+
+<section class="cx form-tela"><h2>Trazer a galeria do portal antigo</h2>
+<p>Lê a página “Galeria de prefeitos” do portal antigo do órgão e cadastra cada mandato com nome, período e foto. Não apaga nem altera o que já existe; importar de novo só traz o que faltar. Depois, confira as datas e cadastre o mandato atual se ele não estiver lá.</p>
+<form class="campos" method="post" action="/admin/estrutura/governo"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="importar">
+<label>Endereço da página da galeria<input name="url" value="{{ sugerido }}" maxlength="300" placeholder="https://www.exemplo.sp.gov.br/portal/galeria-de-prefeitos/" required></label>
+<div class="acoes"><button class="btn">Importar galeria</button></div></form></section>
+{% endblock %}
