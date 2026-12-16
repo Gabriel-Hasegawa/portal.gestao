@@ -142,7 +142,7 @@ def estatisticas(request: Request, formato: str = ''):
                              'rotulos': dict(A.ROTULOS_EST)}, headers={'Access-Control-Allow-Origin': '*'})
     if formato == 'csv':
         return _csv([[ano, k, n, e[k]] for k, n in A.ROTULOS_EST], ['ano', 'indicador', 'descricao', 'valor'], f"{o['slug']}-esic-estatisticas-{ano}")
-    return templates.TemplateResponse(request, 'portal/atendimento_numeros.html', dict(ctx_orgao(request), legal='esic_estatisticas', pagina='estatisticas', ano=ano, anos=anos, e=e, A=A, manual=man,
+    return templates.TemplateResponse(request, 'portal/atendimento_numeros.html', dict(ctx_orgao(request), link_num=A.link_numeros(b, 'esic' if request.url.path.startswith('/_p/e-sic') or request.url.path.startswith('/e-sic') else 'ouvidoria'), legal='esic_estatisticas', pagina='estatisticas', ano=ano, anos=anos, e=e, A=A, manual=man,
                                       titulo_pag='Estatísticas do e-SIC'))
 
 
@@ -161,7 +161,7 @@ def classificadas(request: Request, formato: str = ''):
         if not linhas and str(ano) in dec:
             linhas = [['declaracao_de_inexistencia'] + [''] * (len(cab) - 1)]
         return _csv(linhas, cab, f"{o['slug']}-informacoes-classificadas-{ano}")
-    return templates.TemplateResponse(request, 'portal/atendimento_numeros.html', dict(ctx_orgao(request), legal='esic_classificadas', pagina='classificadas', ativas=ativas, descl=descl,
+    return templates.TemplateResponse(request, 'portal/atendimento_numeros.html', dict(ctx_orgao(request), link_num=A.link_numeros(b, 'esic' if request.url.path.startswith('/_p/e-sic') or request.url.path.startswith('/e-sic') else 'ouvidoria'), legal='esic_classificadas', pagina='classificadas', ativas=ativas, descl=descl,
                                       at=A.conf(b), A=A, titulo_pag='Informações classificadas', ano=ano, anos=anos, ano_corrente=A.hoje().year,
                                       dec=dec, rotulo_descl=rotulo_descl, texto_decl=lambda ano_, d_: SIC.texto_declaracao(o['nome'], ano_, d_)))
 
@@ -179,7 +179,7 @@ def relatorio(request: Request, formato: str = ''):
     if formato == 'csv':
         linhas = [[ano, 'total', k, v] for k, v in rel['totais'].items()] + [[ano, 'categoria', c['categoria'], c['n']] for c in rel['categorias']] + [[ano, 'servico', s['nome'], s['n']] for s in rel['servicos']]
         return _csv(linhas, ['ano', 'grupo', 'item', 'valor'], f"{o['slug']}-ouvidoria-relatorio-{ano}")
-    return templates.TemplateResponse(request, 'portal/atendimento_numeros.html', dict(ctx_orgao(request), legal='ouvidoria_relatorio', pagina='ouvidoria', ano=ano, anos=anos, rel=rel, A=A,
+    return templates.TemplateResponse(request, 'portal/atendimento_numeros.html', dict(ctx_orgao(request), link_num=A.link_numeros(b, 'esic' if request.url.path.startswith('/_p/e-sic') or request.url.path.startswith('/e-sic') else 'ouvidoria'), legal='ouvidoria_relatorio', pagina='ouvidoria', ano=ano, anos=anos, rel=rel, A=A,
                                       titulo_pag='Relatório da Ouvidoria'))
 
 

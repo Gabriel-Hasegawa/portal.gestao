@@ -75,6 +75,21 @@ def numeros_manuais(b, s):
     return {a: v for a, v in (d.get(s) or {}).items() if str(a).isdigit()}
 
 
+def link_numeros(b, s):
+    """16/12/2026: endereço onde o sistema externo já publica os números (relatório estatístico)."""
+    return ((db.cfg(b, 'atendimento_numeros', {}) or {}).get(s) or {}).get('_link') or ''
+
+
+def salvar_link_numeros(b, s, url):
+    d = db.cfg(b, 'atendimento_numeros', {}) or {}
+    d.setdefault(s, {})
+    if url:
+        d[s]['_link'] = url
+    else:
+        d[s].pop('_link', None)
+    db.set_cfg(b, 'atendimento_numeros', d)
+
+
 def salvar_numeros(b, s, ano, valores, fonte=''):
     d = db.cfg(b, 'atendimento_numeros', {}) or {}
     d.setdefault(s, {})

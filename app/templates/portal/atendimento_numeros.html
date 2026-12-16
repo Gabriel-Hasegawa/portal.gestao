@@ -1,7 +1,8 @@
 {% extends 'portal/base.html' %}
 {% block titulo %}{{ titulo_pag }} — {{ ident.nome }}{% endblock %}
 {% block conteudo %}
-<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/fale-conosco">Atendimento</a><span aria-hidden="true">›</span>{% if pagina == 'ouvidoria' %}<a href="/ouvidoria">Ouvidoria</a>{% else %}<a href="/e-sic">Acesso à informação</a>{% endif %}<span aria-hidden="true">›</span><span aria-current="page">{{ titulo_pag }}</span></nav>
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/fale-conosco">Atendimento</a><span aria-hidden="true">›</span>{% if link_num and pagina in ('estatisticas', 'ouvidoria') %}<p class="aviso" role="note">Os números completos são publicados no sistema em que os {{ 'pedidos' if pagina == 'estatisticas' else 'registros' }} são feitos: <a href="{{ link_num }}" target="_blank" rel="noopener">ver os números no sistema externo <span class="sr">(abre em nova aba)</span></a>.</p>{% endif %}
+{% if pagina == 'ouvidoria' %}<a href="/ouvidoria">Ouvidoria</a>{% else %}<a href="/e-sic">Acesso à informação</a>{% endif %}<span aria-hidden="true">›</span><span aria-current="page">{{ titulo_pag }}</span></nav>
 <h1>{{ titulo_pag }}</h1>
 {% if pagina == 'estatisticas' %}<p class="intro">Pedidos de acesso à informação recebidos, atendidos e indeferidos, recursos e informações genéricas sobre os solicitantes. Números calculados na hora a partir dos registros do e-SIC, sem dado pessoal.</p>
 {% elif pagina == 'classificadas' %}<p class="intro">Informações classificadas em cada grau de sigilo e as desclassificadas. Escolha o ano: no ano corrente, a lista mostra as classificadas hoje e as desclassificadas nos últimos 12 meses.</p>

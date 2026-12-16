@@ -256,7 +256,8 @@ def medir(orgao, hoje, rotas=()):
     if _ext.get('esic'):
         _man = AT.numeros_manuais(b, 'esic')
         _anos_ok = sorted((a for a in _man if int(a) >= hoje.year - 1), reverse=True)
-        R['12.7'] = (sim(f"Relatório estatístico com os números informados do sistema externo ({', '.join(_anos_ok)}), com CSV e JSON.", '/e-sic/estatisticas') if _anos_ok else
+        _lk = AT.link_numeros(b, 'esic')  # 16/12/2026
+        R['12.7'] = (sim(f'Relatório estatístico publicado no sistema externo ({_lk}), com o link no relatório do portal.', '/e-sic/estatisticas') if _lk and not _anos_ok else sim(f"Relatório estatístico com os números informados do sistema externo ({', '.join(_anos_ok)}), com CSV e JSON.", '/e-sic/estatisticas') if _anos_ok else
                      nao(f'O e-SIC funciona em sistema externo: informe os números de {hoje.year - 1} (Painel → e-SIC → Números do sistema externo).', '/admin/atendimento/numeros?s=esic'))
     else:
         R['12.7'] = sim('Relatório estatístico (recebidos, atendidos, indeferidos, recursos, perfil dos solicitantes) calculado dos registros, com CSV e JSON.', '/e-sic/estatisticas')

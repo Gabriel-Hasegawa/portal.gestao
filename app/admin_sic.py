@@ -161,7 +161,7 @@ def numeros(request: Request, s: str = 'esic', ano: int = 0):
     man = A.numeros_manuais(b, s)
     campos = A.ROTULOS_EST if s == 'esic' else A.NUMEROS_OUV
     return T('atendimento_numeros_manuais', request, u, A=A, abas=_abas('numeros', s, b), s=s, ano=ano, anos=list(range(hoje.year, hoje.year - 8, -1)),
-             campos=campos, valores=man.get(str(ano)) or {}, informados=sorted(man, reverse=True), externo=SIS.conf(b).get(s), **_ctx(s))
+             campos=campos, valores=man.get(str(ano)) or {}, link_num=A.link_numeros(b, s), informados=sorted(man, reverse=True), externo=SIS.conf(b).get(s), **_ctx(s))
 
 
 @r.post('/atendimento/numeros')
@@ -173,6 +173,14 @@ async def numeros_post(request: Request):
     if not a.isdigit() or not 2000 <= int(a) <= A.hoje().year:
         return ir(_volta_num(s, A.hoje().year - 1), 'Ano inválido.', request)
     ano = int(a)
+    if f.get('acao') in ('link', 'tirar_link'):  # 16/12/2026: o sistema externo já publica os números
+        from . import sistemas as SIS
+        url = '' if f['acao'] == 'tirar_link' else (f.get('link') or '').strip()
+        if url and not SIS.url_valida(url):
+            return ir(_volta_num(s, ano), 'Endereço inválido: use o endereço completo, começando por https://.', request)
+        A.salvar_link_numeros(b, s, url)
+        auditar(request, f'{s}: link dos números no sistema externo ' + ('salvo' if url else 'retirado'))
+        return ir(_volta_num(s, ano), 'Link salvo: aparece no relatório do portal.' if url else 'Link retirado.', request)
     if f.get('acao') == 'apagar':
         A.salvar_numeros(b, s, ano, None)
         auditar(request, f'{s}: números informados de {ano} apagados')
