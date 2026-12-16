@@ -24,8 +24,8 @@
 {% if n_faq %}<a class="btn sec" href="/perguntas-frequentes">Perguntas frequentes {{ icone('seta', 18, 'seta') }}</a>{% endif %}
 <a class="btn sec" href="/estrutura.csv" download>Baixar (CSV)</a><a class="btn sec" href="/estrutura.json">Dados (JSON)</a>
 </div></section>
-{% if gov and (gov.prefeito or gov.vice) %}<section class="gov-atual" aria-labelledby="h-gov"><h2 id="h-gov">Prefeito(a) e vice-prefeito(a)</h2>
-<div class="gov-cards">{% if gov.prefeito %}{{ cartao_gov(gov.prefeito, 'Prefeito(a)', defeso) }}{% endif %}{% if gov.vice %}{{ cartao_gov(gov.vice, 'Vice-prefeito(a)', defeso) }}{% endif %}</div>
+{% if gov and (gov.prefeito or gov.vice or gov.chefe_gabinete) %}<section class="gov-atual" aria-labelledby="h-gov"><h2 id="h-gov">Prefeito(a), vice e chefe de gabinete</h2>
+<div class="gov-cards">{% for c, rot in gov_cargos.items() %}{% if gov[c] %}{{ cartao_gov(gov[c], rot, defeso) }}{% endif %}{% endfor %}</div>
 {% if gov.galeria %}<p class="gov-mais"><a class="btn sec" href="/galeria-de-prefeitos">Galeria de prefeitos {{ icone('seta', 18, 'seta') }}</a></p>{% endif %}</section>
 {% elif gov and gov.galeria %}<p class="gov-mais"><a class="btn sec" href="/galeria-de-prefeitos">Galeria de prefeitos {{ icone('seta', 18, 'seta') }}</a></p>{% endif %}
 {% if exemplos %}<p class="vazio est-aviso">As unidades marcadas como <span class="exemplo">exemplo</span> são um modelo e ainda não foram conferidas pelo órgão.</p>{% endif %}

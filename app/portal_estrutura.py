@@ -44,7 +44,7 @@ def estrutura(request: Request, q: str = '', grupo: str = '', ver: str = ''):
     return templates.TemplateResponse(request, 'portal/estrutura.html', dict(
         ctx, itens=itens, total=len(todas), filtrando=bool(q or grupo), f=dict(q=q, grupo=grupo), grupos=grupos, conf=c, norma_ato=norma_ato,
         organograma=E.aninhar(todas) if ver == 'organograma' else None, ver='organograma' if ver == 'organograma' else 'lista',
-        gov=_gov(b, ctx), atualizada=E.atualizada_em(b), n_faq=len(E.perguntas(b, todas=True)), exemplos=any(x['exemplo'] for x in todas), legal='estrutura'))
+        gov=_gov(b, ctx), gov_cargos=_cargos(), atualizada=E.atualizada_em(b), n_faq=len(E.perguntas(b, todas=True)), exemplos=any(x['exemplo'] for x in todas), legal='estrutura'))
 
 
 def _gov(b, ctx):
@@ -55,6 +55,11 @@ def _gov(b, ctx):
     g = GV.atuais(b)
     g['galeria'] = bool(db.um(b, "SELECT 1 x FROM governantes WHERE cargo='prefeito' LIMIT 1"))
     return g
+
+
+def _cargos():
+    from . import governantes as GV
+    return GV.CARGOS
 
 
 def _dados(request):
@@ -89,7 +94,7 @@ def galeria_prefeitos(request: Request):
         raise HTTPException(404)
     b = ctx['orgao']['banco']
     pref, vices = GV.galeria(b)
-    return templates.TemplateResponse(request, 'portal/galeria_prefeitos.html', dict(ctx, atuais=GV.atuais(b), pref=pref, vices=vices))
+    return templates.TemplateResponse(request, 'portal/galeria_prefeitos.html', dict(ctx, atuais=GV.atuais(b), pref=pref, vices=vices, cargos=GV.CARGOS))
 
 
 @r.get('/estrutura/{slug}')
@@ -100,7 +105,8 @@ def unidade(request: Request, slug: str):
         raise HTTPException(404, 'Unidade não encontrada.')
     x['consultas_pub'] = E.consultas_publicas(ctx['orgao'], x)  # 11/12/2026
     from . import fase8 as F8
-    return templates.TemplateResponse(request, 'portal/estrutura_unidade.html', dict(ctx, x=x, quando=F8.quando, legal='estrutura'))
+    return templates.TemplateResponse(request, 'portal/estrutura_unidade.html', dict(ctx, x=x, quando=F8.quando, legal='estrutura',
+        gov=_gov(ctx['orgao']['banco'], ctx) if x.get('tipo') == 'gabinete' else None, gov_cargos=_cargos()))
 
 
 @r.get('/perguntas-frequentes')

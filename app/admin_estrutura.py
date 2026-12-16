@@ -320,7 +320,7 @@ def _gov(request):
     if o['tipo'] == 'legislativo':
         raise HTTPException(404)
     if u['perfil'] not in GERE:
-        raise HTTPException(403, 'Só o administrador ou a DTIC cadastram o prefeito, o vice e a galeria.')
+        raise HTTPException(403, 'Só o administrador ou a DTIC cadastram o prefeito, o vice, o chefe de gabinete e a galeria.')
     return u, o, o['banco']
 
 def _antigo_sugerido(b):
@@ -381,7 +381,7 @@ async def governo_post(request: Request):
         except ValueError:
             raise ValueError('data inválida.')
         if inicio and fim and fim < inicio:
-            raise ValueError('o fim do mandato não pode ser antes do início.')
+            raise ValueError('o fim não pode ser antes do início.')
         texto, html = _rico(f, 'bio')
         campos = {'cargo': cargo, 'nome': nome, 'partido': _txt(f, 'partido', 60), 'inicio': inicio, 'fim': fim, 'email': email, 'telefone': tel,
                   'ato': _txt(f, 'ato', 200), 'ato_url': ato_url, 'bio': texto, 'bio_html': html, 'foto_alt': _txt(f, 'foto_alt', 300)}

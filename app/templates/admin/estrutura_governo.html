@@ -9,19 +9,19 @@
 <ul>
 {% for c, rot in cargos.items() %}<li><strong>{{ rot }}:</strong> {% if at[c] %}<a href="/admin/estrutura/governo?id={{ at[c].id }}">{{ at[c].nome }}</a> ({{ periodo(at[c]) }}){% else %}não cadastrado — <a href="/admin/estrutura/governo?novo={{ c }}">cadastrar</a>{% endif %}</li>{% endfor %}
 </ul>
-<div class="acoes"><a class="btn" href="/admin/estrutura/governo?novo=prefeito">Novo mandato de prefeito(a)</a><a class="btn sec" href="/admin/estrutura/governo?novo=vice">Novo mandato de vice</a><a class="btn sec" href="/galeria-de-prefeitos">Ver no portal</a></div></section>
+<div class="acoes"><a class="btn" href="/admin/estrutura/governo?novo=prefeito">Novo mandato de prefeito(a)</a><a class="btn sec" href="/admin/estrutura/governo?novo=vice">Novo mandato de vice</a><a class="btn sec" href="/admin/estrutura/governo?novo=chefe_gabinete">Novo chefe de gabinete</a><a class="btn sec" href="/galeria-de-prefeitos">Ver no portal</a></div></section>
 
 {% if ed or novo %}{% set x = ed or {'cargo': novo} %}
 <section class="cx form-tela" id="form"><h2>{{ 'Editar' if ed else 'Novo' }}: {{ cargos[x.cargo] }}</h2>
 <form class="campos" method="post" action="/admin/estrutura/governo" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="acao" value="salvar">{% if ed %}<input type="hidden" name="id" value="{{ ed.id }}">{% endif %}
 <div class="grade2"><label>Cargo<select name="cargo">{% for c, rot in cargos.items() %}<option value="{{ c }}"{{ ' selected' if x.cargo == c }}>{{ rot }}</option>{% endfor %}</select></label>
 <label>Nome<input name="nome" value="{{ x.nome or '' }}" maxlength="120" required></label></div>
-<div class="grade2"><label>Início do mandato<input type="date" name="inicio" value="{{ x.inicio or '' }}"></label>
-<label>Fim do mandato (vazio = em exercício)<input type="date" name="fim" value="{{ x.fim or '' }}"></label></div>
+<div class="grade2"><label>Início (mandato ou nomeação)<input type="date" name="inicio" value="{{ x.inicio or '' }}"></label>
+<label>Fim (vazio = em exercício)<input type="date" name="fim" value="{{ x.fim or '' }}"></label></div>
 <div class="grade2"><label>Partido (opcional)<input name="partido" value="{{ x.partido or '' }}" maxlength="60"></label>
 <label>E-mail (opcional)<input type="email" name="email" value="{{ x.email or '' }}" maxlength="200"></label></div>
 <div class="grade2"><label>Telefone (opcional)<input name="telefone" value="{{ x.telefone or '' }}" maxlength="40"></label>
-<label>Ato (diploma, termo de posse…)<input name="ato" value="{{ x.ato or '' }}" maxlength="200"></label></div>
+<label>Ato (diploma, termo de posse, portaria de nomeação…)<input name="ato" value="{{ x.ato or '' }}" maxlength="200"></label></div>
 <label>Link do ato (opcional)<input name="ato_url" value="{{ x.ato_url or '' }}" maxlength="300" placeholder="https://… ou /legislacao/…"></label>
 <div class="grade2"><label>Foto (PNG, JPG ou WEBP até 3 MB){% if x.foto %} — atual: <a href="{{ x.foto }}">ver</a>{% endif %}<input type="file" name="foto" accept="image/png,image/jpeg,image/webp"></label>
 <label>Descrição da foto<input name="foto_alt" value="{{ x.foto_alt or '' }}" maxlength="300" placeholder="ex.: Foto oficial de Fulano"></label></div>

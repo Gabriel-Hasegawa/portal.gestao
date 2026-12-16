@@ -1,4 +1,4 @@
-"""Prefeito(a), vice-prefeito(a) e galeria dos prefeitos (16/12/2026).
+"""Prefeito(a), vice-prefeito(a), chefe de gabinete e galeria dos prefeitos (16/12/2026).
 
 Um registro por mandato (ou parte dele). Atual = o mais recente cujo período inclui hoje (sem fim = em exercício).
 A galeria pode ser trazida de uma página "galeria de prefeitos" do portal antigo do órgão: só a página informada e as fotos
@@ -9,7 +9,7 @@ from datetime import date
 from urllib.parse import urljoin
 from . import config, db
 
-CARGOS = {'prefeito': 'Prefeito(a)', 'vice': 'Vice-prefeito(a)'}
+CARGOS = {'prefeito': 'Prefeito(a)', 'vice': 'Vice-prefeito(a)', 'chefe_gabinete': 'Chefe de Gabinete'}
 CAMPOS = 'id, cargo, nome, foto, foto_alt, partido, inicio, fim, bio, bio_html, email, telefone, ato, ato_url, origem'
 
 
@@ -25,7 +25,7 @@ def atual(b, cargo, hoje=None):
 
 
 def atuais(b):
-    return {'prefeito': atual(b, 'prefeito'), 'vice': atual(b, 'vice')}
+    return {c: atual(b, c) for c in CARGOS}
 
 
 def galeria(b):

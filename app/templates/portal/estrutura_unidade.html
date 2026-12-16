@@ -5,6 +5,7 @@
 {% block titulo %}{{ x.nome }} — {{ ident.nome }}{% endblock %}
 {% macro texto(html, txt) %}{% if html %}<div class="texto-rico">{{ html|rico }}</div>{% else %}{% for p in txt.split('\n\n') if p.strip() %}<p>{{ p }}</p>{% endfor %}{% endif %}{% endmacro %}
 {% macro periodo(d) %}{% if d.inicio and d.fim %}de {{ d.inicio|br }} a {{ d.fim|br }}{% elif d.inicio %}desde {{ d.inicio|br }}{% elif d.fim %}até {{ d.fim|br }}{% endif %}{% endmacro %}
+{% from 'partials/governo.html' import cartao_gov %}
 {% block conteudo %}
 {# 07/12/2026: unidade em cadastro simplificado não tem card do responsável (nem biografia): o nome e o cargo vão no card de atendimento #}
 {% set simples = x.cadastro == 'simples' %}
@@ -28,6 +29,9 @@
 <div class="un-corpo">
 <div class="un-principal">
 {# ---- responsável (PNTP 2.3) ---- #}
+{% if gov and (gov.prefeito or gov.vice or gov.chefe_gabinete) %}<section class="un-sec gov-atual" aria-labelledby="h-gov"><h2 id="h-gov">Prefeito(a), vice e chefe de gabinete</h2>
+<div class="gov-cards">{% for c, rot in gov_cargos.items() %}{% if gov[c] %}{{ cartao_gov(gov[c], rot, defeso) }}{% endif %}{% endfor %}</div>
+{% if gov.galeria %}<p class="gov-mais"><a class="btn sec" href="/galeria-de-prefeitos">Galeria de prefeitos {{ icone('seta', 18, 'seta') }}</a></p>{% endif %}</section>{% endif %}
 {% if not simples %}<section class="un-sec" aria-labelledby="h-resp"><h2 id="h-resp">{{ 'Responsáveis' if x.atuais|length > 1 else 'Responsável' }}</h2>
 {% for d in x.atuais %}<article class="un-dir">
 <span class="retrato">{% if d.foto %}<img src="{{ d.foto }}" alt="{{ d.foto_alt or ('Foto de ' ~ d.nome) }}">{% else %}<span class="ini" aria-hidden="true">{{ d.nome|iniciais }}</span>{% endif %}</span>

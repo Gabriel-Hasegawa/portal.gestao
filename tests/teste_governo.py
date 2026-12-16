@@ -35,7 +35,10 @@ pm.post('/admin/estrutura/governo', data={'csrf': c, 'acao': 'salvar', 'cargo': 
 c = tok(pm, '/admin/estrutura/governo?novo=prefeito')
 r = pm.post('/admin/estrutura/governo', data={'csrf': c, 'acao': 'salvar', 'cargo': 'prefeito', 'nome': 'Data Errada', 'inicio': '2020-01-01', 'fim': '2019-01-01'}, follow_redirects=True)
 checa('Não salvo' in r.text and not db.um(B, "SELECT 1 x FROM governantes WHERE nome='Data Errada'"), 'fim antes do início recusado')
+c = tok(pm, '/admin/estrutura/governo?novo=chefe_gabinete')
+pm.post('/admin/estrutura/governo', data={'csrf': c, 'acao': 'salvar', 'cargo': 'chefe_gabinete', 'nome': 'Sicrano Chefe Ficticio', 'inicio': '2025-08-01', 'ato': 'Portaria de teste'})
 at = GV.atuais(B)
+checa(at['chefe_gabinete'] and at['chefe_gabinete']['nome'] == 'Sicrano Chefe Ficticio', 'chefe de gabinete')
 checa(at['prefeito'] and at['prefeito']['nome'] == 'Fulano Ficticio' and at['vice'] and at['vice']['nome'] == 'Beltrana Ficticia', 'atuais')
 
 # importação da galeria do portal antigo (site simulado)
@@ -71,8 +74,13 @@ p = anon.get('/galeria-de-prefeitos')
 checa(p.status_code == 200 and 'Ciclano Antigo' in p.text and 'Fulano Ficticio' in p.text and 'em exercício' in p.text and 'Beltrana Ficticia' in p.text, f'galeria pública ({p.status_code})')
 checa(p.text.index('Fulano Ficticio') < p.text.index('Ciclano Antigo') < p.text.index('Joana'), 'ordem do mais recente')
 e = anon.get('/estrutura').text
-checa('Prefeito(a) e vice-prefeito(a)' in e and 'Fulano Ficticio' in e and '/galeria-de-prefeitos' in e, 'bloco na estrutura')
+checa('Prefeito(a), vice e chefe de gabinete' in e and 'Fulano Ficticio' in e and '/galeria-de-prefeitos' in e, 'bloco na estrutura')
 checa(cm.get('/galeria-de-prefeitos').status_code == 404, 'câmara sem galeria')
+checa('Sicrano Chefe Ficticio' in e and 'Sicrano Chefe Ficticio' in p.text, 'chefe no portal')
+gab = db.um(B, "SELECT slug FROM secretarias WHERE tipo='gabinete' AND publicada AND ativa LIMIT 1")
+if gab:
+    checa('Sicrano Chefe Ficticio' in anon.get(f"/estrutura/{gab['slug']}").text, 'chefe na página do gabinete')
+
 
 # apagar
 g = db.um(B, "SELECT id FROM governantes WHERE nome='Ciclano Antigo'")
