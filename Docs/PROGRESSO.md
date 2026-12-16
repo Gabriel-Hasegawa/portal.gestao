@@ -4000,3 +4000,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ### 16/12/2026 — Julgamento das contas do Prefeito (uni171)
 - Tabela contas_prefeito (097), painel, página do portal, galeria e PNTP 11.3/11.4. Importação dos 9 decretos legislativos do cmbora depois da atualização do nó.
+
+### 16/12/2026 — Contas no perfil do prefeito (uni172)
+- cartao_gov com os exercícios julgados (CJ.do_prefeito). pmbora: 9 exercícios importados dos decretos do cmbora (contas_prefeito).
