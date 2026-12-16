@@ -4017,3 +4017,5 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Tesouro: ano atual e anterior; depois só os 3 arquivos mais novos.
 
 ### 16/12/2026 — Educação: município sem a UF no Fundeb (uni177)
+
+### 16/12/2026 — teste_educacao ajustado (uni178)
