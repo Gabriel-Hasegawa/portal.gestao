@@ -1,4 +1,5 @@
 {% extends 'portal/base.html' %}
+{% from 'partials/arquivo.html' import icone_arq, icone_link %}
 {# Leitura do ato (04/12/2026; duas colunas em tela larga): cabeçalho com tipo, número, situação e datas; ementa em destaque; documento oficial
    guardado no portal (abrir/baixar) ou a edição do Diário; relações com outros atos; texto integral em coluna de leitura. #}
 {% block titulo %}{{ rotulo(x) }} — Legislação — {{ ident.nome }}{% endblock %}
@@ -25,11 +26,11 @@
 </div>
 <aside class="ato-lado" aria-label="Documento e atos relacionados">
 {% if x.pdf_url %}<section class="ato-doc" aria-labelledby="h-doc"><h2 id="h-doc">Documento oficial</h2>
-{% if doc.local %}<div class="ato-doc-cx"><span class="ato-doc-ic" aria-hidden="true">{{ icone('diario', 30) }}</span><span class="ato-doc-txt"><strong>{{ rotulo(x) }}</strong><small>{{ doc.rotulo }}{% if doc.tamanho %} · {{ doc.tamanho }}{% endif %}</small></span>
+{% if doc.local %}<div class="ato-doc-cx"><span class="ato-doc-ic ato-doc-arq" aria-hidden="true">{{ icone_arq(x.pdf_url.split('?')[0], 30) }}</span><span class="ato-doc-txt"><strong>{{ rotulo(x) }}</strong><small>{{ doc.rotulo }}{% if doc.tamanho %} · {{ doc.tamanho }}{% endif %}</small></span>
 <span class="ato-doc-acoes"><a class="btn" href="{{ x.pdf_url }}" target="_blank" rel="noopener">Abrir o documento<span class="sr"> (abre em nova aba)</span></a><a class="btn sec" href="{{ x.pdf_url }}?baixar=1" download>Baixar</a></span></div>
 {% elif x.pdf_url.startswith('/diario/') %}<div class="ato-doc-cx"><span class="ato-doc-ic" aria-hidden="true">{{ icone('diario', 30) }}</span><span class="ato-doc-txt"><strong>Edição nº {{ x.edicao }} do Diário Oficial</strong><small>PDF assinado digitalmente{% if x.pagina %} · o ato está na página {{ x.pagina }}{% endif %}</small></span>
 <span class="ato-doc-acoes"><a class="btn" href="{{ x.pdf_url }}" target="_blank" rel="noopener">Abrir a edição<span class="sr"> (abre em nova aba)</span></a></span></div>
-{% else %}<div class="ato-doc-cx"><span class="ato-doc-ic" aria-hidden="true">{{ icone('diario', 30) }}</span><span class="ato-doc-txt"><strong>Documento em outro site</strong><small>{{ x.pdf_url.split('/')[2] }}</small></span>
+{% else %}{% set _il = icone_link(x.pdf_url, 30) %}<div class="ato-doc-cx"><span class="ato-doc-ic{{ ' ato-doc-arq' if _il|trim }}" aria-hidden="true">{{ _il if _il|trim else icone('diario', 30) }}</span><span class="ato-doc-txt"><strong>Documento em outro site</strong><small>{{ x.pdf_url.split('/')[2] }}</small></span>
 <span class="ato-doc-acoes"><a class="btn" href="{{ x.pdf_url }}" target="_blank" rel="noopener">Abrir o documento<span class="sr"> (abre outro site em nova aba)</span></a></span></div>{% endif %}
 </section>{% endif %}
 {% if relacoes %}<section class="ato-rel" aria-labelledby="h-rel"><h2 id="h-rel">Relação com outros atos</h2><ul>{% for r in relacoes %}<li><span class="ato-rel-tipo">{{ r.rot|capitalize }}</span><a href="/legislacao/{{ r.ato.id }}"><strong>{{ rotulo(r.ato) }}</strong><small>{{ r.ato.ementa[:160] }}{{ '…' if r.ato.ementa|length > 160 }}</small></a></li>{% endfor %}</ul></section>{% endif %}
