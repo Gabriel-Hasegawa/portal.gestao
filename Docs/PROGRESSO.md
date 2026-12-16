@@ -3926,3 +3926,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 16/12/2026 — uni149: ícone do tipo de arquivo nos links de legislação
 - Pedido do usuário: onde houver link para legislação, mostrar o ícone da extensão do arquivo. Também sai "acervo importado" da lista da Legislação (regra de não citar a origem).
+
+## 16/12/2026 — uni150: página inicial no celular
+- Barra de acessibilidade em uma linha (sem link da Câmara), tempo compacto à direita e clicável, busca em linha única, 3 mais buscados, filtro de serviços com ícones, botões da prestação de contas sem estouro.
