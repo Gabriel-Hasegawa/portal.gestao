@@ -160,7 +160,8 @@ async def valores_salvar(request: Request):
     guardado = None
     try:
         d = dict(inicio=_data(f.get('inicio'), 'Início da vigência'), fim=_data(f.get('fim'), 'Fim da vigência'),
-                 norma=' '.join(str(f.get('norma') or '').split())[:200], obs=str(f.get('obs') or '').strip()[:1000])
+                 norma=' '.join(str(f.get('norma') or '').split())[:200], obs=str(f.get('obs') or '').strip()[:1000],
+                 legislacao_link=_link(f.get('legislacao_link')))  # 16/12/2026: link da legislação que fixa os valores
         if not d['inicio']:
             raise ValueError('informe desde quando a tabela vale')
         if d['fim'] and d['fim'] < d['inicio']:

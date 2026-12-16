@@ -514,7 +514,7 @@ def sistemas_terceiros(request: Request):
     u = exige(request, 'config')
     from . import sistemas as SIS
     cad = db.cfg(request.state.orgao['banco'], SIS.CHAVE, {}) or {}
-    return T('sistemas_terceiros', request, u, sis=SIS.SISTEMAS, cad=cad, base=SIS.BASE_LEGAL, erros=[])
+    return T('sistemas_terceiros', request, u, sis=SIS.SISTEMAS, cad=cad, base=SIS.BASE_LEGAL, erros=[], excecoes_opc=SIS.EXCECOES_OPCIONAIS)
 
 @r.post('/sistemas-terceiros')
 async def sistemas_terceiros_salvar(request: Request):
@@ -525,7 +525,7 @@ async def sistemas_terceiros_salvar(request: Request):
     dados, erros = SIS.salvar(request.state.orgao['banco'], f)
     if erros:
         cad = {k: {'url': f.get(f'url_{k}', ''), 'empresa': f.get(f'empresa_{k}', ''), 'nova_aba': f.get(f'aba_{k}') == 'nova'} for k in SIS.SISTEMAS}
-        return T('sistemas_terceiros', request, u, sis=SIS.SISTEMAS, cad=cad, base=SIS.BASE_LEGAL, erros=erros)
+        return T('sistemas_terceiros', request, u, sis=SIS.SISTEMAS, cad=cad, base=SIS.BASE_LEGAL, erros=erros, excecoes_opc=SIS.EXCECOES_OPCIONAIS)
     auditar(request, 'Sistemas de terceiros: ' + (', '.join(SIS.SISTEMAS[k][0] for k in dados) or 'nenhum endereço'))
     return ir('/admin/sistemas-terceiros', 'Endereços salvos.', request)
 

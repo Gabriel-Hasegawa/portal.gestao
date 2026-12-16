@@ -18,6 +18,18 @@ U = 'https://transp.exemplo.test/cm/'
 a.post('/admin/sistemas-terceiros', data={'csrf': tok(a, '/admin/sistemas-terceiros'), 'url_transparencia': U, 'aba_transparencia': 'nova', 'so_transp': '1'})
 checa(SIS.conf(PM)['transparencia']['so'], 'opção gravada')
 checa('checked> Usar só' in a.get('/admin/sistemas-terceiros').text.replace('"checkbox" name="so_transp" value="1" checked', 'checked'), 'painel mostra marcada')
+# 16/12/2026: exceções escolhidas pelo órgão (estagiários, terceirizados, valores das diárias)
+a.post('/admin/sistemas-terceiros', data={'csrf': tok(a, '/admin/sistemas-terceiros'), 'url_transparencia': U, 'aba_transparencia': 'nova', 'so_transp': '1',
+                                          'manter_estagiarios': '1', 'manter_diarias-valores': '1'})
+checa(SIS.conf(PM)['transparencia']['manter'] == ['estagiarios', 'diarias-valores'], f"exceções gravadas: {SIS.conf(PM)['transparencia'].get('manter')}")
+checa('name="manter_terceirizados"' in a.get('/admin/sistemas-terceiros').text, 'painel mostra as exceções opcionais')
+p_ = TestClient(app, base_url='http://pmbora.localhost')
+for cam, cod in (('/transparencia/estagiarios', 200), ('/transparencia/estagiarios.csv', 200), ('/transparencia/diarias-valores', 200), ('/transparencia/terceirizados', 302),
+                 ('/transparencia/diarias', 302), ('/transparencia/empenhos', 302), ('/transparencia', 302), ('/transparencia/licitacoes', 200)):
+    r = p_.get(cam, follow_redirects=False)
+    checa(r.status_code == cod, f'pm {cam}: {r.status_code} (esperado {cod})')
+mp = p_.get('/mapa-do-site').text
+checa('href="/transparencia/estagiarios"' in mp and 'href="/transparencia/diarias-valores"' in mp and 'href="/transparencia/terceirizados"' not in mp, 'mapa do site com as exceções')
 db.set_cfg(PM, SIS.CHAVE, antpm)
 
 CM = next(o for o in orgaos.todos() if o['tipo'] == 'legislativo')

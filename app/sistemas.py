@@ -55,7 +55,8 @@ def conf(banco):
         if url_valida(x.get('url')):
             out[k] = {'url': x['url'].strip(), 'empresa': (x.get('empresa') or '').strip()[:120], 'nome': nome, 'base': BASE_LEGAL[k],
                       'nova_aba': bool(x.get('nova_aba')),
-                      'so': k == 'transparencia' and bool(x.get('so_externo')),  # 14/12/2026: só o portal externo; a transparência própria fica sem publicação
+                      'so': k == 'transparencia' and bool(x.get('so_externo')),
+                      'manter': [m for m in (x.get('manter') or []) if m in EXCECOES_OPCIONAIS] if k == 'transparencia' else [],  # 14/12/2026: só o portal externo; a transparência própria fica sem publicação
                       'pedido_simples': bool(x.get('pedido_simples')), 'pedido_simples_em': x.get('pedido_simples_em') or '',
                       'aval': x['aval'].strip() if url_valida(x.get('aval')) else ''}
     return out
@@ -74,6 +75,9 @@ def salvar(banco, form):
             dados[k] = {'url': url, 'empresa': emp, 'nova_aba': form.get(f'aba_{k}') == 'nova'}
             if k == 'transparencia' and form.get('so_transp') == '1':
                 dados[k]['so_externo'] = True
+                manter = [m for m in EXCECOES_OPCIONAIS if form.get(f'manter_{m}') == '1']
+                if manter:
+                    dados[k]['manter'] = manter
             av = (form.get(f'aval_{k}') or '').strip()
             if av and k in ('esic', 'ouvidoria'):  # 10/12/2026: link direto para a avaliação do atendimento no sistema externo
                 if not url_valida(av):
@@ -95,8 +99,27 @@ def salvar(banco, form):
 TRANSP_EXCECOES = ('/transparencia/concursos', '/transparencia/relatorios-fiscais', '/transparencia/licitacoes', '/transparencia/contratos')
 
 
-def excecao(caminho):
-    return (caminho or '').startswith(TRANSP_EXCECOES)
+# 16/12/2026: exceções que o órgão escolhe (o portal externo da empresa não publica): estagiários, terceirizados e a
+# tabela de valores das diárias (Sistemas de terceiros → Portal da Transparência).
+EXCECOES_OPCIONAIS = {'estagiarios': ('/transparencia/estagiarios', 'Estagiários'),
+                      'terceirizados': ('/transparencia/terceirizados', 'Terceirizados'),
+                      'diarias-valores': ('/transparencia/diarias-valores', 'Valores das diárias')}
+
+
+def excecao(caminho, externos=None):
+    c = (caminho or '').split('?', 1)[0]
+    if c.startswith(TRANSP_EXCECOES):
+        return True
+    x = (externos or {}).get('transparencia') or {}
+    return any(c == p or c.startswith((p + '.', p + '/')) for p in (EXCECOES_OPCIONAIS[m][0] for m in x.get('manter') or [] if m in EXCECOES_OPCIONAIS))
+
+
+def excecoes_do(externos):
+    """(rótulo, caminho) das páginas da transparência própria que continuam publicadas com a opção 'só o portal externo'."""
+    x = (externos or {}).get('transparencia') or {}
+    fixas = [('Licitações', '/transparencia/licitacoes'), ('Contratos', '/transparencia/contratos'), ('Concursos e seleções', '/transparencia/concursos'),
+             ('Relatórios fiscais (RREO e RGF)', '/transparencia/relatorios-fiscais')]
+    return fixas + [(EXCECOES_OPCIONAIS[m][1], EXCECOES_OPCIONAIS[m][0]) for m in x.get('manter') or [] if m in EXCECOES_OPCIONAIS]
 
 
 def so_externo(externos):
@@ -110,7 +133,7 @@ def trocar_destino(destino, externos):
     """Destino de menu/atalho próprio (/diario, /e-sic, /ouvidoria) → sistema externo cadastrado (dict com url e nova_aba) ou None."""
     from .menus import normalizar
     n = normalizar(destino)
-    if so_externo(externos) and (n in ('/transparencia', '/dados-abertos') or n.startswith('/transparencia/')) and not excecao(n):
+    if so_externo(externos) and (n in ('/transparencia', '/dados-abertos') or n.startswith('/transparencia/')) and not excecao(n, externos):
         return externos['transparencia']
     k = POR_CAMINHO.get(n)
     return externos[k] if k and k in externos else None
@@ -157,6 +180,13 @@ def coleta_ajustada(o, fonte, p):
     from . import painel as P
     chaves = {c['chave'] for c in P.CATALOGO if c.get('coletor') == fonte}
     if chaves:
+        # 16/12/2026: com o Painel de indicadores no portal, as fontes dele continuam coletando (o painel não é a transparência)
+        try:
+            from .web import modulos_do_orgao
+            if modulos_do_orgao(o).get('bi'):
+                return p
+        except Exception:
+            pass
         dest = {r['chave'] for r in db.todos(o['banco'], 'SELECT chave FROM indicadores WHERE destaque AND visivel')}
         return p if chaves & dest else None
     return p

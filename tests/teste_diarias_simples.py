@@ -38,8 +38,18 @@ checa(len(tb['simples']) == 1 and len(tb['valores']) == 1, 'as duas tabelas conv
 r = a.post('/admin/diarias/valores/salvar', data={'csrf': tok(a, f"/admin/diarias/valores?editar={x['id']}"), 'id': str(x['id']), 'inicio': INI, 'sd_0': 'Sem valor'}, follow_redirects=True)
 checa('Não salvo' in r.text, 'linha da norma sem valor é recusada')
 db.exe(B, "UPDATE diarias_tabelas SET fim=NULL WHERE id=%s", (x['id'],))
+# 16/12/2026: link da legislação
+r = a.post('/admin/diarias/valores/salvar', data={'csrf': tok(a, f"/admin/diarias/valores?editar={x['id']}"), 'id': str(x['id']), 'inicio': INI, 'norma': 'Lei nº 826/2022 (exemplo)',
+    'legislacao_link': 'https://leis.exemplo.test/lei-826', 'simples_titulo': 'Lei nº 826/2022, art. 5º, § 1º', 'simples_col1': 'Sem pernoite', 'simples_col2': 'Com pernoite',
+    'sc_0': '1', 'sd_0': 'Deslocamento de até 150 km', 's1_0': '50,00', 's2_0': '150,00', 'cat_0': 'Servidores (exemplo)', 'de_0': '150,00', 'fe_0': '400,00'}, follow_redirects=True)
+checa(DI.tabela(B, x['id'])['legislacao_link'] == 'https://leis.exemplo.test/lei-826', 'link da legislação gravado')
+checa('name="legislacao_link"' in a.get(f"/admin/diarias/valores?editar={x['id']}").text, 'formulário com o link da legislação')
+r = a.post('/admin/diarias/valores/salvar', data={'csrf': tok(a, f"/admin/diarias/valores?editar={x['id']}"), 'id': str(x['id']), 'inicio': INI, 'legislacao_link': 'javascript:alert(1)',
+    'sd_0': 'Deslocamento de até 150 km', 's1_0': '50,00'}, follow_redirects=True)
+checa('Não salvo' in r.text, 'link da legislação inválido é recusado')
+db.exe(B, "UPDATE diarias_tabelas SET fim=NULL WHERE id=%s", (x['id'],))
 p = pub.get('/transparencia/diarias-valores?ano=2031').text
-checa('Lei nº 826/2022, art. 5º, § 1º' in p and 'Deslocamento de até 150 km' in p and 'Com pernoite' in p and 'Tabela completa, por cargo e destino' in p and 'Servidores (exemplo)' in p,
+checa('href="https://leis.exemplo.test/lei-826"' in p and 'Lei nº 826/2022, art. 5º, § 1º' in p and 'Deslocamento de até 150 km' in p and 'Com pernoite' in p and 'Tabela completa, por cargo e destino' in p and 'Servidores (exemplo)' in p,
       'portal mostra a tabela da norma e a completa')
 checa('Como na norma' in a.get('/admin/diarias/valores').text, 'lista do painel indica a tabela da norma')
 db.exe(B, "DELETE FROM diarias_tabelas WHERE inicio >= '2031-01-01'")

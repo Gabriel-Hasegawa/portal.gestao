@@ -70,7 +70,8 @@ def secoes(ctx):
         _tem(b, 'SELECT 1 FROM selos WHERE visivel LIMIT 1') and ('Selos e certificações', '/selos'))
     xt = (ext.get('transparencia') or {}) if (ext.get('transparencia') or {}).get('so') else None  # 14/12/2026: só o portal externo
     if xt:
-        sec('Portal da Transparência', (f'Portal da Transparência da {org}', xt['url']), mods.get('bi') and ('Painel de indicadores', '/painel'))
+        from . import sistemas as _SIS
+        sec('Portal da Transparência', (f'Portal da Transparência da {org}', xt['url']), *_SIS.excecoes_do(ext), mods.get('bi') and ('Painel de indicadores', '/painel'))
     else:
       sec('Portal da Transparência',
         ('Página da Transparência', '/transparencia'), *_bases(o),

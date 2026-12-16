@@ -47,6 +47,7 @@
 <fieldset><legend>Norma que fixa os valores (legislação vigente)</legend>
 {{ escolha_ato(x.ato, tipos_leg, rotulo='Procure a lei ou o decreto na Legislação do portal') }}
 <label>ou escreva a norma<input name="norma" value="{{ x.norma }}" maxlength="200" placeholder="Decreto nº 1.234, de 10/01/2025"></label>
+<label>Link da legislação que trata dos valores (opcional)<input name="legislacao_link" type="text" inputmode="url" value="{{ x.legislacao_link or '' }}" maxlength="500" placeholder="https://…"><small>Endereço da lei ou do decreto no site oficial (por exemplo, Leis Municipais). O portal mostra o link junto da norma.</small></label>
 {% if x.documento %}<p>Documento atual: <a href="{{ x.documento }}">{{ 'arquivo' if x.documento_tamanho else 'link' }}</a>{% if x.documento_tamanho %} · {{ tam(x.documento_tamanho) }}{% endif %} <label class="marca"><input type="checkbox" name="remover_documento" value="1"> remover</label></p>{% endif %}
 <div class="grade2"><label>{{ 'Trocar o documento' if x.documento else 'Texto da norma (arquivo, opcional)' }}<input type="file" name="documento_arquivo"><small>{{ aceitos }}, até 40 MB. Não precisa se a norma já está na Legislação.</small></label>
 <label>ou link do documento<input name="documento_link" maxlength="500" placeholder="https://…"></label></div></fieldset>

@@ -543,11 +543,12 @@ TRANSP_PROPRIA = ('/_p/transparencia/', '/_p/transparencia.', '/_p/dados/')
 from .sistemas import TRANSP_EXCECOES as _EXC
 TRANSP_EXCECOES = tuple('/_p' + x for x in _EXC)
 
-def transp_externa_url(o):
+def transp_externa_url(o, caminho=''):
     try:
         from . import sistemas as SIS
-        x = SIS.so_externo(SIS.conf(o['banco']))
-        return x['url'] if x else None
+        ext = SIS.conf(o['banco'])
+        x = SIS.so_externo(ext)
+        return x['url'] if x and not (caminho and SIS.excecao(caminho, ext)) else None
     except Exception:
         return None
 
@@ -562,7 +563,7 @@ class TranspExterna:
             p = scope['path']
             if (p in ('/_p/transparencia', '/_p/dados-abertos') or p.startswith(TRANSP_PROPRIA)) and not p.startswith(TRANSP_EXCECOES):
                 o = (scope.get('state') or {}).get('orgao')
-                url = transp_externa_url(o) if o else None
+                url = transp_externa_url(o, p[3:]) if o else None
                 if url:
                     from starlette.responses import RedirectResponse
                     return await RedirectResponse(url, 302)(scope, receive, send)
