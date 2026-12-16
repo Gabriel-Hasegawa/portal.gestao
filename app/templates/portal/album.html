@@ -2,7 +2,7 @@
 {% block titulo %}{{ a.titulo }} — Fotos — {{ ident.nome }}{% endblock %}
 {% block conteudo %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/fotos">Fotos</a><span aria-hidden="true">›</span><span aria-current="page">{{ a.titulo }}</span></nav>
-<h1>{{ a.titulo }}</h1>{% if a.descricao %}<p class="intro">{{ a.descricao }}</p>{% endif %}{{ legal_topo(legal) }}
+<h1>{{ a.titulo }}</h1>{% if a.descricao %}<p class="intro">{{ a.descricao }}</p>{% endif %}{% if a.conteudo_id %}<p><a href="/conteudo/{{ a.conteudo_id }}">Ler a notícia</a></p>{% endif %}{{ legal_topo(legal) }}
 <section aria-labelledby="h-gal" class="secao"><h2 id="h-gal" class="sr">Fotos do álbum</h2>
 <p class="legal">{{ total }} foto(s){% if paginas > 1 %} · página {{ pg }} de {{ paginas }}{% endif %}. Clique numa foto para ampliar.</p>
 <ul class="galeria">{% for f in fotos %}<li><a href="{{ f.url }}" data-galeria="{{ loop.index0 }}" aria-label="Ampliar foto {{ inicio + loop.index }} de {{ total }}: {{ f.alt_portal }}"><img src="{{ f.url }}" alt="{{ f.alt_portal }}" loading="lazy"></a>

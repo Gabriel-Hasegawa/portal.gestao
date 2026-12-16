@@ -9,6 +9,12 @@
 <article class="materia">{% if noticia or (c.imagem or '').startswith('/') %}<div class="m-img">{{ imagem_noticia(c, c.ed, '21/9', 64, False) }}</div>{% endif %}
 <div class="m-corpo"><p class="m-meta">{% if noticia %}Publicado em {% if c.publicado_em %}<time datetime="{{ c.publicado_em.isoformat() }}">{{ quando(c) }}</time>{% else %}{{ quando(c) }}{% endif %} · {{ c.ed.nome }}{% else %}{{ c.tipo }} · atualizado em {{ (c.atualizado_em or c.criado_em)|br }}{% endif %}{% if c.exemplo %} <span class="exemplo">exemplo</span>{% endif %}</p>
 {% if c.html %}<div class="texto-rico">{{ c.html|rico }}</div>{% else %}{% for par in (c.texto or '').split('\n\n') if par.strip() %}<p style="white-space:pre-line">{{ par }}</p>{% endfor %}{% endif %}
+{% if galeria %}<section class="m-galeria" aria-labelledby="h-gal"><h2 id="h-gal">Fotos</h2>
+<ul class="galeria">{% for f in galeria.fotos %}<li><a href="{{ f.url }}" data-galeria="{{ loop.index0 }}" aria-label="Ampliar foto {{ loop.index }} de {{ galeria.fotos|length }}"><img src="{{ f.url }}" alt="{{ f.alt_portal }}" loading="lazy"></a>{% if f.credito %}<small>{{ f.credito }}</small>{% endif %}</li>{% endfor %}</ul>
+<dialog class="ampliada" aria-labelledby="amp-leg"><figure><img alt=""><figcaption id="amp-leg"></figcaption></figure><div class="botoes"><button class="btn sec" type="button" data-amp="-1">‹ Anterior</button><span role="status" data-amp-pos></span><button class="btn sec" type="button" data-amp="1">Próxima ›</button><button class="btn" type="button" data-amp-fechar>Fechar</button></div></dialog>
+<script type="application/json" id="fotos-dados">{{ galeria.fotos|map(attribute='url')|list|tojson }}</script>
+<script type="application/json" id="fotos-leg">{{ galeria.fotos|map(attribute='alt_portal')|list|tojson }}</script>
+<p><a href="/fotos/{{ galeria.album.id }}">Ver o álbum em Fotos e vídeos</a></p></section>{% endif %}
 {% if noticia %}<a class="btn sec" href="/noticias">{{ icone('seta', 18, 'seta-esq') }} Voltar para notícias</a>{% endif %}</div></article>
 {% if lat %}</div>{{ lateral(lat, (ident.nome_curto or orgao.municipio or 'o município')) }}</div>{% endif %}
 {% endblock %}

@@ -372,6 +372,31 @@ pm.post('/admin/conteudos/salvar', data={'csrf': t, 'id': c['id'], 'tipo': 'Pág
 vs = db.todos(PM, 'SELECT * FROM conteudo_versoes WHERE conteudo_id=%s ORDER BY id', (c['id'],))
 checa(len(vs) >= 2 and vs[0]['dados'], 'versões guardam o texto')
 r = ok(pm.get(f"/admin/conteudos/{c['id']}/versao/{vs[0]['id']}"), txt='Removido:', nome='comparar versões')
+
+# ---------- 16/12/2026: mini álbum da notícia vira álbum em Fotos e vídeos ----------
+def _nt(extra, files):
+    t = tok(pm, f"/admin/conteudos/{extra.get('id') or 'novo'}")
+    d = {'csrf': t, 'tipo': 'Notícia', 'secao': 'Notícias', 'titulo': 'Notícia com mini álbum', 'resumo': 'Resumo do mini álbum', 'texto': 'Corpo', 'html': '', 'classe': 'serv', 'acao': 'publicar', 'imagem_alt': 'Capa de teste da notícia'}
+    d.update(extra)
+    return pm.post('/admin/conteudos/salvar', data=d, files=files, follow_redirects=True)
+_nt({}, [('capa', ('c.png', png(), 'image/png'))] + [('album', (f'a{i}.png', png(), 'image/png')) for i in range(3)])
+nt = db.um(PM, "SELECT * FROM conteudos WHERE titulo='Notícia com mini álbum'")
+al = nt and db.um(PM, 'SELECT * FROM albuns WHERE conteudo_id=%s', (nt['id'],))
+fts = db.todos(PM, 'SELECT * FROM album_fotos WHERE album_id=%s ORDER BY principal DESC, ordem, id', (al['id'],)) if al else []
+checa(al and al['titulo'] == 'Notícia com mini álbum' and al['publicado'], f'mini álbum: álbum criado e publicado com a notícia ({al})')
+checa(len(fts) == 4 and fts[0]['url'] == nt['imagem'] and fts[0]['principal'] and fts[0]['capa_noticia'], f'mini álbum: capa da notícia é a capa do álbum, mais 3 fotos ({len(fts)})')
+if al:
+    r = ok(pm.get(f"/conteudo/{nt['id']}"), txt='class="galeria"', nome='mini álbum: notícia mostra as fotos')
+    checa(r.text.count('data-galeria=') == 3, 'mini álbum: a notícia mostra as 3 fotos (sem repetir a capa)')
+    ok(pm.get(f"/fotos/{al['id']}"), txt='Ler a notícia', nome='mini álbum: álbum no portal com link para a notícia')
+    checa('Notícia com mini álbum' in pm.get('/fotos').text, 'mini álbum: aparece na lista de álbuns')
+    r = _nt({'id': nt['id']}, [('album', (f'b{i}.png', png(), 'image/png')) for i in range(8)])
+    checa('no máximo 10' in r.text and len(db.todos(PM, 'SELECT 1 FROM album_fotos WHERE album_id=%s', (al['id'],))) == 4, 'mini álbum: limite de 10 fotos')
+    _nt({'id': nt['id'], 'acao': 'rascunho', 'titulo': 'Notícia com mini álbum (rev)'}, None)
+    checa(not db.um(PM, 'SELECT publicado FROM albuns WHERE id=%s', (al['id'],))['publicado'] or db.um(PM, 'SELECT situacao FROM conteudos WHERE id=%s', (nt['id'],))['situacao'] == 'publicado', 'mini álbum: sai do ar com a notícia')
+    checa(db.um(PM, 'SELECT titulo FROM albuns WHERE id=%s', (al['id'],))['titulo'] == 'Notícia com mini álbum (rev)', 'mini álbum: título acompanha a notícia')
+    _nt({'id': nt['id'], 'remover_foto': [str(x['id']) for x in fts if not x['capa_noticia']]}, None)
+    checa(not db.um(PM, 'SELECT 1 FROM albuns WHERE conteudo_id=%s', (nt['id'],)), 'mini álbum: sem fotos, o álbum sai')
 pm.post(f"/admin/conteudos/{c['id']}/versao/{vs[0]['id']}", data={'csrf': tok(pm, f"/admin/conteudos/{c['id']}")})
 checa(db.um(PM, 'SELECT titulo FROM conteudos WHERE id=%s', (c['id'],))['titulo'] == 'Teste do editor', 'versão restaurada')
 

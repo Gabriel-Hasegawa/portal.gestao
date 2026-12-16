@@ -1420,3 +1420,6 @@ tr.linha-link:focus-within>td{background:var(--cor-clara)}
  .menu-cel li a[aria-current=page]{font-weight:800;box-shadow:inset 3px 0 0 #F7C948;padding-left:10px}
  .menu-cel li a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 }
+
+/* 16/12/2026: mini álbum na página da notícia */
+.m-galeria{margin:24px 0}.m-galeria h2{font-size:var(--fs-h2-bloco,1.3rem);margin:0 0 10px}.m-galeria .galeria{margin-bottom:8px}

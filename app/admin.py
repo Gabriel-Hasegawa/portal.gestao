@@ -227,7 +227,7 @@ def _secretarias_ativas(request):
 @r.get('/conteudos/novo')
 def conteudo_novo(request: Request):
     u = exige(request, 'editar')
-    return T('conteudo', request, u, c=None, versoes=[], secretarias=_secretarias_ativas(request))
+    return T('conteudo', request, u, c=None, versoes=[], secretarias=_secretarias_ativas(request), mini=[], mini_max=10)
 
 @r.get('/conteudos/{cid}')
 def conteudo_ver(request: Request, cid: int):
@@ -236,7 +236,8 @@ def conteudo_ver(request: Request, cid: int):
     c = db.um(b, 'SELECT * FROM conteudos WHERE id=%s', (cid,))
     if not c:
         raise HTTPException(404)
-    return T('conteudo', request, u, c=c, versoes=db.todos(b, 'SELECT * FROM conteudo_versoes WHERE conteudo_id=%s ORDER BY id DESC', (cid,)), secretarias=_secretarias_ativas(request))
+    from . import noticia_album as NA
+    return T('conteudo', request, u, c=c, versoes=db.todos(b, 'SELECT * FROM conteudo_versoes WHERE conteudo_id=%s ORDER BY id DESC', (cid,)), secretarias=_secretarias_ativas(request), mini=NA.fotos_noticia(b, cid), mini_max=NA.MAX)
 
 @r.post('/conteudos/salvar')
 async def conteudo_salvar(request: Request):
@@ -265,6 +266,19 @@ async def conteudo_salvar(request: Request):
         tipo = f.get('tipo', 'Notícia')
         if tipo not in TIPOS_CONTEUDO and not (c and c['tipo'] == tipo):
             return ir(volta, 'Tipo inválido. Avisos, convocações, convites, notas oficiais e editais de chamamento são cadastrados em Comunicados.', request)
+        # 16/12/2026: mini álbum da notícia (até 10 fotos), que vira álbum em Fotos e vídeos
+        from . import noticia_album as NA
+        frm = await request.form()
+        arq_alb = [x for x in frm.getlist('album') if getattr(x, 'filename', '')] if tipo == 'Notícia' else []
+        rem_alb = [int(x) for x in frm.getlist('remover_foto') if str(x).isdigit()]
+        if arq_alb and len([x for x in NA.fotos_noticia(b, cid) if x['id'] not in rem_alb]) + len(arq_alb) > NA.MAX:
+            return ir(volta, f'O mini álbum aceita no máximo {NA.MAX} fotos. Remova alguma ou envie menos fotos.', request)
+        novos_alb = []
+        for x in arq_alb:
+            try:
+                novos_alb.append(await salvar_midia(request, u, x, 'album', '', f.get('album_credito', '').strip()))
+            except ValueError as e:
+                return ir(volta, f'{x.filename}: {e}', request)
         # imagem: foto enviada (capa da notícia, alt obrigatório) ou foto de tema (cartões de serviço)
         img, alt = (f.get('imagem', '') if f.get('imagem', '') in TEMAS else ''), ''
         arq = f.get('capa')
@@ -298,6 +312,7 @@ async def conteudo_salvar(request: Request):
             cid = db.exe(b, 'INSERT INTO conteudos (tipo, secao, titulo, resumo, texto, html, classe, situacao, publicar_em, tirar_em, imagem, imagem_alt, foco_x, foco_y, destaque, publicado_em, autor) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id', vals + (u['nome'],))['id']
         sec_id = int(f['secretaria_id']) if str(f.get('secretaria_id', '')).isdigit() else None
         db.exe(b, 'UPDATE conteudos SET secretaria_id=%s WHERE id=%s', (sec_id, cid))
+        NA.sincronizar(b, cid, u['nome'], novos=novos_alb, remover=rem_alb, credito=f.get('album_credito', '').strip())
         if destaque:  # uma notícia em destaque por vez
             db.exe(b, 'UPDATE conteudos SET destaque=FALSE WHERE destaque AND id<>%s', (cid,))
         obs = 'Salvou rascunho' if acao == 'rascunho' else 'Enviou para aprovação'
@@ -324,6 +339,8 @@ async def conteudo_salvar(request: Request):
             obs = 'Arquivou (tirou do ar)'
     elif acao not in ('rascunho', 'revisao'):
         raise HTTPException(400)
+    from . import noticia_album as NA
+    NA.sincronizar(b, cid)  # o álbum da notícia acompanha a situação dela (publicada, arquivada, devolvida)
     snap = db.um(b, 'SELECT titulo, resumo, texto, html, imagem, imagem_alt, classe FROM conteudos WHERE id=%s', (cid,))
     db.exe(b, 'INSERT INTO conteudo_versoes (conteudo_id, quem, obs, dados) VALUES (%s,%s,%s,%s)', (cid, u['nome'], obs, Jsonb(snap) if snap else None))
     auditar(request, f"{obs}: {f.get('titulo') or (c and c['titulo'])}")
