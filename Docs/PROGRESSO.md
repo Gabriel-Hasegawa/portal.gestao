@@ -3967,3 +3967,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ### 16/12/2026 — Protocolo digital com página própria (uni160)
 - Sistema de terceiros "protocolo"; /protocolo; menu Protocolo e "Acesso à Informação (e-SIC)"; outros canais nas páginas externas.
   Testes: teste_protocolo, teste_atalhos_camara, teste_atendimento, teste_esic_externo_pntp, teste_sic_externo, teste_pntp_externos, teste_menu_cidade, teste_transp_so_externo ok.
+
+### 16/12/2026 — Atendimento externo: só relatórios no painel (uni161)
+- Migração 096; controle interno oculto com serviço externo; relatórios avulsos no perfil de cada serviço; Protocolo no menu do painel.
+  Testes: teste_relatorios_atend, teste_atendimento, teste_sic_externo, teste_esic_externo_pntp, teste_protocolo, teste_pntp ok; teste_pntp_onde só com a falha antiga do 15.6.
