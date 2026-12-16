@@ -3938,3 +3938,8 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 16/12/2026 — uni153: destaque numerado com prazo
 - Notícias, comunicados e álbuns: ordem do destaque (maior primeiro) válida até a data informada ou por 7 dias; depois, ordem da data de publicação. Migração 091.
+
+### 16/12/2026 — Estrutura: prefeito(a), vice e galeria dos prefeitos (uni154)
+- Migração 092 `governantes`; painel /admin/estrutura/governo (cadastro e importação da galeria do portal antigo);
+  portal: bloco em /estrutura e página /galeria-de-prefeitos. Testes: teste_governo, teste_estrutura, teste_estrutura_simples ok.
+- Nós (pmbora) precisam ser atualizados para ter a aba; depois, importar a galeria pelo painel e cadastrar o mandato 2025–2028.
