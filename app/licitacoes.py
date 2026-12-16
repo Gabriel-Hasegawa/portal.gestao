@@ -139,6 +139,16 @@ def anos_planilha(b):
         return set()
 
 
+def fora_da_planilha(b, linhas):
+    """16/12/2026: nos anos substituídos pela planilha, a coleta do PNCP continua gravando as modalidades que a página
+    busca do PNCP (por padrão as dispensas): a planilha só substitui o que vem do cadastro."""
+    sub = anos_planilha(b)
+    if not sub:
+        return linhas
+    pub = publicadas(b)
+    return [x for x in linhas if x['ano'] not in sub or 'pncp' in (pub.get(grupo(x.get('modalidade'))) or [])]
+
+
 def marcar_anos_planilha(b, anos):
     db.set_cfg(b, CHAVE_ANOS_PLANILHA, sorted(anos_planilha(b) | {int(a) for a in anos}))
 
@@ -356,7 +366,7 @@ def pncp_sincronizar(b, lid):
     Devolve um resumo; o erro fica em pncp_erro e a próxima tentativa vem no ciclo seguinte."""
     from decimal import Decimal
     x = db.um(b, 'SELECT * FROM licitacoes WHERE id = %s', (lid,))
-    p = pncp_partes(x and x['pncp_id'])
+    p = pncp_partes(x and (x['pncp_id'] or (x['numero'] if x['fonte'] == 'pncp' else '')))  # 16/12/2026: registros vindos do PNCP também
     if not p:
         return 'sem identificador do PNCP'
     cnpj, ano, seq = p
@@ -452,13 +462,13 @@ def pncp_sincronizar(b, lid):
     return f'{len(hist)} movimentação(ões) e {len(ativos)} documento(s) no PNCP' + extra + (f', {novos} documento(s) novo(s)' if novos else '')
 
 
-def pncp_tick(limite=3):
+def pncp_tick(limite=6):
     """Worker: atualiza do PNCP as licitações vinculadas (cada uma a cada 6 horas; poucas por volta, a API é lenta)."""
     from . import orgaos
     for o in orgaos.todos():
         b = o['banco']
         try:
-            xs = db.todos(b, f"""SELECT id FROM licitacoes WHERE fonte = 'manual' AND pncp_id <> ''
+            xs = db.todos(b, f"""SELECT id FROM licitacoes WHERE ((fonte = 'manual' AND pncp_id <> '') OR fonte = 'pncp')  -- 16/12/2026: documentos das dispensas do PNCP
                                  AND (pncp_sync_em IS NULL OR pncp_sync_em < now() - interval '{PNCP_INTERVALO_H} hours'
                                       OR (pncp_dados IS NULL AND pncp_sync_em < now() - interval '15 minutes'))  -- 11/12/2026: painel ainda não montado
                                  ORDER BY pncp_sync_em NULLS FIRST LIMIT %s""", (limite,))

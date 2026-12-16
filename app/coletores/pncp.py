@@ -44,8 +44,7 @@ def coletar(orgao, p, hoje=None):
             break
         pagina += 1
     from .. import licitacoes as LIC
-    _sub = LIC.anos_planilha(orgao['banco'])  # 09/12/2026: anos substituídos pela planilha ficam fora
-    L = [x for x in L if x['ano'] not in _sub]
+    L = LIC.fora_da_planilha(orgao['banco'], L)  # 09/12/2026: anos da planilha ficam fora, menos as modalidades buscadas do PNCP (16/12/2026)
     n = gravar(orgao['banco'], 'licitacoes', L)
     out = [('licitacoes_pncp', True, n, f'{n} publicações do órgão ({total} no município)' + (f' · {erro}' if erro else ''))]
     try:  # 04/12/2026: contratos do órgão no PNCP, para a página de contratos poder buscar deles (escolha no painel)
