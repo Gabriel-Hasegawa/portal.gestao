@@ -131,7 +131,7 @@ def migrar_conheca(banco, ident):
     return n
 
 # ---------- legislação (montada a partir dos atos publicados no Diário) ----------
-TIPOS_LEGISLACAO = ['Lei', 'Lei Complementar', 'Decreto', 'Decreto Legislativo', 'Portaria', 'Resolução']
+TIPOS_LEGISLACAO = ['Lei', 'Lei Complementar', 'Decreto', 'Decreto Legislativo', 'Portaria', 'Resolução', 'Emenda à Lei Orgânica']  # emenda: 16/12/2026
 # 09/12/2026: na Câmara, os atos próprios ficam no banco da Câmara; os tipos marcados aqui (padrão: leis e leis complementares)
 # vêm da base da Prefeitura do mesmo município, pela API pública dela. Decretos e portarias da Prefeitura ficam só na Prefeitura.
 CHAVE_PREF = 'legislacao_prefeitura'
