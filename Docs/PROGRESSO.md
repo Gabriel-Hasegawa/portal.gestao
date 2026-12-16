@@ -4003,3 +4003,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ### 16/12/2026 — Contas no perfil do prefeito (uni172)
 - cartao_gov com os exercícios julgados (CJ.do_prefeito). pmbora: 9 exercícios importados dos decretos do cmbora (contas_prefeito).
+
+### 16/12/2026 — PDFs do julgamento das contas no portal (uni173)
+- Rota /legislacao/arquivo serve os documentos de contas_prefeito. pmbora: PDFs dos decretos 41 a 44 copiados do cmbora.
