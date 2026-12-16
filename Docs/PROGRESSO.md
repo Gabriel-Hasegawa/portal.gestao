@@ -4006,3 +4006,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ### 16/12/2026 — PDFs do julgamento das contas no portal (uni173)
 - Rota /legislacao/arquivo serve os documentos de contas_prefeito. pmbora: PDFs dos decretos 41 a 44 copiados do cmbora.
+
+### 16/12/2026 — Educação (uni174)
+- Cadastro e página de Educação (PNTP 19.1 a 19.3) com importação do FNDE e do Fundeb (Tesouro).
