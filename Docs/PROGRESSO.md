@@ -4009,3 +4009,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ### 16/12/2026 — Educação (uni174)
 - Cadastro e página de Educação (PNTP 19.1 a 19.3) com importação do FNDE e do Fundeb (Tesouro).
+
+### 16/12/2026 — Educação: leitura do FNDE (uni175)
+- Colunas pelo cabeçalho de cada programa; agrupamento por sigla.
