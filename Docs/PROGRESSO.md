@@ -3955,3 +3955,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Link do protocolo digital em Dados do órgão; botão no Fale conosco; card renomeado; PNTP 15.3 automático.
   Testes: teste_protocolo, teste_atalhos_camara, teste_atendimento, teste_esic_externo_pntp, teste_menu_cidade, teste_pntp ok;
   teste_pntp_onde só com a falha antiga do 15.6 (/avaliacao), que já existia antes.
+
+### 16/12/2026 — Padrão remuneratório como exceção da transparência externa (uni158)
+- Exceção opcional 'padrao'; marcada ao salvar os cargos. pmbora: exceção gravada. Testes: teste_padrao_leis, teste_transp_so_externo ok;
+  teste_transp_so_externo_admin com a falha antiga "IBGE sem destaque" (já existia).
