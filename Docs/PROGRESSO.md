@@ -3910,3 +3910,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 15/12/2026 — uni144: Carta com fichas incompletas (opção do órgão)
 - Pedido do usuário após importar 35 cartas no pmbora (planilha da Prefeitura convertida; Departamento de Educação e Cultura criado, sigla DE): poder publicar sem os complementos.
 - Opção em Carta → Monitoramento → Configuração; só o básico continua obrigatório.
+
+## 16/12/2026 — uni145: transparência do pmbora só pela Fiorilli, com exceções
+- Pedido do usuário: simplificar a transparência do pmbora como no cmbora, usando só o portal da Fiorilli, salvo as exceções da Câmara e estagiários/terceirizados; tabela de valores das diárias com link da legislação; painel de indicadores continua.
+- Exceções opcionais por órgão (Sistemas de terceiros); migração 089 (diarias_tabelas.legislacao_link).
