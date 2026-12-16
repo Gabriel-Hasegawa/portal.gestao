@@ -16,6 +16,16 @@ def _quando(v):
     except ValueError:
         return None
 
+def _link(i):
+    """16/12/2026: a busca devolve item_url '/compras/...', mas a página pública do PNCP é '/app/editais/...' (a outra dá 404)."""
+    from .. import licitacoes as LIC
+    lk = LIC.pncp_link(i.get('numero_controle_pncp'))
+    if lk:
+        return lk
+    u = i.get('item_url') or ''
+    return ('https://pncp.gov.br/app' + u.replace('/compras/', '/editais/', 1)) if u else ''
+
+
 def coletar(orgao, p, hoje=None):
     cnpj = re.sub(r'\D', '', p.get('cnpj', ''))
     L, pagina, total, erro = [], 1, None, None
@@ -39,7 +49,7 @@ def coletar(orgao, p, hoje=None):
                       'abertura': _quando(i.get('data_inicio_vigencia')), 'encerramento': _quando(i.get('data_fim_vigencia')),
                       'valor': next((num(i.get(k)) for k in ('valor_global', 'valor_total_homologado', 'valor_total_estimado') if i.get(k) is not None), None),  # valor_global vem vazio na busca: usa o homologado ou o estimado
                       'unidade': txt(i.get('unidade_nome'), 200),
-                      'link': ('https://pncp.gov.br/app' + i['item_url']) if i.get('item_url') else ''})
+                      'link': _link(i)})
         if not itens or len(itens) < 50:
             break
         pagina += 1
