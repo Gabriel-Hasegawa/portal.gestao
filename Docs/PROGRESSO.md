@@ -3929,3 +3929,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 16/12/2026 — uni150: página inicial no celular
 - Barra de acessibilidade em uma linha (sem link da Câmara), tempo compacto à direita e clicável, busca em linha única, 3 mais buscados, filtro de serviços com ícones, botões da prestação de contas sem estouro.
+
+## 16/12/2026 — uni151: cabeçalho e menu do celular
+- Nome do órgão em uma linha; barra do menu entre o cabeçalho e a foto, menu abre para baixo em tom mais claro (vale para pmbora e cmbora).
