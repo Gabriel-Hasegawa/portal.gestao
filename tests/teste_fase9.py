@@ -397,6 +397,27 @@ if al:
     checa(db.um(PM, 'SELECT titulo FROM albuns WHERE id=%s', (al['id'],))['titulo'] == 'Notícia com mini álbum (rev)', 'mini álbum: título acompanha a notícia')
     _nt({'id': nt['id'], 'remover_foto': [str(x['id']) for x in fts if not x['capa_noticia']]}, None)
     checa(not db.um(PM, 'SELECT 1 FROM albuns WHERE conteudo_id=%s', (nt['id'],)), 'mini álbum: sem fotos, o álbum sai')
+
+# ---------- 16/12/2026: destaque numerado com prazo ----------
+from app import fase8 as _F8, config as _cfg
+from datetime import date as _d, timedelta as _td
+for _t in ('Destaque antiga', 'Destaque nova'):
+    _nt({'titulo': _t}, None)
+_a = db.um(PM, "SELECT * FROM conteudos WHERE titulo='Destaque antiga'"); _b = db.um(PM, "SELECT * FROM conteudos WHERE titulo='Destaque nova'")
+db.exe(PM, "UPDATE conteudos SET publicado_em=now() - interval '3 days' WHERE id=%s", (_a['id'],))
+from app import destaque as _DS
+_ordem = lambda: [x['id'] for x in db.todos(PM, 'SELECT id FROM conteudos WHERE id = ANY(%s) ORDER BY ' + _DS.ordem('coalesce(publicado_em, criado_em)') + ', id DESC', ([_a['id'], _b['id']],))]  # direto no banco: o teste pode estar no período eleitoral
+checa(_ordem() == [_b['id'], _a['id']], 'destaque: sem destaque, a mais recente vem antes')
+_nt({'id': _a['id'], 'titulo': 'Destaque antiga', 'destaque_ordem': '5'}, None)
+checa(_ordem() == [_a['id'], _b['id']], f"destaque: número maior vem antes ({db.um(PM, 'SELECT destaque_ordem, destaque_em FROM conteudos WHERE id=%s', (_a['id'],))})")
+checa(db.um(PM, 'SELECT destaque_em FROM conteudos WHERE id=%s', (_a['id'],))['destaque_em'] == _cfg.hoje(), 'destaque: data em que foi definido')
+db.exe(PM, "UPDATE conteudos SET destaque_em=%s, publicado_em=now() - interval '3 days' WHERE id=%s", (_cfg.hoje() - _td(days=8), _a['id']))
+checa(_ordem() == [_b['id'], _a['id']], 'destaque: sem data, vence em 7 dias')
+_nt({'id': _a['id'], 'titulo': 'Destaque antiga', 'destaque_ordem': '5', 'destaque_ate': (_cfg.hoje() + _td(days=20)).isoformat()}, None)
+db.exe(PM, "UPDATE conteudos SET destaque_em=%s, publicado_em=now() - interval '3 days' WHERE id=%s", (_cfg.hoje() - _td(days=8), _a['id']))
+checa(_ordem() == [_a['id'], _b['id']], 'destaque: vale até a data informada')
+checa('name="destaque_ordem"' in pm.get('/admin/comunicados?novo=1').text, 'destaque: campo no comunicado')
+checa(pm.get('/noticias').status_code == 200 and pm.get('/comunicados').status_code == 200 and pm.get('/fotos').status_code == 200, 'destaque: listas do portal abrem')
 pm.post(f"/admin/conteudos/{c['id']}/versao/{vs[0]['id']}", data={'csrf': tok(pm, f"/admin/conteudos/{c['id']}")})
 checa(db.um(PM, 'SELECT titulo FROM conteudos WHERE id=%s', (c['id'],))['titulo'] == 'Teste do editor', 'versão restaurada')
 

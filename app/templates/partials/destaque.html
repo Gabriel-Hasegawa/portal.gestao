@@ -1,0 +1,7 @@
+{# 16/12/2026: destaque numerado nas listas do portal (notícias, comunicados, álbuns) #}
+{% macro campos_destaque(x, rotulo='nas listas do portal') %}
+<fieldset class="quadro"><legend><strong>Destaque {{ rotulo }}</strong></legend>
+<div class="grade2"><label>Ordem do destaque (0 = sem destaque; o número maior aparece primeiro)<input type="number" name="destaque_ordem" min="0" max="999" step="1" value="{{ (x.destaque_ordem if x and x.destaque_ordem else 0) }}"></label>
+<label>Destaque vale até (opcional)<input type="date" name="destaque_ate" value="{{ x.destaque_ate.isoformat() if x and x.destaque_ate else '' }}"></label></div>
+<small class="texto-sub">Sem data, o destaque vale 7 dias. Depois do prazo, o item volta para a ordem da data de publicação.{% if x and x.destaque_ordem and x.destaque_em %} Destaque definido em {{ x.destaque_em|br }}{% if not x.destaque_ate %}, vale 7 dias{% endif %}.{% endif %}</small>
+</fieldset>{% endmacro %}

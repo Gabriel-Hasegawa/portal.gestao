@@ -26,7 +26,8 @@ def com_alt(fotos, album):
 def albuns_publicos(b, limite=None, recentes=False):
     """Álbuns publicados com capa; recentes=True (home): do mais novo para o mais antigo, sem olhar a ordem manual."""
     out = []
-    for a in db.todos(b, 'SELECT * FROM albuns WHERE publicado ORDER BY ' + ('criado_em DESC, id DESC' if recentes else 'ordem, id DESC')):
+    from . import destaque as DS
+    for a in db.todos(b, 'SELECT * FROM albuns WHERE publicado ORDER BY ' + DS.ordem() + ', ' + ('criado_em DESC, id DESC' if recentes else 'ordem, id DESC')):
         if limite and len(out) >= limite:
             break
         fs = fotos_publicas(b, a)

@@ -375,6 +375,9 @@ async def ident_fotos(request: Request):
             db.exe(b, 'UPDATE albuns SET titulo=%s, descricao=%s, categoria_id=%s, publicado=%s WHERE id=%s', vals + (aid,))
         else:
             aid = db.exe(b, 'INSERT INTO albuns (titulo, descricao, categoria_id, publicado, autor) VALUES (%s,%s,%s,%s,%s) RETURNING id', vals + (u['nome'],))['id']
+        from . import destaque as DS
+        if not (db.um(b, 'SELECT conteudo_id FROM albuns WHERE id=%s', (aid,)) or {}).get('conteudo_id'):
+            DS.gravar(b, 'albuns', aid, f)
         if aguarda is not None:
             db.exe(b, "UPDATE albuns SET aguarda_aprovacao=%s, comentario=CASE WHEN %s THEN '' ELSE comentario END WHERE id=%s", (aguarda, aguarda, aid))
         auditar(request, f'Fotos: álbum “{t}” salvo' + (' (aguarda aprovação)' if aguarda else ''))

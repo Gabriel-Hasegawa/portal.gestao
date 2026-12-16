@@ -312,6 +312,8 @@ async def conteudo_salvar(request: Request):
             cid = db.exe(b, 'INSERT INTO conteudos (tipo, secao, titulo, resumo, texto, html, classe, situacao, publicar_em, tirar_em, imagem, imagem_alt, foco_x, foco_y, destaque, publicado_em, autor) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id', vals + (u['nome'],))['id']
         sec_id = int(f['secretaria_id']) if str(f.get('secretaria_id', '')).isdigit() else None
         db.exe(b, 'UPDATE conteudos SET secretaria_id=%s WHERE id=%s', (sec_id, cid))
+        from . import destaque as DS
+        DS.gravar(b, 'conteudos', cid, f)
         NA.sincronizar(b, cid, u['nome'], novos=novos_alb, remover=rem_alb, credito=f.get('album_credito', '').strip())
         if destaque:  # uma notícia em destaque por vez
             db.exe(b, 'UPDATE conteudos SET destaque=FALSE WHERE destaque AND id<>%s', (cid,))

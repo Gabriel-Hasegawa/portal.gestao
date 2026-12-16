@@ -22,6 +22,7 @@
 <label>Título<input name="titulo" value="{{ c.titulo if c else '' }}" maxlength="200" required></label>{{ editor('Texto', c.html if c else '', c.texto if c else '', linhas=6) }}
 <fieldset class="data-hora"><legend>Data e hora da publicação (opcional: em branco = no momento de publicar)</legend><div class="grade2"><label>Data<input type="date" name="publicado_em_data" value="{{ c.publicado_em.astimezone().strftime('%Y-%m-%d') if c and c.publicado_em else '' }}"></label><label>Hora (vazia = 08h00)<input type="time" name="publicado_em_hora" value="{{ c.publicado_em.astimezone().strftime('%H:%M') if c and c.publicado_em else '' }}"></label></div></fieldset>
 <label>Válido até (opcional)<input type="date" name="valido_ate" value="{{ c.valido_ate or '' if c else '' }}"></label>
+{% from 'partials/destaque.html' import campos_destaque %}{{ campos_destaque(c) }}
 {{ acoes('Salvar', '/admin/comunicados') }}</form></section>
 <section class="cx form-tela" id="anexos" aria-labelledby="h-anexos"><h2 id="h-anexos">Arquivos anexos{% if c %} ({{ anexos|length }}){% endif %}</h2>
 {% if not c %}<p class="vazio-tela">Salve o comunicado primeiro; depois desta tela você anexa o edital, a planilha, as imagens e os demais arquivos.</p>

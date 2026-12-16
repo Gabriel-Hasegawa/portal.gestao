@@ -26,7 +26,8 @@ def comunicados(banco, limite=5, tipo='', ano=None, so_validos=True):
         sql += ' AND tipo=%s'; p.append(tipo)
     if ano:
         sql += ' AND extract(year FROM coalesce(publicado_em, criado_em))=%s'; p.append(int(ano))
-    sql += ' ORDER BY coalesce(publicado_em, criado_em) DESC, id DESC LIMIT %s'; p.append(limite)
+    from . import destaque as DS
+    sql += ' ORDER BY ' + DS.ordem('coalesce(publicado_em, criado_em)') + ', id DESC LIMIT %s'; p.append(limite)
     itens = db.todos(banco, sql, p)
     if eleicao.em_defeso(banco):
         itens = [c for c in itens if c['classe'] not in VEDADAS]
@@ -34,13 +35,14 @@ def comunicados(banco, limite=5, tipo='', ano=None, so_validos=True):
 
 # ---------- notícias (bloco da página inicial: destaque, 3 secundárias, lista de 5) ----------
 def noticias_publicadas(banco, limite=20):
+    from . import destaque as DS
     """Notícias no ar, da mais recente para a mais antiga ([] no período eleitoral: publicidade institucional)."""
     hoje = config.hoje()
     if eleicao.em_defeso(banco):
         return []
     return db.todos(banco, """SELECT * FROM conteudos WHERE secao='Notícias' AND situacao='publicado' AND (publicar_em IS NULL OR publicar_em <= %s)
                                AND (tirar_em IS NULL OR tirar_em > %s) AND (publicado_em IS NULL OR publicado_em <= %s)
-                               ORDER BY coalesce(publicado_em, publicar_em::timestamptz, criado_em) DESC, id DESC LIMIT %s""", (hoje, hoje, config.agora(), limite))
+                               ORDER BY """ + DS.ordem('coalesce(publicado_em, publicar_em::timestamptz, criado_em)') + """, id DESC LIMIT %s""", (hoje, hoje, config.agora(), limite))
 
 def noticias_home(banco):
     if eleicao.em_defeso(banco):  # notícias são publicidade institucional: somem no defeso, sem deixar espaço

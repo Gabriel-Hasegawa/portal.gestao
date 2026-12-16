@@ -22,7 +22,8 @@ def conteudos_publicos(banco, secao=None, limite=50):
     if secao:
         sql += ' AND secao=%s'
         p.append(secao)
-    sql += ' ORDER BY publicar_em DESC NULLS LAST, id DESC LIMIT %s'
+    from . import destaque as DS
+    sql += ' ORDER BY ' + DS.ordem('coalesce(publicado_em, publicar_em::timestamptz, criado_em)') + ', id DESC LIMIT %s'
     p.append(limite)
     itens = db.todos(banco, sql, p)
     if eleicao.em_defeso(banco):

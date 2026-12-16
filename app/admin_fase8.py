@@ -312,6 +312,8 @@ async def comunicados_post(request: Request):
             db.exe(b, "UPDATE comunicados SET situacao='revisao' WHERE id=%s", (cid,))
     else:
         cid = db.exe(b, 'INSERT INTO comunicados (tipo, titulo, texto, html, publicado_em, valido_ate, classe, autor) VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id', vals + (u['nome'],))['id']
+    from . import destaque as DS
+    DS.gravar(b, 'comunicados', cid, f)
     auditar(request, f'Comunicado salvo: {tipo} — {titulo}' + (' (voltou para aprovação)' if volta_aprov else ''))
     if volta_aprov:
         msg = 'Comunicado salvo. A alteração precisa de aprovação: ele fica fora do ar até ser aprovado.' if antes['situacao'] == 'publicado' else 'Comunicado salvo; continua em aprovação.'

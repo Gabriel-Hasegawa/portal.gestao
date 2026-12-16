@@ -45,8 +45,8 @@ def sincronizar(b, cid, autor='', novos=(), remover=(), credito=''):
     pri = db.um(b, 'SELECT id FROM album_fotos WHERE album_id=%s ORDER BY capa_noticia DESC, ordem, id LIMIT 1', (aid,))
     db.exe(b, 'UPDATE album_fotos SET principal=(id=%s) WHERE album_id=%s', (pri['id'], aid))
     pub = c['situacao'] == 'publicado' and c['tipo'] == 'Notícia'
-    db.exe(b, 'UPDATE albuns SET titulo=%s, descricao=%s, publicado=%s, aguarda_aprovacao=FALSE, secretaria_id=%s WHERE id=%s',
-           (titulo[:160], (c['resumo'] or '')[:2000], pub, c.get('secretaria_id'), aid))
+    db.exe(b, 'UPDATE albuns SET titulo=%s, descricao=%s, publicado=%s, aguarda_aprovacao=FALSE, secretaria_id=%s, destaque_ordem=%s, destaque_ate=%s, destaque_em=%s WHERE id=%s',
+           (titulo[:160], (c['resumo'] or '')[:2000], pub, c.get('secretaria_id'), c.get('destaque_ordem') or 0, c.get('destaque_ate'), c.get('destaque_em'), aid))
 
 def galeria(b, c):
     """Fotos do mini álbum para a página da notícia (mesmas regras do portal: autorização de imagem, defeso)."""
