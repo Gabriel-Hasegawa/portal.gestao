@@ -121,7 +121,7 @@ checa(dd and dd['resumo']['itens'] == 2 and dd['resumo']['com_resultado'] == 1 a
       and dd['vencedores'][0]['fornecedor'] == 'A & D EVENTOS LTDA', 'retrato do PNCP: itens, ata e empenho')
 checa(any('PNCP: empenho nº 003257 assinado em 30/12/2025' in e['texto'] for e in L.eventos(PM, x['id'])) and any('ata de registro de preços nº 34/2025' in e['texto'] for e in L.eventos(PM, x['id'])), 'ata e empenho na linha do tempo')
 d = anon.get(f"/licitacao/{x['id']}").text
-checa('Execução da contratação no PNCP' in d and 'Abrir no PNCP' in d and 'pncp.gov.br/app/contratos/44544906000142/2025/673' in d and 'NOTA DE EMPENHO 3257' in d
+checa('id="h-pncp"' in d and 'Ver no PNCP' in d and 'pncp-kpis' not in d and 'pncp.gov.br/app/contratos/44544906000142/2025/673' in d and 'NOTA DE EMPENHO 3257' in d
       and 'pncp.gov.br/app/atas/44544906000142/2025/544/1' in d and 'PERSONAL TRAINER' in d and 'Fornecedores vencedores' in d, 'painel do PNCP na página')
 db.set_cfg(PM, L.CHAVE_CONTRATOS, {g: list(L.FONTES) for g in L.GRUPOS})
 ctid = db.um(PM, "INSERT INTO contratos (chave, fonte, ano, numero, fornecedor, objeto, processo, valor, situacao) VALUES ('fio:ct-teste', 'fiorilli', 2026, '45/2026', 'FORNECEDOR DO PROCESSO', 'Objeto', '000459/26', 999.9, 'Vigente') RETURNING id")['id']

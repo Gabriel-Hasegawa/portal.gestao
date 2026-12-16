@@ -1439,3 +1439,6 @@ tr.linha-link:focus-within>td{background:var(--cor-clara)}
 
 /* 16/12/2026: padrão remuneratório pela lei */
 .lista-leis{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.lista-leis li{background:#fff;border:1px solid var(--bd,#dde3ea);border-radius:12px;padding:10px 12px}.lista-leis small{color:var(--sub)}
+
+/* 16/12/2026: detalhes do PNCP integrados ao quadro do processo */
+.lic-pncp{margin-top:6px}.lic-pncp .pncp-bloco{margin-top:12px}.lic-pncp>.legal{margin-top:12px}
