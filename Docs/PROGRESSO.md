@@ -3991,3 +3991,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ### 16/12/2026 — Ícone por extensão nos documentos (uni168)
 - Licitação e contrato. Testes ok.
+
+### 16/12/2026 — Emenda à Lei Orgânica (uni169) e importação da Câmara
+- TIPOS_LEGISLACAO com 'Emenda à Lei Orgânica'. cmbora (pedido do usuário): Resoluções, Decretos Legislativos e Emendas à LOM importados do site antigo da Câmara, com os PDFs (baixa lenta por reCAPTCHA; /root/k434.log no nó). teste_fase8: 9 erros já existentes, iguais antes e depois.
