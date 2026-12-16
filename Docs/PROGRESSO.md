@@ -3997,3 +3997,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ### 16/12/2026 — Retenção dos incrementais e limpeza do nó (uni170)
 - backup.sh guarda os 3 incrementais mais novos de cada ciclo. Nó 189.24.17.59 (aprovado): apagados incrementais antigos, ciclos e diario-* (pmbora e cmbora); disco de 95% para 35%.
+
+### 16/12/2026 — Julgamento das contas do Prefeito (uni171)
+- Tabela contas_prefeito (097), painel, página do portal, galeria e PNTP 11.3/11.4. Importação dos 9 decretos legislativos do cmbora depois da atualização do nó.
