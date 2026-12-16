@@ -1451,3 +1451,6 @@ tr.linha-link:focus-within>td{background:var(--cor-clara)}
 .arq-ico .f{fill:#fff;stroke:currentColor;stroke-width:1.6}.arq-ico .d{fill:none;stroke:currentColor;stroke-width:1.6}
 .arq-ico .e{fill:currentColor}.arq-ico text{fill:#fff;font:700 8px/1 system-ui,sans-serif;letter-spacing:.2px}
 .arq-pdf{color:#b42318}.arq-doc{color:#1d4ed8}.arq-xls{color:#15803d}.arq-img{color:#7e22ce}.arq-zip{color:#a16207}.arq-ppt{color:#c2410c}.arq-outro{color:#475467}
+
+/* 16/12/2026: julgamento das contas */
+.gov-contas{display:block;margin-top:4px}.docs-ic .arq-link{margin:2px 0}

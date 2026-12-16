@@ -1,0 +1,16 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}Julgamento das contas — Transparência — {{ ident.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><span aria-current="page">Julgamento das contas</span></nav>
+<h1>Julgamento das contas do Prefeito</h1>
+<p class="intro">As contas anuais do Prefeito recebem um parecer prévio do Tribunal de Contas do Estado de São Paulo (TCESP) e depois são julgadas pela Câmara Municipal, por decreto legislativo. Aqui estão o parecer e o julgamento de cada exercício, com o prefeito da época.</p>
+<p class="legal legal-topo"><strong>Base legal:</strong> Constituição Federal, art. 31, §§ 1º a 3º; Lei Complementar 101/2000 (LRF), arts. 48, 49 e 56; LAI (Lei 12.527/2011), art. 8º.</p>
+{% if itens %}<div class="tabela"><table><caption class="sr">Julgamento das contas por exercício</caption><thead><tr><th scope="col">Exercício</th><th scope="col">Prefeito(a)</th><th scope="col">Parecer do TCESP</th><th scope="col">Julgamento pela Câmara</th><th scope="col">Documentos</th></tr></thead><tbody>
+{% for i in itens %}<tr id="ex-{{ i.exercicio }}"><td><strong>{{ i.exercicio }}</strong></td><td>{{ i.prefeito.nome if i.prefeito else '—' }}</td>
+<td>{{ i.parecer_txt if i.tce_parecer else '' }}{% if i.tce_processo %}{{ '<br>'|safe if i.tce_parecer }}<small>Processo {{ i.tce_processo }}</small>{% endif %}{% if i.tce_data %}<br><small>{{ i.tce_data.strftime('%d/%m/%Y') }}</small>{% endif %}{% if not i.tce_parecer and not i.tce_processo %}—{% endif %}</td>
+<td><span class="chip {{ 'ok' if i.resultado in ('aprovadas', 'aprovadas_ressalvas', 'parecer_aprovado') else '' }}">{{ i.resultado_txt }}</span>{% if i.decreto %}<br><small>{{ i.decreto }}{% if i.decreto_data %}, de {{ i.decreto_data.strftime('%d/%m/%Y') }}{% endif %}</small>{% endif %}{% if i.obs %}<br><small>{{ i.obs }}</small>{% endif %}</td>
+<td class="docs-ic">{% for u, rot in ((i.tce_url, 'Decisão do TCESP'), (i.decreto_url, 'Decreto legislativo'), (i.ata_url, 'Ata da sessão')) %}{% if u %}<a class="arq-link" href="{{ u }}" target="_blank" rel="noopener">{{ arq_icone(u, 'x.pdf' if u.startswith('/legislacao/arquivo/') else '') }}<span class="arq-txt"><strong>{{ rot }}</strong><small>{{ 'PDF' if u.startswith('/legislacao/arquivo/') else 'abrir' }}</small></span></a>{% endif %}{% endfor %}{% if not (i.tce_url or i.decreto_url or i.ata_url) %}—{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p class="vazio">Nenhum exercício publicado ainda.</p>{% endif %}
+<p class="legal">Os prefeitos de cada período estão na <a href="/galeria-de-prefeitos">galeria de prefeitos</a>.</p>
+{% endblock %}

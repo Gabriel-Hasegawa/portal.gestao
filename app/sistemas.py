@@ -100,7 +100,9 @@ def salvar(banco, form):
 # não tem essas consultas; cadastro pelo painel). Repasses NÃO são exceção (decisão de 14/12/2026): ficam no portal externo.
 TRANSP_EXCECOES = ('/transparencia/concursos', '/transparencia/relatorios-fiscais', '/transparencia/licitacoes', '/transparencia/contratos',
                    '/transparencia/complementares',  # 16/12/2026: página que reúne as exceções (botão do card de prestação de contas)
-                   '/transparencia/diarias-valores')  # 16/12/2026: tabela de valores das diárias sempre no portal (ou só o link da legislação)
+                   '/transparencia/diarias-valores',  # 16/12/2026: tabela de valores das diárias sempre no portal (ou só o link da legislação)
+                   '/transparencia/julgamento-das-contas')  # 16/12/2026: julgamento das contas (o portal externo não publica)
+#  # 16/12/2026: tabela de valores das diárias sempre no portal (ou só o link da legislação)
 
 
 # 16/12/2026: exceções que o órgão escolhe (o portal externo da empresa não publica): estagiários, terceirizados e a
@@ -130,6 +132,7 @@ def excecao(caminho, externos=None):
 
 
 DESC_EXCECOES = {
+    '/transparencia/julgamento-das-contas': 'Parecer do Tribunal de Contas e julgamento pela Câmara das contas anuais do Prefeito.',
     '/transparencia/licitacoes': 'Processos de compra e contratação, com o edital e o resultado de cada um.',
     '/transparencia/contratos': 'Contratos assinados, com o objeto, o valor, a vigência e os aditivos.',
     '/transparencia/concursos': 'Concursos públicos e processos seletivos: editais, resultados e convocações.',
@@ -163,6 +166,11 @@ def excecoes_do(externos, banco=None):
     di = diarias_destino(banco) if banco else None
     fixas = [('Licitações', '/transparencia/licitacoes'), ('Contratos', '/transparencia/contratos'), ('Concursos e seleções', '/transparencia/concursos'),
              ('Relatórios fiscais (RREO e RGF)', '/transparencia/relatorios-fiscais')]
+    try:  # 16/12/2026: julgamento das contas, quando a Prefeitura cadastrou
+        if banco and db.um(banco, 'SELECT 1 x FROM contas_prefeito LIMIT 1'):
+            fixas.append(('Julgamento das contas', '/transparencia/julgamento-das-contas'))
+    except Exception:
+        pass
     return fixas + [(EXCECOES_OPCIONAIS[m][1], EXCECOES_OPCIONAIS[m][0]) for m in x.get('manter') or [] if m in EXCECOES_OPCIONAIS] + ([('Valores das diárias', di)] if di else [])
 
 

@@ -226,6 +226,8 @@ def medir(orgao, hoje, rotas=()):
         R['11.6'] = PL.pntp_lrf(b, 'RREO', hoje, '/transparencia/relatorios-fiscais?relatorio=RREO')
         for k, t in (('11.8', 'ppa'), ('11.9', 'ldo'), ('11.10', 'loa')):
             R[k] = PL.pntp_lei(b, t, hoje)
+        from . import contas_julgamento as _CJ  # 16/12/2026
+        R.update(_CJ.pntp(b, hoje))
 
     # 12. SIC
     from . import atendimento as AT

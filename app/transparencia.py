@@ -304,7 +304,7 @@ TEMAS = [
     ('repasses', 'Repasses, convênios e emendas', 'repasses', 'Repasses entre órgãos, convênios e parcerias e emendas parlamentares.',
      ['transferencias', 'convenios', 'emendas']),
     ('planejamento', 'Planejamento e prestação de contas', 'relatorios', 'PPA, LDO e LOA e os relatórios fiscais (RREO e RGF).',
-     ['planejamento', 'relatorios-fiscais']),
+     ['planejamento', 'relatorios-fiscais', 'julgamento-das-contas']),
     ('saude', 'Saúde', 'dados', 'Planejamento da saúde (plano, PAS, RDQA e RAG), unidades de saúde e estoque de medicamentos.',
      ['saude-planejamento', 'saude-unidades', 'saude-estoque']),
 ]
@@ -335,6 +335,9 @@ def cartoes_extras(o, mods):
     if not leg:  # 08/12/2026: PPA, LDO e LOA (PNTP 11.8 a 11.10)
         x.append(dict(chave='planejamento', href='/transparencia/planejamento', titulo='Planejamento orçamentário', icone='indicadores', rot='PPA · LDO · LOA', filtra=False,
                       desc='Plano Plurianual, Lei de Diretrizes Orçamentárias e Lei Orçamentária Anual de cada período, com os anexos e as alterações.'))
+    if not leg:  # 16/12/2026: julgamento das contas do Prefeito (PNTP 11.3 e 11.4)
+        x.append(dict(chave='julgamento-das-contas', href='/transparencia/julgamento-das-contas', titulo='Julgamento das contas', icone='proposicoes', rot='TCESP e Câmara', filtra=False,
+                      desc='Parecer do Tribunal de Contas e julgamento pela Câmara das contas de cada exercício, com o prefeito da época.'))
     if not leg:  # 09/12/2026: padrão remuneratório dos cargos (PNTP 6.3), montado da folha
         x.append(dict(chave='padrao-remuneratorio', href='/transparencia/padrao-remuneratorio', titulo='Padrão remuneratório', icone='users', rot='Cargos e valores iniciais', filtra=False,
                       desc='Cargos e funções da folha de pagamento com a referência salarial, o valor inicial e a carga horária.'))
@@ -479,6 +482,15 @@ def complementares(request: Request):
         return RedirectResponse('/transparencia', 302)
     itens = [(rot, cam, SIS.DESC_EXCECOES.get(cam) or (SIS.DESC_EXCECOES['diarias-link'] if cam.startswith('http') else '')) for rot, cam in SIS.excecoes_do(ext, ctx['orgao']['banco'])]
     return templates.TemplateResponse(request, 'portal/transp_complementares.html', dict(ctx, x=x, itens=itens))
+
+@r.get('/transparencia/julgamento-das-contas')
+def julgamento_contas(request: Request):
+    """16/12/2026: parecer do TCESP e julgamento pela Câmara das contas de cada exercício, com o prefeito da época (PNTP 11.3 e 11.4)."""
+    from . import contas_julgamento as CJ
+    ctx = ctx_orgao(request)
+    if ctx['orgao']['tipo'] == 'legislativo':
+        raise HTTPException(404)
+    return templates.TemplateResponse(request, 'portal/julgamento_contas.html', dict(ctx, itens=CJ.listar(ctx['orgao']['banco'])))
 
 @r.get('/transparencia/tema/{slug}')
 def tema(request: Request, slug: str):

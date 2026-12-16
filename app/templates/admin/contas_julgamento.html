@@ -1,0 +1,31 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, acoes with context %}{% block h1 %}Julgamento das contas do Prefeito{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ cab('Contas anuais de cada exercício: o parecer prévio do Tribunal de Contas (TCESP) e o decreto legislativo da Câmara que as julgou. Publica em Transparência › Julgamento das contas e na galeria de prefeitos, ligado ao prefeito da época (PNTP 11.3 e 11.4).', '/admin/julgamento-contas?novo=1', 'Novo exercício', extra=[('/transparencia/julgamento-das-contas', 'Ver no portal')]) }}
+{% if form %}<section class="cx form-tela"><h2>{{ 'Exercício ' ~ x.exercicio if x else 'Novo exercício' }}</h2>
+<form class="campos" method="post" action="/admin/julgamento-contas" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}">{% if x %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}
+<div class="grade2"><label>Exercício<select name="exercicio" required>{% for a in anos %}<option {{ 'selected' if x and x.exercicio == a }}>{{ a }}</option>{% endfor %}</select></label>
+<label>Resultado do julgamento<select name="resultado">{% for k, v in RES.items() %}<option value="{{ k }}" {{ 'selected' if x and x.resultado == k }}>{{ v }}</option>{% endfor %}</select></label></div>
+<fieldset><legend>Tribunal de Contas (TCESP)</legend><div class="grade2">
+<label>Nº do processo<input name="tce_processo" maxlength="80" value="{{ x.tce_processo if x }}" placeholder="TC-004059.989.23-6"></label>
+<label>Parecer prévio<select name="tce_parecer">{% for k, v in PAR.items() %}<option value="{{ k }}" {{ 'selected' if x and x.tce_parecer == k }}>{{ v }}</option>{% endfor %}</select></label>
+<label>Data da decisão<input type="date" name="tce_data" value="{{ x.tce_data or '' if x }}"></label>
+<label>Link da decisão<input name="tce_url" inputmode="url" maxlength="400" value="{{ x.tce_url if x }}" placeholder="https://"></label></div>
+<label>Ou envie a decisão (PDF)<input type="file" name="tce_arquivo" accept=".pdf,application/pdf"></label></fieldset>
+<fieldset><legend>Câmara Municipal</legend><div class="grade2">
+<label>Decreto legislativo<input name="decreto" maxlength="120" value="{{ x.decreto if x }}" placeholder="Decreto Legislativo nº 49/2026"></label>
+<label>Data do decreto<input type="date" name="decreto_data" value="{{ x.decreto_data or '' if x }}"></label>
+<label>Link do decreto<input name="decreto_url" inputmode="url" maxlength="400" value="{{ x.decreto_url if x }}" placeholder="https://"></label>
+<label>Link da ata da sessão<input name="ata_url" inputmode="url" maxlength="400" value="{{ x.ata_url if x }}" placeholder="https://"></label></div>
+<div class="grade2"><label>Ou envie o decreto (PDF)<input type="file" name="decreto_arquivo" accept=".pdf,application/pdf"></label>
+<label>Ou envie a ata (PDF)<input type="file" name="ata_arquivo" accept=".pdf,application/pdf"></label></div></fieldset>
+<label>Prefeito(a) da época<select name="governante_id"><option value="">Automático, pelo mandato que cobre o exercício</option>{% for p in prefeitos %}<option value="{{ p.id }}" {{ 'selected' if x and x.governante_id == p.id }}>{{ p.nome }}{% if p.inicio %} ({{ p.inicio.year }}–{{ p.fim.year if p.fim else 'atual' }}){% endif %}</option>{% endfor %}</select></label>
+<label>Observação<textarea name="obs" rows="2" maxlength="1000">{{ x.obs if x }}</textarea></label>
+{{ acoes('Salvar', '/admin/julgamento-contas') }}</form>
+{% if x %}<form method="post" action="/admin/julgamento-contas" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}"><button class="btn sec perigo" name="acao" value="apagar">Apagar este exercício</button></form>{% endif %}</section>{% endif %}
+<section class="cx"><h2>Exercícios ({{ itens|length }})</h2>{% if itens %}<div class="tabela"><table><caption class="sr">Exercícios cadastrados</caption><thead><tr><th scope="col">Exercício</th><th scope="col">Prefeito(a)</th><th scope="col">TCESP</th><th scope="col">Câmara</th><th scope="col">Resultado</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
+{% for i in itens %}<tr><td><strong>{{ i.exercicio }}</strong></td><td>{{ i.prefeito.nome if i.prefeito else '—' }}{% if not i.governante_id and i.prefeito %} <small>(automático)</small>{% endif %}</td>
+<td>{{ i.tce_processo or '—' }}<br><small>{{ i.parecer_txt }}{% if i.tce_url %} · <a href="{{ i.tce_url }}" target="_blank" rel="noopener">decisão</a>{% else %} · sem a decisão{% endif %}</small></td>
+<td>{% if i.decreto_url %}<a href="{{ i.decreto_url }}" target="_blank" rel="noopener">{{ i.decreto or 'Decreto' }}</a>{% else %}{{ i.decreto or '—' }}{% endif %}{% if i.decreto_data %}<br><small>{{ i.decreto_data.strftime('%d/%m/%Y') }}</small>{% endif %}</td>
+<td>{{ i.resultado_txt }}</td><td><a class="btn sec" href="/admin/julgamento-contas?id={{ i.id }}">Editar</a></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="vazio">Nenhum exercício cadastrado.</p>{% endif %}</section>
+{% endblock %}

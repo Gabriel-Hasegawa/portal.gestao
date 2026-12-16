@@ -94,7 +94,7 @@ def galeria_prefeitos(request: Request):
         raise HTTPException(404)
     b = ctx['orgao']['banco']
     pref, vices = GV.galeria(b)
-    return templates.TemplateResponse(request, 'portal/galeria_prefeitos.html', dict(ctx, atuais=GV.atuais(b), pref=pref, vices=vices, cargos=GV.CARGOS))
+    return templates.TemplateResponse(request, 'portal/galeria_prefeitos.html', dict(ctx, atuais=GV.atuais(b), pref=pref, vices=vices, cargos=GV.CARGOS, contas=__import__('app.contas_julgamento', fromlist=['x']).por_governante(b)))
 
 
 @r.get('/estrutura/{slug}')

@@ -10,7 +10,7 @@
 {% if defeso %}<p class="vazio est-aviso">Período eleitoral: as fotos ficam fora do ar (Lei 9.504/1997, art. 73, VI, b).</p>{% endif %}
 <section aria-labelledby="h-gal"><h2 id="h-gal">Prefeitos do município</h2>
 {% if pref %}<ol class="gov-galeria">{% for g in pref %}<li{{ ' class=atual' if g.atual }}>{% if g.foto and not defeso %}<img src="{{ g.foto }}" alt="{{ g.foto_alt or ('Foto de ' ~ g.nome) }}" width="160" height="200" loading="lazy">{% else %}<span class="ini" aria-hidden="true">{{ g.nome|iniciais }}</span>{% endif %}
-<strong>{{ g.nome }}</strong><small>{{ periodo_gov(g) }}</small>{% if g.atual %}<span class="chip">em exercício</span>{% endif %}</li>{% endfor %}</ol>
+<strong>{{ g.nome }}</strong><small>{{ periodo_gov(g) }}</small>{% if g.atual %}<span class="chip">em exercício</span>{% endif %}{% if contas[g.id] %}<small class="gov-contas">Contas julgadas: {% for c in contas[g.id] %}<a href="/transparencia/julgamento-das-contas#ex-{{ c.exercicio }}" title="{{ c.resultado_txt }}">{{ c.exercicio }}</a>{{ ', ' if not loop.last }}{% endfor %}</small>{% endif %}</li>{% endfor %}</ol>
 {% else %}<p class="vazio">A galeria ainda não foi cadastrada.</p>{% endif %}</section>
 {% if vices %}<section aria-labelledby="h-vic"><h2 id="h-vic">Vice-prefeitos</h2>
 <ul class="un-anteriores">{% for g in vices %}<li>{% if g.foto and not defeso %}<img src="{{ g.foto }}" alt="" width="56" height="56" loading="lazy">{% else %}<span class="ini" aria-hidden="true">{{ g.nome|iniciais }}</span>{% endif %}<span><strong>{{ g.nome }}</strong><small>{{ periodo_gov(g) }}</small></span></li>{% endfor %}</ul></section>{% endif %}
