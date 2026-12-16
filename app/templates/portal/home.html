@@ -127,7 +127,7 @@
 <p class="rotulo">Prestação de contas</p><h2 id="h-num">Acompanhe a gestão{{ ' do município' if leg }}</h2>
 <p class="sub">Números oficiais {{ ('do Município de ' ~ (orgao.municipio or '').split(' (')[0]|trim) if leg and orgao.municipio else ('do município' if leg else 'da Prefeitura') }}.{% if d.ind_atualizado %} Atualizado em {{ d.ind_atualizado|br }} · fonte de cada número no ⓘ.{% endif %}</p>
 {% call fileira_cartoes(d.indicadores|length, 'Indicadores em destaque', 'fil-ics', classe='ics') %}{% for k in d.indicadores %}{{ cartao(k, 'home-' ~ loop.index) }}{% endfor %}{% endcall %}
-<div class="acoes"><a class="btn" href="/painel">Painel de indicadores {{ icone('seta', 18, 'seta') }}</a>{% if not b.no_grupo %}<a class="btn sec" href="/transparencia">Portal da Transparência</a><a class="btn sec" href="/dados-abertos">Dados abertos</a>{% endif %}</div>
+<div class="acoes"><a class="btn" href="/painel">Painel de indicadores {{ icone('seta', 18, 'seta') }}</a>{% if not b.no_grupo %}<a class="btn sec" href="/transparencia">Portal da Transparência</a>{% if externos.transparencia and externos.transparencia.so %}<a class="btn sec" href="/transparencia/complementares">Informações complementares</a>{% else %}<a class="btn sec" href="/dados-abertos">Dados abertos</a>{% endif %}{% endif %}</div>
 </section>
 
 {% elif b.chave == 'numeros' and d.numeros %}
@@ -136,7 +136,7 @@
 {% if d.numeros.atualizado %}<p class="atualizado">Atualizado em {{ d.numeros.atualizado|br }}</p>{% endif %}</div>
 {% call fileira_cartoes(d.numeros.kpis|length, 'Números', 'fil-num', tag='dl', classe='kpis') %}{% for k in d.numeros.kpis %}<div style="border-top-color:{{ k.cor or 'var(--cor)' }}"><dt>{{ k.l }}</dt><dd class="v">{{ k.v }}</dd><dd class="d">{{ k.d }}</dd></div>{% endfor %}{% endcall %}
 {% if d.numeros.fonte %}<p class="legal" style="margin:10px 0 0">Fonte: {{ d.numeros.fonte }}</p>{% endif %}
-<nav class="pilulas" aria-label="Atalhos de prestação de contas"><a class="pilula cheia" href="/transparencia">Portal da Transparência</a>{% if externos.transparencia %}{{ botao_transp(externos.transparencia, 'pilula') }}{% endif %}{% for l in d.numeros.links %}<a class="pilula" href="{{ l[1] }}">{{ l[0] }}</a>{% endfor %}</nav>
+<nav class="pilulas" aria-label="Atalhos de prestação de contas"><a class="pilula cheia" href="/transparencia">Portal da Transparência</a>{% if externos.transparencia %}{{ botao_transp(externos.transparencia, 'pilula') }}{% endif %}{% if externos.transparencia and externos.transparencia.so %}<a class="pilula" href="/transparencia/complementares">Informações complementares</a>{% endif %}{% for l in d.numeros.links %}<a class="pilula" href="{{ l[1] }}">{{ l[0] }}</a>{% endfor %}</nav>
 </section>
 
 {% elif b.chave == 'diario' %}

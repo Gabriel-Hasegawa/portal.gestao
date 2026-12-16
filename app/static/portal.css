@@ -1365,3 +1365,6 @@ tr.linha-link:focus-within>td{background:var(--cor-clara)}
 
 /* 15/12/2026: anexos com ícone do tipo de arquivo */
 .docs-arq{list-style:none;padding-left:0}.doc-arq{display:flex;gap:12px;align-items:flex-start}.doc-arq-ic{flex:0 0 auto;line-height:0;padding:0!important;text-decoration:none}.doc-arq .ic-arq{display:block}
+
+/* 16/12/2026: informações complementares da transparência */
+.lista-compl{list-style:none;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}.lista-compl a{display:block;height:100%;padding:16px 18px;border:1px solid var(--borda,#d9dee5);border-radius:12px;text-decoration:none;background:var(--fundo-cartao,#fff)}.lista-compl a:hover,.lista-compl a:focus-visible{border-color:var(--cor)}.lista-compl strong{display:block;color:var(--cor);margin-bottom:4px}.lista-compl span{color:var(--sub);font-size:var(--fs-peq)}

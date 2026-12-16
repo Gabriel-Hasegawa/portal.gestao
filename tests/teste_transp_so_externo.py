@@ -28,9 +28,18 @@ for cam, cod in (('/transparencia/estagiarios', 200), ('/transparencia/estagiari
                  ('/transparencia/diarias', 302), ('/transparencia/empenhos', 302), ('/transparencia', 302), ('/transparencia/licitacoes', 200)):
     r = p_.get(cam, follow_redirects=False)
     checa(r.status_code == cod, f'pm {cam}: {r.status_code} (esperado {cod})')
+r = p_.get('/transparencia/complementares', follow_redirects=False)
+checa(r.status_code == 200 and 'href="/transparencia/estagiarios"' in r.text and 'href="/transparencia/diarias-valores"' in r.text and 'href="/transparencia/licitacoes"' in r.text
+      and 'href="/transparencia/terceirizados"' not in r.text and U in r.text, f'informações complementares ({r.status_code})')
+hp = p_.get('/').text
+if 'id="h-num"' in hp:
+    checa('href="/transparencia/complementares"' in hp, 'botão Informações complementares no card de prestação de contas')
+else:
+    print('aviso: card de prestação de contas não está na página inicial de teste')
 mp = p_.get('/mapa-do-site').text
 checa('href="/transparencia/estagiarios"' in mp and 'href="/transparencia/diarias-valores"' in mp and 'href="/transparencia/terceirizados"' not in mp, 'mapa do site com as exceções')
 db.set_cfg(PM, SIS.CHAVE, antpm)
+checa(p_.get('/transparencia/complementares', follow_redirects=False).status_code == 302, 'sem a opção, complementares leva à transparência')
 
 CM = next(o for o in orgaos.todos() if o['tipo'] == 'legislativo')
 B = CM['banco']; ant = db.cfg(B, SIS.CHAVE, {})

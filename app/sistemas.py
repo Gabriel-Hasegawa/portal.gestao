@@ -96,7 +96,8 @@ def salvar(banco, form):
 # 14/12/2026: páginas da transparência que continuam no portal mesmo com a opção 'só o portal externo':
 # concursos (editais cadastrados aqui), relatórios fiscais (Siconfi), licitações e contratos (o portal externo da Câmara
 # não tem essas consultas; cadastro pelo painel). Repasses NÃO são exceção (decisão de 14/12/2026): ficam no portal externo.
-TRANSP_EXCECOES = ('/transparencia/concursos', '/transparencia/relatorios-fiscais', '/transparencia/licitacoes', '/transparencia/contratos')
+TRANSP_EXCECOES = ('/transparencia/concursos', '/transparencia/relatorios-fiscais', '/transparencia/licitacoes', '/transparencia/contratos',
+                   '/transparencia/complementares')  # 16/12/2026: página que reúne as exceções (botão do card de prestação de contas)
 
 
 # 16/12/2026: exceções que o órgão escolhe (o portal externo da empresa não publica): estagiários, terceirizados e a
@@ -113,6 +114,16 @@ def excecao(caminho, externos=None):
     x = (externos or {}).get('transparencia') or {}
     return any(c == p or c.startswith((p + '.', p + '/')) for p in (EXCECOES_OPCIONAIS[m][0] for m in x.get('manter') or [] if m in EXCECOES_OPCIONAIS))
 
+
+DESC_EXCECOES = {
+    '/transparencia/licitacoes': 'Processos de compra e contratação, com o edital e o resultado de cada um.',
+    '/transparencia/contratos': 'Contratos assinados, com o objeto, o valor, a vigência e os aditivos.',
+    '/transparencia/concursos': 'Concursos públicos e processos seletivos: editais, resultados e convocações.',
+    '/transparencia/relatorios-fiscais': 'Relatórios da Lei de Responsabilidade Fiscal (RREO e RGF) entregues ao Tesouro Nacional.',
+    '/transparencia/estagiarios': 'Lista de estagiários, com a unidade de lotação e o período do estágio.',
+    '/transparencia/terceirizados': 'Trabalhadores terceirizados, com a empresa contratada, a função e o local de trabalho.',
+    '/transparencia/diarias-valores': 'Valor de cada diária e a legislação que o fixa.',
+}
 
 def excecoes_do(externos):
     """(rótulo, caminho) das páginas da transparência própria que continuam publicadas com a opção 'só o portal externo'."""

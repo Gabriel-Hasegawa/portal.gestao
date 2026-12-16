@@ -468,6 +468,18 @@ def central(request: Request):
     return templates.TemplateResponse(request, 'portal/transparencia.html', dict(ctx, cards=cards, fin=fin, legal='transparencia', anos=anos, ano=ano, mes=mes,
         ano_res=ano_res, resumo=resumo, nomes_mes=NOMES_MES, algum_exemplo=any(c['exemplo'] for c in cards)))
 
+@r.get('/transparencia/complementares')
+def complementares(request: Request):
+    """16/12/2026: com a transparência só no portal externo, reúne o que continua publicado aqui (botão "Informações complementares")."""
+    from . import sistemas as SIS
+    ctx = ctx_orgao(request)
+    ext = SIS.conf(ctx['orgao']['banco'])
+    x = SIS.so_externo(ext)
+    if not x:
+        return RedirectResponse('/transparencia', 302)
+    itens = [(rot, cam, SIS.DESC_EXCECOES.get(cam, '')) for rot, cam in SIS.excecoes_do(ext)]
+    return templates.TemplateResponse(request, 'portal/transp_complementares.html', dict(ctx, x=x, itens=itens))
+
 @r.get('/transparencia/tema/{slug}')
 def tema(request: Request, slug: str):
     if (ext := _externa(request)):
