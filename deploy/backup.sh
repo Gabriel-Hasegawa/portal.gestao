@@ -5,7 +5,8 @@
 #   - um backup COMPLETO a cada N dias (padrão 30);
 #   - um backup INCREMENTAL por dia (cron) e a cada atualização do nó: os bancos inteiros (são pequenos) e, dos arquivos,
 #     só o que mudou desde o completo do ciclo;
-#   - guarda os M últimos completos (padrão 3), cada um com os seus incrementais: ao criar o (M+1)º, o mais antigo é apagado.
+#   - guarda os M últimos completos (padrão 3), cada um com os seus incrementais: ao criar o (M+1)º, o mais antigo é apagado;
+#   - em cada ciclo, só os 3 incrementais mais novos (BACKUP_INCREMENTAIS) — 16/12/2026.
 # Pastas:
 #   backups/ciclo-AAAAMMDD-HHMMSS/completo/                  bancos (.dump), dados.tgz (tudo), env.backup, SHA256SUMS
 #   backups/ciclo-AAAAMMDD-HHMMSS/incremental-AAAAMMDD-HHMMSS/ bancos (.dump), dados.tgz (só o que mudou), env.backup, SHA256SUMS
@@ -152,6 +153,18 @@ if [ "$MODO" = completo ]; then
         echo "$(date -Is) Ciclo antigo apagado: $VELHO"
     done
 fi
+
+# 16/12/2026: cada incremental já traz tudo desde o completo (~1 GB cada); guarda só os $INCREMENTAIS mais novos de cada ciclo
+# (padrão 3; BACKUP_INCREMENTAIS no .env muda). Restaurar um dia antigo usa o completo + o incremental daquele dia.
+INCREMENTAIS=${BACKUP_INCREMENTAIS:-3}
+[[ "$INCREMENTAIS" =~ ^[0-9]+$ ]] && [ "$INCREMENTAIS" -ge 1 ] || INCREMENTAIS=3
+for CI in "$DEST"/ciclo-*; do
+    [ -d "$CI" ] || continue
+    ls -1d "$CI"/incremental-* 2>/dev/null | sort | head -n -"$INCREMENTAIS" | while IFS= read -r VELHO; do
+        rm -rf -- "$VELHO"
+        echo "$(date -Is) Incremental antigo apagado: $VELHO"
+    done
+done
 
 find "$DEST" -maxdepth 1 -type d \
     -name 'diario-*' -mtime +14 \
