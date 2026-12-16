@@ -38,6 +38,11 @@ g = anon.get('/galeria-de-prefeitos').text
 checa('julgamento-das-contas#ex-2019' in g and 'julgamento-das-contas#ex-2022' in g, 'contas na galeria')
 g2 = anon.get('/galeria-de-prefeitos').text
 checa('Prestação de contas julgadas' in g2, 'contas no cartão do prefeito em exercício')
+from app import legis_arquivos as LA, orgaos
+_u, _ = LA.guardar(db.um(db.PLATAFORMA, "SELECT * FROM orgaos WHERE slug='pm-bora'"), b'%PDF-1.4 teste contas\n%%EOF')
+db.exe(B, 'UPDATE contas_prefeito SET decreto_url=%s WHERE exercicio=2021', (_u,))
+_r = anon.get(_u)
+checa(_r.status_code == 200 and _r.content.startswith(b'%PDF'), f'PDF do decreto servido pelo portal ({_r.status_code})')
 med = pntp_auto.medir(db.um(db.PLATAFORMA, "SELECT * FROM orgaos WHERE slug='pm-bora'"), config.hoje())
 checa(med.get('11.4', {}).get('itens', {}).get('disponibilidade'), f"11.4 automático ({med.get('11.4')})")
 checa(med.get('11.3', {}).get('itens', {}).get('disponibilidade'), '11.3 com a decisão do TCE')
