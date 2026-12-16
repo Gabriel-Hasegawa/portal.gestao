@@ -14,5 +14,5 @@
 {% set com_contato = unidades|selectattr('telefone')|list + unidades|rejectattr('telefone')|selectattr('email')|list %}
 {% if com_contato %}<div class="tabela"><table><caption class="sr">Contatos das unidades</caption><thead><tr><th scope="col">Unidade</th><th scope="col">Telefone</th><th scope="col">E-mail</th><th scope="col">Horário</th></tr></thead><tbody>
 {% for x in com_contato|sort(attribute='nome') %}<tr><th scope="row"><a href="{{ x.url }}">{{ x.nome }}</a>{% if x.exemplo %} <span class="exemplo">exemplo</span>{% endif %}</th><td>{% for t, l in x.telefones %}{% if l %}<a href="{{ l }}">{{ t }}</a>{% else %}{{ t }}{% endif %}{{ ' · ' if not loop.last }}{% else %}—{% endfor %}</td><td>{% if x.email %}<a href="mailto:{{ x.email }}">{{ x.email }}</a>{% else %}—{% endif %}</td><td>{{ x.horario_linhas|join('; ') or '—' }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
-<p><a class="btn sec" href="/estrutura">Todas as secretarias e departamentos {{ icone('seta', 18, 'seta') }}</a></p></section>
+<p><a class="btn sec" href="/estrutura">{{ estrutura_rotulo(leg) }} {{ icone('seta', 18, 'seta') }}</a></p></section>
 {% endblock %}
