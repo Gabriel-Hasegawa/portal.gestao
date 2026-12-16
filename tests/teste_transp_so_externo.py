@@ -23,6 +23,8 @@ a.post('/admin/sistemas-terceiros', data={'csrf': tok(a, '/admin/sistemas-tercei
                                           'manter_estagiarios': '1', 'manter_diarias-valores': '1'})
 checa(SIS.conf(PM)['transparencia']['manter'] == ['estagiarios', 'diarias-valores'], f"exceções gravadas: {SIS.conf(PM)['transparencia'].get('manter')}")
 checa('name="manter_terceirizados"' in a.get('/admin/sistemas-terceiros').text, 'painel mostra as exceções opcionais')
+adm_ = a.get('/admin/sistemas-terceiros').text
+checa('href="/admin/pessoal/estagiarios"' in adm_ and 'href="/admin/diarias/valores"' in adm_, 'menu do painel com Pessoal e Valores das diárias (exceções)')
 p_ = TestClient(app, base_url='http://pmbora.localhost')
 for cam, cod in (('/transparencia/estagiarios', 200), ('/transparencia/estagiarios.csv', 200), ('/transparencia/diarias-valores', 200), ('/transparencia/terceirizados', 302),
                  ('/transparencia/diarias', 302), ('/transparencia/empenhos', 302), ('/transparencia', 302), ('/transparencia/licitacoes', 200)):
