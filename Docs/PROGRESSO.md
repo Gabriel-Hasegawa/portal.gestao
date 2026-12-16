@@ -3974,3 +3974,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ### 16/12/2026 — Link dos números do sistema externo (uni162)
 - Campo de link na aba Números; aviso nos relatórios do portal; 12.7 pelo link. Testes: teste_numeros_link, teste_esic_externo_pntp, teste_sic_externo, teste_relatorios_atend, teste_atendimento ok.
+
+### 16/12/2026 — Botão da Estrutura no Fale conosco (uni163)
+- Rótulo conforme as unidades. pmbora (aprovado): menu sem Painel, Legislação e Serviços; "Secretarias" → "Departamentos"; Educação e Cultura com tipo departamento (antes: /tmp/menu_antes_20261216.json no contêiner).
