@@ -3914,3 +3914,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ## 16/12/2026 — uni145: transparência do pmbora só pela Fiorilli, com exceções
 - Pedido do usuário: simplificar a transparência do pmbora como no cmbora, usando só o portal da Fiorilli, salvo as exceções da Câmara e estagiários/terceirizados; tabela de valores das diárias com link da legislação; painel de indicadores continua.
 - Exceções opcionais por órgão (Sistemas de terceiros); migração 089 (diarias_tabelas.legislacao_link).
+
+## 16/12/2026 — uni146: Informações complementares da transparência
+- Pedido do usuário: no card de prestação de contas, botão "Informações complementares" com o que o portal da Fiorilli não publica (estagiários, terceirizados etc.).
