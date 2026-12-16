@@ -3971,3 +3971,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ### 16/12/2026 — Atendimento externo: só relatórios no painel (uni161)
 - Migração 096; controle interno oculto com serviço externo; relatórios avulsos no perfil de cada serviço; Protocolo no menu do painel.
   Testes: teste_relatorios_atend, teste_atendimento, teste_sic_externo, teste_esic_externo_pntp, teste_protocolo, teste_pntp ok; teste_pntp_onde só com a falha antiga do 15.6.
+
+### 16/12/2026 — Link dos números do sistema externo (uni162)
+- Campo de link na aba Números; aviso nos relatórios do portal; 12.7 pelo link. Testes: teste_numeros_link, teste_esic_externo_pntp, teste_sic_externo, teste_relatorios_atend, teste_atendimento ok.
