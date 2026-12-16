@@ -3932,3 +3932,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ## 16/12/2026 — uni151: cabeçalho e menu do celular
 - Nome do órgão em uma linha; barra do menu entre o cabeçalho e a foto, menu abre para baixo em tom mais claro (vale para pmbora e cmbora).
+
+## 16/12/2026 — uni152: mini álbum da notícia
+- Até 10 fotos por notícia, que formam um álbum automático em Fotos e vídeos (título e capa da notícia; publica e sai do ar com ela). Migração 090.
