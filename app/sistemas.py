@@ -104,7 +104,19 @@ TRANSP_EXCECOES = ('/transparencia/concursos', '/transparencia/relatorios-fiscai
 # 16/12/2026: exceções que o órgão escolhe (o portal externo da empresa não publica): estagiários, terceirizados e a
 # tabela de valores das diárias (Sistemas de terceiros → Portal da Transparência).
 EXCECOES_OPCIONAIS = {'estagiarios': ('/transparencia/estagiarios', 'Estagiários'),
-                      'terceirizados': ('/transparencia/terceirizados', 'Terceirizados')}
+                      'terceirizados': ('/transparencia/terceirizados', 'Terceirizados'),
+                      'padrao': ('/transparencia/padrao-remuneratorio', 'Padrão remuneratório')}  # 16/12/2026: cargos e referências pela lei (PNTP 6.3)
+
+
+def manter_excecao(banco, chave):
+    """16/12/2026: inclui uma exceção opcional na transparência só externa (usado ao cadastrar o padrão remuneratório pela lei)."""
+    dados = db.cfg(banco, CHAVE, {}) or {}
+    x = dados.get('transparencia')
+    if not (x and (x.get('so_externo') or x.get('so'))) or chave in (x.get('manter') or []):
+        return False
+    x['manter'] = list(x.get('manter') or []) + [chave]
+    db.set_cfg(banco, CHAVE, dados)
+    return True
 
 
 def excecao(caminho, externos=None):
@@ -122,6 +134,7 @@ DESC_EXCECOES = {
     '/transparencia/relatorios-fiscais': 'Relatórios da Lei de Responsabilidade Fiscal (RREO e RGF) entregues ao Tesouro Nacional.',
     '/transparencia/estagiarios': 'Lista de estagiários, com a unidade de lotação e o período do estágio.',
     '/transparencia/terceirizados': 'Trabalhadores terceirizados, com a empresa contratada, a função e o local de trabalho.',
+    '/transparencia/padrao-remuneratorio': 'Cargos com a referência salarial e as leis que fixam o valor de cada referência.',
     '/transparencia/diarias-valores': 'Valor de cada diária e a legislação que o fixa.',
     'diarias-link': 'Legislação que fixa o valor das diárias (site externo).',
 }

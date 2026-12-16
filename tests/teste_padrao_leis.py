@@ -54,6 +54,16 @@ checa(t.index('Lei nº 9901/2026') < t.index('Lei nº 9900/2025'), 'leis da mais
 checa('A folha de pagamento ainda não foi coletada' not in t, 'sem aviso da folha')
 cs = anon.get('/transparencia/padrao-remuneratorio.csv?fonte=lei')
 checa(cs.status_code == 200 and 'Motorista' in cs.text and 'Lei 9901/2026' in cs.text, 'CSV pela lei')
+# transparência só externa: salvar os cargos mantém a página no portal
+sis0 = db.cfg(B, 'sistemas_terceiros', {})
+pm.post('/admin/sistemas-terceiros', data={'csrf': tok(pm, '/admin/sistemas-terceiros'), 'url_transparencia': 'https://transp.exemplo.test/pm/', 'aba_transparencia': 'nova', 'so_transp': '1'})
+checa(anon.get('/transparencia/padrao-remuneratorio', follow_redirects=False).status_code == 302, 'externa: redireciona antes')
+c = tok(pm, '/admin/pessoal/cargos')
+_r = pm.post('/admin/pessoal/cargos', data={'csrf': c, 'acao': 'salvar', 'cargos': 'Motorista; 32; efetivo; LC 9925/2015'}, follow_redirects=True)
+rr = anon.get('/transparencia/padrao-remuneratorio', follow_redirects=False)
+checa(rr.status_code == 200 and 'Motorista' in rr.text, f'externa: página fica no portal ({rr.status_code})')
+checa('padrao' in db.cfg(B, 'sistemas_terceiros')['transparencia'].get('manter', []), 'exceção gravada')
+db.set_cfg(B, 'sistemas_terceiros', sis0)
 # desmarca
 c = tok(pm, '/admin/pessoal/cargos')
 pm.post('/admin/pessoal/cargos', data={'csrf': c, 'acao': 'desmarcar', 'id': l0})

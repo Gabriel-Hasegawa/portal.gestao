@@ -113,6 +113,9 @@ async def cargos_post(request: Request):
     except ValueError as e:
         return ir(volta, f'Não salvo: {e}.', request)
     PL.gravar(b, linhas, u['nome'])
+    if linhas:
+        from . import sistemas as SIS
+        SIS.manter_excecao(b, 'padrao')  # com a transparência só externa, a página continua no portal
     auditar(request, f'Padrão remuneratório: {len(linhas)} cargos salvos')
     sem = sum(1 for x in linhas if x['ato'] and not x['legislacao_id'])
     return ir(volta, f'{len(linhas)} cargo(s) salvo(s).' + (f' {sem} lei(s) citada(s) não estão na Legislação: aparecem sem link.' if sem else ''), request)
