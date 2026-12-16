@@ -3959,3 +3959,7 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ### 16/12/2026 — Padrão remuneratório como exceção da transparência externa (uni158)
 - Exceção opcional 'padrao'; marcada ao salvar os cargos. pmbora: exceção gravada. Testes: teste_padrao_leis, teste_transp_so_externo ok;
   teste_transp_so_externo_admin com a falha antiga "IBGE sem destaque" (já existia).
+
+### 16/12/2026 — Legislação no perfil dos departamentos (uni159)
+- Migração 095; marcação no cadastro do ato (inclusive do Diário); seção "Legislação da unidade" no portal.
+  Testes: teste_leg_unidades, teste_legislacao_cadastro, teste_estrutura, teste_padrao_leis ok.
