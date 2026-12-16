@@ -1,0 +1,54 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, acoes with context %}{% block h1 %}Educação{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+{{ cab('Plano Municipal de Educação, lista de espera das creches, Conselho do Fundeb e recursos recebidos. Publica em Transparência › Educação (PNTP 19.1 a 19.3). Os repasses do FNDE e as parcelas do Fundeb são importados todo dia; o restante é cadastrado aqui.', '/admin/educacao?aba=' ~ aba ~ '&novo=1', 'Novo registro', extra=[('/transparencia/educacao', 'Ver no portal')]) }}
+<nav class="abas" aria-label="Partes da Educação">{% for k, n in ABAS.items() %}<a href="/admin/educacao?aba={{ k }}"{% if k == aba %} aria-current="page"{% endif %}>{{ n }}</a>{% endfor %}</nav>
+{% macro fim_form() %}{% if x %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}<input type="hidden" name="aba" value="{{ aba }}"><input type="hidden" name="csrf" value="{{ C }}">{% endmacro %}
+{% macro apagar(i) %}<form method="post" action="/admin/educacao" class="inline"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="aba" value="{{ aba }}"><input type="hidden" name="id" value="{{ i.id }}"><button class="btn sec perigo" name="acao" value="apagar" onclick="return confirm('Apagar este registro?')">Apagar</button></form>{% endmacro %}
+{% if form %}<section class="cx form-tela"><h2>{{ 'Editar' if x else 'Novo registro' }} — {{ ABAS[aba] }}</h2>
+<form class="campos" method="post" action="/admin/educacao" enctype="multipart/form-data">{{ fim_form() }}
+{% if aba == 'documentos' %}<div class="grade2"><label>Tipo<select name="tipo" required>{% for k, v in DOCS.items() %}<option value="{{ k }}" {{ 'selected' if x and x.tipo == k }}>{{ v }}</option>{% endfor %}</select></label>
+<label>Título<input name="titulo" maxlength="200" value="{{ x.titulo if x }}" placeholder="Plano Municipal de Educação 2015–2025"></label>
+<label>Ano de referência<input name="ano" inputmode="numeric" maxlength="4" value="{{ x.ano or '' if x }}"></label>
+<label>Data<input type="date" name="data" value="{{ x.data or '' if x }}"></label>
+<label>Link<input name="url" inputmode="url" maxlength="400" value="{{ x.url if x }}" placeholder="https://"></label>
+<label>Ou envie o arquivo<input type="file" name="arquivo" accept=".pdf,.docx,.odt"></label></div>
+{% elif aba == 'creches' %}<div class="grade2"><label>Posição em (data)<input type="date" name="data_ref" required value="{{ x.data_ref if x else hoje }}"></label>
+<label>Creche ou unidade<input name="unidade" maxlength="160" value="{{ x.unidade if x }}" placeholder="EMEI …"></label>
+<label>Faixa etária / turma<input name="faixa" maxlength="80" value="{{ x.faixa if x }}" placeholder="Berçário I (0 a 1 ano)"></label>
+<label>Crianças na espera<input name="quantidade" inputmode="numeric" required value="{{ x.quantidade if x }}"></label>
+<label>Link da lista (sem nomes; use protocolo ou iniciais)<input name="url" inputmode="url" maxlength="400" value="{{ x.url if x }}" placeholder="https://"></label>
+<label>Ou envie a lista<input type="file" name="arquivo" accept=".pdf,.docx,.odt"></label></div>
+<label>Observação<input name="obs" maxlength="500" value="{{ x.obs if x }}"></label>
+<p class="dica">Os critérios de prioridade vão na aba Plano e documentos, tipo "Critérios de acesso às creches".</p>
+{% elif aba == 'conselho' %}<div class="grade2"><label>Nome<input name="nome" required maxlength="160" value="{{ x.nome if x }}"></label>
+<label>Segmento que representa<input name="representacao" maxlength="200" value="{{ x.representacao if x }}" placeholder="Pais de alunos, professores, Poder Executivo…"></label>
+<label>Função<select name="funcao">{% for v in FUNCOES %}<option {{ 'selected' if x and x.funcao == v }}>{{ v }}</option>{% endfor %}</select></label>
+<label>Início do mandato<input type="date" name="inicio" value="{{ x.inicio or '' if x }}"></label>
+<label>Fim do mandato<input type="date" name="fim" value="{{ x.fim or '' if x }}"></label></div>
+<p class="dica">Ato de nomeação, regimento, atas e pareceres vão na aba Plano e documentos.</p>
+{% else %}<div class="grade2"><label>Programa<input name="programa" required maxlength="120" value="{{ x.programa if x }}" placeholder="PNAE, PNATE, Salário-educação…"></label>
+<label>Data do crédito<input type="date" name="data" value="{{ x.data or '' if x }}"></label>
+<label>Ano<input name="ano" inputmode="numeric" maxlength="4" value="{{ x.ano if x }}"></label>
+<label>Valor (R$)<input name="valor" inputmode="decimal" required value="{{ x.valor if x }}"></label>
+<label>Documento<input name="documento" maxlength="80" value="{{ x.documento if x }}" placeholder="OB 001234"></label>
+<label>Detalhe<input name="detalhe" maxlength="300" value="{{ x.detalhe if x }}"></label></div>{% endif %}
+{{ acoes('Salvar', '/admin/educacao?aba=' ~ aba) }}</form></section>{% endif %}
+
+{% if aba == 'documentos' %}<section class="cx"><h2>Documentos ({{ docs|length }})</h2>{% if docs %}<div class="tabela"><table><thead><tr><th scope="col">Tipo</th><th scope="col">Título</th><th scope="col">Ano</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
+{% for i in docs %}<tr><td>{{ i.tipo_txt }}</td><td><a href="{{ i.url }}" target="_blank" rel="noopener">{{ i.titulo }}</a>{% if i.data %}<br><small>{{ i.data.strftime('%d/%m/%Y') }}</small>{% endif %}</td><td>{{ i.ano or '—' }}</td><td><a class="btn sec" href="/admin/educacao?aba=documentos&id={{ i.id }}">Editar</a> {{ apagar(i) }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="vazio">Nenhum documento. Comece pelo Plano Municipal de Educação.</p>{% endif %}</section>
+{% elif aba == 'creches' %}<section class="cx"><h2>Lista de espera ({{ creches|length }})</h2>{% if creches %}<div class="tabela"><table><thead><tr><th scope="col">Posição em</th><th scope="col">Unidade</th><th scope="col">Faixa</th><th scope="col">Na espera</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
+{% for i in creches %}<tr><td>{{ i.data_ref.strftime('%d/%m/%Y') }}</td><td>{{ i.unidade or '—' }}</td><td>{{ i.faixa or '—' }}</td><td>{{ i.quantidade }}{% if i.url %} · <a href="{{ i.url }}" target="_blank" rel="noopener">lista</a>{% endif %}</td><td><a class="btn sec" href="/admin/educacao?aba=creches&id={{ i.id }}">Editar</a> {{ apagar(i) }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="vazio">Nenhuma posição cadastrada. Se não há espera, cadastre a data com 0 crianças.</p>{% endif %}</section>
+{% elif aba == 'conselho' %}<section class="cx"><h2>Conselheiros ({{ membros|length }})</h2>{% if membros %}<div class="tabela"><table><thead><tr><th scope="col">Nome</th><th scope="col">Função</th><th scope="col">Segmento</th><th scope="col">Mandato</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
+{% for i in membros %}<tr><td>{{ i.nome }}</td><td>{{ i.funcao }}</td><td>{{ i.representacao or '—' }}</td><td>{% if i.inicio %}{{ i.inicio.strftime('%d/%m/%Y') }}{% endif %}{% if i.fim %} a {{ i.fim.strftime('%d/%m/%Y') }}{% endif %}{% if i.fim and i.fim < hoje %} <small>(encerrado)</small>{% endif %}</td><td><a class="btn sec" href="/admin/educacao?aba=conselho&id={{ i.id }}">Editar</a> {{ apagar(i) }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="vazio">Nenhum conselheiro cadastrado.</p>{% endif %}</section>
+{% else %}<section class="cx"><h2>Importação automática</h2><p>FNDE (liberações ao CNPJ da Prefeitura) e Tesouro Nacional (parcelas do Fundeb), todo dia de madrugada.
+{% if sit.em %}Última: {{ sit.em|replace('T', ' ') }}{% if sit.ultimo and sit.ultimo.erros %} <small>(avisos: {{ sit.ultimo.erros|join('; ') }})</small>{% endif %}.{% else %}Ainda não importado.{% endif %}</p>
+<form method="post" action="/admin/educacao"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="aba" value="recursos"><button class="btn sec" name="acao" value="importar">Importar agora</button></form></section>
+<section class="cx"><h2>Recursos de {{ ano }}</h2>{% if anos|length > 1 %}<p>{% for a in anos %}<a class="btn sec" href="/admin/educacao?aba=recursos&ano={{ a }}"{% if a == ano %} aria-current="page"{% endif %}>{{ a }}</a> {% endfor %}</p>{% endif %}
+{% if resumo %}<ul>{% for r in resumo %}<li><strong>{{ r.programa }}</strong>: {{ r.total|moeda }} <small>({{ r.n }} lançamento(s), {{ FONTES.get(r.fonte, r.fonte) }})</small></li>{% endfor %}</ul>{% endif %}
+{% if repasses %}<div class="tabela"><table><thead><tr><th scope="col">Data</th><th scope="col">Programa</th><th scope="col">Detalhe</th><th scope="col">Valor</th><th scope="col">Origem</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
+{% for i in repasses %}<tr><td>{{ i.data.strftime('%d/%m/%Y') if i.data else ('%02d/%d'|format(i.mes, i.ano) if i.mes else i.ano) }}</td><td>{{ i.programa }}</td><td>{{ i.detalhe }}{% if i.documento %}<br><small>{{ i.documento }}</small>{% endif %}</td><td>{{ i.valor|moeda }}</td><td>{{ FONTES.get(i.fonte, i.fonte) }}</td><td>{% if i.fonte == 'cadastro' %}<a class="btn sec" href="/admin/educacao?aba=recursos&id={{ i.id }}">Editar</a> {% endif %}{{ apagar(i) }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="vazio">Nenhum recurso neste ano.</p>{% endif %}</section>{% endif %}
+{% endblock %}

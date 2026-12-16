@@ -1,0 +1,33 @@
+{% extends 'portal/base.html' %}
+{% block titulo %}Educação — Transparência — {{ ident.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/transparencia">Transparência</a><span aria-hidden="true">›</span><span aria-current="page">Educação</span></nav>
+<h1>Educação</h1>
+<p class="intro">Plano Municipal de Educação e os relatórios de resultados, lista de espera das creches e os critérios de prioridade, composição e funcionamento do Conselho do Fundeb e os recursos federais recebidos para a educação.</p>
+<p class="legal legal-topo"><strong>Base legal:</strong> Lei 13.005/2014 (PNE), art. 8º; Lei 14.113/2020 (Fundeb), arts. 33 e 34; LAI (Lei 12.527/2011), art. 8º.</p>
+<nav class="sumario" aria-label="Nesta página"><a href="#plano">Plano de educação</a> · <a href="#creches">Creches</a> · <a href="#fundeb">Conselho do Fundeb</a> · <a href="#recursos">Recursos recebidos</a></nav>
+{% macro doc(i) %}<li><a class="arq-link" href="{{ i.url }}" target="_blank" rel="noopener">{{ arq_icone(i.url, 'x.pdf' if i.url.startswith('/legislacao/arquivo/') else '') }}<span class="arq-txt"><strong>{{ i.titulo }}</strong><small>{{ i.tipo_txt }}{% if i.ano %} · {{ i.ano }}{% endif %}{% if i.data %} · {{ i.data.strftime('%d/%m/%Y') }}{% endif %}</small></span></a></li>{% endmacro %}
+<section id="plano" aria-labelledby="h-plano"><h2 id="h-plano">Plano Municipal de Educação</h2>
+{% set ds = docs|selectattr('tipo', 'in', ['plano', 'relatorio_plano', 'outro'])|list %}{% if ds %}<ul class="lista-docs">{% for i in ds %}{{ doc(i) }}{% endfor %}</ul>{% else %}<p class="vazio">Ainda não publicado.</p>{% endif %}</section>
+<section id="creches" aria-labelledby="h-creches"><h2 id="h-creches">Lista de espera das creches</h2>
+{% if creche_d %}<p>Posição em <strong>{{ creche_d.strftime('%d/%m/%Y') }}</strong>: {{ creche|sum(attribute='quantidade') }} criança(s) aguardando vaga.</p>
+<div class="tabela"><table><caption class="sr">Lista de espera por unidade e faixa</caption><thead><tr><th scope="col">Unidade</th><th scope="col">Faixa etária</th><th scope="col">Na espera</th><th scope="col">Lista</th></tr></thead><tbody>
+{% for i in creche %}<tr><td>{{ i.unidade or '—' }}</td><td>{{ i.faixa or '—' }}</td><td>{{ i.quantidade }}</td><td>{% if i.url %}<a href="{{ i.url }}" target="_blank" rel="noopener">abrir</a>{% else %}—{% endif %}{% if i.obs %} <small>{{ i.obs }}</small>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="vazio">Lista de espera ainda não publicada.</p>{% endif %}
+{% set cr = docs|selectattr('tipo', 'equalto', 'creche_criterios')|list %}{% if cr %}<h3>Critérios de prioridade</h3><ul class="lista-docs">{% for i in cr %}{{ doc(i) }}{% endfor %}</ul>{% endif %}</section>
+<section id="fundeb" aria-labelledby="h-fundeb"><h2 id="h-fundeb">Conselho do Fundeb</h2>
+{% if membros %}<div class="tabela"><table><caption class="sr">Composição do Conselho do Fundeb</caption><thead><tr><th scope="col">Conselheiro(a)</th><th scope="col">Função</th><th scope="col">Segmento</th><th scope="col">Mandato</th></tr></thead><tbody>
+{% for i in membros %}<tr><td>{{ i.nome }}</td><td>{{ i.funcao }}</td><td>{{ i.representacao or '—' }}</td><td>{% if i.inicio %}{{ i.inicio.strftime('%d/%m/%Y') }}{% endif %}{% if i.fim %} a {{ i.fim.strftime('%d/%m/%Y') }}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="vazio">Composição ainda não publicada.</p>{% endif %}
+{% set fd = docs|selectattr('tipo', 'in', ['fundeb_ato', 'fundeb_regimento', 'fundeb_ata', 'fundeb_parecer'])|list %}{% if fd %}<h3>Funcionamento</h3><ul class="lista-docs">{% for i in fd %}{{ doc(i) }}{% endfor %}</ul>{% endif %}</section>
+<section id="recursos" aria-labelledby="h-rec"><h2 id="h-rec">Recursos recebidos{% if ano %} em {{ ano }}{% endif %}</h2>
+{% if anos %}<form class="filtros" method="get" action="/transparencia/educacao#recursos"><label>Ano <select name="ano" onchange="this.form.submit()">{% for a in anos %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></label><noscript><button class="btn sec">Ver</button></noscript></form>
+{% if resumo %}<div class="tabela"><table><caption class="sr">Total por programa</caption><thead><tr><th scope="col">Programa</th><th scope="col">Total no ano</th><th scope="col">Fonte</th></tr></thead><tbody>
+{% for r in resumo %}<tr><td>{{ r.programa }}</td><td>{{ r.total|moeda }}</td><td>{{ FONTES.get(r.fonte, r.fonte) }}</td></tr>{% endfor %}
+<tr><th scope="row">Total</th><td><strong>{{ resumo|sum(attribute='total')|moeda }}</strong></td><td></td></tr></tbody></table></div>{% endif %}
+<details><summary>Ver cada crédito ({{ repasses|length }})</summary><div class="tabela"><table><caption class="sr">Créditos recebidos</caption><thead><tr><th scope="col">Data</th><th scope="col">Programa</th><th scope="col">Detalhe</th><th scope="col">Valor</th></tr></thead><tbody>
+{% for i in repasses %}<tr><td>{{ i.data.strftime('%d/%m/%Y') if i.data else ('%02d/%d'|format(i.mes, i.ano) if i.mes else i.ano) }}</td><td>{{ i.programa }}</td><td>{{ i.detalhe }}{% if i.documento %} <small>{{ i.documento }}</small>{% endif %}</td><td>{{ i.valor|moeda }}</td></tr>{% endfor %}
+</tbody></table></div></details>
+<p class="legal">Fontes: FNDE (liberações ao CNPJ da Prefeitura) e Tesouro Nacional (transferências constitucionais do Fundeb), atualizadas todo dia.</p>
+{% else %}<p class="vazio">Nenhum recurso publicado ainda.</p>{% endif %}</section>
+{% endblock %}

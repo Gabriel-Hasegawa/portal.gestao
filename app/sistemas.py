@@ -101,7 +101,7 @@ def salvar(banco, form):
 TRANSP_EXCECOES = ('/transparencia/concursos', '/transparencia/relatorios-fiscais', '/transparencia/licitacoes', '/transparencia/contratos',
                    '/transparencia/complementares',  # 16/12/2026: página que reúne as exceções (botão do card de prestação de contas)
                    '/transparencia/diarias-valores',  # 16/12/2026: tabela de valores das diárias sempre no portal (ou só o link da legislação)
-                   '/transparencia/julgamento-das-contas')  # 16/12/2026: julgamento das contas (o portal externo não publica)
+                   '/transparencia/julgamento-das-contas', '/transparencia/educacao')  # 16/12/2026: julgamento das contas (o portal externo não publica)
 #  # 16/12/2026: tabela de valores das diárias sempre no portal (ou só o link da legislação)
 
 
@@ -132,6 +132,7 @@ def excecao(caminho, externos=None):
 
 
 DESC_EXCECOES = {
+    '/transparencia/educacao': 'Plano de educação, lista de espera das creches, Conselho do Fundeb e recursos do FNDE e do Fundeb.',
     '/transparencia/julgamento-das-contas': 'Parecer do Tribunal de Contas e julgamento pela Câmara das contas anuais do Prefeito.',
     '/transparencia/licitacoes': 'Processos de compra e contratação, com o edital e o resultado de cada um.',
     '/transparencia/contratos': 'Contratos assinados, com o objeto, o valor, a vigência e os aditivos.',
@@ -169,6 +170,9 @@ def excecoes_do(externos, banco=None):
     try:  # 16/12/2026: julgamento das contas, quando a Prefeitura cadastrou
         if banco and db.um(banco, 'SELECT 1 x FROM contas_prefeito LIMIT 1'):
             fixas.append(('Julgamento das contas', '/transparencia/julgamento-das-contas'))
+        from . import educacao as _ED
+        if banco and _ED.tem_dados(banco):
+            fixas.append(('Educação', '/transparencia/educacao'))
     except Exception:
         pass
     return fixas + [(EXCECOES_OPCIONAIS[m][1], EXCECOES_OPCIONAIS[m][0]) for m in x.get('manter') or [] if m in EXCECOES_OPCIONAIS] + ([('Valores das diárias', di)] if di else [])

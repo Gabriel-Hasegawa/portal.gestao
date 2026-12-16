@@ -307,6 +307,7 @@ TEMAS = [
      ['planejamento', 'relatorios-fiscais', 'julgamento-das-contas']),
     ('saude', 'Saúde', 'dados', 'Planejamento da saúde (plano, PAS, RDQA e RAG), unidades de saúde e estoque de medicamentos.',
      ['saude-planejamento', 'saude-unidades', 'saude-estoque']),
+    ('educacao', 'Educação', 'dados', 'Plano de educação, lista de espera das creches, Conselho do Fundeb e recursos recebidos.', ['educacao']),
 ]
 TEMA_DE = {m: t[0] for t in TEMAS for m in t[4]}
 NOMES_MES = ['', 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
@@ -335,6 +336,9 @@ def cartoes_extras(o, mods):
     if not leg:  # 08/12/2026: PPA, LDO e LOA (PNTP 11.8 a 11.10)
         x.append(dict(chave='planejamento', href='/transparencia/planejamento', titulo='Planejamento orçamentário', icone='indicadores', rot='PPA · LDO · LOA', filtra=False,
                       desc='Plano Plurianual, Lei de Diretrizes Orçamentárias e Lei Orçamentária Anual de cada período, com os anexos e as alterações.'))
+    if not leg:  # 16/12/2026: Educação (PNTP 19.1 a 19.3)
+        x.append(dict(chave='educacao', href='/transparencia/educacao', titulo='Educação', icone='dados', rot='Plano, creches e Fundeb', filtra=False,
+                      desc='Plano Municipal de Educação, lista de espera das creches, Conselho do Fundeb e recursos do FNDE e do Fundeb.'))
     if not leg:  # 16/12/2026: julgamento das contas do Prefeito (PNTP 11.3 e 11.4)
         x.append(dict(chave='julgamento-das-contas', href='/transparencia/julgamento-das-contas', titulo='Julgamento das contas', icone='proposicoes', rot='TCESP e Câmara', filtra=False,
                       desc='Parecer do Tribunal de Contas e julgamento pela Câmara das contas de cada exercício, com o prefeito da época.'))
@@ -482,6 +486,19 @@ def complementares(request: Request):
         return RedirectResponse('/transparencia', 302)
     itens = [(rot, cam, SIS.DESC_EXCECOES.get(cam) or (SIS.DESC_EXCECOES['diarias-link'] if cam.startswith('http') else '')) for rot, cam in SIS.excecoes_do(ext, ctx['orgao']['banco'])]
     return templates.TemplateResponse(request, 'portal/transp_complementares.html', dict(ctx, x=x, itens=itens))
+
+@r.get('/transparencia/educacao')
+def transp_educacao(request: Request, ano: int = 0):
+    """16/12/2026: plano de educação, creches, Conselho do Fundeb e recursos recebidos (PNTP 19.1 a 19.3)."""
+    from . import educacao as ED
+    ctx = ctx_orgao(request)
+    if ctx['orgao']['tipo'] == 'legislativo':
+        raise HTTPException(404)
+    b = ctx['orgao']['banco']; anos = ED.repasses_anos(b); ano = ano if ano in anos else (anos[0] if anos else 0)
+    d, cr = ED.creche_atual(b)
+    return templates.TemplateResponse(request, 'portal/transp_educacao.html', dict(ctx, docs=ED.documentos(b), creche_d=d, creche=cr, membros=ED.conselho(b),
+        anos=anos, ano=ano, resumo=ED.resumo(b, ano) if ano else [], repasses=ED.repasses(b, ano) if ano else [], FONTES=ED.FONTES))
+
 
 @r.get('/transparencia/julgamento-das-contas')
 def julgamento_contas(request: Request):

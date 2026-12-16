@@ -127,9 +127,9 @@ ONDE = {
     '18.4': _f('Lista de medicamentos do SUS.'),
     '18.5': _p('Vem pronto quando o município envia o estoque à BNAFAR (Hórus ou WebService): Transparência → Saúde → Estoque de medicamentos.'),
     '18.6': _f('Conselho de Saúde (composição e funcionamento).'),
-    '19.1': _f('Plano de educação e relatório de resultados.'),
-    '19.2': _f('Lista de espera das creches e critérios.'),
-    '19.3': _f('Conselho do Fundeb (composição e funcionamento).'),
+    '19.1': _l(('/admin/educacao?aba=documentos', 'Educação')),
+    '19.2': _l(('/admin/educacao?aba=creches', 'Educação')),
+    '19.3': _l(('/admin/educacao?aba=conselho', 'Educação')),
     '19.4': _f('Conselho de Assistência Social (composição e funcionamento).'),
 }
 

@@ -215,6 +215,13 @@ def legislacao_arquivo(request: Request, nome: str, baixar: str = ''):
         except Exception:
             e = None
         rot = f"{e['k']} contas {e['exercicio']}" if e else None
+    if f and not rot:  # Educação: documentos e lista de espera das creches (16/12/2026)
+        try:
+            u = LA.PREFIXO + nome
+            e = db.um(o['banco'], "SELECT 'Educacao ' || tipo t FROM edu_documentos WHERE url=%s UNION ALL SELECT 'Lista de espera creches' FROM edu_creche_espera WHERE url=%s LIMIT 1", (u, u))
+        except Exception:
+            e = None
+        rot = e['t'] if e else None
     if f and not rot:  # anexo do PPA, LDO ou LOA, ou relatório completo do RREO/RGF (08/12/2026)
         try:
             e = db.um(o['banco'], 'SELECT titulo FROM planejamento_anexos WHERE url=%s', (LA.PREFIXO + nome,))

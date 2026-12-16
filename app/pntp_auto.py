@@ -228,6 +228,8 @@ def medir(orgao, hoje, rotas=()):
             R[k] = PL.pntp_lei(b, t, hoje)
         from . import contas_julgamento as _CJ  # 16/12/2026
         R.update(_CJ.pntp(b, hoje))
+        from . import educacao as _ED  # 16/12/2026
+        R.update(_ED.pntp(b, hoje))
 
     # 12. SIC
     from . import atendimento as AT

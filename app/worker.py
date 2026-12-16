@@ -222,6 +222,14 @@ def licitacoes_docs_tick():
     except Exception:
         traceback.print_exc()
 
+def educacao_tick():
+    """Educação (16/12/2026): FNDE e Fundeb uma vez por dia, de madrugada."""
+    try:
+        from . import educacao
+        educacao.tick()
+    except Exception:
+        traceback.print_exc()
+
 def concursos_tick():
     """Concursos (09/12/2026): importação do site antigo pedida no painel e cópia dos documentos (até 40 s a cada minuto)."""
     try:
@@ -324,6 +332,7 @@ def main():
         pautas_antigas_tick()
         acervo_antigo_tick()
         licitacoes_docs_tick()
+        educacao_tick()
         cameras_tick(cam)
         serie_tick(ser)
         time.sleep(60)
