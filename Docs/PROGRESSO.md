@@ -3982,3 +3982,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 
 ### 16/12/2026 — Dispensas do PNCP nos anos da planilha (uni165)
 - fora_da_planilha no coletor; pncp_tick inclui fonte pncp (documentos). Testes ok.
+
+### 16/12/2026 — Link do PNCP corrigido (uni166)
+- Coletor monta /app/editais/{cnpj}/{ano}/{seq}. pmbora (aprovado): links existentes corrigidos e dispensa 534/2026 sincronizada.
