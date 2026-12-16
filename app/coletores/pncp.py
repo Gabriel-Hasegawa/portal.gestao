@@ -26,6 +26,43 @@ def _link(i):
     return ('https://pncp.gov.br/app' + u.replace('/compras/', '/editais/', 1)) if u else ''
 
 
+CONSULTA = 'https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao'
+DIRETAS = {8: 'Dispensa', 9: 'Inexigibilidade'}
+
+
+def diretas(cnpj, hoje=None, desde=2023):
+    """16/12/2026: dispensas e inexigibilidades do órgão pela API de consulta do PNCP, ano a ano. A busca do site
+    (tipos_documento=edital) só devolve parte delas: em Borá, 83 de cerca de 1.500 de 2024 a 2026."""
+    from datetime import date
+    hoje = hoje or date.today()
+    L, erros = [], []
+    for cod, nome in DIRETAS.items():
+        for ano in range(desde, hoje.year + 1):
+            pagina = 1
+            while pagina <= 80:
+                try:
+                    d = buscar(FONTE, CONSULTA, {'dataInicial': f'{ano}0101', 'dataFinal': min(f'{ano}1231', hoje.strftime('%Y%m%d')),
+                                                 'codigoModalidadeContratacao': cod, 'cnpj': cnpj, 'pagina': pagina, 'tamanhoPagina': 50}, tentativas=6)
+                except Exception as e:
+                    erros.append(f'{nome} {ano} p.{pagina}: {type(e).__name__}')
+                    break
+                itens = (d or {}).get('data') or [] if isinstance(d, dict) else []
+                for i in itens:
+                    nc = i.get('numeroControlePNCP') or ''
+                    dt = data_br(i.get('dataPublicacaoPncp'))
+                    uo = i.get('unidadeOrgao') or {}
+                    L.append({'chave': chave('pncp', nc), 'fonte': FONTE, 'ano': int(i.get('anoCompra') or (dt.year if dt else 0)),
+                              'numero': txt(nc, 60), 'modalidade': txt(i.get('modalidadeNome') or nome, 60),
+                              'objeto': txt(i.get('objetoCompra'), 800), 'situacao': txt(i.get('situacaoCompraNome'), 60), 'data': dt,
+                              'abertura': _quando(i.get('dataAberturaProposta')), 'encerramento': _quando(i.get('dataEncerramentoProposta')),
+                              'valor': next((num(i.get(k)) for k in ('valorTotalHomologado', 'valorTotalEstimado') if i.get(k) is not None), None),
+                              'unidade': txt(uo.get('nomeUnidade'), 200), 'link': _link({'numero_controle_pncp': nc})})
+                if len(itens) < 50 or pagina >= int((d or {}).get('totalPaginas') or 1):
+                    break
+                pagina += 1
+    return L, erros
+
+
 def coletar(orgao, p, hoje=None):
     cnpj = re.sub(r'\D', '', p.get('cnpj', ''))
     L, pagina, total, erro = [], 1, None, None
@@ -53,6 +90,19 @@ def coletar(orgao, p, hoje=None):
         if not itens or len(itens) < 50:
             break
         pagina += 1
+    erro_d = None
+    try:  # 16/12/2026: dispensas e inexigibilidades que a busca não traz
+        from .. import contratacoes as _CT
+        cd = cnpj or re.sub(r'\D', '', _CT.cnpj(orgao['banco']) or '')
+        if cd:
+            D, ed = diretas(cd, hoje)
+            ja = {x['chave'] for x in L}
+            L += [x for x in D if x['chave'] not in ja]
+            erro_d = ('diretas: ' + '; '.join(ed[:3])) if ed else None
+    except Exception as e:
+        erro_d = f'diretas: {type(e).__name__}'
+    if erro_d:
+        erro = f'{erro} · {erro_d}' if erro else erro_d
     from .. import licitacoes as LIC
     L = LIC.fora_da_planilha(orgao['banco'], L)  # 09/12/2026: anos da planilha ficam fora, menos as modalidades buscadas do PNCP (16/12/2026)
     n = gravar(orgao['banco'], 'licitacoes', L)
