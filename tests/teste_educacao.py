@@ -14,6 +14,8 @@ def checa(c, n):
     if not c: erros.append(n)
 B = 'bd_pm_bora'
 O = db.um(db.PLATAFORMA, "SELECT * FROM orgaos WHERE slug='pm-bora'")
+import re as _re
+MUN = _re.sub(r'\s*[(/].*$', '', O['municipio'])  # o CSV do Tesouro traz o nome sem a UF
 for t in ('edu_documentos', 'edu_creche_espera', 'edu_conselho', 'edu_repasses'):
     db.exe(B, f'DELETE FROM {t}')
 FNDE = ('<html><table><tr><td colspan=8>ALIMENTAÇÃO ESCOLAR - PROG.NACIONAL DE ALIMENTAÇÃO ESCOLAR</td></tr>'
@@ -21,7 +23,7 @@ FNDE = ('<html><table><tr><td colspan=8>ALIMENTAÇÃO ESCOLAR - PROG.NACIONAL DE
         '<tr><td>06/FEV/2025</td><td>001272</td><td>1.522,00</td><td>001</td><td>PNAE - Alimentação Escolar - Pré-escola.</td><td>BANCO DO BRASIL</td><td>0105</td><td>1</td></tr>'
         '<tr><td>10/MAR/2025</td><td>002420</td><td>522,50</td><td>002</td><td>PNAE - Alimentação Escolar - Creche</td><td>BANCO DO BRASIL</td><td>0105</td><td>1</td></tr></table></html>')
 CSV = ('Município;UF;ANO;Mês;1º Decêndio;2º Decêndio;3º Decêndio;Item transferência;Transferência;\n'
-       f"{O['municipio']};SP;2025;09;100;200;300;ICMS;FUNDEB;\n{O['municipio']};SP;2025;09;1000;0;0;FPM;FPM;\nOutra;SP;2025;09;5;5;5;ICMS;FUNDEB;\n").encode('latin-1')
+       f"{MUN};SP;2025;09;100;200;300;ICMS;FUNDEB;\n{MUN};SP;2025;09;1000;0;0;FPM;FPM;\nOutra;SP;2025;09;5;5;5;ICMS;FUNDEB;\n").encode('latin-1')
 def rota(req):
     u = str(req.url)
     if 'simad' in u:
@@ -31,7 +33,7 @@ def rota(req):
     return httpx.Response(200, content=CSV)
 ED.TRANSPORTE = httpx.MockTransport(rota)
 checa(len(ED.ler_fnde(FNDE)) == 2, 'leitura do FNDE')
-checa(ED.ler_tesouro(CSV, O['municipio'] + ' (SP)', 'SP'), 'município com a UF entre parênteses')
+checa(ED.ler_tesouro(CSV, MUN + ' (SP)', 'SP'), 'município com a UF entre parênteses')
 db.set_cfg(B, 'identidade', dict(db.cfg(B, 'identidade', {}) or {}, cnpj='44.544.906/0001-42'))
 res = ED.sincronizar(O, anos=[2025])
 checa(res['fnde'] == 2 and res['fundeb'] == 1 and not res['erros'], f'importação {res}')
