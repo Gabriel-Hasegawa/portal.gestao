@@ -5,5 +5,6 @@
 {% if g.partido or g.inicio %}<p class="sub">{% if g.partido %}{{ g.partido }}{% endif %}{% if g.partido and g.inicio %} · {% endif %}{% if g.inicio %}mandato {{ periodo_gov(g) }}{% endif %}</p>{% endif %}
 {% if g.email or g.telefone %}<p class="sub">{% if g.email %}<a href="mailto:{{ g.email }}">{{ g.email }}</a>{% endif %}{% if g.email and g.telefone %} · {% endif %}{% if g.telefone %}<a href="tel:{{ g.telefone|replace(' ', '') }}">{{ g.telefone }}</a>{% endif %}</p>{% endif %}
 {% if g.ato %}<p class="sub">{% if g.ato_url %}<a href="{{ g.ato_url }}">{{ g.ato }}</a>{% else %}{{ g.ato }}{% endif %}</p>{% endif %}
+{% if g.contas %}<p class="sub gov-contas"><a href="/transparencia/julgamento-das-contas">Prestação de contas julgadas</a>: {% for c in g.contas %}<a href="/transparencia/julgamento-das-contas#ex-{{ c.exercicio }}" title="{{ c.resultado_txt }}">{{ c.exercicio }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
 {% if bio and (g.bio_html or g.bio) %}<div class="gov-bio">{% if g.bio_html %}{{ g.bio_html|safe }}{% else %}<p>{{ g.bio }}</p>{% endif %}</div>{% endif %}
 </div></article>{% endmacro %}

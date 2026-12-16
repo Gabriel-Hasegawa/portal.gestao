@@ -36,6 +36,8 @@ p = anon.get('/transparencia/julgamento-das-contas').text
 checa('Prefeito Antigo Teste' in p and 'Decreto Legislativo nº 45/2022' in p and 'id="ex-2019"' in p, 'página do portal')
 g = anon.get('/galeria-de-prefeitos').text
 checa('julgamento-das-contas#ex-2019' in g and 'julgamento-das-contas#ex-2022' in g, 'contas na galeria')
+g2 = anon.get('/galeria-de-prefeitos').text
+checa('Prestação de contas julgadas' in g2, 'contas no cartão do prefeito em exercício')
 med = pntp_auto.medir(db.um(db.PLATAFORMA, "SELECT * FROM orgaos WHERE slug='pm-bora'"), config.hoje())
 checa(med.get('11.4', {}).get('itens', {}).get('disponibilidade'), f"11.4 automático ({med.get('11.4')})")
 checa(med.get('11.3', {}).get('itens', {}).get('disponibilidade'), '11.3 com a decisão do TCE')

@@ -56,6 +56,15 @@ def por_governante(b):
     return m
 
 
+def do_prefeito(b, g):
+    """Exercícios julgados de todos os mandatos da mesma pessoa (perfil do prefeito em exercício)."""
+    if not g:
+        return []
+    nome = (g.get('nome') or '').strip().lower()
+    return sorted((x for x in listar(b) if x['prefeito'] and (x['prefeito']['id'] == g['id'] or (x['prefeito']['nome'] or '').strip().lower() == nome)),
+                  key=lambda x: x['exercicio'])
+
+
 def salvar(b, d, cid=None, quem=''):
     vals = [d.get(k) for k in CAMPOS]
     if cid:

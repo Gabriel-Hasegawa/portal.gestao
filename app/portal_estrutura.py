@@ -53,6 +53,12 @@ def _gov(b, ctx):
         return None
     from . import governantes as GV
     g = GV.atuais(b)
+    if g.get('prefeito'):  # 16/12/2026: prestação de contas julgadas no perfil do prefeito
+        from . import contas_julgamento as CJ
+        try:
+            g['prefeito'] = dict(g['prefeito'], contas=CJ.do_prefeito(b, g['prefeito']))
+        except Exception:
+            pass
     g['galeria'] = bool(db.um(b, "SELECT 1 x FROM governantes WHERE cargo='prefeito' LIMIT 1"))
     return g
 
@@ -94,7 +100,7 @@ def galeria_prefeitos(request: Request):
         raise HTTPException(404)
     b = ctx['orgao']['banco']
     pref, vices = GV.galeria(b)
-    return templates.TemplateResponse(request, 'portal/galeria_prefeitos.html', dict(ctx, atuais=GV.atuais(b), pref=pref, vices=vices, cargos=GV.CARGOS, contas=__import__('app.contas_julgamento', fromlist=['x']).por_governante(b)))
+    return templates.TemplateResponse(request, 'portal/galeria_prefeitos.html', dict(ctx, atuais=_gov(b, ctx), pref=pref, vices=vices, cargos=GV.CARGOS, contas=__import__('app.contas_julgamento', fromlist=['x']).por_governante(b)))
 
 
 @r.get('/estrutura/{slug}')
