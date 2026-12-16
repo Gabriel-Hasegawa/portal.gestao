@@ -3979,3 +3979,6 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - Rótulo conforme as unidades. pmbora (aprovado): menu sem Painel, Legislação e Serviços; "Secretarias" → "Departamentos"; Educação e Cultura com tipo departamento (antes: /tmp/menu_antes_20261216.json no contêiner).
 
 ### 16/12/2026 — teste_estrutura acompanha o rótulo do botão (uni164)
+
+### 16/12/2026 — Dispensas do PNCP nos anos da planilha (uni165)
+- fora_da_planilha no coletor; pncp_tick inclui fonte pncp (documentos). Testes ok.
