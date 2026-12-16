@@ -57,6 +57,9 @@
 {% if x.norma or x.norma_ato %}<p class="un-norma"><strong>Norma:</strong> {% if x.norma_ato %}<a href="/legislacao/{{ x.norma_ato.id }}">{{ x.norma_ato.tipo }}{% if x.norma_ato.numero %} nº {{ x.norma_ato.numero }}{% endif %}{% if x.norma_ato.ano %}/{{ x.norma_ato.ano }}{% endif %}</a>{% if x.norma %} · {{ x.norma }}{% endif %}{% elif x.norma_url %}<a href="{{ x.norma_url }}">{{ x.norma }}</a>{% else %}{{ x.norma }}{% endif %}</p>{% endif %}
 </section>
 
+{% if x.leis %}<section class="un-sec" aria-labelledby="h-leis"><h2 id="h-leis">Legislação da unidade</h2>
+<ul class="lista-leis">{% for l in x.leis %}<li><a href="/legislacao/{{ l.id }}"><strong>{{ l.tipo }} nº {{ l.numero }}/{{ l.ano }}</strong></a>{% if l.data %} · {{ l.data|br }}{% endif %}{% if l.revogado %} <span class="chip">revogado</span>{% endif %}<br><small>{{ l.ementa }}</small></li>{% endfor %}</ul>
+{% if x.leis|length >= 30 %}<p><a class="btn sec" href="/legislacao">Toda a legislação {{ icone('seta', 18, 'seta') }}</a></p>{% endif %}</section>{% endif %}
 {% if x.historia_html or x.historia %}<section class="un-sec" aria-labelledby="h-hist"><h2 id="h-hist">História</h2>{{ texto(x.historia_html, x.historia) }}</section>{% endif %}
 
 {# 11/12/2026: dados de consultas externas escolhidos no cadastro da unidade #}

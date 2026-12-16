@@ -70,7 +70,8 @@ def _relacoes_txt(b, lid):
 @r.get('/legislacao/novo')
 def novo(request: Request):
     u = exige(request, 'editar'); _so_executivo(request)
-    return T('legislacao_ato', request, u, x=None, tipos=F.TIPOS_LEGISLACAO, relacoes_txt='', origens=ORIGENS, rotulo=F.rotulo, tam=LA.tamanho_txt, local=LA.local, aceitos=LA.ACEITOS, ext=LA.ext_de)
+    ul, us = _unidades_leg(request.state.orgao['banco'])
+    return T('legislacao_ato', request, u, x=None, unidades_leg=ul, unidades_sel=us, tipos=F.TIPOS_LEGISLACAO, relacoes_txt='', origens=ORIGENS, rotulo=F.rotulo, tam=LA.tamanho_txt, local=LA.local, aceitos=LA.ACEITOS, ext=LA.ext_de)
 
 @r.get('/legislacao/{lid}')
 def editar(request: Request, lid: int):
@@ -78,7 +79,8 @@ def editar(request: Request, lid: int):
     x = db.um(b, 'SELECT * FROM legislacao WHERE id=%s', (lid,))
     if not x:
         return ir('/admin/legislacao', 'Ato não encontrado.', request)
-    return T('legislacao_ato', request, u, x=x, tipos=F.TIPOS_LEGISLACAO, relacoes_txt=_relacoes_txt(b, lid), origens=ORIGENS, rotulo=F.rotulo,
+    ul, us = _unidades_leg(b, lid)
+    return T('legislacao_ato', request, u, x=x, unidades_leg=ul, unidades_sel=us, tipos=F.TIPOS_LEGISLACAO, relacoes_txt=_relacoes_txt(b, lid), origens=ORIGENS, rotulo=F.rotulo,
              tam=LA.tamanho_txt, local=LA.local, aceitos=LA.ACEITOS, ext=LA.ext_de, relacoes=F.relacoes_do(b, lid))
 
 def _ler_relacoes(b, txt, proprio_id=None):
@@ -159,6 +161,7 @@ async def salvar(request: Request):
     db.exe(b, 'DELETE FROM legislacao_relacoes WHERE origem_id=%s', (lid,))
     for t, alvo in rels:
         db.exe(b, 'INSERT INTO legislacao_relacoes (origem_id, destino_id, tipo) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING', (lid, alvo, t))
+    _gravar_unidades(b, lid, (await request.form()).getlist('unidades'))  # 16/12/2026: perfil dos departamentos
     auditar(request, f"Legislação: {tipo} {num}/{ano} {'editado' if atual else 'cadastrado'}")
     if db.um(b, 'SELECT baixar FROM legislacao WHERE id=%s', (lid,))['baixar']:
         await run_in_threadpool(LA.processar, o, 25)
@@ -211,3 +214,33 @@ async def salarial(request: Request):
     db.exe(b, 'UPDATE legislacao SET alteracao_salarial=%s WHERE id=%s', (sim, lid))
     auditar(request, f"Legislação: {x['tipo']} {x['numero']}/{x['ano']} {'marcado' if sim else 'desmarcado'} como alteração salarial")
     return ir(f'/admin/legislacao/{lid}', 'Marcado como alteração salarial: aparece no Padrão remuneratório.' if sim else 'Retirado do Padrão remuneratório.', request)
+
+def _unidades_leg(b, lid=None):
+    """16/12/2026: unidades da Estrutura para marcar no ato, e as já marcadas."""
+    try:
+        todas = db.todos(b, 'SELECT id, nome, publicada FROM secretarias WHERE ativa ORDER BY nome')
+    except Exception:
+        return [], set()
+    sel = {r['secretaria_id'] for r in db.todos(b, 'SELECT secretaria_id FROM legislacao_unidades WHERE legislacao_id=%s', (lid,))} if lid else set()
+    return todas, sel
+
+def _gravar_unidades(b, lid, ids):
+    validas = {r['id'] for r in db.todos(b, 'SELECT id FROM secretarias WHERE ativa')}
+    db.exe(b, 'DELETE FROM legislacao_unidades WHERE legislacao_id=%s', (lid,))
+    n = 0
+    for s in {int(i) for i in ids if str(i).isdigit()} & validas:
+        db.exe(b, 'INSERT INTO legislacao_unidades (legislacao_id, secretaria_id) VALUES (%s,%s) ON CONFLICT DO NOTHING', (lid, s)); n += 1
+    return n
+
+@r.post('/legislacao/unidades')
+async def unidades_ato(request: Request):
+    """16/12/2026: unidades em cujo perfil o ato aparece (vale para qualquer origem, inclusive o Diário)."""
+    u = exige(request, 'editar'); _so_executivo(request); b = request.state.orgao['banco']
+    f = await ler_form(request); form = await request.form()
+    lid = int(f["id"]) if str(f.get("id") or "").isdigit() else 0
+    x = db.um(b, 'SELECT tipo, numero, ano FROM legislacao WHERE id=%s', (lid,))
+    if not x:
+        return ir('/admin/legislacao', 'Ato não encontrado.', request)
+    n = _gravar_unidades(b, lid, form.getlist('unidades'))
+    auditar(request, f"Legislação: {x['tipo']} {x['numero']}/{x['ano']} exibido em {n} unidade(s)")
+    return ir(f'/admin/legislacao/{lid}', f'Ato exibido no perfil de {n} unidade(s).' if n else 'Ato não aparece em nenhum perfil de unidade.', request)

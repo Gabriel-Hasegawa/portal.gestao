@@ -24,6 +24,8 @@
 {{ editor('Texto do ato', x.html if x else '', x.texto if x else '', 'texto', 10) }}
 <h2>Relação com outros atos (opcional)</h2>
 <label>Um por linha: <code>altera: Lei 12/2020</code>, <code>revoga: Decreto 5/2019</code> ou <code>regulamenta: Lei Complementar 3/2018</code>. O ato citado precisa estar na Legislação.<textarea name="relacoes" rows="3">{{ relacoes_txt }}</textarea></label>
+<h2>Exibir no perfil do departamento (opcional)</h2>
+{% include 'admin/_leg_unidades.html' %}
 {{ acoes('Salvar' if x else 'Cadastrar e publicar', '/admin/legislacao') }}</form></section>
 {% if x %}<section class="cx"><h2>Apagar</h2><form method="post" action="/admin/legislacao/apagar"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}">
 <p>Tira o ato da Legislação do portal e apaga o documento guardado. Use só para cadastro feito por engano; ato revogado continua na lista, marcado como revogado.</p><button class="btn perigo">Apagar este ato</button></form></section>{% endif %}
@@ -31,4 +33,7 @@
 {% if x and orgao.tipo == 'executivo' %}<section class="cx"><h2>Padrão remuneratório</h2><form method="post" action="/admin/legislacao/salarial"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}">
 <label class="check"><input type="checkbox" name="salarial" value="1"{{ ' checked' if x.alteracao_salarial }}> Este ato é de alteração salarial (revisão geral, reajuste, tabela de referências ou subsídio): aparece no Padrão remuneratório do portal, abaixo da tabela de cargos</label>
 <div class="acoes"><button class="btn sec">Salvar a marcação</button></div></form></section>{% endif %}
+{% if x and trava %}<section class="cx"><h2>Exibir no perfil do departamento</h2><form class="campos" method="post" action="/admin/legislacao/unidades"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ x.id }}">
+{% include 'admin/_leg_unidades.html' %}
+<div class="acoes"><button class="btn sec">Salvar as unidades</button></div></form></section>{% endif %}
 {% endblock %}

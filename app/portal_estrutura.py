@@ -104,6 +104,13 @@ def unidade(request: Request, slug: str):
     if not x:
         raise HTTPException(404, 'Unidade não encontrada.')
     x['consultas_pub'] = E.consultas_publicas(ctx['orgao'], x)  # 11/12/2026
+    try:  # 16/12/2026: atos da Legislação marcados para o perfil desta unidade
+        x['leis'] = db.todos(ctx['orgao']['banco'], '''SELECT l.id, l.tipo, l.numero, l.ano, l.data, l.ementa,
+              EXISTS (SELECT 1 FROM legislacao_relacoes r WHERE r.destino_id=l.id AND r.tipo='revoga') revogado
+              FROM legislacao_unidades lu JOIN legislacao l ON l.id=lu.legislacao_id WHERE lu.secretaria_id=%s
+              ORDER BY l.data DESC NULLS LAST, l.ano DESC, l.id DESC LIMIT 30''', (x['id'],))
+    except Exception:
+        x['leis'] = []
     from . import fase8 as F8
     return templates.TemplateResponse(request, 'portal/estrutura_unidade.html', dict(ctx, x=x, quando=F8.quando, legal='estrutura',
         gov=_gov(ctx['orgao']['banco'], ctx) if x.get('tipo') == 'gabinete' else None, gov_cargos=_cargos()))

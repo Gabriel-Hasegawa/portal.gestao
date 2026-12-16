@@ -1,0 +1,4 @@
+{% if unidades_leg %}<p class="legal">O ato aparece na página de cada unidade marcada, em “Legislação da unidade” (ex.: decretos de tecnologia no perfil do DTIC).</p>
+<div class="leg-unidades" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 16px;max-height:260px;overflow:auto;border:1px solid var(--bd,#dde3ea);border-radius:10px;padding:10px">
+{% for s in unidades_leg %}<label class="marca"><input type="checkbox" name="unidades" value="{{ s.id }}"{{ ' checked' if s.id in unidades_sel }}> {{ s.nome }}{% if not s.publicada %} <small>(não publicada)</small>{% endif %}</label>{% endfor %}</div>
+{% else %}<p class="legal">Nenhuma unidade cadastrada na Estrutura organizacional.</p>{% endif %}
