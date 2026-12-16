@@ -120,20 +120,29 @@ def _valor(s):
 
 
 def ler_fnde(pagina: str):
-    """Linhas da consulta de liberações: data, OB, valor, parcela, programa (as colunas bancárias ficam de fora)."""
-    out, secao = [], ''
+    """Linhas da consulta de liberações: data, OB, valor, parcela, programa (as colunas bancárias ficam de fora).
+    Cada programa tem o seu cabeçalho (o PNATE, por exemplo, não tem a coluna Parcela): as colunas saem do cabeçalho."""
+    out, secao, cab = [], '', None
     for tr in re.findall(r'(?is)<tr[^>]*>(.*?)</tr>', pagina):
-        tds = [_txt(t) for t in re.findall(r'(?is)<td[^>]*>(.*?)</td>', tr)]
-        tds = [t for t in tds if t != '']
-        m = re.match(r'^(\d{2})/([A-Z]{3})/(\d{4})$', tds[0]) if tds else None
-        if m and len(tds) >= 5 and m.group(2) in MESES:
-            v = _valor(tds[2])
+        tds = [_txt(t) for t in re.findall(r'(?is)<t[dh][^>]*>(.*?)</t[dh]>', tr)]
+        cheios = [t for t in tds if t]
+        if not cheios:
+            continue
+        norm = [t.lower() for t in tds]
+        if 'ob' in norm and 'valor' in norm:
+            cab = {k: norm.index(k) for k in ('ob', 'valor', 'parcela', 'programa') if k in norm}
+            cab['data'] = next((n for n, t in enumerate(norm) if t.startswith('data')), 0)
+            continue
+        m = re.match(r'^(\d{2})/([A-Z]{3})/(\d{4})$', tds[cab['data']] if cab and cab['data'] < len(tds) else cheios[0])
+        if m and m.group(2) in MESES:
+            g = (lambda k: tds[cab[k]] if cab and k in cab and cab[k] < len(tds) else '')
+            v = _valor(g('valor')) if cab else None
             if v is None:
                 continue
-            out.append(dict(data=date(int(m.group(3)), MESES[m.group(2)], int(m.group(1))), documento=tds[1], valor=v, parcela=tds[3],
-                            programa=tds[4].rstrip('. '), secao=secao))
-        elif len(tds) == 1 and tds[0].isupper() and len(tds[0]) > 6 and 'LIBERA' not in tds[0]:
-            secao = tds[0]
+            out.append(dict(data=date(int(m.group(3)), MESES[m.group(2)], int(m.group(1))), documento=g('ob'), valor=v, parcela=g('parcela'),
+                            programa=(g('programa') or secao).rstrip('. '), secao=secao))
+        elif len(cheios) == 1 and cheios[0].isupper() and len(cheios[0]) > 6 and 'LIBERA' not in cheios[0]:
+            secao = cheios[0]
     return out
 
 
@@ -151,12 +160,13 @@ def importar_fnde(o, ano, cnpj):
     pagina = r.content.decode('latin-1')
     n = 0
     for x in ler_fnde(pagina):
-        prog = re.sub(r'\s*-\s*', ' – ', x['programa'], count=1)
-        prog_grupo = prog.split(' – ')[0].strip() or prog
+        prog = x['programa']
+        sigla = re.match(r'^([A-Z]{3,})(?![a-z])', prog)
+        prog_grupo = sigla.group(1) if sigla else prog.split(':')[0].strip()
         ch = f"fnde|{ano}|{x['documento']}|{x['programa']}|{x['parcela']}|{x['valor']:.2f}"
         n += db.exe(b, """INSERT INTO edu_repasses (chave, fonte, ano, mes, data, programa, detalhe, documento, valor, origem)
                           VALUES (%s,'fnde',%s,%s,%s,%s,%s,%s,%s,'FNDE: liberações') ON CONFLICT (chave) DO NOTHING RETURNING id""",
-                    (ch, ano, x['data'].month, x['data'], prog_grupo, f"{prog} (parcela {x['parcela']})", f"OB {x['documento']}", x['valor'])) is not None
+                    (ch, ano, x['data'].month, x['data'], prog_grupo, prog + (f" (parcela {x['parcela']})" if x['parcela'] else ''), f"OB {x['documento']}", x['valor'])) is not None
     return n
 
 
@@ -199,7 +209,7 @@ def importar_fundeb(o, anos, maximo=None):
                 x = db.exe(b, """INSERT INTO edu_repasses (chave, fonte, ano, mes, programa, detalhe, valor, origem)
                                  VALUES (%s,'tesouro',%s,%s,'Fundeb',%s,%s,'Tesouro Nacional: transferências constitucionais')
                                  ON CONFLICT (chave) DO UPDATE SET valor=EXCLUDED.valor RETURNING (xmax = 0) novo""",
-                           (ch, ano, mes, f"{transf.title() if transf != 'FUNDEB' else 'Fundeb'} sobre {item}", v))
+                           (ch, ano, mes, ('Ajuste do Fundeb' if 'AJUSTE' in transf.upper() else 'Fundeb') + f' — parcela {item}' , v))
                 n += bool(x and x['novo'])
     return n
 
