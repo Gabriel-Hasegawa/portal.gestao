@@ -70,8 +70,7 @@ def coletar(orgao, p, hoje=None):
         try:  # a API do PNCP derruba conexões com frequência: mais tentativas, e o que já chegou é aproveitado
             d = buscar(FONTE, API, {'tipos_documento': 'edital', 'municipios': p['ibge'], 'status': 'todos', 'ordenacao': '-data', 'pagina': pagina, 'tam_pagina': 50}, tentativas=6)
         except Exception as e:
-            if pagina == 1:
-                raise
+            # 16/12/2026: a busca do site cai com frequência; as dispensas e inexigibilidades vêm da API de consulta mesmo assim
             erro = f'parcial: parou na página {pagina} ({type(e).__name__})'
             break
         itens = d.get('items', []) if isinstance(d, dict) else []
