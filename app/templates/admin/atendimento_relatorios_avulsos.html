@@ -1,0 +1,14 @@
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import cab, abas_tela, acoes with context %}{% block h1 %}{{ nome_svc }}{% endblock %}
+{% block conteudo %}{{ abas_tela(nome_svc, abas) }}{% set C = csrf_token(request) %}
+{% if externo %}<p class="aviso" role="note">{{ nome_svc }} funciona em sistema externo ({{ externo.url }}){% if externo.empresa %}, da {{ externo.empresa }}{% endif %}. Pedidos, respostas e prazos ficam nesse sistema; aqui você só publica os relatórios, que aparecem na <a href="{{ portal }}">página do serviço no portal</a>. O endereço se corrige em <a href="/admin/sistemas-terceiros">Sistemas de terceiros</a>.</p>
+{% else %}<p class="aviso" role="note">{{ nome_svc }} não está cadastrado como sistema externo em <a href="/admin/sistemas-terceiros">Sistemas de terceiros</a>. Os relatórios publicados aqui só aparecem no portal quando o serviço for externo.</p>{% endif %}
+<section class="cx form-tela"><h2>Publicar relatório</h2><form class="campos" method="post" action="/admin/relatorios-atendimento" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="s" value="{{ s }}">
+<div class="grade2"><label>Título<input name="titulo" maxlength="200" required placeholder="Ex.: Relatório anual de {{ anos[1] }}"></label>
+<label>Ano de referência (opcional)<select name="ano"><option value="">—</option>{% for a in anos %}<option>{{ a }}</option>{% endfor %}</select></label></div>
+<label>Arquivo ({{ aceitos }}; até 20 MB)<input type="file" name="arquivo" required></label>
+{{ acoes('Publicar') }}</form></section>
+<section class="cx"><h2>Publicados ({{ itens|length }})</h2>{% if itens %}<div class="tabela"><table><caption class="sr">Relatórios publicados</caption><thead><tr><th scope="col">Título</th><th scope="col">Ano</th><th scope="col">Publicado</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
+{% for x in itens %}<tr><td><a href="/relatorios-atendimento/{{ x.arquivo }}" target="_blank" rel="noopener">{{ x.titulo }}</a> <small>({{ x.ext|upper }})</small></td><td>{{ x.ano or '—' }}</td><td>{{ x.criado_em.strftime('%d/%m/%Y') }}{% if x.criado_por %} · {{ x.criado_por }}{% endif %}</td>
+<td><form method="post" action="/admin/relatorios-atendimento"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="s" value="{{ s }}"><input type="hidden" name="id" value="{{ x.id }}"><button class="btn sec perigo" name="acao" value="apagar">Apagar</button></form></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="vazio">Nenhum relatório publicado.</p>{% endif %}</section>
+{% endblock %}

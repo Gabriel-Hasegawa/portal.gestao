@@ -200,7 +200,7 @@ def pagina(request, chave):
         return None
     artigo, intro = INTRO[chave]
     outros = [(k, n, c) for k, (n, _, c) in SISTEMAS.items() if k in ('ouvidoria', 'esic', 'protocolo') and k != chave and (k in ctx['externos'] or k != 'protocolo')]
-    return templates.TemplateResponse(request, 'portal/externo.html', dict(ctx, x=x, chave=chave, artigo=artigo, intro=intro, legal=None, outros=outros))
+    return templates.TemplateResponse(request, 'portal/externo.html', dict(ctx, x=x, chave=chave, artigo=artigo, intro=intro, legal=None, outros=outros, relatorios=__import__('app.relatorios_atend', fromlist=['x']).listar(ctx['orgao']['banco'], chave)))
 
 
 # ---------- 14/12/2026: transparência só no portal externo → coletas só do que ainda é publicado ----------

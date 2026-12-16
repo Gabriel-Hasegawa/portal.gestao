@@ -214,3 +214,16 @@ async def situacao_encaminhado(request: Request, protocolo: str):
         return JSONResponse({'erro': 'protocolo não encontrado (ou não veio deste órgão)'}, status_code=404)
     return {'protocolo': p['protocolo'], 'situacao': p['situacao'], 'prazo': p['prazo'].isoformat() if p['prazo'] else None,
             'respondido': p['respondido'].isoformat() if p['respondido'] else None}
+
+
+@r.get('/relatorios-atendimento/{nome}')
+def relatorio_atendimento_arquivo(request: Request, nome: str):
+    """16/12/2026: arquivo de relatório avulso da Ouvidoria, do e-SIC ou do Protocolo."""
+    from fastapi.responses import FileResponse
+    from . import relatorios_atend as RA, anexos as AX
+    from fastapi import HTTPException as _H
+    f, x = RA.arquivo(request.state.orgao, nome)
+    if not f:
+        raise _H(404, 'Relatório não encontrado.')
+    mime, _, inline = AX.TIPOS[x['ext']]
+    return FileResponse(f, media_type=mime, content_disposition_type='inline' if inline else 'attachment', filename=f"{x['titulo'][:80]}.{x['ext']}")

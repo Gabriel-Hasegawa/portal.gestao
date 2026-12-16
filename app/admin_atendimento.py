@@ -45,8 +45,25 @@ def _s_tipo(tipo):
     return 'ouvidoria' if tipo == 'manifestacao' else 'esic'
 
 
-def _abas(atual, s='esic'):
+def _externo(b, s):
+    from . import sistemas as SIS
+    return bool(b) and s in SIS.conf(b)
+
+
+def _bloq(request, s):
+    """16/12/2026: com o serviço em sistema externo, o controle pelo portal (fila, registro, relatório, configuração) fica oculto."""
+    if _externo(request.state.orgao['banco'], s):
+        raise HTTPException(307, headers={'Location': f'/admin/relatorios-atendimento?s={s}'})
+
+
+def _abas(atual, s='esic', b=None):
     q = f'?s={s}'
+    if _externo(b, s):  # 16/12/2026: serviço externo: só relatórios e o que o PNTP pede na página do serviço
+        ab = [(f'/admin/relatorios-atendimento{q}', 'Relatórios publicados', atual == 'relatorios'),
+              ('/admin/esic/pagina' if s == 'esic' else '/admin/ouvidoria/pagina', 'Página do e-SIC' if s == 'esic' else 'Página da Ouvidoria', atual == 'pagina')]
+        if s == 'esic':
+            ab.append(('/admin/atendimento/classificadas', 'Informações classificadas', atual == 'classificadas'))
+        return ab + [(f'/admin/atendimento/numeros{q}', 'Números do sistema externo', atual == 'numeros')]
     ab = [(f'/admin/{s}', SVC[s]['lista'], atual == 'lista'), (f'/admin/atendimento/novo{q}', 'Registro presencial', atual == 'novo'),
           (f'/admin/atendimento/relatorio{q}', 'Relatório', atual == 'relatorio')]
     if s == 'esic':
@@ -86,6 +103,7 @@ def lista(request: Request, tipo: str = '', situacao: str = 'abertos', setor: st
 
 def _lista(request, s, situacao, setor, q):
     u = exige(request, 'atendimento')
+    _bloq(request, s)
     b = request.state.orgao['banco']
     tipo = SVC[s]['tipo']
     w, par = ['tipo=%s'], [tipo]
@@ -109,7 +127,7 @@ def _lista(request, s, situacao, setor, q):
 @r.get('/atendimento/novo')
 def novo(request: Request, s: str = ''):
     u = exige(request, 'atendimento_responder')
-    s = _s(s)
+    s = _s(s); _bloq(request, s)
     return T('atendimento_novo', request, u, A=A, abas=_abas('novo', s), feito=None, **_ctx(s))
 
 
@@ -117,7 +135,7 @@ def novo(request: Request, s: str = ''):
 async def novo_post(request: Request):
     u = exige(request, 'atendimento_responder'); f = await ler_form(request)
     o = request.state.orgao
-    s = _s_tipo(f.get('tipo'))
+    s = _s_tipo(f.get('tipo')); _bloq(request, s)
     p, codigo, erro = A.registrar(o, dict(f, anonimo=f.get('anonimo') == '1' or f.get('modo') == 'anonimo'), canal='presencial', quem=u['nome'])
     if erro:
         return ir(f'/admin/atendimento/novo?s={s}', erro, request)
@@ -134,7 +152,7 @@ def _autoridades(b):
 def config_ver(request: Request, s: str = ''):
     u = exige(request, 'atendimento_config')
     b = request.state.orgao['banco']
-    s = _s(s)
+    s = _s(s); _bloq(request, s)
     from . import credenciais
     return T('atendimento_config', request, u, A=A, abas=_abas('config', s), c=A.conf(b), smtp=EO.atual(b), plataforma=EO.plataforma_disponivel(), autoridades=_autoridades(b),
              chave_ok=credenciais.chave_ok(), **_ctx(s))
@@ -145,7 +163,7 @@ async def config_post(request: Request):
     u = exige(request, 'atendimento_config'); f = await ler_form(request)
     o = request.state.orgao; b = o['banco']
     acao = f.get('acao', 'salvar')
-    s = _s(f.get('s', ''))
+    s = _s(f.get('s', '')); _bloq(request, s)
     volta = f'/admin/atendimento/configuracao?s={s}'
     if acao == 'salvar':
         c = A.conf(b)
@@ -209,7 +227,7 @@ async def email_portal_post(request: Request):
 def relatorio(request: Request, ano: int = 0, s: str = ''):
     u = exige(request, 'atendimento')
     b = request.state.orgao['banco']
-    s = _s(s)
+    s = _s(s); _bloq(request, s)
     anos = A.anos(b)
     ano = ano if ano in anos else anos[0]
     fila = db.todos(b, 'SELECT id, tipo, assunto, criado_em, tentativas, enviado_em, erro FROM email_fila ORDER BY id DESC LIMIT 20')
@@ -228,7 +246,7 @@ def classificadas(request: Request, id: int = 0):
     from . import sic as SIC
     p8, p9 = SIC.pntp(b)
     anos = SIC.anos(b)
-    return T('atendimento_classificadas', request, u, A=A, abas=_abas('classificadas', 'esic'), todas=todas, x=x, c=A.conf(b), p8=p8, p9=p9,
+    return T('atendimento_classificadas', request, u, A=A, abas=_abas('classificadas', 'esic', b), todas=todas, x=x, c=A.conf(b), p8=p8, p9=p9,
              dec=SIC.declaracoes(b), anos=anos, com_rol=[a for a in anos if SIC.tem_no_ano(b, a)], **_ctx('esic'))
 
 
@@ -288,6 +306,7 @@ def ficha(request: Request, pid: int):
     u = exige(request, 'atendimento')
     o = request.state.orgao; b = o['banco']
     p = _p(b, pid)
+    _bloq(request, _s_tipo(p['tipo']))
     p['prazo_txt'], p['prazo_cls'] = _prazo(b, p)
     rec = A.recurso_pendente(b, p) if p['situacao'] == 'recurso' else None
     decide = A.pode_decidir(o, p, u, rec) if rec else (False, '')
@@ -302,6 +321,7 @@ async def ficha_post(request: Request, pid: int):
     u = exige(request, 'atendimento'); f = await ler_form(request)
     o = request.state.orgao; b = o['banco']
     p = _p(b, pid)
+    _bloq(request, _s_tipo(p['tipo']))
     acao = f.get('acao', '')
     volta = f'/admin/atendimento/{pid}'
     if acao != 'decidir' and u['perfil'] not in PODE['atendimento_responder']:

@@ -6,6 +6,7 @@ from . import db, atendimento as A, sic as SIC
 from .admin import T
 from .web import ler_form, ir, exige, auditar
 from .admin_atendimento import _abas, _ctx, _autoridades
+from . import atendimento as _A2
 
 r = APIRouter(prefix='/_a')
 VOLTA = '/admin/esic/pagina'
@@ -32,7 +33,7 @@ def pagina(request: Request):
     nome, url, ato = SIC.norma(b, c)
     sug = [] if ato else SIC.sugestoes_norma(b)
     from . import sistemas as SIS
-    return T('esic_pagina', request, u, A=A, abas=_abas('pagina', 'esic'), c=c, ato=ato, norma_nome=nome, norma_url=url, sugestoes=sug,
+    return T('esic_pagina', request, u, A=A, abas=_abas('pagina', 'esic', b), c=c, ato=ato, norma_nome=nome, norma_url=url, sugestoes=sug,
              tipos_leg=_tipos(b), autoridades=_autoridades(b), ident=_ident(b), externo=SIS.conf(b).get('esic'), **_ctx('esic'))
 
 
@@ -115,7 +116,7 @@ def ouvidoria_pagina(request: Request):
     escolhidas = SIC.normas_ouvidoria(b, c)
     ids = {a['id'] for a in escolhidas}
     sug = [a for a in SIC.sugestoes_ouvidoria(b) if a['id'] not in ids]
-    return T('ouvidoria_pagina', request, u, A=A, abas=_abas('pagina', 'ouvidoria'), c=c, escolhidas=escolhidas, sugestoes=sug, ident=_ident(b),
+    return T('ouvidoria_pagina', request, u, A=A, abas=_abas('pagina', 'ouvidoria', b), c=c, escolhidas=escolhidas, sugestoes=sug, ident=_ident(b),
              externo=SIS.conf(b).get('ouvidoria'), **_ctx('ouvidoria'))
 
 
@@ -159,7 +160,7 @@ def numeros(request: Request, s: str = 'esic', ano: int = 0):
     from . import sistemas as SIS
     man = A.numeros_manuais(b, s)
     campos = A.ROTULOS_EST if s == 'esic' else A.NUMEROS_OUV
-    return T('atendimento_numeros_manuais', request, u, A=A, abas=_abas('numeros', s), s=s, ano=ano, anos=list(range(hoje.year, hoje.year - 8, -1)),
+    return T('atendimento_numeros_manuais', request, u, A=A, abas=_abas('numeros', s, b), s=s, ano=ano, anos=list(range(hoje.year, hoje.year - 8, -1)),
              campos=campos, valores=man.get(str(ano)) or {}, informados=sorted(man, reverse=True), externo=SIS.conf(b).get(s), **_ctx(s))
 
 
@@ -194,3 +195,52 @@ async def numeros_post(request: Request):
     A.salvar_numeros(b, s, ano, val, (f.get('fonte') or '').strip())
     auditar(request, f'{s}: números de {ano} informados ({len(val)} indicadores)')
     return ir(_volta_num(s, ano), f'Números de {ano} salvos. Já aparecem no relatório do portal.', request)
+
+
+# ---------- 16/12/2026: relatórios avulsos quando o serviço é externo (Ouvidoria, e-SIC e Protocolo) ----------
+from . import relatorios_atend as RA
+
+def _svc_rel(s):
+    if s == 'protocolo':
+        return dict(svc={'chave': 'protocolo', 'nome': 'Protocolo digital', 'portal': '/protocolo'}, servico='protocolo')
+    return _ctx(s)
+
+@r.get('/protocolo')
+def protocolo_painel(request: Request):
+    exige(request, 'atendimento_config')
+    from starlette.responses import RedirectResponse
+    return RedirectResponse('/admin/relatorios-atendimento?s=protocolo', status_code=303)
+
+@r.get('/relatorios-atendimento')
+def relatorios_avulsos(request: Request, s: str = 'esic'):
+    u = exige(request, 'atendimento_config')
+    o = request.state.orgao; b = o['banco']
+    s = s if s in RA.SERVICOS else 'esic'
+    from . import sistemas as SIS
+    ext = SIS.conf(b).get(s)
+    abas = _abas('relatorios', s, b) if s != 'protocolo' else [('/admin/relatorios-atendimento?s=protocolo', 'Relatórios publicados', True), ('/admin/sistemas-terceiros', 'Endereço do sistema', False)]
+    return T('atendimento_relatorios_avulsos', request, u, abas=abas, s=s, nome_svc=RA.SERVICOS[s], portal=RA.PORTAL[s], itens=RA.listar(b, s), externo=ext,
+             aceitos=RA.ACEITOS, anos=list(range(_A2.hoje().year, _A2.hoje().year - 10, -1)), **_svc_rel(s))
+
+@r.post('/relatorios-atendimento')
+async def relatorios_avulsos_post(request: Request):
+    u = exige(request, 'atendimento_config'); f = await ler_form(request)
+    o = request.state.orgao
+    s = f.get('s') if f.get('s') in RA.SERVICOS else 'esic'
+    volta = f'/admin/relatorios-atendimento?s={s}'
+    if f.get('acao') == 'apagar':
+        ok = RA.remover(o, int(f['id']) if str(f.get('id') or '').isdigit() else 0, s)
+        if ok:
+            auditar(request, f'{RA.SERVICOS[s]}: relatório apagado')
+        return ir(volta, 'Relatório apagado.' if ok else 'Relatório não encontrado.', request)
+    arq = f.get('arquivo')
+    if not arq or not getattr(arq, 'filename', ''):
+        return ir(volta, 'Não publicado: escolha o arquivo.', request)
+    ano = int(f['ano']) if str(f.get('ano') or '').isdigit() else None
+    try:
+        dados = await arq.read(RA.AX.LIMITE + 1)
+        RA.salvar(o, s, dados, f.get('titulo'), ano, u['nome'])
+    except ValueError as e:
+        return ir(volta, f'Não publicado: {e}', request)
+    auditar(request, f"{RA.SERVICOS[s]}: relatório publicado ({f.get('titulo')})")
+    return ir(volta, 'Relatório publicado na página do serviço.', request)
