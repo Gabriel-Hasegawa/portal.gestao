@@ -4026,3 +4026,4 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 ### 16/12/2026 — PNCP: busca fora do ar não derruba a coleta (uni180)
 - pmbora: dispensas/inexigibilidades só do PNCP (pedido do usuário).
 - 16/12/2026 — Obras (uni182, migração 099): cadastro com mapa, planilha contratada, medições, paralisadas e declaração de inexistência; portal /transparencia/obras; PNTP 10.1 a 10.4.
+- 17/12/2026 — Obras (uni183): declaração de inexistência de obras paralisadas sem assinatura; quem incluiu só no registro de ações.
