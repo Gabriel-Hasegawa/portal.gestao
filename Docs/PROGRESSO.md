@@ -4029,3 +4029,4 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - 17/12/2026 — Obras (uni183): declaração de inexistência de obras paralisadas sem assinatura; quem incluiu só no registro de ações.
 - 17/12/2026 — uni184: Obras sempre nas informações complementares da Prefeitura; texto de abertura na largura toda.
 - 17/12/2026 — uni185 (migração 100): obras paralisadas por exercício em tabela, sem PDF.
+- 17/12/2026 — uni186: Educação no perfil da unidade (Dados das consultas); textos de abertura na largura toda.
