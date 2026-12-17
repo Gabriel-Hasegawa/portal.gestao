@@ -4028,3 +4028,4 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - 16/12/2026 — Obras (uni182, migração 099): cadastro com mapa, planilha contratada, medições, paralisadas e declaração de inexistência; portal /transparencia/obras; PNTP 10.1 a 10.4.
 - 17/12/2026 — Obras (uni183): declaração de inexistência de obras paralisadas sem assinatura; quem incluiu só no registro de ações.
 - 17/12/2026 — uni184: Obras sempre nas informações complementares da Prefeitura; texto de abertura na largura toda.
+- 17/12/2026 — uni185 (migração 100): obras paralisadas por exercício em tabela, sem PDF.
