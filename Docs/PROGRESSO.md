@@ -4034,3 +4034,4 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - 17/12/2026 — uni188: endereço de entrada como aba de Dados do órgão.
 - 17/12/2026 — uni189 (migração 101): propostas comerciais no console, link único no portal de demonstração e acompanhamento.
 - 17/12/2026 — uni190: propostas só com portal de demonstração da VPS da gestão.
+- 17/12/2026 — uni191: e-mail da proposta em HTML no padrão do portal de demonstração.
