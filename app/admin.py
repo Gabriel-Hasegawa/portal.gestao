@@ -61,6 +61,8 @@ def primeiro_acesso(request: Request, t: str = ''):
     from .web import tela_acesso
     from . import convites
     conta = convites.conta_do_token(request.state.orgao['banco'], t)
+    if conta:  # 17/12/2026: o convite (uso único) abre o endereço de entrada do painel neste navegador
+        request.session['porta'] = request.state.orgao['slug']
     tela = tela_acesso(request, 1); tela['titulo'] = 'Primeiro acesso'
     return templates.TemplateResponse(request, 'acesso/primeiro.html', ctx_orgao(request, tela=tela, conta=conta, token=t if conta else '', minimo=12),
                                       headers={'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'})

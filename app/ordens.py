@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 from psycopg.types.json import Jsonb
 from . import config, db
 
-TIPOS = ('criar_orgao', 'credencial', 'dominio', 'convite', 'tarefa')
+TIPOS = ('criar_orgao', 'credencial', 'dominio', 'convite', 'tarefa', 'porta_admin')
 
 # ---------- execução (em quem hospeda) ----------
 def _criar_orgao(p):
@@ -64,11 +64,21 @@ def _convite(p):
     convites.aplicar(o['banco'], p['email'], p['convite_hash'], p['convite_expira'])
     return f"convite gravado para {p['email']}"
 
+def _porta_admin(p):
+    """17/12/2026: a gestão redefine o endereço de entrada do painel (recuperação). Só o hash viaja."""
+    from . import orgaos, porta_admin as PA
+    o = orgaos.por_id(p['orgao_id'])
+    if not o:
+        raise ValueError('órgão não hospedado aqui')
+    PA.gravar_hash(o['banco'], o['slug'], p['hash'], f"Gestão da plataforma ({p.get('quem', '')})")
+    db.exe(o['banco'], 'INSERT INTO auditoria (usuario, acao, ip) VALUES (%s,%s,%s)', ('Gestão da plataforma', 'Segurança: endereço de entrada do painel redefinido pela gestão', ''))
+    return 'endereço de entrada do painel redefinido'
+
 def _tarefa(p):
     from . import tarefas
     return tarefas.enfileirar(p)
 
-EXECUTA = {'criar_orgao': _criar_orgao, 'credencial': _credencial, 'dominio': _dominio, 'convite': _convite, 'tarefa': _tarefa}
+EXECUTA = {'criar_orgao': _criar_orgao, 'credencial': _credencial, 'dominio': _dominio, 'convite': _convite, 'tarefa': _tarefa, 'porta_admin': _porta_admin}
 
 def executar(tipo, payload):
     if tipo not in EXECUTA:

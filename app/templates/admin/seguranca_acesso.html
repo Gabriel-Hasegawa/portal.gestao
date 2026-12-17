@@ -1,0 +1,15 @@
+{% extends 'admin/base.html' %}{% block h1 %}Endereço de entrada do painel{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+<section class="cx form-tela"><h2>Como funciona</h2>
+<p>O painel só abre para quem entra pelo endereço de entrada: <code>{{ dominio }}/admin/</code><em>seu-endereço</em>. Quem digitar só <code>/admin</code>, ou qualquer outra tela do painel sem ter passado pela entrada, volta para o portal, como se o painel não existisse.</p>
+<p>Depois do login, as telas continuam com os endereços de sempre e são protegidas pela senha e pelo segundo fator. O link do convite de primeiro acesso funciona sem o endereço de entrada.</p>
+<p>Situação: {% if sit.personalizado %}<span class="chip ok">personalizado</span> em {{ sit.em }} por {{ sit.por }}{% else %}<span class="chip alerta">padrão da instalação</span> — troque por um endereço só do órgão{% endif %}.</p>
+<p class="legal">O endereço fica guardado de forma que ninguém consegue lê-lo de volta, nem a FGG: guarde-o com a equipe. Se ele se perder, a gestão da plataforma (FGG) pode definir um novo.</p></section>
+<section class="cx form-tela"><h2>Trocar o endereço de entrada</h2>
+<form class="campos" method="post" action="/admin/seguranca-acesso"><input type="hidden" name="csrf" value="{{ C }}">
+<label>Novo endereço de entrada<input name="token" required minlength="6" maxlength="64" pattern="[A-Za-z0-9_\-]{6,64}" autocomplete="off" spellcheck="false"></label>
+<label>Repita o endereço<input name="token2" required minlength="6" maxlength="64" autocomplete="off" spellcheck="false"></label>
+<p class="legal">De 6 a 64 caracteres: letras sem acento, números, hífen ou sublinhado. Diferença entre maiúsculas e minúsculas conta.</p>
+<label class="opc"><input type="checkbox" name="confirmo" value="1" required> Confirmo: o endereço atual deixa de valer agora; quem já está no painel continua até sair.</label>
+<div class="acoes-form"><button class="btn">Salvar novo endereço</button></div></form></section>
+{% endblock %}

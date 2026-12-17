@@ -596,6 +596,26 @@ async def orgao_convite(request: Request, oid: int):
     c = convites.ultimo(o)
     return ir(f'/orgao/{oid}#convite', 'Convite enviado por e-mail.' if c and c['situacao'] == 'enviado' else f"Convite registrado: {c['mensagem'] if c else ''}", request)
 
+@r.post('/orgao/{oid}/porta-admin')
+async def orgao_porta_admin(request: Request, oid: int):
+    """17/12/2026: redefine o endereço de entrada do painel do órgão (quando a equipe o perdeu)."""
+    g = gestor(request); f = await ler_form(request)
+    from . import ordens, porta_admin as PA
+    o = db.um(db.PLATAFORMA, 'SELECT * FROM orgaos WHERE id=%s', (oid,))
+    if not o:
+        raise HTTPException(404)
+    t = (f.get('token') or '').strip()
+    erro = PA.validar(t, request.app) or ('' if f.get('confirmo') == '1' else 'Marque a confirmação.')
+    if erro:
+        return ir(f'/orgao/{oid}#porta-admin', f'Não redefinido: {erro}', request)
+    try:
+        local, res = ordens.enviar('porta_admin', {'orgao_id': oid, 'hash': PA.hash_token(o['slug'], t), 'quem': g['nome']}, orgao=o, no_id=o.get('no_id'), quem=g['nome'],
+                                   resumo='endereço de entrada do painel redefinido')
+    except Exception as e:
+        return ir(f'/orgao/{oid}#porta-admin', f'Não redefinido: {e}', request)
+    log(g, f"{o['nome']}: endereço de entrada do painel redefinido")
+    return ir(f'/orgao/{oid}#porta-admin', 'Endereço de entrada redefinido.' if local else 'Pedido enviado ao nó: vale assim que ele buscar as ordens (em até alguns minutos).', request)
+
 # ---------- e-mail de saída ----------
 @r.get('/email')
 def email_cfg(request: Request):

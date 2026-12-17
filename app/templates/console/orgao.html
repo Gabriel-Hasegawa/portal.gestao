@@ -27,6 +27,12 @@
 <label class="opc"><input type="checkbox" name="confirmo" value="1"> Confirmo: o link anterior e a senha atual do administrador deixam de valer; ele cria uma senha nova e cadastra o segundo fator pelo convite.</label>
 <div class="acoes"><button class="btn sec">{{ 'Reenviar convite' if cv else 'Enviar convite' }}</button></div></form>
 <p class="legal">O e-mail sai na hora. O link vale uma vez só, por 7 dias, e passa pela gestão: enquanto o painel do órgão não estiver publicado, ele só avisa; quando estiver no ar, leva à criação da senha e do segundo fator. Ninguém vê a senha do administrador.</p></section>
+<section class="cx" id="porta-admin" aria-labelledby="h-porta"><h2 id="h-porta">Endereço de entrada do painel</h2>
+<p>O painel do órgão só abre por <code>{{ o.dominio }}/admin/</code><em>endereço</em>. Se a equipe perder o endereço, defina um novo aqui e passe ao responsável. Ninguém consegue ler o endereço atual.</p>
+<form class="campos" method="post" action="/orgao/{{ o.id }}/porta-admin"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+<label>Novo endereço de entrada<input name="token" required minlength="6" maxlength="64" pattern="[A-Za-z0-9_\-]{6,64}" autocomplete="off" spellcheck="false"></label>
+<label class="opc"><input type="checkbox" name="confirmo" value="1"> Confirmo: o endereço atual do órgão deixa de valer.</label>
+<div class="acoes"><button class="btn sec">Redefinir endereço</button></div></form></section>
 <section class="cx" id="hospedagem" aria-labelledby="h-hosp"><h2 id="h-hosp">Hospedagem e licença</h2>
 {% set d = lic.doc %}
 <dl class="dados-senha"><dt>Hospedado em</dt><dd>{% if lic.no %}nó <strong>{{ lic.no.nome }}</strong>{% else %}esta VPS (gestão e portal juntos){% endif %}</dd>
