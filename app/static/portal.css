@@ -1472,3 +1472,7 @@ tr.linha-link:focus-within>td{background:var(--cor-clara)}
 .obra-fotos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;border:1px solid var(--bd)}
 
 .intro.intro-larga{max-width:none}  /* 17/12/2026: informações complementares, texto na largura toda */
+/* 17/12/2026: textos de abertura na largura toda (pedido do órgão) */
+.intro{max-width:none}.legal-topo{max-width:none}
+.un-resumo{display:grid;grid-template-columns:minmax(180px,280px) 1fr;gap:8px 18px;margin:0 0 16px}.un-resumo dt{font-weight:700}.un-resumo dd{margin:0}
+@media (max-width:640px){.un-resumo{grid-template-columns:1fr}}

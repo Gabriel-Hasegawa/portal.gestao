@@ -416,7 +416,7 @@ def rotulo_botao(banco, leg=False):
 # unidades do CNES e o estoque da BNAFAR). As consultas possíveis são as bases da Transparência marcadas com "perfil".
 def consultas_disponiveis(o):
     from . import transparencia as TR
-    return [(k, b) for k, b in TR.bases_do(o).items() if b.get('perfil')]
+    return [(k, b) for k, b in TR.bases_do(o).items() if b.get('perfil')] + _paginas_disponiveis(o)
 
 
 def consultas_publicas(o, x):
@@ -426,6 +426,12 @@ def consultas_publicas(o, x):
     for k in x.get('consultas') or []:
         b = disp.get(k)
         if not b:
+            continue
+        if k.startswith('pg:'):  # 17/12/2026: página própria (resumo + link)
+            try:
+                out.append(dict(chave=k, pagina=True, titulo=b['titulo'], desc=b['desc'], fonte=' · '.join(b['fontes'].values()), resumo=b['resumo'](o), href=b['href']))
+            except Exception:
+                pass
             continue
         pf = b['perfil']
         cols = [c[0] for c in pf['colunas']]
@@ -437,3 +443,32 @@ def consultas_publicas(o, x):
         out.append(dict(chave=k, titulo=b['titulo'], desc=b['desc'], fonte=' · '.join(b['fontes'].values()), colunas=pf['colunas'], linhas=linhas, n=n['n'], atualizado=n['t'],
                         url_rotulo=b.get('url_rotulo') or 'Abrir', vazio=b.get('vazio_txt') or 'Nenhum registro ainda.', href=f'/transparencia/{k}'))
     return out
+
+
+# 17/12/2026: páginas próprias da Transparência que também podem ir para o perfil da unidade (ex.: Educação no
+# Departamento de Educação), com um resumo e o link para a página completa. Chave 'pg:<página>'.
+def _resumo_educacao(o):
+    from . import educacao as ED
+    b = o['banco']; out = []
+    docs = ED.documentos(b)
+    plano = [d for d in docs if d['tipo'] == 'plano']
+    out.append(('Plano Municipal de Educação', plano[0]['titulo'] if plano else 'ainda não publicado'))
+    d, cr = ED.creche_atual(b)
+    out.append(('Lista de espera das creches', f"{sum(c['quantidade'] for c in cr)} criança(s) em {d.strftime('%d/%m/%Y')}" if cr else 'ainda não publicada'))
+    mem = ED.conselho(b)
+    out.append(('Conselho do Fundeb', f'{len(mem)} conselheiro(s)' if mem else 'composição ainda não publicada'))
+    anos = ED.repasses_anos(b)
+    if anos:
+        tot = sum(r['total'] for r in ED.resumo(b, anos[0]))
+        out.append((f'Recursos recebidos em {anos[0]}', 'R$ ' + f'{tot:,.2f}'.replace(',', 'X').replace('.', ',').replace('X', '.')))
+    return out
+
+
+PAGINAS_PERFIL = {
+    'pg:educacao': dict(titulo='Educação', desc='Plano Municipal de Educação, lista de espera das creches, Conselho do Fundeb e recursos recebidos.',
+                        fontes={'p': 'Cadastro do órgão, FNDE e Tesouro Nacional'}, href='/transparencia/educacao', resumo=_resumo_educacao, so_executivo=True),
+}
+
+
+def _paginas_disponiveis(o):
+    return [(k, p) for k, p in PAGINAS_PERFIL.items() if not (p.get('so_executivo') and o.get('tipo') != 'executivo')]
