@@ -43,6 +43,10 @@ ligar_email_teste()
 r = con.post('/propostas', data=dict(csrf=tok(con, f"/propostas/{p['id']}"), id=str(p['id']), acao='enviar'), follow_redirects=True)
 m = [x for x in CAIXA if x['To'] == 'maria@teste.test']
 checa(m and p['codigo'] in m[-1].get_body(preferencelist=('plain',)).get_content(), 'e-mail com o link')
+h = m[-1].get_body(preferencelist=('html',)).get_content() if m else ''
+from app import propostas as _P
+vd = _P.visual_demo(demo)
+checa(p['codigo'] in h and vd['cor'] in h and vd['dest'] in h and 'Prefeitura de Teste' in h and 'R$ 1.500,00' in h, 'e-mail em HTML no padrão do portal de demonstração')
 checa('enviada' in r.text.lower(), 'situação enviada')
 # página da proposta no portal de demonstração
 cli = TestClient(app, base_url='http://pmbora.localhost')

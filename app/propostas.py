@@ -141,7 +141,8 @@ def enviar(p, quem):
         raise ValueError('escolha o portal de demonstração')
     if not p['contato_email']:
         raise ValueError('informe o e-mail do contato')
-    EM.enviar(p['contato_email'], f"Proposta comercial — {p['titulo']}", texto_email(p, url))
+    demo = db.um(db.PLATAFORMA, 'SELECT * FROM orgaos WHERE id=%s', (p['demo_orgao_id'],))
+    EM.enviar(p['contato_email'], f"Proposta comercial — {p['titulo']}", texto_email(p, url), html=html_email(p, url, demo))
     evento(p['id'], 'envio', detalhe=f"para {p['contato_email']} por {quem}")
 
 
@@ -159,3 +160,73 @@ def avisar_abertura(p):
         except Exception as e:
             evento(p['id'], 'aviso', detalhe=f'não enviado: {type(e).__name__}')
     threading.Thread(target=_vai, daemon=True).start()
+
+
+# 17/12/2026: e-mail em HTML no padrão visual do portal de demonstração escolhido (cor, cor de destaque, brasão e nome).
+def _abs(url, dominio):
+    if not url:
+        return ''
+    if url.startswith('http'):
+        return url
+    return f"{'http' if dominio.split(':')[0].endswith('.localhost') else 'https'}://{dominio}{url if url.startswith('/') else '/' + url}"
+
+
+def _cor(v, padrao):
+    return v if isinstance(v, str) and re.fullmatch(r'#[0-9A-Fa-f]{6}', v or '') else padrao
+
+
+def visual_demo(demo):
+    ident = {}
+    try:
+        ident = db.cfg(demo['banco'], 'identidade', {}) or {}
+    except Exception:
+        pass
+    cor = _cor(ident.get('cor') or demo.get('cor'), '#1B1E30')
+    dest = _cor(ident.get('cor_destaque'), '#F0B429')
+    bras = ident.get('brasao') or {}
+    return dict(cor=cor, dest=dest, texto_dest=_texto_sobre(dest), nome=ident.get('nome') or demo['nome'],
+                brasao=_abs(bras.get('url') if isinstance(bras, dict) else '', demo['dominio']))
+
+
+def _texto_sobre(hexcor):
+    r, g, b = (int(hexcor[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    return '#1B1E30' if lum > 0.5 else '#FFFFFF'
+
+
+def html_email(p, url, demo):
+    from html import escape as e
+    v = visual_demo(demo)
+    tot = totais(p['itens'])
+    linhas = ''.join(f"<tr><td style=\"padding:8px 0;border-bottom:1px solid #e5e8ee\">{e(x['descricao'])}</td>"
+                     f"<td style=\"padding:8px 0;border-bottom:1px solid #e5e8ee;text-align:right;white-space:nowrap\">{_moeda(x['valor'])} <span style=\"color:#6b7385;font-size:12px\">{COBRANCAS.get(x['cobranca'], '')}</span></td></tr>"
+                     for x in p['itens'])
+    totl = ''.join(f"<tr><td style=\"padding:8px 0;font-weight:700\">Total {COBRANCAS[k]}</td><td style=\"padding:8px 0;font-weight:700;text-align:right\">{_moeda(t)}</td></tr>" for k, t in tot.items())
+    bras = f'<img src="{e(v["brasao"])}" alt="" width="56" height="56" style="display:block;width:56px;height:56px;object-fit:contain;margin:0 0 12px">' if v['brasao'] else ''
+    validade = f"<p style=\"margin:6px 0 0;color:#ffffffcc;font-size:14px\">Válida até {p['validade'].strftime('%d/%m/%Y')}</p>" if p['validade'] else ''
+    ola = e(p['contato_nome']) + ',' if p['contato_nome'] else 'Olá,'
+    return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{e(p['titulo'])}</title></head>
+<body style="margin:0;padding:0;background:#f2f4f7;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1d2433">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f7"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden">
+<tr><td style="background:{v['cor']};padding:28px 32px;color:#ffffff">{bras}
+<p style="margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:{v['dest']};font-weight:700">Proposta comercial</p>
+<h1 style="margin:0;font-size:24px;line-height:1.25;color:#ffffff">{e(p['titulo'])}</h1>
+<p style="margin:8px 0 0;font-size:15px;color:#ffffff">Para {e(p['cliente'])}</p>{validade}</td></tr>
+<tr><td style="height:4px;background:{v['dest']};line-height:4px;font-size:0">&nbsp;</td></tr>
+<tr><td style="padding:28px 32px 8px;font-size:15px;line-height:1.6">
+<p style="margin:0 0 14px">{ola}</p>
+<p style="margin:0 0 14px">Preparamos a proposta <strong>{e(p['titulo'])}</strong> para {e(p['cliente'])}. Nela estão os serviços, os valores e as condições, e você pode conhecer o portal de demonstração {e(v['nome'])}, que mostra como o novo portal vai funcionar.</p></td></tr>
+<tr><td style="padding:0 32px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">{linhas}{totl}</table></td></tr>
+<tr><td align="center" style="padding:24px 32px 8px">
+<a href="{e(url)}" style="display:inline-block;background:{v['dest']};color:{v['texto_dest']};text-decoration:none;font-weight:700;font-size:16px;padding:14px 28px;border-radius:8px">Ver a proposta e o portal de demonstração</a></td></tr>
+<tr><td style="padding:8px 32px 28px;font-size:13px;color:#6b7385;line-height:1.5">
+<p style="margin:12px 0 0">Se o botão não abrir, copie este endereço no navegador:<br><a href="{e(url)}" style="color:{v['cor']};word-break:break-all">{e(url)}</a></p></td></tr>
+<tr><td style="background:#f7f8fa;padding:18px 32px;font-size:12px;color:#6b7385;line-height:1.5;border-top:1px solid #e5e8ee">
+Atenciosamente,<br><strong style="color:#1d2433">{e(config.NOME_PLATAFORMA)}</strong></td></tr>
+</table></td></tr></table></body></html>"""
+
+
+def _moeda(v):
+    s = f'{float(v):,.2f}'
+    return 'R$ ' + s.replace(',', 'X').replace('.', ',').replace('X', '.')
