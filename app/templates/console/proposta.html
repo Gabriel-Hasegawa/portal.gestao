@@ -1,0 +1,48 @@
+{% extends 'console/base.html' %}{% block h1 %}{{ p.titulo or 'Nova proposta' }}{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}
+<p><a href="/propostas">← Propostas comerciais</a></p>
+{% if p.id %}{% set s = SIT[r.situacao] %}
+<section class="cx" id="envio" aria-labelledby="h-envio"><h2 id="h-envio">Link e envio</h2>
+<p>Situação: <span class="chip {{ s[1] }}">{{ s[0] }}</span>{% if p.validade and p.validade < hoje %} <span class="chip erro">vencida</span>{% endif %}</p>
+{% if url %}<label>Link da proposta<input id="link-prop" value="{{ url }}" readonly></label>
+<div class="acoes"><button type="button" class="btn sec" id="copiar-prop">Copiar link</button> <a class="btn sec" href="{{ url }}?previa=1" target="_blank" rel="noopener">Ver como o cliente (prévia, não conta)</a></div>
+<form method="post" action="/propostas" id="form-copia" hidden><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ p.id }}"><input type="hidden" name="acao" value="copia"></form>
+<script>document.getElementById('copiar-prop').addEventListener('click',function(){var i=document.getElementById('link-prop');i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.resolve(document.execCommand('copy'))).then(function(){document.getElementById('form-copia').submit()})});</script>
+<form class="campos" method="post" action="/propostas"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ p.id }}">
+<p>Enviar por e-mail para <strong>{{ p.contato_email or 'informe o e-mail do contato abaixo' }}</strong>, pelo e-mail de saída da gestão.</p>
+<div class="acoes"><button class="btn" name="acao" value="enviar" {{ '' if p.contato_email else 'disabled' }}>{{ 'Reenviar por e-mail' if r.envios else 'Enviar por e-mail' }}</button></div></form>
+{% else %}<p class="chip alerta">Escolha o portal de demonstração para gerar o link.</p>{% endif %}</section>
+<section class="cx" id="acompanhamento" aria-labelledby="h-acomp"><h2 id="h-acomp">Acompanhamento</h2>
+<dl class="dados-senha"><dt>Enviada</dt><dd>{{ r.enviada_em|br if r.enviada_em else '—' }}{% if r.envios > 1 %} ({{ r.envios }} envios){% endif %}</dd>
+<dt>Primeira abertura</dt><dd>{{ r.primeira|br if r.primeira else '—' }}</dd><dt>Lida</dt><dd>{{ r.lida_em|br if r.lida_em else 'ainda não' }}</dd>
+<dt>Aberturas</dt><dd>{{ r.aberturas }} · {{ r.visitantes }} pessoa(s) diferente(s)</dd><dt>Último acesso</dt><dd>{{ r.ultima|br if r.ultima else '—' }}</dd>
+<dt>Páginas no portal</dt><dd>{{ r.paginas }}</dd></dl>
+{% if r.secoes %}<h3>Seções visitadas</h3><div class="tabela"><table><thead><tr><th scope="col">Seção</th><th scope="col">Páginas</th></tr></thead><tbody>{% for s_, n in r.secoes %}<tr><td>{{ s_ }}</td><td>{{ n }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if r.eventos %}<details><summary>Linha do tempo ({{ r.eventos|length }})</summary><div class="tabela"><table><thead><tr><th scope="col">Quando</th><th scope="col">O quê</th><th scope="col">Pessoa</th><th scope="col">Detalhe</th></tr></thead><tbody>
+{% for e in r.eventos %}<tr><td>{{ e.quando|br }}</td><td>{{ TIPOS_EV.get(e.tipo, e.tipo) }}</td><td><small>{{ e.visitante[:6] if e.visitante else '' }}</small></td><td>{{ e.secao }}{% if e.caminho %} <small>{{ e.caminho }}</small>{% endif %}{{ e.detalhe }}</td></tr>{% endfor %}
+</tbody></table></div></details>{% endif %}
+<p class="legal">"Lida" conta quando a proposta fica pelo menos 8 segundos aberta num navegador (antivírus e robôs que só testam o link não contam). Pessoas diferentes são contadas por um código guardado no navegador, sem IP.</p></section>
+{% endif %}
+<section class="cx" aria-labelledby="h-dados"><h2 id="h-dados">Proposta</h2>
+<form class="campos" method="post" action="/propostas"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ p.id or '' }}">
+<label>Título<input name="titulo" value="{{ p.titulo }}" required maxlength="200" placeholder="Portal institucional e transparência"></label>
+<div class="grade2"><label>Cliente<input name="cliente" value="{{ p.cliente }}" required maxlength="200" placeholder="Prefeitura Municipal de ..."></label>
+<label>Tipo<select name="cliente_tipo"><option value="executivo" {{ 'selected' if p.cliente_tipo == 'executivo' }}>Prefeitura</option><option value="legislativo" {{ 'selected' if p.cliente_tipo == 'legislativo' }}>Câmara</option></select></label></div>
+<div class="grade2"><label>Contato<input name="contato_nome" value="{{ p.contato_nome }}" maxlength="200"></label><label>E-mail do contato<input type="email" name="contato_email" value="{{ p.contato_email }}" maxlength="200"></label></div>
+<div class="grade2"><label>Portal de demonstração<select name="demo_orgao_id" required><option value="">Escolha</option>{% for d in demos %}<option value="{{ d.id }}" {{ 'selected' if p.demo_orgao_id == d.id }}>{{ d.nome }} ({{ d.dominio }})</option>{% endfor %}</select></label>
+<label>Válida até<input type="date" name="validade" value="{{ p.validade.isoformat() if p.validade else '' }}"></label></div>
+<label>Apresentação <small>(parágrafos separados por uma linha em branco)</small><textarea name="texto" rows="6">{{ p.texto }}</textarea></label>
+<fieldset><legend>Serviços e valores</legend><p class="legal">Escolha um módulo do catálogo ou digite o serviço livremente. Linhas vazias são ignoradas.</p>
+<div class="tabela"><table><thead><tr><th scope="col">Módulo do catálogo</th><th scope="col">Serviço (descrição na proposta)</th><th scope="col">Valor (R$)</th><th scope="col">Cobrança</th></tr></thead><tbody>
+{% for i in range(linhas) %}{% set x = p.itens[i] if i < p.itens|length else {} %}<tr>
+<td><select name="modulo_{{ i }}" aria-label="Módulo da linha {{ i + 1 }}"><option value="">— livre —</option>{% for k, n, d in mods %}<option value="{{ k }}" {{ 'selected' if x.modulo == k }}>{{ n }}</option>{% endfor %}</select></td>
+<td><input name="descricao_{{ i }}" value="{{ x.descricao or '' }}" aria-label="Serviço da linha {{ i + 1 }}" maxlength="300"></td>
+<td><input name="valor_{{ i }}" value="{{ (x.valor|float|moeda).replace('R$', '').strip() if x.valor else '' }}" inputmode="decimal" aria-label="Valor da linha {{ i + 1 }}" size="10"></td>
+<td><select name="cobranca_{{ i }}" aria-label="Cobrança da linha {{ i + 1 }}">{% for k, n in cob.items() %}<option value="{{ k }}" {{ 'selected' if (x.cobranca or 'mensal') == k }}>{{ n }}</option>{% endfor %}</select></td></tr>{% endfor %}
+</tbody></table></div>{% if totais %}<p>{% for k, v in totais.items() %}<strong>Total {{ cob[k] }}:</strong> {{ v|float|moeda }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}</fieldset>
+<label>Condições <small>(prazo de implantação, forma de pagamento, reajuste…)</small><textarea name="condicoes" rows="5">{{ p.condicoes }}</textarea></label>
+<label>Avisar por e-mail quando a proposta for lida<input type="email" name="avisar_email" value="{{ p.avisar_email }}" maxlength="200"></label>
+<div class="acoes"><button class="btn" name="acao" value="salvar">{{ 'Salvar' if p.id else 'Criar proposta' }}</button></div></form>
+{% if p.id %}<form method="post" action="/propostas" class="acoes"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ p.id }}"><button class="btn sec perigo" name="acao" value="apagar" onclick="return confirm('Apagar esta proposta e o acompanhamento? O link deixa de funcionar.')">Apagar proposta</button></form>{% endif %}
+</section>
+{% endblock %}

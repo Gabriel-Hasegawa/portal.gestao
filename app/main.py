@@ -9,6 +9,8 @@ from .web import RoteadorPorDominio, PortalOculto, templates
 
 app = FastAPI(title=config.NOME_PLATAFORMA, docs_url=None, redoc_url=None, openapi_url=None)
 app.mount('/static', StaticFiles(directory=str(Path(__file__).parent / 'static')), name='static')
+from . import portal_propostas  # 17/12/2026: página da proposta comercial (antes das rotas do portal)
+app.include_router(portal_propostas.r)
 app.include_router(portal_metricas.r)  # antes da transparência: /transparencia/metricas não é uma base
 from . import portal_planejamento, admin_planejamento
 app.include_router(portal_planejamento.r)  # idem: /transparencia/planejamento e a tela própria dos relatórios fiscais
@@ -77,6 +79,8 @@ app.include_router(admin_integracao.r)
 app.include_router(portal_leg.r)
 app.include_router(remessa.r)
 app.include_router(console.r)
+from . import console_propostas  # 17/12/2026: propostas comerciais
+app.include_router(console_propostas.r)
 
 @app.get('/saude')
 def saude():
@@ -134,6 +138,8 @@ class Cabecalhos:
 # Ordem: a sessão precisa existir antes do roteamento (middlewares rodam de fora para dentro: último adicionado = mais externo)
 from .metricas import Metricas
 from .web import TranspExterna
+from .portal_propostas import RastreioProposta
+app.add_middleware(RastreioProposta)  # 17/12/2026: navegação de quem chegou pelo link de uma proposta
 app.add_middleware(Metricas)  # 05/12/2026: o mais interno; conta os acessos do portal depois da resposta (app/metricas.py)
 app.add_middleware(TranspExterna)  # 14/12/2026: transparência só externa (depois do roteador: caminho em /_p/…)
 app.add_middleware(PortalOculto)  # já tem a sessão e o caminho /_p/…

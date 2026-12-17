@@ -1,0 +1,10 @@
+{% extends 'console/base.html' %}{% block h1 %}Propostas comerciais{% endblock %}
+{% block conteudo %}
+<p>Cada proposta tem um link único no portal de demonstração. Você acompanha quando ela foi enviada, aberta e lida, quantas pessoas abriram e o que visitaram no portal.</p>
+<p><a class="btn" href="/propostas/nova">Nova proposta</a></p>
+{% if ps %}<div class="tabela"><table><thead><tr><th scope="col">Proposta</th><th scope="col">Situação</th><th scope="col">Enviada</th><th scope="col">Aberturas</th><th scope="col">Pessoas</th><th scope="col">Páginas no portal</th><th scope="col">Último acesso</th></tr></thead><tbody>
+{% for p in ps %}{% set s = SIT[p.r.situacao] %}<tr><td><a href="/propostas/{{ p.id }}"><strong>{{ p.titulo }}</strong></a><br><small>{{ p.cliente }}{% for k, v in p.total.items() %} · {{ v|float|moeda }} {{ cob[k] }}{% endfor %}</small></td>
+<td><span class="chip {{ s[1] }}">{{ s[0] }}</span>{% if p.validade and p.validade < hoje %} <span class="chip erro">vencida</span>{% endif %}</td>
+<td>{{ p.r.enviada_em|br if p.r.enviada_em else '—' }}</td><td>{{ p.r.aberturas }}</td><td>{{ p.r.visitantes }}</td><td>{{ p.r.paginas }}</td><td>{{ p.r.ultima|br if p.r.ultima else '—' }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p>Nenhuma proposta cadastrada.</p>{% endif %}
+{% endblock %}

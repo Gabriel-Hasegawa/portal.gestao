@@ -1,0 +1,36 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>Proposta comercial — {{ p.titulo }}</title>
+<style>
+:root{--cor:#1B1E30;--dest:#F0B429;--txt:#1d2433;--sec:#5b6475;--borda:#dde2ea}
+*{box-sizing:border-box}body{margin:0;font-family:"Public Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--txt);background:#f4f6f9;line-height:1.55}
+.topo{background:var(--cor);color:#fff;padding:40px 20px 56px}.topo .in,main{max-width:920px;margin:0 auto}
+.marca{margin:0 0 18px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:.85rem;color:var(--dest)}
+h1{margin:0 0 10px;font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.2}.topo p{margin:4px 0;color:#d9dcea}
+main{padding:0 20px 48px;margin-top:-32px}section{background:#fff;border:1px solid var(--borda);border-radius:14px;padding:24px 26px;margin:0 0 18px}
+h2{margin:0 0 14px;font-size:1.25rem}table{width:100%;border-collapse:collapse}th,td{padding:10px 8px;border-bottom:1px solid var(--borda);text-align:left;vertical-align:top}
+th{font-size:.85rem;color:var(--sec);text-transform:uppercase;letter-spacing:.03em}td.v,th.v{text-align:right;white-space:nowrap}tfoot td{font-weight:700;border-bottom:0}
+.demo{background:var(--cor);color:#fff;border:0}.demo p{color:#d9dcea}.btn{display:inline-block;background:var(--dest);color:#1b1e30;font-weight:800;text-decoration:none;padding:14px 22px;border-radius:10px;margin-top:6px}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}.aviso{background:#fff4d6;border:1px solid #f0d58a;border-radius:10px;padding:10px 14px;margin:0 0 18px}
+.legal{font-size:.85rem;color:var(--sec)}small{color:var(--sec)}
+@media (max-width:600px){section{padding:18px 16px}th.c,td.c{display:none}}
+</style></head><body>
+<header class="topo"><div class="in"><p class="marca">{{ plataforma }}</p><h1>{{ p.titulo }}</h1>
+<p>Para: <strong>{{ p.cliente }}</strong>{% if p.contato_nome %} · A/C {{ p.contato_nome }}{% endif %}</p>
+{% if p.validade %}<p>Válida até {{ p.validade.strftime('%d/%m/%Y') }}{% if vencida %} (vencida){% endif %}</p>{% endif %}</div></header>
+<main>
+{% if previa %}<p class="aviso" role="status">Prévia do console: esta visita não entra no acompanhamento.</p>{% endif %}
+{% if vencida %}<p class="aviso" role="status">O prazo desta proposta terminou. Fale conosco para atualizá-la.</p>{% endif %}
+{% if paragrafos %}<section aria-labelledby="h-apr"><h2 id="h-apr">Apresentação</h2>{% for t in paragrafos %}<p>{{ t }}</p>{% endfor %}</section>{% endif %}
+<section aria-labelledby="h-serv"><h2 id="h-serv">Serviços e valores</h2>
+<table><caption class="legal" style="text-align:left;caption-side:bottom;padding-top:8px">Valores em reais.</caption><thead><tr><th scope="col">Serviço</th><th scope="col" class="c">Cobrança</th><th scope="col" class="v">Valor</th></tr></thead>
+<tbody>{% for x in itens %}<tr><td>{{ x.descricao }}</td><td class="c">{{ cob.get(x.cobranca, '') }}</td><td class="v">{{ x.valor|float|moeda }}</td></tr>{% endfor %}</tbody>
+<tfoot>{% for k, v in totais.items() %}<tr><td>Total {{ cob[k] }}</td><td class="c"></td><td class="v">{{ v|float|moeda }}</td></tr>{% endfor %}</tfoot></table></section>
+{% if condicoes %}<section aria-labelledby="h-cond"><h2 id="h-cond">Condições</h2>{% for t in condicoes %}<p>{{ t }}</p>{% endfor %}</section>{% endif %}
+<section class="demo" aria-labelledby="h-demo"><h2 id="h-demo">Conheça o portal de demonstração</h2>
+<p>A {{ demo.nome }} é um portal completo de demonstração, com transparência, licitações, e-SIC, legislação, Diário Oficial e serviços, do jeito que o portal de {{ p.cliente }} vai funcionar.</p>
+<a class="btn" href="/">Conhecer o portal de demonstração</a></section>
+<p class="legal">Para acompanhar esta proposta, registramos quando ela é aberta e quais seções do portal de demonstração são visitadas a partir deste link, usando um código de visitante guardado em cookie neste navegador. Não guardamos o endereço IP.</p>
+</main>
+{% if not previa %}<script>(function(){var u='/proposta/{{ p.codigo }}/lida',t=null;function vai(){if(document.visibilityState!=='visible')return;t=setTimeout(function(){try{navigator.sendBeacon?navigator.sendBeacon(u):fetch(u,{method:'POST',keepalive:true})}catch(e){}},8000)}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState!=='visible'&&t){clearTimeout(t);t=null}else if(!t)vai()});vai()})();</script>{% endif %}
+</body></html>

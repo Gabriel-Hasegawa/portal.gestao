@@ -4,6 +4,7 @@
 <a href="/"{% if atual == '/' or atual.startswith('/orgao/') %} aria-current="page"{% endif %}>{{ icone('orgaos', 20) }}<span>Órgãos e licenças</span></a>
 <a href="/orgaos/novo"{% if atual == '/orgaos/novo' %} aria-current="page"{% endif %}>{{ icone('users', 20) }}<span>Cadastrar órgão</span></a>
 <details class="grupo" data-grupo="c-plat" open><summary>Plataforma</summary>
+<a href="/propostas"{% if atual.startswith('/propostas') %} aria-current="page"{% endif %}>{{ icone('lista', 20) }}<span>Propostas comerciais</span></a>
 <a href="/catalogo"{% if atual == '/catalogo' %} aria-current="page"{% endif %}>{{ icone('mods', 20) }}<span>Catálogo de módulos</span></a>
 <a href="/log"{% if atual == '/log' %} aria-current="page"{% endif %}>{{ icone('integ', 20) }}<span>Registro e coletas</span></a>
 </details>

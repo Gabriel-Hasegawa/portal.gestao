@@ -312,7 +312,7 @@ class RoteadorPorDominio:
 # órgão; os demais veem "Portal em preparação" (HTTP 503, fora dos buscadores). A API pública (/api/…) segue aberta,
 # porque outro órgão pode depender dela (ex.: a Câmara lê dados da Prefeitura).
 _OCULTO = {}
-LIVRES_OCULTO = ('/_p/api/', '/_p/_em_preparacao')
+LIVRES_OCULTO = ('/_p/api/', '/_p/_em_preparacao', '/_p/proposta/')
 
 def portal_oculto(o) -> bool:
     agora = time.time()
