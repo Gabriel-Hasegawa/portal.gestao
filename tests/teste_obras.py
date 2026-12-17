@@ -15,6 +15,7 @@ def checa(c, n):
 B = 'bd_pm_bora'
 for t in ('obra_declaracoes', 'obras'):
     db.exe(B, f'DELETE FROM {t}')
+checa(('Obras', '/transparencia/obras') in sistemas.excecoes_do({}, B), 'Obras nas complementares mesmo sem obra (Prefeitura)')
 # coordenadas
 checa(OB.coordenadas('-22.123456, -49.654321') == (-22.123456, -49.654321), 'coordenadas simples')
 checa(OB.coordenadas('-22,1234; -49,5678') == (-22.1234, -49.5678), 'coordenadas com vírgula decimal')

@@ -174,8 +174,10 @@ def excecoes_do(externos, banco=None):
         from . import educacao as _ED
         if banco and _ED.tem_dados(banco):
             fixas.append(('Educação', '/transparencia/educacao'))
-        from . import obras as _OB
-        if banco and _OB.tem_dados(banco):
+        from . import obras as _OB  # 17/12/2026: na Prefeitura, Obras sempre (PNTP 10; a página diz quando não há obra); na Câmara, só com dados
+        from . import orgaos as _ORG
+        _exe = next((g.get('tipo') == 'executivo' for g in _ORG.todos() if g.get('banco') == banco), False)
+        if banco and (_exe or _OB.tem_dados(banco)):
             fixas.append(('Obras', '/transparencia/obras'))
     except Exception:
         pass

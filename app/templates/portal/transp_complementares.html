@@ -3,7 +3,7 @@
 {% block conteudo %}
 <nav class="migalha" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">›</span><span aria-current="page">Informações complementares</span></nav>
 <h1>Informações complementares da transparência</h1>
-<p class="intro">Receitas, despesas, pessoal, diárias e demais dados ficam no <a href="{{ x.url }}"{% if x.nova_aba %} target="_blank" rel="noopener external"{% endif %}>Portal da Transparência {{ 'da Câmara' if leg else 'da Prefeitura' }}{% if x.nova_aba %}<span class="sr"> (abre em nova aba)</span>{% endif %}</a>. Aqui estão as informações publicadas por {{ 'esta Câmara' if leg else 'esta Prefeitura' }} que não constam daquele portal.</p>
+<p class="intro intro-larga">Receitas, despesas, pessoal, diárias e demais dados ficam no <a href="{{ x.url }}"{% if x.nova_aba %} target="_blank" rel="noopener external"{% endif %}>Portal da Transparência {{ 'da Câmara' if leg else 'da Prefeitura' }}{% if x.nova_aba %}<span class="sr"> (abre em nova aba)</span>{% endif %}</a>. Aqui estão as informações publicadas por {{ 'esta Câmara' if leg else 'esta Prefeitura' }} que não constam daquele portal.</p>
 <ul class="lista-compl">{% for rot, cam, desc in itens %}<li><a href="{{ cam }}"{% if cam.startswith('http') %} rel="noopener external" target="_blank"{% endif %}><strong>{{ rot }}{% if cam.startswith('http') %} <span aria-hidden="true">↗</span><span class="sr"> (site externo, abre em nova aba)</span>{% endif %}</strong>{% if desc %}<span>{{ desc }}</span>{% endif %}</a></li>{% endfor %}</ul>
 <p class="legal">LAI (Lei 12.527/2011), art. 8º; LC 131/2009; PNTP 2026.</p>
 {% endblock %}
