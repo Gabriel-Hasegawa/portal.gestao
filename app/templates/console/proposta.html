@@ -29,7 +29,7 @@
 <div class="grade2"><label>Cliente<input name="cliente" value="{{ p.cliente }}" required maxlength="200" placeholder="Prefeitura Municipal de ..."></label>
 <label>Tipo<select name="cliente_tipo"><option value="executivo" {{ 'selected' if p.cliente_tipo == 'executivo' }}>Prefeitura</option><option value="legislativo" {{ 'selected' if p.cliente_tipo == 'legislativo' }}>Câmara</option></select></label></div>
 <div class="grade2"><label>Contato<input name="contato_nome" value="{{ p.contato_nome }}" maxlength="200"></label><label>E-mail do contato<input type="email" name="contato_email" value="{{ p.contato_email }}" maxlength="200"></label></div>
-<div class="grade2"><label>Portal de demonstração<select name="demo_orgao_id" required><option value="">Escolha</option>{% for d in demos %}<option value="{{ d.id }}" {{ 'selected' if p.demo_orgao_id == d.id }}>{{ d.nome }} ({{ d.dominio }})</option>{% endfor %}</select></label>
+<div class="grade2"><label>Portal de demonstração <small>(só os hospedados nesta VPS)</small><select name="demo_orgao_id" required><option value="">Escolha</option>{% for d in demos %}<option value="{{ d.id }}" {{ 'selected' if p.demo_orgao_id == d.id }}>{{ d.nome }} ({{ d.dominio }})</option>{% endfor %}</select></label>
 <label>Válida até<input type="date" name="validade" value="{{ p.validade.isoformat() if p.validade else '' }}"></label></div>
 <label>Apresentação <small>(parágrafos separados por uma linha em branco)</small><textarea name="texto" rows="6">{{ p.texto }}</textarea></label>
 <fieldset><legend>Serviços e valores</legend><p class="legal">Escolha um módulo do catálogo ou digite o serviço livremente. Linhas vazias são ignoradas.</p>

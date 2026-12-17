@@ -21,6 +21,12 @@ demo = db.um(db.PLATAFORMA, "SELECT * FROM orgaos WHERE slug='pm-bora'")
 def salvar(**d):
     return con.post('/propostas', data=dict(csrf=tok(con, '/propostas/nova'), **d), follow_redirects=True)
 r = salvar(titulo='Portal completo', cliente='Prefeitura de Teste', demo_orgao_id=str(demo['id']))
+cli_no = db.um(db.PLATAFORMA, 'SELECT * FROM orgaos WHERE no_id IS NOT NULL LIMIT 1')
+if cli_no:
+    t = con.get('/propostas/nova').text
+    checa(f'value="{cli_no["id"]}"' not in t.split('name="demo_orgao_id"')[1].split('</select>')[0], 'cliente em outra VPS fora da lista')
+    r2 = salvar(titulo='X', cliente='Y', demo_orgao_id=str(cli_no['id']), descricao_0='Serviço', valor_0='10')
+    checa('Não salvo' in r2.text, 'cliente em outra VPS recusado como demonstração')
 checa('Não salvo' in r.text and 'serviço' in r.text, 'exige ao menos um serviço')
 r = salvar(titulo='Portal completo', cliente='Prefeitura de Teste', cliente_tipo='executivo', contato_nome='Maria', contato_email='maria@teste.test',
            demo_orgao_id=str(demo['id']), validade='2027-01-31', texto='Primeiro parágrafo.\n\nSegundo parágrafo.', condicoes='Implantação em 30 dias.',

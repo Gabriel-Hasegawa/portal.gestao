@@ -16,7 +16,7 @@ def _da_demo(request, codigo):
     if config.PAPEL == 'no':
         return None
     p = PR.uma(codigo=codigo) if len(codigo) <= 64 else None
-    return p if p and p['demo_orgao_id'] == o['id'] else None
+    return p if p and p['demo_orgao_id'] == o['id'] and not o.get('no_id') else None
 
 
 @r.get('/proposta/{codigo}')

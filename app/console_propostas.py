@@ -11,7 +11,8 @@ EMAIL = re.compile(r'[^@\s]+@[^@\s]+\.[^@\s]+')
 
 
 def _demos():
-    return db.todos(db.PLATAFORMA, 'SELECT id, nome, slug, tipo, dominio FROM orgaos ORDER BY id')
+    """Só portais hospedados na própria VPS da gestão (sem nó): nunca o portal de um cliente em outra VPS (pedido do DTIC, 17/12/2026)."""
+    return db.todos(db.PLATAFORMA, 'SELECT id, nome, slug, tipo, dominio FROM orgaos WHERE no_id IS NULL ORDER BY id')
 
 
 def _email_gestor(g):
