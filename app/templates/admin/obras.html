@@ -26,16 +26,13 @@
 {% else %}<p>Não há obra marcada como paralisada. {% if vigente %}A declaração de {{ dt(vigente.data_ref) }} está valendo até {{ dt(vigente_ate) }}.{% else %}<strong>Emita a declaração</strong> para atender o item 10.4: ela vale por 6 meses.{% endif %}</p>
 <details class="cx-det"{% if not vigente %} open{% endif %}><summary>Declarar que não há obras paralisadas</summary>
 <form class="campos" method="post" action="/admin/obras">{{ csrf() }}<div class="grade2">
-<label>Data de referência<input type="date" name="data_ref" required value="{{ hoje }}"></label>
-<label>Nome de quem declara<input name="declarante" required maxlength="160" placeholder="Prefeito(a), secretário(a) ou diretor(a) de Obras"></label>
-<label>Cargo<input name="cargo" maxlength="160" placeholder="Diretor(a) do Departamento de Obras"></label></div>
+<label>Data de referência<input type="date" name="data_ref" required value="{{ hoje }}"></label></div>
 <label>Texto<textarea name="texto" rows="4">{{ texto_decl }}</textarea></label>
-<p class="dica">A data do texto acompanha a data de referência quando você não mudar o texto. Depois de gerar, baixe o PDF, assine (à mão ou com certificado digital) e envie a versão assinada abaixo; até lá, o portal publica a versão gerada.</p>
-<div class="acoes-form"><button class="btn" name="acao" value="declarar">Gerar declaração</button></div></form></details>{% endif %}</section>
-<section class="cx"><h2>Declarações emitidas ({{ declaracoes|length }})</h2>{% if declaracoes %}<div class="tabela"><table><thead><tr><th scope="col">Data</th><th scope="col">Declarante</th><th scope="col">Documento</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
-{% for d in declaracoes %}<tr><td>{{ dt(d.data_ref) }}</td><td>{{ d.declarante }}{% if d.cargo %}<br><small>{{ d.cargo }}</small>{% endif %}</td>
-<td><a href="/admin/obras/declaracao/{{ d.id }}.pdf" target="_blank" rel="noopener">PDF gerado</a>{% if d.url_assinada %} · <a href="{{ d.url_assinada }}" target="_blank" rel="noopener">assinada</a>{% endif %}
-<form method="post" action="/admin/obras" enctype="multipart/form-data" class="inline">{{ csrf() }}<input type="hidden" name="declaracao" value="{{ d.id }}"><label class="sr" for="ass{{ d.id }}">PDF assinado</label><input id="ass{{ d.id }}" type="file" name="arquivo" accept=".pdf"><button class="btn sec" name="acao" value="assinada">Enviar assinada</button></form></td>
+<p class="dica">A declaração é publicada no portal sem assinatura; quem a incluiu fica no Registro de ações.</p>
+<div class="acoes-form"><button class="btn" name="acao" value="declarar">Incluir declaração</button></div></form></details>{% endif %}</section>
+<section class="cx"><h2>Declarações emitidas ({{ declaracoes|length }})</h2>{% if declaracoes %}<div class="tabela"><table><thead><tr><th scope="col">Data</th><th scope="col">Incluída por</th><th scope="col">Documento</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
+{% for d in declaracoes %}<tr><td>{{ dt(d.data_ref) }}</td><td>{{ d.criado_por or d.declarante or '—' }}<br><small>{{ d.criado_em.strftime('%d/%m/%Y %H:%M') }}</small></td>
+<td><a href="/admin/obras/declaracao/{{ d.id }}.pdf" target="_blank" rel="noopener">PDF</a>{% if d.url_assinada %} · <a href="{{ d.url_assinada }}" target="_blank" rel="noopener">versão enviada</a>{% endif %}</td>
 <td><form method="post" action="/admin/obras" class="inline">{{ csrf() }}<input type="hidden" name="declaracao" value="{{ d.id }}"><button class="btn sec perigo" name="acao" value="apagar_declaracao" onclick="return confirm('Apagar esta declaração?')">Apagar</button></form></td></tr>{% endfor %}
 </tbody></table></div>{% else %}<p class="vazio">Nenhuma declaração emitida.</p>{% endif %}</section>{% endif %}
 

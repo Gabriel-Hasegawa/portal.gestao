@@ -135,12 +135,10 @@ async def salvar(request: Request):
             return ir(f'{VOLTA}?id={nid}', 'Obra criada a partir do contrato, ainda não publicada. Complete a localização, a situação e o percentual e marque "Publicar no portal".', request)
         if acao == 'declarar':
             dr = _data(f.get('data_ref'), 'Data de referência', True)
-            if not (f.get('declarante') or '').strip():
-                raise ValueError('Informe o nome de quem declara.')
-            did = OB.salvar_declaracao(b, dr, f['declarante'].strip()[:160], (f.get('cargo') or '').strip()[:160],
-                                       (f.get('texto') or '').strip()[:3000] or OB.texto_declaracao(o['nome'], dr), u['nome'])
-            auditar(request, f'Obras: declaração de inexistência de obras paralisadas ({dr})')
-            return ir(f'{VOLTA}?aba=paralisadas', f'Declaração gerada (nº {did}). Baixe o PDF, assine e, se quiser, envie a versão assinada. Ela já aparece no portal.', request)
+            # 17/12/2026: sem assinatura nem declarante (pedido do órgão); quem incluiu fica no registro de ações e em criado_por
+            did = OB.salvar_declaracao(b, dr, '', '', (f.get('texto') or '').strip()[:3000] or OB.texto_declaracao(o['nome'], dr), u['nome'])
+            auditar(request, f'Obras: declaração de inexistência de obras paralisadas nº {did} incluída ({dr})')
+            return ir(f'{VOLTA}?aba=paralisadas', f'Declaração incluída (nº {did}) e publicada no portal.', request)
         if acao == 'assinada':
             did = int(f.get('declaracao') or 0); arq = f.get('arquivo')
             if not (arq is not None and getattr(arq, 'filename', '')):

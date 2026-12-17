@@ -310,8 +310,9 @@ def pdf_declaracao(d, orgao_nome, municipio=''):
     dr = d['data_ref']
     corpo = [Paragraph(escape(orgao_nome), cab), Paragraph('DECLARAÇÃO DE INEXISTÊNCIA DE OBRAS PARALISADAS', tit),
              Paragraph(escape(d['texto']), cor), Spacer(1, 1.2 * cm),
-             Paragraph(escape(f"{municipio + ', ' if municipio else ''}{dr.day} de {meses[dr.month - 1]} de {dr.year}."), ctr), Spacer(1, 2.4 * cm),
-             Paragraph('_' * 45, ctr), Paragraph(f"<b>{escape(d['declarante'])}</b>", ctr), Paragraph(escape(d['cargo'] or ''), ctr)]
+             Paragraph(escape(f"{municipio + ', ' if municipio else ''}{dr.day} de {meses[dr.month - 1]} de {dr.year}."), ctr)]
+    if d.get('declarante'):  # declarações antigas com declarante; as novas não têm assinatura (17/12/2026)
+        corpo += [Spacer(1, 1.2 * cm), Paragraph(f"<b>{escape(d['declarante'])}</b>", ctr), Paragraph(escape(d['cargo'] or ''), ctr)]
     doc.build(corpo)
     return buf.getvalue()
 
