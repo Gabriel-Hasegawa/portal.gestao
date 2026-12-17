@@ -218,7 +218,7 @@ def legislacao_arquivo(request: Request, nome: str, baixar: str = ''):
     if f and not rot:  # Obras: fotos, documentos, boletins de medição e declaração assinada (16/12/2026)
         try:
             u = LA.PREFIXO + nome
-            e = db.um(o['banco'], "SELECT 'Obra ' || tipo t FROM obra_arquivos WHERE url=%s UNION ALL SELECT 'Boletim de medicao' FROM obra_medicoes WHERE url=%s UNION ALL SELECT 'Declaracao obras paralisadas' FROM obra_declaracoes WHERE url_assinada=%s LIMIT 1", (u, u, u))
+            e = db.um(o['banco'], "SELECT 'Obra ' || tipo t FROM obra_arquivos WHERE url=%s UNION ALL SELECT 'Boletim de medicao' FROM obra_medicoes WHERE url=%s LIMIT 1", (u, u))
         except Exception:
             e = None
         rot = e['t'] if e else None

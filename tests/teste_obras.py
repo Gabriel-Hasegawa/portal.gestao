@@ -58,29 +58,31 @@ checa('Centro de Convenções' in anon.get('/transparencia/obras?formato=csv').t
 checa('Centro' not in anon.get('/transparencia/obras?situacao=concluida').text.split('id="lista"')[1].split('id="paralisadas"')[0], 'filtro por situação')
 # PNTP 10.1 a 10.3; 10.4 sem declaração
 p = OB.pntp(B)
-checa('10.1' in p and '10.2' in p and '10.3' in p and '10.4' not in p, f'pntp sem declaração {list(p)}')
-# declaração
-c = tok(pm, '/admin/obras?aba=paralisadas')
-r = pm.post('/admin/obras', data=dict(csrf=c, acao='declarar', data_ref=str(config.hoje())), follow_redirects=True)
-d = db.um(B, 'SELECT * FROM obra_declaracoes ORDER BY id DESC LIMIT 1')
-checa(d and d['criado_por'] and not d['declarante'], f'declaração gravada sem declarante, com quem incluiu {d}')
-checa(db.um(B, "SELECT 1 x FROM auditoria WHERE acao ILIKE %s", ('%declaração de inexistência%',)) is not None if db.um(B, "SELECT to_regclass('public.auditoria') t")['t'] else True, 'registro de ações')
-pdf = anon.get(f"/transparencia/obras/declaracao/{d['id']}.pdf")
-checa(pdf.status_code == 200 and pdf.content.startswith(b'%PDF'), 'PDF da declaração')
-checa('Não há obras paralisadas' in anon.get('/transparencia/obras').text, 'portal mostra a declaração')
-checa('10.4' in OB.pntp(B), 'pntp 10.4 com declaração')
-checa('10.4' not in OB.pntp(B, config.hoje() + timedelta(days=200)), 'declaração vence em 6 meses')
-# obra paralisada derruba a declaração
+checa('10.1' in p and '10.2' in p and '10.3' in p and '10.4' not in p, f'pntp sem registro {list(p)}')
+# exercícios sem obra paralisada (17/12/2026: tabela por exercício, sem PDF)
+H = config.hoje().year
+for a in (H - 2, H - 1, H):
+    c = tok(pm, '/admin/obras?aba=paralisadas')
+    pm.post('/admin/obras', data=dict(csrf=c, acao='sem_paralisadas', ano=str(a)), follow_redirects=True)
+regs = OB.exercicios_sem_paralisadas(B)
+checa(set(regs) == {H - 2, H - 1, H} and all(r['criado_por'] for r in regs.values()), f'registros por exercício {list(regs)}')
+checa(db.um(B, "SELECT 1 x FROM auditoria WHERE acao ILIKE %s", ('%não houve obra paralisada%',)) is not None, 'registro de ações')
+t = anon.get('/transparencia/obras').text.split('id="paralisadas"')[1]
+checa(t.count('Não houve obra paralisada no exercício') == 3 and str(H - 2) in t and '.pdf' not in t, 'portal: tabela por exercício')
+p = OB.pntp(B)
+checa(p.get('10.4', {}).get('itens', {}).get('serie'), f'pntp 10.4 com o exercício corrente e o anterior {p.get("10.4")}')
+# obra paralisada derruba o exercício corrente
 post(f'/admin/obras?id={oid}', id=str(oid), titulo='Centro de Convenções', situacao='paralisada', par_motivo='Chuvas', par_responsavel='Empresa',
-     par_reinicio='2027-02-01', publicado='1', inicio='2026-04-10', previsao='2028-03-19', empresa='Construtora X', objeto='Construção do centro')
-checa(OB.declaracao_vigente(B) is None, 'paralisada invalida a declaração')
+     par_reinicio='2027-02-01', par_desde=f'{H}-03-01', publicado='1', inicio='2026-04-10', previsao='2028-03-19', empresa='Construtora X', objeto='Construção do centro')
+checa(OB.declaracao_vigente(B) is None, 'paralisada: exercício corrente não vale')
 t = anon.get('/transparencia/obras').text
 checa('Chuvas' in t, 'portal: relação das paralisadas')
 p = OB.pntp(B)
 checa(p.get('10.4', {}).get('itens', {}).get('disponibilidade'), 'pntp 10.4 com paralisada completa')
+db.exe(B, 'DELETE FROM obra_declaracoes WHERE ano=%s', (H,))
 c = tok(pm, '/admin/obras?aba=paralisadas')
-r = pm.post('/admin/obras', data=dict(csrf=c, acao='declarar', data_ref=str(config.hoje())), follow_redirects=True)
-checa('Não salvo' in r.text, 'declaração recusada com obra paralisada')
+r = pm.post('/admin/obras', data=dict(csrf=c, acao='sem_paralisadas', ano=str(H)), follow_redirects=True)
+checa('Não salvo' in r.text and H not in OB.exercicios_sem_paralisadas(B), 'registro recusado com obra paralisada no exercício')
 checa(('Obras', '/transparencia/obras') in sistemas.excecoes_do({}, B), 'Obras nas informações complementares')
 # sugestões a partir de contratos
 db.exe(B, "DELETE FROM contratos WHERE chave='teste:obra1'")

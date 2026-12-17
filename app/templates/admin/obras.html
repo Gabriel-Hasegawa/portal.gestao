@@ -23,18 +23,14 @@
 {% if paralisadas %}<p>Enquanto houver obra paralisada, o portal mostra a relação abaixo e a declaração de inexistência não pode ser emitida.</p><div class="tabela"><table><thead><tr><th scope="col">Obra</th><th scope="col">Desde</th><th scope="col">Motivo</th><th scope="col">Responsável</th><th scope="col">Reinício previsto</th></tr></thead><tbody>
 {% for i in paralisadas %}<tr><td><a href="/admin/obras?id={{ i.id }}">{{ i.titulo }}</a></td><td>{{ dt(i.par_desde) }}</td><td>{{ i.par_motivo }}</td><td>{{ i.par_responsavel }}</td><td>{{ dt(i.par_reinicio) }}</td></tr>{% endfor %}
 </tbody></table></div>
-{% else %}<p>Não há obra marcada como paralisada. {% if vigente %}A declaração de {{ dt(vigente.data_ref) }} está valendo até {{ dt(vigente_ate) }}.{% else %}<strong>Emita a declaração</strong> para atender o item 10.4: ela vale por 6 meses.{% endif %}</p>
-<details class="cx-det"{% if not vigente %} open{% endif %}><summary>Declarar que não há obras paralisadas</summary>
-<form class="campos" method="post" action="/admin/obras">{{ csrf() }}<div class="grade2">
-<label>Data de referência<input type="date" name="data_ref" required value="{{ hoje }}"></label></div>
-<label>Texto<textarea name="texto" rows="4">{{ texto_decl }}</textarea></label>
-<p class="dica">A declaração é publicada no portal sem assinatura; quem a incluiu fica no Registro de ações.</p>
-<div class="acoes-form"><button class="btn" name="acao" value="declarar">Incluir declaração</button></div></form></details>{% endif %}</section>
-<section class="cx"><h2>Declarações emitidas ({{ declaracoes|length }})</h2>{% if declaracoes %}<div class="tabela"><table><thead><tr><th scope="col">Data</th><th scope="col">Incluída por</th><th scope="col">Documento</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
-{% for d in declaracoes %}<tr><td>{{ dt(d.data_ref) }}</td><td>{{ d.criado_por or d.declarante or '—' }}<br><small>{{ d.criado_em.strftime('%d/%m/%Y %H:%M') }}</small></td>
-<td><a href="/admin/obras/declaracao/{{ d.id }}.pdf" target="_blank" rel="noopener">PDF</a>{% if d.url_assinada %} · <a href="{{ d.url_assinada }}" target="_blank" rel="noopener">versão enviada</a>{% endif %}</td>
-<td><form method="post" action="/admin/obras" class="inline">{{ csrf() }}<input type="hidden" name="declaracao" value="{{ d.id }}"><button class="btn sec perigo" name="acao" value="apagar_declaracao" onclick="return confirm('Apagar esta declaração?')">Apagar</button></form></td></tr>{% endfor %}
-</tbody></table></div>{% else %}<p class="vazio">Nenhuma declaração emitida.</p>{% endif %}</section>{% endif %}
+{% endif %}
+<h3>Exercícios sem obra paralisada</h3><p>Registre, para cada exercício, que não houve obra paralisada. O portal mostra numa tabela por exercício; quem registrou fica no Registro de ações.</p>
+<form class="campos" method="post" action="/admin/obras">{{ csrf() }}<div class="grade2"><label>Exercício<select name="ano">{% for a in anos_reg %}<option {{ 'disabled' if a in registros }}>{{ a }}</option>{% endfor %}</select></label></div>
+<div class="acoes-form"><button class="btn" name="acao" value="sem_paralisadas">Registrar: não houve obra paralisada</button></div></form>
+{% if registros %}<div class="tabela"><table><thead><tr><th scope="col">Exercício</th><th scope="col">Situação</th><th scope="col">Registrado por</th><th scope="col"><span class="sr">Ações</span></th></tr></thead><tbody>
+{% for a, d in registros.items() %}<tr><td>{{ a }}</td><td>Não houve obra paralisada</td><td>{{ d.criado_por or '—' }}<br><small>{{ d.criado_em.strftime('%d/%m/%Y %H:%M') }}</small></td>
+<td><form method="post" action="/admin/obras" class="inline">{{ csrf() }}<input type="hidden" name="ano" value="{{ a }}"><button class="btn sec perigo" name="acao" value="remover_registro" onclick="return confirm('Remover o registro de {{ a }}?')">Remover</button></form></td></tr>{% endfor %}
+</tbody></table></div>{% endif %}</section>{% endif %}
 
 {% else %}{# ---------- ficha da obra ---------- #}
 {{ cab((x.titulo if x else 'Nova obra'), none, none, extra=[('/admin/obras', 'Voltar à lista')] + ([('/transparencia/obras/' ~ x.id, 'Ver no portal')] if x and x.publicado else [])) }}

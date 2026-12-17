@@ -534,21 +534,12 @@ def transp_obras(request: Request, situacao: str = '', ano: int = 0, q: str = ''
     except Exception:
         pass
     par = [x for x in todas if x['situacao'] == 'paralisada']
+    reg = OB.exercicios_sem_paralisadas(b)
+    par_ano = {a: OB.paralisadas_no_ano(b, a) for a in range(config.hoje().year - 5, config.hoje().year + 1)}
     return templates.TemplateResponse(request, 'portal/transp_obras.html', dict(ctx, obras=xs, n_total=len(todas), anos=OB.anos(b), ano=ano, situacao=situacao, q=q,
         SIT=OB.SITUACOES, CORES=OB.CORES, mapa=dict(centro=centro or (dict(lat=pontos[0]['lat'], lon=pontos[0]['lon']) if pontos else None), pontos=pontos),
-        paralisadas=par, declaracao=None if par else OB.declaracao_vigente(b), declaracoes=OB.declaracoes(b),
+        paralisadas=par, reg=reg, reg_anos=sorted(set(reg) | {a for a, v in par_ano.items() if v}, reverse=True), par_ano=par_ano,
         resumo={k: sum(1 for x in todas if x['situacao'] == k) for k in OB.SITUACOES}))
-
-
-@r.get('/transparencia/obras/declaracao/{did}.pdf')
-def transp_obras_declaracao(request: Request, did: int):
-    from . import obras as OB
-    ctx = ctx_orgao(request); o = ctx['orgao']
-    d = db.um(o['banco'], 'SELECT * FROM obra_declaracoes WHERE id=%s', (did,))
-    if not d:
-        raise HTTPException(404)
-    return Response(OB.pdf_declaracao(d, o['nome'], o.get('municipio') or ''), media_type='application/pdf',
-                    headers={'Content-Disposition': f'inline; filename="declaracao-obras-paralisadas-{d["data_ref"]}.pdf"'})
 
 
 @r.get('/transparencia/obras/{oid}')

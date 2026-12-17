@@ -8,7 +8,7 @@ from .admin import T
 
 r = APIRouter(prefix='/_a')
 VOLTA = '/admin/obras'
-ABAS = {'lista': 'Obras', 'paralisadas': 'Paralisadas e declaração', 'sugestoes': 'Sugestões dos contratos'}
+ABAS = {'lista': 'Obras', 'paralisadas': 'Obras paralisadas', 'sugestoes': 'Sugestões dos contratos'}
 PARTES = {'dados': 'Dados e localização', 'planilha': 'Planilha contratada', 'medicoes': 'Medições e pagamentos', 'arquivos': 'Fotos e documentos'}
 MODELO = ('item;descrição;unidade;quantidade;preço unitário;total\n'
           '1.1;Locação da obra com gabarito de madeira;m²;250,00;12,35;3087,50\n'
@@ -61,7 +61,7 @@ def tela(request: Request, aba: str = 'lista', id: int = 0, parte: str = 'dados'
     x = OB.uma(b, id) if id else None
     if id and not x:
         raise HTTPException(404)
-    med = None; vig = OB.declaracao_vigente(b) if aba == 'paralisadas' and not id else None
+    med = None
     if x and mid:
         med = next((m for m in OB.medicoes(b, x['id']) if m['id'] == mid), None)
     return T('obras', request, u, aba=aba, ABAS=ABAS, PARTES=PARTES, parte=parte, x=x, form=bool(x or novo), med=med, nova_med=bool(novo and x),
@@ -69,8 +69,7 @@ def tela(request: Request, aba: str = 'lista', id: int = 0, parte: str = 'dados'
              itens=OB.itens(b, x['id']) if x else [], medicoes=OB.medicoes(b, x['id']) if x else [], arquivos=OB.arquivos(b, x['id']) if x else [],
              pagamentos=OB.pagamentos(b, x) if x and parte == 'medicoes' else [],
              paralisadas=OB.paralisadas(b) if aba == 'paralisadas' else [], declaracoes=OB.declaracoes(b) if aba == 'paralisadas' else [],
-             vigente=vig, vigente_ate=vig['data_ref'] + timedelta(days=OB.VALIDADE_DECLARACAO) if vig else None,
-             texto_decl=OB.texto_declaracao(o['nome'], config.hoje()),
+             registros=OB.exercicios_sem_paralisadas(b) if aba == 'paralisadas' else {}, anos_reg=list(range(config.hoje().year, config.hoje().year - 6, -1)),
              sugestoes=OB.sugestoes(b) if aba == 'sugestoes' else [], SIT=OB.SITUACOES, TIPOS=OB.TIPOS, ARQ=OB.ARQUIVOS,
              centro=_centro(o), hoje=config.hoje())
 
@@ -79,16 +78,6 @@ def tela(request: Request, aba: str = 'lista', id: int = 0, parte: str = 'dados'
 def modelo(request: Request):
     exige(request, 'editar')
     return Response(MODELO.encode('utf-8-sig'), media_type='text/csv; charset=utf-8', headers={'Content-Disposition': 'attachment; filename="modelo-planilha-obra.csv"'})
-
-
-@r.get('/obras/declaracao/{did}.pdf')
-def declaracao_pdf(request: Request, did: int):
-    exige(request, 'editar'); o = request.state.orgao
-    d = db.um(o['banco'], 'SELECT * FROM obra_declaracoes WHERE id=%s', (did,))
-    if not d:
-        raise HTTPException(404)
-    return Response(OB.pdf_declaracao(d, o['nome'], o.get('municipio') or ''), media_type='application/pdf',
-                    headers={'Content-Disposition': f'inline; filename="declaracao-obras-paralisadas-{d["data_ref"]}.pdf"'})
 
 
 def _dados_obra(f):
@@ -133,28 +122,15 @@ async def salvar(request: Request):
             nid = OB.de_contrato(b, int(f.get('contrato') or 0), u['nome'])
             auditar(request, f'Obras: obra {nid} criada do contrato {f.get("contrato")}')
             return ir(f'{VOLTA}?id={nid}', 'Obra criada a partir do contrato, ainda não publicada. Complete a localização, a situação e o percentual e marque "Publicar no portal".', request)
-        if acao == 'declarar':
-            dr = _data(f.get('data_ref'), 'Data de referência', True)
-            # 17/12/2026: sem assinatura nem declarante (pedido do órgão); quem incluiu fica no registro de ações e em criado_por
-            did = OB.salvar_declaracao(b, dr, '', '', (f.get('texto') or '').strip()[:3000] or OB.texto_declaracao(o['nome'], dr), u['nome'])
-            auditar(request, f'Obras: declaração de inexistência de obras paralisadas nº {did} incluída ({dr})')
-            return ir(f'{VOLTA}?aba=paralisadas', f'Declaração incluída (nº {did}) e publicada no portal.', request)
-        if acao == 'assinada':
-            did = int(f.get('declaracao') or 0); arq = f.get('arquivo')
-            if not (arq is not None and getattr(arq, 'filename', '')):
-                raise ValueError('Escolha o PDF assinado.')
-            url, _ = LA.guardar(o, await arq.read(LA.LIMITE + 1))
-            db.exe(b, 'UPDATE obra_declaracoes SET url_assinada=%s WHERE id=%s', (url, did))
-            auditar(request, f'Obras: declaração {did} assinada enviada')
-            return ir(f'{VOLTA}?aba=paralisadas', 'Declaração assinada publicada.', request)
-        if acao == 'apagar_declaracao':
-            did = int(f.get('declaracao') or 0)
-            d = db.um(b, 'SELECT url_assinada FROM obra_declaracoes WHERE id=%s', (did,))
-            if d:
-                LA.apagar(o, d['url_assinada'])
-                db.exe(b, 'DELETE FROM obra_declaracoes WHERE id=%s', (did,))
-            auditar(request, f'Obras: declaração {did} apagada')
-            return ir(f'{VOLTA}?aba=paralisadas', 'Declaração apagada.', request)
+        if acao == 'sem_paralisadas':  # 17/12/2026: registro por exercício, sem PDF; quem registrou fica no registro de ações
+            ano = int(f.get('ano') or 0)
+            OB.registrar_sem_paralisadas(b, ano, u['nome'])
+            auditar(request, f'Obras: registrado que não houve obra paralisada no exercício {ano}')
+            return ir(f'{VOLTA}?aba=paralisadas', f'Registrado: não houve obra paralisada em {ano}. Já aparece no portal.', request)
+        if acao == 'remover_registro':
+            ano = int(f.get('ano') or 0); OB.remover_registro(b, ano)
+            auditar(request, f'Obras: removido o registro de exercício sem obra paralisada ({ano})')
+            return ir(f'{VOLTA}?aba=paralisadas', f'Registro de {ano} removido.', request)
         if acao == 'planilha' and oid:
             arq = f.get('arquivo')
             if not (arq is not None and getattr(arq, 'filename', '')):
@@ -223,6 +199,6 @@ async def salvar(request: Request):
     except ValueError as e:
         if acao == 'salvar':
             return ir(f'{VOLTA}?id={oid}' if oid else f'{VOLTA}?novo=1', f'Não salvo: {e}', request)
-        if acao in ('declarar', 'assinada'):
+        if acao in ('sem_paralisadas', 'remover_registro'):
             return ir(f'{VOLTA}?aba=paralisadas', f'Não salvo: {e}', request)
         return ir(ficha({'planilha': 'planilha', 'medicao': 'medicoes'}.get(acao, 'arquivos')) if oid else VOLTA, f'Não salvo: {e}', request)

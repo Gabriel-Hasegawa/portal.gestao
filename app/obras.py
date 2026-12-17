@@ -16,7 +16,6 @@ TIPOS = ['Construção', 'Reforma', 'Ampliação', 'Pavimentação', 'Recapeamen
 ARQUIVOS = {'foto': 'Foto', 'contrato': 'Contrato', 'planilha': 'Planilha orçamentária', 'cronograma': 'Cronograma físico-financeiro',
             'medicao': 'Boletim de medição', 'aditivo': 'Aditivo', 'projeto': 'Projeto', 'art': 'ART/RRT', 'paralisacao': 'Ordem de paralisação', 'outro': 'Outro'}
 OBRA_RX = r'(obra|constru|reforma|amplia|paviment|recape|drenag|infraestrut|ponte|cal[cç]ad|galeria|quadra|pra[cç]a|saneament|rede de [aá]gua|esgoto|ilumina[cç][aã]o p[uú]blica)'
-VALIDADE_DECLARACAO = 183  # dias
 
 
 # ---------- coordenadas ----------
@@ -112,18 +111,6 @@ def pagamentos(b, x):
 
 def paralisadas(b):
     return [x for x in listar(b, so_publicadas=True) if x['situacao'] == 'paralisada']
-
-
-def declaracoes(b):
-    return db.todos(b, 'SELECT * FROM obra_declaracoes ORDER BY data_ref DESC, id DESC')
-
-
-def declaracao_vigente(b, hoje=None):
-    hoje = hoje or config.hoje()
-    if paralisadas(b):
-        return None
-    d = db.um(b, 'SELECT * FROM obra_declaracoes ORDER BY data_ref DESC, id DESC LIMIT 1')
-    return d if d and (hoje - d['data_ref']).days <= VALIDADE_DECLARACAO else None
 
 
 def tem_dados(b):
@@ -275,46 +262,41 @@ def de_contrato(b, cid, quem=''):
     return salvar(b, d, None, quem, origem=f"contrato:{c.get('fonte', '')}:{c['id']}")
 
 
-# ---------- declaração (PDF) ----------
-TEXTO_DECLARACAO = ('Declaro, para fins de transparência pública e atendimento ao art. 8º da Lei nº 12.527/2011 e ao art. 94 da Lei nº 14.133/2021, '
-                    'que, na data de {data}, o(a) {orgao} não possui obras paralisadas, isto é, nenhuma obra com execução interrompida '
-                    'em contratos sob sua responsabilidade.')
+# ---------- obras paralisadas por exercício (17/12/2026: registro "não houve obra paralisada", sem PDF) ----------
+def paralisadas_no_ano(b, ano):
+    """Obras paralisadas agora que estavam paradas no exercício (de par_desde até hoje; sem par_desde, só o ano corrente)."""
+    h = config.hoje().year
+    return [x for x in listar(b) if x["situacao"] == "paralisada" and (x["par_desde"].year if x["par_desde"] else h) <= ano <= h]
 
 
-def texto_declaracao(orgao_nome, data_ref):
-    return TEXTO_DECLARACAO.format(data=data_ref.strftime('%d/%m/%Y'), orgao=orgao_nome)
+def declaracoes(b):
+    return db.todos(b, 'SELECT * FROM obra_declaracoes ORDER BY ano DESC')
 
 
-def salvar_declaracao(b, data_ref, declarante, cargo, texto, quem=''):
+def exercicios_sem_paralisadas(b):
+    return {d['ano']: d for d in declaracoes(b)}
+
+
+def registrar_sem_paralisadas(b, ano, quem=''):
+    if ano > config.hoje().year:
+        raise ValueError('exercício futuro')
+    if paralisadas_no_ano(b, ano):
+        raise ValueError(f'há obra paralisada em {ano}: o registro não pode ser feito')
+    db.exe(b, """INSERT INTO obra_declaracoes (ano, data_ref, declarante, texto, criado_por) VALUES (%s, CURRENT_DATE, '', %s, %s)
+                 ON CONFLICT (ano) DO UPDATE SET data_ref=CURRENT_DATE, criado_por=EXCLUDED.criado_por, criado_em=now()""",
+           (ano, f'Não houve obra paralisada no exercício de {ano}.', quem))
+
+
+def remover_registro(b, ano):
+    db.exe(b, 'DELETE FROM obra_declaracoes WHERE ano=%s', (ano,))
+
+
+def declaracao_vigente(b, hoje=None):
+    """Registro do exercício corrente, se não há obra paralisada (compatível com o nome antigo)."""
+    hoje = hoje or config.hoje()
     if paralisadas(b):
-        raise ValueError('há obra marcada como paralisada: a declaração não pode ser emitida')
-    return db.exe(b, 'INSERT INTO obra_declaracoes (data_ref, declarante, cargo, texto, criado_por) VALUES (%s,%s,%s,%s,%s) RETURNING id',
-                  (data_ref, declarante, cargo, texto, quem))['id']
-
-
-def pdf_declaracao(d, orgao_nome, municipio=''):
-    from reportlab.lib.pagesizes import A4
-    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-    from reportlab.lib.units import cm
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
-    from xml.sax.saxutils import escape
-    buf = io.BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=3 * cm, rightMargin=2.5 * cm, topMargin=3 * cm, bottomMargin=2.5 * cm,
-                            title='Declaração de inexistência de obras paralisadas', author=orgao_nome)
-    ss = getSampleStyleSheet()
-    cab = ParagraphStyle('cab', parent=ss['Title'], fontSize=13, leading=17)
-    tit = ParagraphStyle('tit', parent=ss['Title'], fontSize=15, leading=20, spaceBefore=24, spaceAfter=24)
-    cor = ParagraphStyle('cor', parent=ss['BodyText'], fontSize=12, leading=19, alignment=4, firstLineIndent=1.5 * cm)
-    ctr = ParagraphStyle('ctr', parent=ss['BodyText'], fontSize=12, leading=17, alignment=1)
-    meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-    dr = d['data_ref']
-    corpo = [Paragraph(escape(orgao_nome), cab), Paragraph('DECLARAÇÃO DE INEXISTÊNCIA DE OBRAS PARALISADAS', tit),
-             Paragraph(escape(d['texto']), cor), Spacer(1, 1.2 * cm),
-             Paragraph(escape(f"{municipio + ', ' if municipio else ''}{dr.day} de {meses[dr.month - 1]} de {dr.year}."), ctr)]
-    if d.get('declarante'):  # declarações antigas com declarante; as novas não têm assinatura (17/12/2026)
-        corpo += [Spacer(1, 1.2 * cm), Paragraph(f"<b>{escape(d['declarante'])}</b>", ctr), Paragraph(escape(d['cargo'] or ''), ctr)]
-    doc.build(corpo)
-    return buf.getvalue()
+        return None
+    return db.um(b, 'SELECT * FROM obra_declaracoes WHERE ano=%s', (hoje.year,))
 
 
 # ---------- PNTP ----------
@@ -346,7 +328,8 @@ def pntp(b, hoje=None):
         it = tudo(True); it['disponibilidade'] = len(ok) == len(par)
         out['10.4'] = dict(itens=it, det=f'{len(par)} obra(s) paralisada(s), {len(ok)} com motivo, responsável e data de reinício.', link=link + '#paralisadas')
     else:
-        d = declaracao_vigente(b, hoje)
-        if d:
-            out['10.4'] = dict(itens=tudo(True), det=f"Declaração de inexistência de obras paralisadas de {d['data_ref'].strftime('%d/%m/%Y')}.", link=link + '#paralisadas')
+        reg = exercicios_sem_paralisadas(b)
+        if hoje.year in reg:
+            it = tudo(True); it['serie'] = (hoje.year - 1) in reg
+            out['10.4'] = dict(itens=it, det='Sem obra paralisada nos exercícios ' + ', '.join(str(a) for a in sorted(reg)) + '.', link=link + '#paralisadas')
     return out
