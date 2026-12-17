@@ -27,7 +27,7 @@
 {{ abas_tela('Identidade visual', [('/admin/identidade?aba=tema', 'Tema e cores', aba == 'tema'), ('/admin/identidade?aba=imagens', 'Brasão, mascote e fundos', aba == 'imagens'), ('/admin/identidade?aba=favicon', 'Favicon', aba == 'favicon')]) }}
 {% elif grupo == 'orgao' %}
 {{ cab('Nome, contatos, encarregado de dados e textos fixos do portal' ~ (' e números do município.' if not exe else '.') ~ ' As redes sociais estão na aba Redes sociais.') }}
-{{ abas_tela('Dados do órgão', [('/admin/identidade?aba=dados', 'Dados e textos', aba == 'dados'), ('/admin/identidade?aba=sede', 'Sede', aba == 'sede')] + ([] if exe else [('/admin/identidade?aba=municipio', 'Números do município', aba == 'municipio')]) + ([('/admin/redes-sociais', 'Redes sociais', False), ('/admin/acesso-govbr', 'Login gov.br', False)] if pode('config') else [])) }}
+{{ abas_tela('Dados do órgão', [('/admin/identidade?aba=dados', 'Dados e textos', aba == 'dados'), ('/admin/identidade?aba=sede', 'Sede', aba == 'sede')] + ([] if exe else [('/admin/identidade?aba=municipio', 'Números do município', aba == 'municipio')]) + ([('/admin/redes-sociais', 'Redes sociais', False), ('/admin/acesso-govbr', 'Login gov.br', False)] if pode('config') else []) + ([('/admin/seguranca-acesso', 'Endereço de entrada', aba == 'entrada')] if pode_cfg else [])) }}
 {% elif grupo == 'conheca' %}
 {{ cab('Tudo o que aparece no “Conheça” do portal: perfis, o bloco da página inicial (título, texto e fotos) e os números do município.', '/admin/conheca?novo=1', 'Novo perfil') }}
 {{ abas_tela('Conheça', [('/admin/conheca', 'Perfis', False), ('/admin/identidade?aba=conheca', 'Bloco da página inicial', aba == 'conheca'), ('/admin/identidade?aba=municipio', 'Números do município', aba == 'municipio')]) }}

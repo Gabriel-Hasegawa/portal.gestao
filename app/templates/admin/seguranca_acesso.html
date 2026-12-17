@@ -1,5 +1,6 @@
-{% extends 'admin/base.html' %}{% block h1 %}Endereço de entrada do painel{% endblock %}
-{% block conteudo %}{% set C = csrf_token(request) %}
+{% extends 'admin/base.html' %}{% from 'admin/_tela.html' import abas_tela with context %}{% block h1 %}Dados do órgão{% endblock %}
+{% block conteudo %}{% set C = csrf_token(request) %}{% set exe = orgao.tipo == 'executivo' %}{% set aba = 'entrada' %}{% set pode_cfg = pode('config') %}
+{{ abas_tela('Dados do órgão', [('/admin/identidade?aba=dados', 'Dados e textos', aba == 'dados'), ('/admin/identidade?aba=sede', 'Sede', aba == 'sede')] + ([] if exe else [('/admin/identidade?aba=municipio', 'Números do município', aba == 'municipio')]) + ([('/admin/redes-sociais', 'Redes sociais', False), ('/admin/acesso-govbr', 'Login gov.br', False)] if pode('config') else []) + ([('/admin/seguranca-acesso', 'Endereço de entrada', aba == 'entrada')] if pode_cfg else [])) }}
 <section class="cx form-tela"><h2>Como funciona</h2>
 <p>O painel só abre para quem entra pelo endereço de entrada: <code>{{ dominio }}/admin/</code><em>seu-endereço</em>. Quem digitar só <code>/admin</code>, ou qualquer outra tela do painel sem ter passado pela entrada, volta para o portal, como se o painel não existisse.</p>
 <p>Depois do login, as telas continuam com os endereços de sempre e são protegidas pela senha e pelo segundo fator. O link do convite de primeiro acesso funciona sem o endereço de entrada.</p>
