@@ -25,7 +25,8 @@ def _d(s):
         raise ValueError('Data inválida no período.')
 
 def _proprios(o):
-    return [o['dominio'], config.DOMINIO_GESTAO] + [x.get('dominio') for x in orgaos.todos(ativos=False)]
+    from .ativacao import secundarios  # 18/12/2026: os secundários também são deste portal
+    return [o['dominio'], config.DOMINIO_GESTAO] + [x.get('dominio') for x in orgaos.todos(ativos=False)] + [s for x in [o, *orgaos.todos(ativos=False)] for s in secundarios(x)]
 
 @r.get('/importar/portal')
 def lista(request: Request):

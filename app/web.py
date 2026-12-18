@@ -264,15 +264,37 @@ def _orgaos_do_no():
             out[d['orgao']['dominio']] = dict(d['orgao'])
     return out
 
-def orgao_por_dominio(host: str):
-    host = (host or '').split(':')[0].lower()
+def _carregar():
     if time.time() - _cache['t'] > 30:
         if config.PAPEL == 'no':
             _cache['orgaos'] = _orgaos_do_no()
         else:
             _cache['orgaos'] = {o['dominio']: o for o in db.todos(db.PLATAFORMA, 'SELECT * FROM orgaos WHERE ativo AND no_id IS NULL')}
+        # domínios secundários (18/12/2026): levam ao mesmo órgão; com o principal já publicado, redirecionam para ele
+        from . import ativacao as AT
+        sec, redir = {}, {}
+        for o in _cache['orgaos'].values():
+            s_ = [n for s in AT.secundarios(o) for n in AT.variantes(s)]
+            if not s_:
+                continue
+            vai = AT.principal_no_ar(o)
+            for n in s_:
+                if n not in _cache['orgaos']:
+                    sec[n] = o
+                    if vai:
+                        redir[n] = o['dominio']
+        _cache['sec'], _cache['redir'] = sec, redir
         _cache['t'] = time.time()
-    return _cache['orgaos'].get(host)
+
+def orgao_por_dominio(host: str):
+    host = (host or '').split(':')[0].lower()
+    _carregar()
+    return _cache['orgaos'].get(host) or _cache.get('sec', {}).get(host)
+
+def redirecionar_para(host: str):
+    """Domínio principal para onde o host (secundário) redireciona; '' se o host não é secundário de órgão publicado."""
+    _carregar()
+    return _cache.get('redir', {}).get((host or '').split(':')[0].lower(), '')
 
 def limpar_cache():
     _cache['t'] = 0
@@ -295,6 +317,15 @@ class RoteadorPorDominio:
             novo = '/_g' + path if config.PAPEL != 'no' else '/_desconhecido'  # o nó não serve o console
         else:
             o = orgao_por_dominio(host) if config.PAPEL != 'gestao' else None  # a gestão sozinha não serve portais
+            alvo = redirecionar_para(host) if o and host != o['dominio'] else ''
+            if alvo:  # 18/12/2026: domínio secundário → principal (o nginx já faz isto; aqui é a garantia), mantendo caminho e consulta
+                bruto = scope.get('raw_path') or path.encode()
+                qs = scope.get('query_string') or b''
+                destino = b'https://' + alvo.encode() + bruto + (b'?' + qs if qs else b'')
+                await send({'type': 'http.response.start', 'status': 301 if scope.get('method') in ('GET', 'HEAD') else 308,
+                            'headers': [(b'location', destino), (b'content-length', b'0'), (b'cache-control', b'max-age=3600')]})
+                await send({'type': 'http.response.body', 'body': b''})
+                return
             if not o:
                 novo = '/_desconhecido'
             else:

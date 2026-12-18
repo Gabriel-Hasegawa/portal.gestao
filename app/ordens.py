@@ -48,6 +48,15 @@ def _credencial(p):
 def _dominio(p):
     from . import orgaos
     o = orgaos.por_id(p['orgao_id'])
+    if o and o['dominio'] != p['dominio'] and config.PAPEL == 'no':
+        # 18/12/2026: troca do domínio principal — a ordem pode chegar antes da licença nova (licenças a cada 5 min): busca agora
+        from . import licenca, web
+        try:
+            licenca.puxar()
+            web.limpar_cache()
+        except Exception:
+            pass
+        o = orgaos.por_id(p['orgao_id'])
     if not o or o['dominio'] != p['dominio']:
         raise ValueError('domínio do pedido não confere com a licença do órgão neste nó')
     if p['acao'] not in ('ativar', 'desativar'):

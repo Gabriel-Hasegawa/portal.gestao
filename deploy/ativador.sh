@@ -4,6 +4,8 @@
 #   ativar:    revalida → certificado (certbot webroot) → gera portal-orgaos.conf → nginx -t → reload → confere HTTPS
 #   desativar: gera portal-orgaos.conf sem o domínio → nginx -t → reload (o certificado fica guardado)
 # Também recarrega o nginx quando algum certificado foi renovado pelo certbot (correção para todos os sites da VPS).
+# Domínios secundários (18/12/2026): o certificado do domínio cobre também o www e os secundários (e os www deles) cujo DNS
+# aponta só para esta VPS; eles redirecionam (301) para o principal. Nome que falha no Let's Encrypt não impede a publicação.
 # Nunca edita outros arquivos do nginx, nunca apaga certificados, nunca aceita domínio que já esteja em outro site da VPS.
 #
 # Uso:  ativador.sh                 # processa a fila (é o que o timer roda)
@@ -94,11 +96,34 @@ com_www() {
   echo "$lista"
 }
 
+# nomes cobertos por cada certificado guardado (18/12/2026), no formato "L1=n1+n2,L2=n3": com isso o app põe o www e os
+# domínios secundários no certificado que os cobre (o do principal ou um antigo, ex.: o do domínio que virou secundário)
+certs_nomes() {
+  local f n lista="" ns
+  for f in "$CERTS_DIR"/live/*/fullchain.pem; do
+    [ -s "$f" ] || continue
+    n=$(basename "$(dirname "$f")")
+    dominio_ok "$n" || continue
+    ns=$(openssl x509 -in "$f" -noout -text 2>/dev/null | tr ', ' '\n\n' | sed -n 's/^DNS://p' | while read -r x; do dominio_ok "$x" && echo "$x"; done | paste -sd+ -)
+    [ -n "$ns" ] && lista="$lista${lista:+,}$n=$ns"
+  done
+  echo "$lista"
+}
+
+# nomes atendidos por outros sites desta VPS (server_name dos outros .conf): o app não os usa como secundários
+ocupados() {
+  local f
+  for f in "$CONF_DIR"/*.conf; do
+    [ -f "$f" ] && [ "$f" != "$GERADO" ] || continue
+    grep -E '^\s*server_name\s' "$f" | sed -E 's/^\s*server_name\s+//; s/;.*$//' | tr -s ' \t' '\n'
+  done | while read -r x; do dominio_ok "$x" && echo "$x"; done | sort -u | paste -sd, -
+}
+
 gerar() {  # conteúdo novo do arquivo do proxy (saída do app)
   if [ "$TRAEFIK" = 1 ]; then
     app vhost --formato traefik --entrada-http "$TRAEFIK_ENTRADA_HTTP" --entrada-https "$TRAEFIK_ENTRADA_HTTPS" --resolvedor "$TRAEFIK_RESOLVEDOR" --www-dns 1 "$@"
   else
-    app vhost --www "$(com_www)" "$@"
+    app vhost --www "$(com_www)" --certs "$(certs_nomes)" --ocupados "$(ocupados)" "$@"
   fi
 }
 
@@ -118,29 +143,54 @@ publicar() {
   fi
 }
 
-certificado() {
-  [ "$TRAEFIK" = 1 ] && return 0   # o Traefik emite o certificado sozinho quando a rota entra
-  local d="$1" extra=()
+pedir_cert() {  # pedir_cert DOMINIO [OUTROS NOMES...]: certificado "DOMINIO" cobrindo todos os nomes
+  local d="$1" args=() n extra=()
   [ "${DRY_RUN:-}" = 1 ] && extra+=(--dry-run)
-  # www (03/12/2026): se o DNS de www.$d aponta para esta VPS (e nenhum outro site usa www.$d), o certificado cobre os dois.
-  # Se o www falhar no Let's Encrypt, tenta só o domínio: o www nunca impede a publicação. Sem DNS do www, o certificado
-  # volta a ser só do domínio (assim a renovação automática não falha por causa de um www que deixou de apontar para cá).
-  if [ "${SEM_WWW:-}" != 1 ] && app www "$d" >/dev/null 2>&1 && ! em_outro_site "www.$d"; then
-    if $DOCKER exec "$CERTBOT_C" certbot certonly --webroot -w /var/www/certbot -d "$d" -d "www.$d" --cert-name "$d" \
-        --non-interactive --agree-tos --keep-until-expiring "${extra[@]}" >>"$LOG" 2>&1; then
-      [ "${DRY_RUN:-}" = 1 ] || [ -s "$CERTS_DIR/live/$d/fullchain.pem" ]; return
-    fi
-    log "certificado com www.$d falhou; tentando só $d"
-  fi
-  $DOCKER exec "$CERTBOT_C" certbot certonly --webroot -w /var/www/certbot -d "$d" --cert-name "$d" \
+  for n in "$@"; do args+=(-d "$n"); done
+  $DOCKER exec "$CERTBOT_C" certbot certonly --webroot -w /var/www/certbot "${args[@]}" --cert-name "$d" \
       --non-interactive --agree-tos --keep-until-expiring "${extra[@]}" >>"$LOG" 2>&1 || return 1
   [ "${DRY_RUN:-}" = 1 ] || [ -s "$CERTS_DIR/live/$d/fullchain.pem" ]
 }
 
-www_no_ar() {  # https://www.$d responde (redirecionando para $d) com certificado válido?
-  local cod
-  cod=$($CURL -sS -o /dev/null -w '%{http_code}' --max-time 20 --resolve "www.$1:443:127.0.0.1" "https://www.$1/" 2>>"$LOG") && [[ "$cod" =~ ^30[178]$ ]]
+certificado() {
+  [ "$TRAEFIK" = 1 ] && return 0   # o Traefik emite o certificado sozinho quando a rota entra
+  local d="$1" tipo n nomes=() so_www=()
+  # www (03/12/2026) e domínios secundários (18/12/2026): cada nome cujo DNS aponta só para esta VPS (e que nenhum outro site
+  # usa) entra no certificado do domínio. Se o Let's Encrypt recusar, tenta só o domínio com o www e, por fim, só o domínio:
+  # nenhum nome extra impede a publicação. Nome sem DNS fica fora (assim a renovação automática não falha por causa dele).
+  if [ "${SEM_WWW:-}" != 1 ]; then
+    while read -r tipo n; do
+      [ "$tipo" = ok ] && dominio_ok "$n" && ! em_outro_site "$n" && nomes+=("$n")
+    done < <(app nomes "$d" 2>/dev/null)
+  fi
+  for n in "${nomes[@]}"; do [ "$n" = "www.$d" ] && so_www=("$n"); done
+  if [ ${#nomes[@]} -gt 0 ]; then
+    pedir_cert "$d" "${nomes[@]}" && return 0
+    if [ ${#nomes[@]} -gt 1 ] && [ ${#so_www[@]} = 1 ]; then
+      log "certificado com ${nomes[*]} falhou; tentando só $d e www.$d"
+      pedir_cert "$d" "www.$d" && return 0
+      log "certificado com www.$d falhou; tentando só $d"
+    elif [ ${#so_www[@]} = 1 ]; then
+      log "certificado com www.$d falhou; tentando só $d"
+    else
+      log "certificado com ${nomes[*]} falhou; tentando só $d"
+    fi
+  fi
+  pedir_cert "$d"
 }
+
+# nomes extras (www e secundários) cobertos agora pelo certificado do domínio $1, um por linha
+cobertos() {
+  local f="$CERTS_DIR/live/$1/fullchain.pem"
+  [ -s "$f" ] || return 0
+  openssl x509 -in "$f" -noout -text 2>/dev/null | tr ', ' '\n\n' | sed -n 's/^DNS://p' | while read -r x; do [ "$x" != "$1" ] && dominio_ok "$x" && echo "$x"; done
+}
+
+redireciona_no_ar() {  # https://$1 responde redirecionando (30x) com certificado válido? ($1 = www ou secundário)
+  local cod
+  cod=$($CURL -sS -o /dev/null -w '%{http_code}' --max-time 20 --resolve "$1:443:127.0.0.1" "https://$1/" 2>>"$LOG") && [[ "$cod" =~ ^30[178]$ ]]
+}
+www_no_ar() { redireciona_no_ar "www.$1"; }
 
 no_ar() {  # HTTPS responde pelo nginx local com certificado válido para o domínio (o curl confere a cadeia e o nome).
   # A recarga do nginx é gradual (processos antigos terminam o que atendem): tenta algumas vezes antes de dar como falha.
@@ -171,11 +221,26 @@ ativar() {
   publicar --incluir "$id" || { app concluir "$id" erro "O $PROXY_NOME recusou a configuração nova; a anterior foi mantida."; return; }
   app passo "$id" "$PROXY_NOME atualizado; conferindo o HTTPS"
   if no_ar "$d"; then
-    local w=""
-    if [ "$TRAEFIK" = 0 ] && [[ ",$(com_www)," == *",$d,"* ]]; then
-      if www_no_ar "$d"; then w=" https://www.$d também abre (redireciona para https://$d)."; else w=" Atenção: https://www.$d ainda não respondeu."; fi
-    elif [ "$TRAEFIK" = 0 ]; then
-      w=" O www.$d ficou de fora (o DNS do www não aponta só para esta VPS ou o Let's Encrypt não emitiu)."
+    local w="" cob n tipo ok_sec=() falhos=() fora=()
+    if [ "$TRAEFIK" = 0 ]; then
+      cob=$(cobertos "$d")
+      if grep -qxF "www.$d" <<< "$cob"; then
+        if www_no_ar "$d"; then w=" https://www.$d também abre (redireciona para https://$d)."; else w=" Atenção: https://www.$d ainda não respondeu."; fi
+      else
+        w=" O www.$d ficou de fora (o DNS do www não aponta só para esta VPS ou o Let's Encrypt não emitiu)."
+      fi
+      # domínios secundários (18/12/2026): os do certificado são conferidos; os de fora são avisados (não impedem a publicação)
+      while read -r n; do
+        [ -n "$n" ] && [ "$n" != "www.$d" ] || continue
+        if redireciona_no_ar "$n"; then ok_sec+=("$n"); else falhos+=("$n"); fi
+      done <<< "$cob"
+      while read -r tipo n; do
+        [[ -n "$n" && "$n" != www.* ]] || continue
+        grep -qxF "$n" <<< "$cob" || fora+=("$n")
+      done < <(app nomes "$d" 2>/dev/null)
+      [ ${#ok_sec[@]} -gt 0 ] && w="$w Redirecionam para https://$d: ${ok_sec[*]}."
+      [ ${#falhos[@]} -gt 0 ] && w="$w Atenção, ainda não responderam: ${falhos[*]}."
+      [ ${#fora[@]} -gt 0 ] && w="$w Fora do certificado novo (DNS não aponta só para esta VPS ou o Let's Encrypt não emitiu): ${fora[*]}; seguem redirecionando pela porta 80 e pelo certificado antigo, se houver."
     fi
     app concluir "$id" no_ar "No ar em https://$d (certificado válido).$w"; log "pedido $id: $d no ar.$w"
   else

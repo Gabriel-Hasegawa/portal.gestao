@@ -44,12 +44,18 @@ case "$1" in
   concluir) read -r id ac d sit < "$F/$2.ped"; echo "$id $ac $d $3" > "$F/$2.ped"; echo "$4" > "$F/$2.msg"
             [ "$3" = no_ar ] && echo "$d" >> "$F/ativos"; [ "$3" = desativado ] && { grep -vxF "$d" "$F/ativos" > "$F/a.tmp"; mv "$F/a.tmp" "$F/ativos"; }; true ;;
   vhost) touch "$F/ativos"; doms=$(cat "$F/ativos")
-         [ "${2:-}" = --incluir ] && { read -r id ac d sit < "$F/$3.ped"; doms="$doms $d"; }
-         [ "${2:-}" = --excluir ] && { read -r id ac d sit < "$F/$3.ped"; doms=$(echo "$doms" | tr ' ' '\n' | grep -vxF "$d"); }
-         [ "${2:-}" = --teste ] && doms="$doms $3"
+         if [ "${2:-}" != --formato ]; then  # nginx: --www/--certs/--ocupados vêm antes (18/12/2026: procura a opção em qualquer posição)
+           a=("$@"); for ((i=1;i<${#a[@]};i++)); do
+             case "${a[$i]}" in
+               --incluir) read -r id ac d sit < "$F/${a[$((i+1))]}.ped"; doms="$doms $d" ;;
+               --excluir) read -r id ac d sit < "$F/${a[$((i+1))]}.ped"; doms=$(echo "$doms" | tr ' ' '\n' | grep -vxF "$d") ;;
+               --teste) doms="$doms ${a[$((i+1))]}" ;;
+             esac
+           done
+         fi
          echo '# GERADO pelo ativador dos Portais (teste)'
          if [ "${2:-}" = --formato ]; then  # traefik: como o app, recebe entradas e resolvedor e devolve uma rota por domínio
-           echo "# $*"; shift 9; [ "${1:-}" = --incluir ] && { read -r id ac d sit < "$F/$2.ped"; doms="$(cat "$F/ativos") $d"; }
+           echo "# $*"; shift 11; [ "${1:-}" = --incluir ] && { read -r id ac d sit < "$F/$2.ped"; doms="$(cat "$F/ativos") $d"; }
            [ "${1:-}" = --excluir ] && { read -r id ac d sit < "$F/$2.ped"; doms=$(cat "$F/ativos" | grep -vxF "$d"); }
            [ "${1:-}" = --teste ] && doms="$(cat "$F/ativos") $2"
            for d in $doms; do printf '"rule": "Host(`%s`)"\n' "$d"; done; exit 0

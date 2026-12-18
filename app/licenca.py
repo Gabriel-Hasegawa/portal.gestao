@@ -74,8 +74,11 @@ def documento(o, emitida=None):
     c = db.um(db.PLATAFORMA, 'SELECT * FROM contratos WHERE orgao_id=%s ORDER BY id DESC LIMIT 1', (o['id'],))
     mods = sorted(r['chave'] for r in db.todos(db.PLATAFORMA, 'SELECT chave FROM orgao_modulos WHERE orgao_id=%s AND contratado', (o['id'],)))
     emitida = emitida or datetime.now(timezone.utc)
+    org = {k: o.get(k) for k in ('id', 'slug', 'nome', 'tipo', 'dominio', 'banco', 'municipio', 'ibge', 'plano', 'cor', 'ativo')}
+    if o.get('dominios_secundarios'):  # 18/12/2026: domínios que redirecionam para o principal (nó antigo ignora)
+        org['secundarios'] = list(o['dominios_secundarios'])
     return {'v': VERSAO, 'serial': int(emitida.timestamp() * 1000),
-            'orgao': {k: o.get(k) for k in ('id', 'slug', 'nome', 'tipo', 'dominio', 'banco', 'municipio', 'ibge', 'plano', 'cor', 'ativo')},
+            'orgao': org,
             'modulos': mods,
             'contrato': {'inicio': _iso(c['inicio']), 'fim': _iso(c['fim']), 'carencia_dias': c['carencia_dias'], 'suspenso': bool(c['suspenso'])} if c else None,
             'emitida_em': emitida.isoformat(), 'valida_ate': (emitida + timedelta(days=config.LICENCA_VALIDADE_DIAS)).isoformat()}

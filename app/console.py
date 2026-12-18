@@ -174,7 +174,8 @@ def orgao(request: Request, oid: int):
     anos = (c['fim'] - c['inicio']).days / 365.25
     from . import ativacao as AT
     alvo_pub = AT.ip_do_no(o['no_id']) if o.get('no_id') else None
-    pub = {'dns': AT.dns(o['dominio'], alvo_pub), 'republicar': AT.republicar_ok(o['dominio'], alvo_pub, o.get('vhost_ativo')), 'ultima': AT.ultima(oid), 'pilotos': set() if config.PILOTO_PELO_ATIVADOR else {x['slug'] for x in provision.PILOTO}}
+    pub = {'dns': AT.dns(o['dominio'], alvo_pub), 'republicar': AT.republicar_ok(o['dominio'], alvo_pub, o.get('vhost_ativo')), 'ultima': AT.ultima(oid), 'pilotos': set() if config.PILOTO_PELO_ATIVADOR else {x['slug'] for x in provision.PILOTO},
+           'secs': [{'dominio': s, 'dns': AT.dns(s, alvo_pub)} for s in AT.secundarios(o)], 'max_secs': AT.MAX_SECUNDARIOS}
     from . import licenca
     lic = licenca.situacao(o)
     lic['doc'] = licenca.documento(o)
@@ -376,6 +377,54 @@ async def orgao_cadastro(request: Request, oid: int):
     limpar_cache()
     log(g, f"{o['nome']}: corrigiu o cadastro ({', '.join(sorted(set(mudou)))})" + (f" → {nome}" if 'nome' in mudou else ''))
     return ir(volta, 'Cadastro corrigido.' + (' A correção vai junto na criação do órgão no nó.' if p else ''), request)
+
+@r.post('/orgao/{oid}/dominios')
+async def orgao_dominios(request: Request, oid: int):
+    """18/12/2026: domínio principal e domínios secundários do órgão. Os secundários (e o www de cada um) redirecionam (301) para o
+    principal. Trocar o principal de um órgão publicado exige o DNS do novo já apontando; o antigo vira secundário (opção marcada)
+    e o pedido de publicação sai na hora, para o certificado e o nginx acompanharem."""
+    g = gestor(request); f = await ler_form(request)
+    o = db.um(db.PLATAFORMA, 'SELECT * FROM orgaos WHERE id=%s', (oid,))
+    if not o:
+        raise HTTPException(404)
+    volta = f'/orgao/{oid}#publicacao'
+    from . import ativacao as AT
+    u = AT.ultima(oid)
+    if u and u['situacao'] in ('pendente', 'processando'):
+        return ir(volta, 'Há um pedido de publicação em andamento: espere ele terminar para mudar os domínios.', request)
+    if _criacao_pendente(oid):
+        return ir(volta, 'O órgão ainda não foi criado no nó: espere a criação para mudar os domínios.', request)
+    piloto = o['slug'] in {x['slug'] for x in provision.PILOTO} and not o.get('no_id') and not config.PILOTO_PELO_ATIVADOR
+    p, secs, erros = AT.conferir_dominios(o, f.get('dominio') or o['dominio'], f.get('secundarios') or '', manter_antigo=f.get('manter_antigo') == '1')
+    if erros:
+        return ir(volta, ' '.join(erros[:5]), request)
+    antes = AT.secundarios(o)
+    if p == o['dominio'] and secs == antes:
+        return ir(volta, 'Nada mudou.', request)
+    troca = p != o['dominio']
+    alvo = AT.ip_do_no(o['no_id']) if o.get('no_id') else None
+    if troca and o.get('vhost_ativo'):
+        d = AT.dns(p, alvo)
+        if not d['ok']:
+            return ir(volta, f"O DNS de {p} ainda não aponta só para {'o nó' if o.get('no_id') else 'a VPS'} ({d['vps'] or '?'}): hoje devolve "
+                             f"{', '.join(d['ips']) or 'nada'}. Aponte o DNS antes de trocar o domínio principal (o portal está no ar).", request)
+    db.exe(db.PLATAFORMA, 'UPDATE orgaos SET dominio=%s, dominios_secundarios=%s WHERE id=%s', (p, secs, oid))
+    limpar_cache()
+    log(g, f"{o['nome']}: domínios → principal {p}" + (f" (antes {o['dominio']})" if troca else '') + f"; secundários: {', '.join(secs) or 'nenhum'}")
+    msg = 'Domínios salvos.'
+    if piloto:
+        msg += ' Domínios do piloto: ajuste também o portal-bora.conf (fora do ativador).'
+    elif o.get('vhost_ativo'):
+        o2 = db.um(db.PLATAFORMA, 'SELECT * FROM orgaos WHERE id=%s', (oid,))
+        ok, m = AT.pedir(o2, 'ativar', g['nome'])
+        if ok:
+            log(g, f"{o['nome']}: pediu publicação do domínio {p} (domínios alterados)")
+            msg += ' Publicação pedida na hora, para o certificado e o redirecionamento acompanharem: ' + m
+        else:
+            msg += f' A publicação não foi pedida ({m}) Use “Publicar de novo” quando puder.'
+    elif troca:
+        msg += ' O órgão não está publicado: use “Publicar domínio” quando o DNS apontar.'
+    return ir(volta, msg, request)
 
 @r.post('/orgao/{oid}/dominio')
 async def orgao_dominio(request: Request, oid: int):

@@ -13,6 +13,14 @@ O app web NUNCA executa comandos na VPS: o console só grava o pedido (tabela `a
 www (03/12/2026): o endereço www.DOMINIO redireciona (301) para DOMINIO. No nginx, só entra para os domínios passados em
 --www: o ativador passa os que têm certificado que cobre o www (ele pede o www junto quando o DNS do www aponta para a VPS).
 No Traefik (--www-dns 1), entra quando o DNS do www aponta para a VPS; o Traefik tira o certificado do www sozinho.
+Domínios secundários (18/12/2026): o órgão tem um domínio principal e pode ter secundários (ex.: o antigo, depois da troca).
+Cada secundário (e o www dele) redireciona (301, mantendo caminho e consulta) para o principal. O ativador pede o certificado
+do principal com o www e os secundários cujo DNS aponta só para a VPS; o que fica de fora não impede a publicação.
+  python -m app.ativacao nomes DOMINIO          # "ok NOME" / "fora NOME": www e secundários (com os www) e se o DNS aponta para a VPS
+  python -m app.ativacao vhost --certs "L1=n1+n2,L2=n3" [--ocupados n4,n5] ...
+                                                # --certs: nomes cobertos por cada certificado guardado (pasta live/L); com ele, cada
+                                                # nome extra usa o certificado que o cobre (o do principal ou um antigo, ex.: o do
+                                                # domínio que virou secundário). --ocupados: nomes de outros sites da VPS (ficam de fora)
   python -m app.ativacao passo ID "texto"       # registra um passo (aparece no console)
   python -m app.ativacao concluir ID SITUACAO "mensagem"   # no_ar | desativado | erro
 
@@ -23,7 +31,7 @@ Na VPS da gestão (papel "tudo"), o vhost gerado aqui só leva os órgãos hospe
 import json, re, socket, sys
 from . import config, db
 
-DOMINIO = re.compile(r'^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$')
+DOMINIO = re.compile(r'^(?=.{4,253}\Z)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}\Z')
 INC = f'/etc/nginx/conf.d/portal-comum{config.SUFIXO}.inc'   # um por instância: aponta para o app da instância (config.APP_ALIAS)
 PREFIXO = f'portal-orgaos{config.SUFIXO}'                      # nomes das rotas/middlewares/serviço no Traefik, sem colidir entre instâncias
 
@@ -91,19 +99,117 @@ def pedir(o, acao, quem):
     return True, ('Pedido de ativação registrado: o ativador da VPS emite o certificado, publica o domínio e informa aqui em 1 a 3 minutos.' if acao == 'ativar'
                   else 'Pedido para tirar do ar registrado: o ativador da VPS remove o domínio do nginx em 1 a 3 minutos (o certificado fica guardado).')
 
-def bloco(dominio, www=False):
+def secundarios(o):
+    """Domínios secundários do órgão (lista; na gestão vêm da tabela, no nó vêm da licença)."""
+    v = (o or {}).get('dominios_secundarios')
+    if v is None:
+        v = (o or {}).get('secundarios')
+    return [s for s in (v or []) if isinstance(s, str) and DOMINIO.match(s)]
+
+def variantes(s):
+    """O secundário e o www dele (o que já começa com www. fica só ele)."""
+    return [s] if s.startswith('www.') else [s, f'www.{s}']
+
+def principal_no_ar(o):
+    """O domínio principal do órgão já está publicado? (o último pedido concluído do órgão deixou ESTE domínio no ar).
+    Enquanto não estiver (logo depois da troca do principal), o portal segue atendendo também pelo domínio antigo."""
+    try:
+        u = db.um(db.LOCAL, "SELECT dominio, situacao FROM ativacoes WHERE orgao_id=%s AND situacao IN ('no_ar','desativado') ORDER BY id DESC LIMIT 1", (o['id'],))
+    except Exception:
+        return False
+    return bool(u) and u['situacao'] == 'no_ar' and u['dominio'] == o['dominio']
+
+def limpo(v):
+    """'https://Cm.Exemplo.com/x' → 'cm.exemplo.com' (o que a pessoa colou no formulário)."""
+    return re.sub(r'^[a-z]+://', '', str(v or '').strip().lower()).split('/')[0].split(':')[0].strip().rstrip('.')
+
+MAX_SECUNDARIOS = 10
+
+def conferir_dominios(o, principal, texto_secundarios, manter_antigo=True):
+    """Confere o que o console vai gravar (18/12/2026). Devolve (principal, secundarios, erros).
+    O www de cada domínio é automático; um domínio não pode ser de dois órgãos (principal ou secundário)."""
+    erros, p = [], limpo(principal)
+    if not DOMINIO.match(p):
+        erros.append('Domínio principal inválido (ex.: portal.municipio.sp.gov.br).')
+    lista = [limpo(x) for x in re.split(r'[\s,;]+', texto_secundarios or '') if x.strip()]
+    if manter_antigo and p != o['dominio'] and o['dominio'] not in lista:
+        lista.insert(0, o['dominio'])
+    secs = []
+    for s in lista:
+        if not DOMINIO.match(s):
+            erros.append(f'Domínio secundário inválido: {s[:80]}.')
+        elif s == f'www.{p}':
+            erros.append(f'{s} não precisa ser cadastrado: o www do domínio principal já redireciona sozinho.')
+        elif s != p and s not in secs and not (s.startswith('www.') and s[4:] in lista):
+            secs.append(s)
+    if len(secs) > MAX_SECUNDARIOS:
+        erros.append(f'No máximo {MAX_SECUNDARIOS} domínios secundários.')
+    gestao = (config.DOMINIO_GESTAO or '').lower()
+    if gestao and gestao in [p] + secs:
+        erros.append('O domínio do console da gestão não pode ser domínio de órgão.')
+    for x in db.todos(db.PLATAFORMA, 'SELECT id, nome, dominio, dominios_secundarios FROM orgaos WHERE id<>%s', (o['id'],)):
+        deles = {x['dominio']} | set(x['dominios_secundarios'] or [])
+        for n in [p] + secs:
+            if n in deles or (n.startswith('www.') and n[4:] in deles) or f'www.{n}' in deles:
+                erros.append(f"{n} já é domínio de outro órgão ({x['nome']}).")
+    return p, secs, erros
+
+def orgao_do_dominio(d):
+    """Órgão cujo domínio PRINCIPAL é d (no nó, pela licença; na gestão, pelo cadastro)."""
+    if config.PAPEL == 'no':
+        from . import orgaos
+        return next((o for o in orgaos.todos(ativos=False) if o['dominio'] == d), None)
+    return db.um(db.PLATAFORMA, 'SELECT * FROM orgaos WHERE dominio=%s', (d,))
+
+def secundarios_de(d):
+    return secundarios(orgao_do_dominio(d))
+
+def nomes(d):
+    """Nomes que podem entrar no certificado de d, cada um com o DNS conferido: [(nome, aponta_para_a_vps)].
+    O www de d e, para cada secundário do órgão, o secundário e o www dele. Nome que é domínio principal de outro órgão publicado fica fora."""
+    if not DOMINIO.match(d or ''):
+        return []
+    outros = set(dominios()) - {d}
+    out, vistos = [], {d}
+    for n in ['www.' + d] + [x for s in secundarios_de(d) for x in variantes(s)]:
+        if n in vistos or n in outros or not DOMINIO.match(n):
+            continue
+        vistos.add(n)
+        out.append((n, dns(n)['ok']))
+    return out
+
+def bloco(dominio, www=False, extras=()):
     """Dois blocos do nginx (porta 80 com o desafio do Let's Encrypt e porta 443 com o certificado) para um domínio já validado.
-    Com www: a porta 80 atende também www.DOMINIO e um terceiro bloco (443) manda www.DOMINIO para DOMINIO (o certificado cobre os dois)."""
+    Com www: a porta 80 atende também www.DOMINIO e um terceiro bloco (443) manda www.DOMINIO para DOMINIO (o certificado cobre os dois).
+    extras (18/12/2026): [(nome, certificado)] de outros nomes que redirecionam (301) para DOMINIO — os secundários e os www deles.
+    Com certificado (pasta live/ que cobre o nome), o nome ganha o bloco 443; sem, só a porta 80 (o desafio do Let's Encrypt e o 301)."""
     if not DOMINIO.match(dominio):
         raise ValueError(f'domínio inválido: {dominio!r}')
-    extra = f"""server {{
+    for n, lin in extras:
+        if not DOMINIO.match(n or '') or (lin and not DOMINIO.match(lin)):
+            raise ValueError(f'nome inválido: {n!r}')
+    grupos = {}  # certificado → nomes que redirecionam com ele
+    if www:
+        grupos[dominio] = [f'www.{dominio}']
+    for n, lin in extras:
+        if lin:
+            grupos.setdefault(lin, []).append(n)
+    extra = ''.join(f"""server {{
     listen 443 ssl http2;
-    server_name www.{dominio};
-    ssl_certificate     /etc/letsencrypt/live/{dominio}/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/{dominio}/privkey.pem;
+    server_name {' '.join(ns)};
+    ssl_certificate     /etc/letsencrypt/live/{lin}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/{lin}/privkey.pem;
     return 301 https://{dominio}$request_uri;
 }}
-""" if www else ''
+""" for lin, ns in grupos.items())
+    if extras:
+        extra = f"""server {{
+    listen 80;
+    server_name {' '.join(n for n, _ in extras)};
+    location /.well-known/acme-challenge/ {{ root /var/www/certbot; }}
+    location / {{ return 301 https://{dominio}$request_uri; }}
+}}
+""" + extra
     return f"""server {{
     listen 80;
     server_name {dominio}{f' www.{dominio}' if www else ''};
@@ -128,11 +234,14 @@ def dominios(incluir=None, teste=None, excluir=None):
     """Domínios a publicar: órgãos com vhost_ativo, mais o do pedido em processamento (incluir), menos o retirado (excluir)
     e, no modo de teste do ativador, um domínio de teste (sem órgão)."""
     if config.PAPEL == 'no':
-        doms = [r['dominio'] for r in db.todos(db.LOCAL, 'SELECT dominio FROM dominios_publicados ORDER BY orgao_id, dominio')]
+        linhas = db.todos(db.LOCAL, 'SELECT dominio, orgao_id FROM dominios_publicados ORDER BY orgao_id, dominio')
     else:  # só os órgãos hospedados nesta VPS (os dos nós são publicados pelo ativador de cada nó)
-        doms = [o['dominio'] for o in db.todos(db.PLATAFORMA, 'SELECT dominio FROM orgaos WHERE vhost_ativo AND no_id IS NULL ORDER BY id')]
+        linhas = db.todos(db.PLATAFORMA, 'SELECT dominio, id orgao_id FROM orgaos WHERE vhost_ativo AND no_id IS NULL ORDER BY id')
+    doms = [r['dominio'] for r in linhas]
     if incluir:
-        a = db.um(db.LOCAL, 'SELECT dominio FROM ativacoes WHERE id=%s', (incluir,))
+        a = db.um(db.LOCAL, 'SELECT dominio, orgao_id FROM ativacoes WHERE id=%s', (incluir,))
+        if a and a['orgao_id'] is not None:  # 18/12/2026: troca do principal — o domínio antigo do mesmo órgão deixa de ser principal
+            doms = [r['dominio'] for r in linhas if r['orgao_id'] != a['orgao_id'] or r['dominio'] == a['dominio']]
         if a and a['dominio'] not in doms:
             doms.append(a['dominio'])
     if excluir:
@@ -142,13 +251,56 @@ def dominios(incluir=None, teste=None, excluir=None):
         doms.append(teste)
     return doms
 
-def vhost(incluir=None, teste=None, excluir=None, www=()):
-    """Conteúdo inteiro do portal-orgaos.conf (nginx). www = domínios cujo certificado cobre também o www."""
+def ler_certs(txt):
+    """'L1=n1+n2,L2=n3' (saída do ativador: nomes cobertos por cada certificado guardado) → {L1: {n1, n2}, L2: {n3}}."""
+    out = {}
+    for parte in (txt or '').split(','):
+        if not parte.strip():
+            continue
+        lin, _, ns = parte.partition('=')
+        nomes_ = [n for n in ns.split('+') if n]
+        if not DOMINIO.match(lin) or any(not DOMINIO.match(n) for n in nomes_):
+            raise ValueError(f'lista --certs inválida: {parte[:80]!r}')
+        out[lin] = set(nomes_)
+    return out
+
+def _linhagem(n, d, certs):
+    """Certificado guardado que cobre o nome n: o do principal d; senão um com o nome dele (ou do domínio sem o www)."""
+    if n in certs.get(d, ()):
+        return d
+    for lin in (n, n[4:] if n.startswith('www.') else None):
+        if lin and n in certs.get(lin, ()):
+            return lin
+    return None
+
+def vhost(incluir=None, teste=None, excluir=None, www=(), certs=None, ocupados=()):
+    """Conteúdo inteiro do portal-orgaos.conf (nginx). www = domínios cujo certificado cobre também o www.
+    certs (18/12/2026) = {certificado: nomes cobertos}, lido pelo ativador nas pastas live/: com ele, o www e os secundários usam o
+    certificado que os cobre, e domínio sem certificado guardado fica fora (o nginx -t recusaria). ocupados = nomes de outros sites."""
     doms = dominios(incluir, teste, excluir)
+    if certs is None:
+        certs = {d: {d, f'www.{d}'} if d in www else {d} for d in doms}
+    else:
+        doms = [d for d in doms if d in certs.get(d, ())]
+    usados = set(doms) | set(ocupados)
+    blocos = []
+    for d in doms:
+        w = f'www.{d}' in certs.get(d, ()) and f'www.{d}' not in usados
+        if w:
+            usados.add(f'www.{d}')
+        ex = []
+        for s in secundarios_de(d):
+            for n in variantes(s):
+                if n in usados or not DOMINIO.match(n):
+                    continue
+                usados.add(n)
+                ex.append((n, _linhagem(n, d, certs)))
+        blocos.append(bloco(d, w, ex))
     cab = ('# GERADO pelo ativador dos Portais (/opt/portal_web/deploy/ativador.sh) a partir do banco de controle. NÃO EDITE À MÃO.\n'
            '# Um par de blocos por órgão publicado pelo console (mais um para o www, quando o certificado cobre o www).\n'
+           '# Domínios secundários (e os www deles) redirecionam para o principal.\n'
            '# O piloto fica em portal-bora.conf, salvo com PILOTO_PELO_ATIVADOR=1.\n\n')
-    return cab + '\n'.join(bloco(d, d in www) for d in doms)
+    return cab + '\n'.join(blocos)
 
 NOME_TRAEFIK = re.compile(r'^[A-Za-z0-9_-]{1,40}$')
 
@@ -161,7 +313,7 @@ def rotas_traefik(incluir=None, teste=None, excluir=None, entrada_http='web', en
     for n in (entrada_http, entrada_https, resolvedor):
         if not NOME_TRAEFIK.match(n or ''):
             raise ValueError(f'nome inválido para o Traefik: {n!r}')
-    routers = {}
+    routers, middlewares = {}, {}
     for d in dominios(incluir, teste, excluir):
         if not DOMINIO.match(d):
             raise ValueError(f'domínio inválido: {d!r}')
@@ -176,9 +328,19 @@ def rotas_traefik(incluir=None, teste=None, excluir=None, entrada_http='web', en
             routers[nome + '-www-http'] = {'rule': rw, 'entryPoints': [entrada_http], 'middlewares': [f'{PREFIXO}-sem-www'], 'service': f'{PREFIXO}-app'}
             routers[nome + '-www'] = {'rule': rw, 'entryPoints': [entrada_https], 'service': f'{PREFIXO}-app', 'tls': {'certResolver': resolvedor},
                                       'middlewares': [f'{PREFIXO}-sem-www']}
+        # secundários (18/12/2026): cada um (e o www dele) com o DNS na VPS redireciona para o principal
+        sec = [n for s in secundarios_de(d) for n in variantes(s) if DOMINIO.match(n) and dns(n)['ok']]
+        if sec:
+            mw = f'{nome}-para-principal'
+            middlewares[mw] = {'redirectRegex': {'regex': r'^https?://[^/]+(.*)$', 'replacement': f'https://{d}' + '${1}', 'permanent': True}}
+            rs = ' || '.join(f'Host(`{n}`)' for n in sec)
+            routers[nome + '-sec-http'] = {'rule': rs, 'entryPoints': [entrada_http], 'middlewares': [mw], 'service': f'{PREFIXO}-app'}
+            routers[nome + '-sec'] = {'rule': rs, 'entryPoints': [entrada_https], 'service': f'{PREFIXO}-app', 'tls': {'certResolver': resolvedor},
+                                      'middlewares': [mw]}
     conf = {'http': {
         'routers': routers,
         'middlewares': {
+            **middlewares,
             f'{PREFIXO}-https': {'redirectScheme': {'scheme': 'https', 'permanent': True}},
             f'{PREFIXO}-sem-www': {'redirectRegex': {'regex': r'^https?://www\.([^/:]+)(?::\d+)?(.*)$', 'replacement': 'https://${1}${2}', 'permanent': True}},
             f'{PREFIXO}-cabecalhos': {'headers': {'contentTypeNosniff': True, 'referrerPolicy': 'strict-origin-when-cross-origin',
@@ -225,6 +387,9 @@ def concluir(aid, situacao, msg):
     db.exe(db.LOCAL, 'UPDATE ativacoes SET situacao=%s, mensagem=%s, concluido_em=now() WHERE id=%s', (situacao, msg[:500], aid))
     if config.PAPEL == 'no':  # nó: domínios publicados ficam no banco local; o console recebe pelo relatório do nó
         if situacao == 'no_ar':
+            # 18/12/2026: um principal por órgão — o anterior (troca do principal) sai da lista; se for secundário, redireciona
+            if a['orgao_id'] is not None:
+                db.exe(db.LOCAL, 'DELETE FROM dominios_publicados WHERE orgao_id=%s AND dominio<>%s', (a['orgao_id'], a['dominio']))
             db.exe(db.LOCAL, 'INSERT INTO dominios_publicados (dominio, orgao_id) VALUES (%s,%s) ON CONFLICT (dominio) DO UPDATE SET orgao_id=EXCLUDED.orgao_id', (a['dominio'], a['orgao_id']))
         elif situacao == 'desativado':
             db.exe(db.LOCAL, 'DELETE FROM dominios_publicados WHERE dominio=%s', (a['dominio'],))
@@ -252,6 +417,11 @@ def main(args):
         www = [w for w in op.get('--www', '').split(',') if w]
         if any(not DOMINIO.match(w) for w in www):
             print('lista --www inválida', file=sys.stderr); return 2
+        try:
+            certs = ler_certs(op['--certs']) if '--certs' in op else None
+        except ValueError as e:
+            print(e, file=sys.stderr); return 2
+        ocupados = [n for n in op.get('--ocupados', '').split(',') if DOMINIO.match(n)]  # server_name de outros sites (regex, "_" etc. não contam)
         if op.get('--formato') == 'traefik':
             try:
                 sys.stdout.write(rotas_traefik(*alvo, entrada_http=op.get('--entrada-http', 'web'),
@@ -260,7 +430,13 @@ def main(args):
             except ValueError as e:
                 print(e, file=sys.stderr); return 2
         else:
-            sys.stdout.write(vhost(*alvo, www=www))
+            try:
+                sys.stdout.write(vhost(*alvo, www=www, certs=certs, ocupados=ocupados))
+            except ValueError as e:
+                print(e, file=sys.stderr); return 2
+    elif cmd == 'nomes':
+        for n, ok in nomes(args[1] if len(args) > 1 else ''):
+            print(('ok ' if ok else 'fora ') + n)
     elif cmd == 'www':
         ok = len(args) > 1 and www_ok(args[1])
         print('ok' if ok else 'não')
