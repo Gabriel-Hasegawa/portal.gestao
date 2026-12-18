@@ -259,7 +259,7 @@ footer.rodape .f-radar{background:#F0B429;color:#17212B}footer.rodape .f-aval{bo
 .f3{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px;border-top:1px solid var(--rod-bd3)}
 .f-redes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:var(--fs-peq)}.f-redes a,.f-topo{padding:6px 12px;border:1px solid var(--rod-borda);border-radius:999px;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:8px;min-height:40px}
 .f4{background:var(--rod-f4)}.f4 .int{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between;padding-top:16px;padding-bottom:24px;font-size:var(--fs-meta);line-height:1.5;color:#AEB8C2}
-.f-legal{display:flex;flex-direction:column;gap:4px}.f-legal a{display:inline-flex;align-items:center;gap:6px;color:#C9D1D9;font-weight:600}.f-cred{max-width:70ch}
+.f-legal{display:flex;flex-direction:column;gap:4px}.f-legal a{display:inline-flex;align-items:center;gap:6px;color:#C9D1D9;font-weight:600}.f-cred{max-width:70ch}.f-cred a{color:#C9D1D9;font-weight:600}
 
 /* Faixa das colunas em camadas (16/11/2026): 0 imagem de fundo, 1 camada da cor do rodapé, 2 mascote, 3 textos */
 .f2-faixa{position:relative;isolation:isolate;overflow:hidden}
