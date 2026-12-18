@@ -4035,3 +4035,4 @@ Pedido do usuário: controlar a sessão no admin da Câmara de forma fácil, do 
 - 17/12/2026 — uni189 (migração 101): propostas comerciais no console, link único no portal de demonstração e acompanhamento.
 - 17/12/2026 — uni190: propostas só com portal de demonstração da VPS da gestão.
 - 17/12/2026 — uni191: e-mail da proposta em HTML no padrão do portal de demonstração.
+- 18/12/2026 — uni192 (migração 102): domínios secundários do órgão. Console → Domínio e publicação: principal + secundários (o antigo vira secundário na troca; publicação pedida na hora). Ativador: certificado com www e secundários com DNS na VPS (sem quebrar a publicação quando um fica de fora), 301 para o principal no nginx/Traefik e no app. Testes: teste_dominios_secundarios, teste_ativacao, teste_no_local, teste_ativador.sh e teste_ativador_www.sh ok (mocks dos ativadores atualizados); teste_ordens/teste_licenca/teste_relatorio/teste_fluxos com as falhas antigas, iguais à main.
