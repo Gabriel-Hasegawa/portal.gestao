@@ -152,10 +152,12 @@ async def senha_post(request: Request):
 @r.get('/')
 def inicio(request: Request):
     gestor(request)
+    from . import acesso_gestao as AG
     orgaos = db.todos(db.PLATAFORMA, 'SELECT * FROM orgaos ORDER BY id')
     for o in orgaos:
         c = contrato(o['id'])
         o['contrato'] = c
+        o['entrar_nao'] = AG.impedimento(o)
         o['sit'], o['fase'] = situacao_contrato(c) if c else ('Sem contrato', 'impl')
         o['opc'] = db.um(db.PLATAFORMA, 'SELECT count(*) n FROM orgao_modulos WHERE orgao_id=%s AND contratado', (o['id'],))['n']
     return T('inicio', request, orgaos=orgaos, alertas=[o for o in orgaos if o['fase'] in ('alerta', 'carencia', 'fim', 'susp')])
@@ -172,7 +174,7 @@ def orgao(request: Request, oid: int):
     contratados = {x['chave']: x['contratado'] for x in db.todos(db.PLATAFORMA, 'SELECT * FROM orgao_modulos WHERE orgao_id=%s', (oid,))}
     opc = [dict(chave=m[0], nome=m[1], desc=m[2], depende=m[5], on=contratados.get(m[0], False)) for m in MODULOS if m[3] == 'opc' and serve(m[0], o['tipo'])]
     anos = (c['fim'] - c['inicio']).days / 365.25
-    from . import ativacao as AT
+    from . import ativacao as AT, acesso_gestao as AG
     alvo_pub = AT.ip_do_no(o['no_id']) if o.get('no_id') else None
     pub = {'dns': AT.dns(o['dominio'], alvo_pub), 'republicar': AT.republicar_ok(o['dominio'], alvo_pub, o.get('vhost_ativo')), 'ultima': AT.ultima(oid), 'pilotos': set() if config.PILOTO_PELO_ATIVADOR else {x['slug'] for x in provision.PILOTO},
            'secs': [{'dominio': s, 'dns': AT.dns(s, alvo_pub)} for s in AT.secundarios(o)], 'max_secs': AT.MAX_SECUNDARIOS}
@@ -199,7 +201,7 @@ def orgao(request: Request, oid: int):
     rem_tarefa = db.um(db.PLATAFORMA, 'SELECT * FROM tarefas WHERE remocao_id=%s ORDER BY id DESC LIMIT 1', (rem['id'],)) if rem else None
     return T('orgao', request, o=o, c=c, sit=sit, fase=fase, adit=adit, opc=opc, anos=anos, MOD=MOD, pub=pub, lic=lic, nos=nos_, validade=config.LICENCA_VALIDADE_DIAS,
              cad=(cad['payload'].get('identidade') or {}) if cad else None, mud=mud, mud_tarefas=mud_tarefas, mud_destinos=MU.destinos(o), MUD_NOMES=MU.NOMES,
-             mud_nos={n['id']: n['nome'] for n in db.todos(db.PLATAFORMA, 'SELECT id, nome FROM nos')}, rem=rem, rem_tarefa=rem_tarefa, REM_NOMES=RM.NOMES, integ=integ)
+             mud_nos={n['id']: n['nome'] for n in db.todos(db.PLATAFORMA, 'SELECT id, nome FROM nos')}, rem=rem, rem_tarefa=rem_tarefa, REM_NOMES=RM.NOMES, integ=integ, entrar_nao=AG.impedimento(o))
 
 def _confirma_gestor(request, g, f, oque):
     """Senha + segundo fator do gestor (com bloqueio por tentativas). Devolve a mensagem de recusa ou None."""
@@ -644,6 +646,24 @@ async def orgao_convite(request: Request, oid: int):
     log(g, f"{o['nome']}: convite de primeiro acesso para {email}")
     c = convites.ultimo(o)
     return ir(f'/orgao/{oid}#convite', 'Convite enviado por e-mail.' if c and c['situacao'] == 'enviado' else f"Convite registrado: {c['mensagem'] if c else ''}", request)
+
+@r.post('/orgao/{oid}/entrar')
+async def orgao_entrar(request: Request, oid: int):
+    """19/12/2026: abre o painel do órgão como usuário da Gestão, com passe assinado de uso único (app/acesso_gestao.py)."""
+    g = gestor(request); await ler_form(request)
+    from . import acesso_gestao as AG
+    o = db.um(db.PLATAFORMA, 'SELECT * FROM orgaos WHERE id=%s', (oid,))
+    if not o:
+        raise HTTPException(404)
+    if not db.um(db.PLATAFORMA, 'SELECT 1 FROM gestores WHERE id=%s AND ativo', (g['id'],)):
+        raise HTTPException(403, 'Sua conta de gestor está desativada.')
+    nao = AG.impedimento(o)
+    if nao:
+        return ir(f'/orgao/{oid}#entrar', nao, request)
+    url = AG.endereco(o, AG.emitir(o, g))
+    log(g, f"{o['nome']}: abriu o painel do órgão como usuário da Gestão")
+    return templates.TemplateResponse(request, 'console/entrar_painel.html', dict(request=request, o=o, url=url),
+                                      headers={'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'})
 
 @r.post('/orgao/{oid}/porta-admin')
 async def orgao_porta_admin(request: Request, oid: int):

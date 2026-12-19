@@ -50,7 +50,7 @@ def conta_do_token(banco, token):
     """Administrador dono do link, se o link é válido (existe, não venceu, conta ativa)."""
     if not token or len(token) > 100:
         return None
-    u = db.um(banco, "SELECT * FROM usuarios WHERE convite_hash=%s AND situacao='ativo'", (hash_token(token),))
+    u = db.um(banco, "SELECT * FROM usuarios WHERE convite_hash=%s AND situacao='ativo' AND NOT gestao", (hash_token(token),))
     if not u or not u['convite_expira'] or u['convite_expira'] < datetime.now(timezone.utc):
         return None
     return u

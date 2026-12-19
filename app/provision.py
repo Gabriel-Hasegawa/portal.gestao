@@ -223,11 +223,13 @@ def preparar_orgao(o, identidade=None, fontes=None, email_admin=None, senha_hash
     if not db.um(banco, 'SELECT 1 FROM blocos LIMIT 1'):
         for i, (k, reg) in enumerate(LAYOUT_PADRAO[tipo]):
             db.exe(banco, 'INSERT INTO blocos (pagina, chave, regiao, ordem, visivel) VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING', ('home', k, reg, i, k not in COMECA_OCULTO))
-    if not db.um(banco, 'SELECT 1 FROM usuarios LIMIT 1'):
+    if not db.um(banco, 'SELECT 1 FROM usuarios WHERE NOT gestao LIMIT 1'):
         email = email_admin or f'admin@{dominio}'
         db.exe(banco, "INSERT INTO usuarios (nome, email, setor, perfil, escopo, senha_hash) VALUES (%s,%s,%s,'admin','Órgão inteiro',%s)", ('Administrador do órgão', email, 'Administração', senha_hash or hash_senha(config.SENHA_INICIAL_ADMIN)))
         if avisar_senha:
             print(f'  usuário inicial: {email} (senha = SENHA_INICIAL_ADMIN; troque no primeiro acesso)')
+    from . import acesso_gestao
+    acesso_gestao.garantir(banco)  # 19/12/2026: usuário técnico da Gestão em todo órgão novo
     return oid
 
 def seed_camara(banco, arquivo):
@@ -322,6 +324,8 @@ def atualizar():
             db.exe(db.PLATAFORMA, 'INSERT INTO modulos VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (chave) DO UPDATE SET nome=EXCLUDED.nome, descricao=EXCLUDED.descricao, oferta=EXCLUDED.oferta, serve=EXCLUDED.serve, depende=EXCLUDED.depende', m)
     for o in ORG.todos(ativos=False):
         aplicar(o['banco'], MIG_ORGAO)
+        from . import acesso_gestao
+        acesso_gestao.garantir(o['banco'])  # 19/12/2026: e nos já cadastrados
         ident = 'identidade completada' if completar_identidade(o['banco'], o['slug'], o['tipo']) else 'identidade sem mudança'
         completar_diario(o['banco'], o['slug'])
         completar_notas(o['banco'], o['slug'])

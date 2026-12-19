@@ -568,6 +568,9 @@ def usuario(request: Request):
     o = getattr(request.state, 'orgao', None)
     if not u or not o or u.get('orgao') != o['slug']:
         return None
+    if u.get('ate') and time.time() > u['ate']:  # sessão da Gestão (app/acesso_gestao.py): tem duração máxima
+        request.session.pop('u', None)
+        return None
     return u
 
 def exige(request: Request, permissao: str | None = None):

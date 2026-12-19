@@ -186,7 +186,7 @@ def secretarias(request: Request):
         x['designacoes'] = db.todos(b, 'SELECT d.*, u.nome FROM designacoes_carta d JOIN usuarios u ON u.id=d.usuario_id WHERE d.secretaria_id=%s ORDER BY d.id DESC', (x['id'],))
         x['membros'] = db.todos(b, "SELECT id, nome, perfil FROM usuarios WHERE secretaria_id=%s ORDER BY nome", (x['id'],))
     from . import fase8 as F8
-    return T('carta_secretarias', request, u, secs=secs, icones=F8.ICONES_EDITORIA, usuarios=db.todos(b, "SELECT id, nome, perfil FROM usuarios WHERE situacao='ativo' ORDER BY nome"),
+    return T('carta_secretarias', request, u, secs=secs, icones=F8.ICONES_EDITORIA, usuarios=db.todos(b, "SELECT id, nome, perfil FROM usuarios WHERE situacao='ativo' AND NOT gestao ORDER BY nome"),
              unidades=db.todos(b, 'SELECT codigo, unidade FROM areas_unidades ORDER BY codigo') if db.um(b, "SELECT 1 FROM information_schema.tables WHERE table_name='areas_unidades'") else [])
 
 @r.post('/carta-secretarias')

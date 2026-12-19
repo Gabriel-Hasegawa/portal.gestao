@@ -50,6 +50,8 @@ from . import admin_obras  # 16/12/2026: Obras (PNTP 10.1 a 10.4)
 app.include_router(admin_obras.r)
 from . import admin_seguranca_acesso  # 17/12/2026: endereço de entrada do painel
 app.include_router(admin_seguranca_acesso.r)
+from . import acesso_gestao  # 19/12/2026: entrada da equipe da Gestão pelo console
+app.include_router(acesso_gestao.r)
 from . import admin_governo_digital
 app.include_router(admin_governo_digital.r)
 app.include_router(admin_atendimento.r)

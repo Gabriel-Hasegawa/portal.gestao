@@ -7,6 +7,7 @@ são as de sempre: quem protege cada tela é a sessão (senha + segundo fator), 
 - O token fica só como hash (sha256 com o slug do órgão) em config 'porta_admin'; ninguém o lê de volta, só troca.
 - Sem token cadastrado vale o padrão PORTA_ADMIN_PADRAO (fggfgg).
 - O link do convite (/admin/primeiro-acesso) abre a entrada por conta própria, por ser de uso único.
+- O acesso da Gestão (/admin/acesso-gestao, app/acesso_gestao.py) também: só entra com passe assinado pelo console, de uso único.
 - Tentativas erradas de token: 30 em 10 minutos da mesma conexão bloqueiam essa conexão por 10 minutos (nem o token certo abre).
 - Recuperação: o console da gestão redefine o token do órgão (ordem 'porta_admin').
 """
@@ -18,7 +19,7 @@ PADRAO = config.env('PORTA_ADMIN_PADRAO', 'fggfgg')
 LIGADA = config.env('PORTA_ADMIN', '0' if config.env('TESTE') else '1') == '1'   # nos testes antigos fica desligada; teste_porta_admin liga
 CHAVE = 'porta_admin'
 RX = re.compile(r'[A-Za-z0-9_-]{6,64}')
-LIVRES = ('/_a/primeiro-acesso',)
+LIVRES = ('/_a/primeiro-acesso', '/_a/acesso-gestao')
 JANELA, MAX_ERROS = 600, 30
 _CACHE, _ERROS, _ROTAS = {}, {}, set()
 

@@ -1,0 +1,7 @@
+{% extends 'acesso/moldura.html' %}
+{% block corpo %}
+{% if not erro %}<p id="situacao">Abrindo o painel…</p>
+<form id="passe" method="post" action="/admin/acesso-gestao"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><input type="hidden" name="p"></form>
+<noscript><p>Ative o JavaScript do navegador para entrar pelo console.</p></noscript>
+<script>(function(){var p=location.hash.slice(1),f=document.getElementById('passe');history.replaceState(null,'',location.pathname);if(!p){location.replace('/');return}f.elements.p.value=p;f.submit()})()</script>{% endif %}
+{% endblock %}

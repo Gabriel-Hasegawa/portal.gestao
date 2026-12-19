@@ -1,5 +1,7 @@
 {% extends 'console/base.html' %}{% block h1 %}{{ o.nome }}{% endblock %}
-{% block conteudo %}<section class="cx"><h2>Licença: <span class="chip {{ {'ativa':'ok','alerta':'alerta','impl':'azul'}.get(fase, 'erro') }}">{{ sit }}</span></h2>
+{% block conteudo %}<section class="cx" id="entrar" aria-labelledby="h-entrar"><h2 id="h-entrar">Painel do órgão</h2>
+{% if entrar_nao %}<p class="chip alerta">{{ entrar_nao }}</p>{% else %}<p>Abre o painel como usuário da Gestão, sem senha e sem o endereço de entrada. O Registro de ações do órgão mostra o seu nome.</p><div class="acoes"><form class="inline" method="post" action="/orgao/{{ o.id }}/entrar" target="_blank" rel="noopener"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}"><button class="btn">Entrar no painel</button></form></div>{% endif %}</section>
+<section class="cx"><h2>Licença: <span class="chip {{ {'ativa':'ok','alerta':'alerta','impl':'azul'}.get(fase, 'erro') }}">{{ sit }}</span></h2>
 <p>Total contratado: {{ '%.1f'|format(anos) }} anos de 10 possíveis (serviço contínuo, Lei 14.133/2021, arts. 106 e 107).</p>
 <form class="campos" method="post" action="/orgao/{{ o.id }}"><input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
 <label>Número do contrato<input name="numero" value="{{ c.numero }}"></label><label>Processo<input name="processo" value="{{ c.processo }}"></label><label>Início<input type="date" name="inicio" value="{{ c.inicio }}"></label><label>Fim<input type="date" name="fim" value="{{ c.fim }}"></label><label>Carência após o vencimento (dias)<input type="number" name="carencia_dias" value="{{ c.carencia_dias }}"></label>

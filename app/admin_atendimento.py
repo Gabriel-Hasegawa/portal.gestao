@@ -145,7 +145,7 @@ async def novo_post(request: Request):
 
 # ---------- configuração ----------
 def _autoridades(b):
-    return db.todos(b, "SELECT id, nome, perfil FROM usuarios WHERE situacao='ativo' AND perfil = ANY(%s) ORDER BY nome", (list(PODE['recurso_decidir']),))
+    return db.todos(b, "SELECT id, nome, perfil FROM usuarios WHERE situacao='ativo' AND NOT gestao AND perfil = ANY(%s) ORDER BY nome", (list(PODE['recurso_decidir']),))
 
 
 @r.get('/atendimento/configuracao')

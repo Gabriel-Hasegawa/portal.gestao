@@ -151,14 +151,20 @@ def sair(request: Request):
     request.session.pop('u', None); request.session.pop('ultimo', None)
     return ir('/admin/login', 'Sessão encerrada.', request)
 
+SO_CONSOLE = 'O usuário da Gestão não tem senha nem dados próprios aqui: o acesso é pelo console da plataforma.'
+
 @r.get('/senha')
 def senha(request: Request):
     u = exige(request)
+    if u.get('gestao'):
+        return ir('/admin/', SO_CONSOLE, request)
     return T('senha', request, u)
 
 @r.post('/senha')
 async def senha_post(request: Request):
     u = exige(request); f = await ler_form(request)
+    if u.get('gestao'):
+        return ir('/admin/', SO_CONSOLE, request)
     if len(f.get('nova', '')) < 10 or f.get('nova') != f.get('conf'):
         return ir('/admin/senha', 'A nova senha precisa ter 10 caracteres ou mais e ser igual nos dois campos.', request)
     b = request.state.orgao['banco']
@@ -421,7 +427,7 @@ async def pagina_inicial_post(request: Request):
 # ---------- política de aprovação para publicar ----------
 def _aprovadores_possiveis(b):
     from . import aprovacao as AP
-    return db.todos(b, "SELECT id, nome, perfil FROM usuarios WHERE situacao='ativo' AND perfil = ANY(%s) ORDER BY nome", (AP.PERFIS_APROVADORES,))
+    return db.todos(b, "SELECT id, nome, perfil FROM usuarios WHERE situacao='ativo' AND NOT gestao AND perfil = ANY(%s) ORDER BY nome", (AP.PERFIS_APROVADORES,))
 
 @r.get('/aprovacao')
 def aprovacao(request: Request):
@@ -525,7 +531,7 @@ def usuarios(request: Request):
     # totp_ativo, cpf_hash e bloqueado_ate: a tela usa nas pílulas e nos botões (até 02/12/2026 ficavam de fora e a pílula do
     # 2º fator ficava sempre em "a cadastrar"); do cpf_hash só vai se existe, nunca o valor
     return T('usuarios', request, u, itens=db.todos(request.state.orgao['banco'], 'SELECT id, nome, email, telefone, cpf_final, setor, perfil, escopo, situacao, validade, ultimo_acesso, trocar_senha, '
-                                                    'totp_ativo, (cpf_hash IS NOT NULL) AS cpf_hash, bloqueado_ate, convite_expira FROM usuarios ORDER BY nome'),
+                                                    'totp_ativo, (cpf_hash IS NOT NULL) AS cpf_hash, bloqueado_ate, convite_expira, gestao FROM usuarios ORDER BY gestao, nome'),
              govbr_usar=AC.govbr_usar(request.state.orgao['banco']))
 
 def _telefone(v):
@@ -565,6 +571,8 @@ async def usuarios_post(request: Request):
             return ir(f'/admin/usuarios?id={novo}', f'Usuário cadastrado. Convite enviado para {email}: a pessoa cria a senha pelo link, que vale {CU.CV.CONVITE_DIAS} dias.', request)
         return ir(f'/admin/usuarios?id={novo}', f'Usuário cadastrado, mas o convite não saiu ({msg}). Confira o SMTP em Administração → E-mail do portal e use “Reenviar convite”.', request)
     uid = int(f['id'])
+    if db.um(b, 'SELECT 1 FROM usuarios WHERE id=%s AND gestao', (uid,)):
+        return ir('/admin/usuarios', 'Este é o usuário da Gestão da plataforma: não tem senha e não é alterado por aqui.', request)
     if uid == u['id']:
         return ir('/admin/usuarios', 'Você não pode alterar o próprio acesso por aqui.', request)
     if acao == 'convite':  # 05/12/2026: (re)envia o link para criar a senha; o link anterior deixa de valer
@@ -615,12 +623,16 @@ async def usuarios_post(request: Request):
 @r.get('/meus-dados')
 def meus_dados(request: Request):
     u = exige(request)
+    if u.get('gestao'):
+        return ir('/admin/', SO_CONSOLE, request)
     d = db.um(request.state.orgao['banco'], 'SELECT nome, email, telefone, setor FROM usuarios WHERE id=%s', (u['id'],))
     return T('meus_dados', request, u, d=d)
 
 @r.post('/meus-dados')
 async def meus_dados_post(request: Request):
     u = exige(request); f = await ler_form(request)
+    if u.get('gestao'):
+        return ir('/admin/', SO_CONSOLE, request)
     nome = (f.get('nome') or '').strip()[:120]
     if not nome:
         return ir('/admin/meus-dados', 'Informe o nome.', request)

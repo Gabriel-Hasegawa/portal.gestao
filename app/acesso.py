@@ -62,6 +62,7 @@ def verificar_senha(request, c: Conta, email, senha):
     if bloqueada(conta):
         return None, msg_bloqueio(conta['bloqueado_ate'])
     ativa = conta and (conta.get('situacao', 'ativo') == 'ativo' if c.tipo == 'usuario' else conta.get('ativo'))
+    ativa = ativa and not conta.get('gestao')  # usuário técnico da Gestão: só entra pelo console (app/acesso_gestao.py)
     valida = conta and ativa and confere_senha(senha or '', conta['senha_hash']) and not (c.tipo == 'usuario' and conta.get('validade') and conta['validade'] < config.hoje())
     if not valida:
         ate = registrar_tentativa(request, c, conta, False)
