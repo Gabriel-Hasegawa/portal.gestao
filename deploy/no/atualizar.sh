@@ -95,6 +95,8 @@ if [ -f "/etc/systemd/system/$ATIV.service" ]; then
     rm -f "$NOVO"
   fi
 else av "ativador não instalado nesta VPS (rode bash deploy/no/instalar.sh para instalá-lo)"; fi
+# medidor da VPS (19/12/2026): memória, disco, carga e containers para o Monitoramento da gestão. Falhar aqui não para a atualização.
+R=$(bash deploy/medidor.sh --instalar 2>&1 < /dev/null | tail -1) && ok "${R:-medidor ligado}" || av "medidor não ligado: $R"
 
 # ------------------------------------------------------------------------------------------------------------------
 passo 6 "Aviso à gestão"

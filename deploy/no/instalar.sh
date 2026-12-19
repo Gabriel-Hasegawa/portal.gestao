@@ -648,6 +648,7 @@ if confirma "Instalar o ativador (a cada minuto) e o backup (02h00: completo a c
   } > "/etc/systemd/system/$ATIV.service.d/no.conf"
   chmod 644 "/etc/systemd/system/$ATIV.service.d/no.conf"
   systemctl daemon-reload && systemctl enable --now "$ATIV.timer" >> "$LOG" 2>&1 && c_ok "ativador ligado ($ATIV)"
+  bash "$PROJ/deploy/medidor.sh" --instalar >> "$LOG" 2>&1 < /dev/null && c_ok "medidor da VPS ligado" || c_av "medidor da VPS não ligado (veja $LOG)"
   # 02h00 de Brasília: se o servidor estiver em UTC (comum em VPS compartilhada, cujo fuso não mudamos), 05h00 UTC
   HORA=2; case "$(timedatectl show -p Timezone --value 2>/dev/null)" in UTC|Etc/UTC|Etc/UCT|UCT|Universal|Zulu) HORA=5 ;; esac
   [ -n "$INST" ] && MIN=20 || MIN=0   # instância: 20 min depois, para os backups não rodarem juntos

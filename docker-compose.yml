@@ -40,6 +40,19 @@ services:
     memswap_limit: 256m
     cpus: 0.5
 
+  monitor:  # monitoramento dos portais e das VPS (app/monitor.py): só na gestão. Com perfil: um "up -d" no nó não o liga
+    profiles: ["gestao"]
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    command: ["python", "-m", "app.monitor"]
+    volumes: ["./medidas:/srv/medidas:ro"]   # medida desta VPS, gravada pelo deploy/medidor.sh
+    depends_on:
+      db: { condition: service_healthy }
+    mem_limit: 160m
+    memswap_limit: 160m
+    cpus: 0.3
+
   db:
     image: postgres:16
     restart: unless-stopped

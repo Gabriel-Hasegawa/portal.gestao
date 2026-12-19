@@ -524,6 +524,25 @@ async def api_relatorio(request: Request):
         return JSONResponse({'erro': 'relatório inválido'}, status_code=400)
     return JSONResponse({'ok': True, 'ativacoes': n})
 
+@r.post('/api/no/metricas')
+async def api_metricas(request: Request):
+    """19/12/2026: medida da VPS do nó (memória, disco, carga, containers), a cada minuto, pelo deploy/medidor.sh."""
+    import json as _json
+    from fastapi.responses import JSONResponse
+    from . import monitor, ativacao
+    no = _no_da_api(request)
+    if not no:
+        return JSONResponse({'erro': 'não autorizado'}, status_code=401)
+    corpo = await request.body()
+    if len(corpo) > 64 * 1024:
+        return JSONResponse({'erro': 'medida grande demais'}, status_code=413)
+    try:
+        d = _json.loads(corpo)
+        monitor.registrar_medida(dict(d, ip=d.get('ip') or ativacao.ip_do_no(no['id'])), no['id'])
+    except (ValueError, AttributeError, TypeError):
+        return JSONResponse({'erro': 'medida inválida'}, status_code=400)
+    return JSONResponse({'ok': True})
+
 @r.get('/api/no/ordens')
 def api_ordens(request: Request):
     """Ordens pendentes do nó do token, assinadas pela gestão."""
@@ -684,6 +703,43 @@ async def orgao_porta_admin(request: Request, oid: int):
         return ir(f'/orgao/{oid}#porta-admin', f'Não redefinido: {e}', request)
     log(g, f"{o['nome']}: endereço de entrada do painel redefinido")
     return ir(f'/orgao/{oid}#porta-admin', 'Endereço de entrada redefinido.' if local else 'Pedido enviado ao nó: vale assim que ele buscar as ordens (em até alguns minutos).', request)
+
+# ---------- monitoramento (19/12/2026, app/monitor.py) ----------
+@r.get('/monitoramento')
+def monitoramento(request: Request):
+    gestor(request)
+    from datetime import datetime
+    from . import monitor
+    def hora_iso(s):
+        try:
+            return monitor.hora(datetime.fromisoformat(s))
+        except (ValueError, TypeError):
+            return 'nenhum registrado'
+    return T('monitoramento', request, hora=monitor.hora, hora_iso=hora_iso, **monitor.painel())
+
+@r.post('/monitoramento')
+async def monitoramento_post(request: Request):
+    g = gestor(request); f = await ler_form(request)
+    from fastapi.concurrency import run_in_threadpool
+    from . import monitor
+    acao = f.get('acao')
+    if acao in ('ligar', 'desligar'):
+        monitor.gravar_conf(avisos=acao == 'ligar')
+        log(g, f"Monitoramento: avisos por e-mail {'ligados' if acao == 'ligar' else 'desligados'}")
+        return ir('/monitoramento#avisos', 'Avisos ligados.' if acao == 'ligar' else 'Avisos desligados: os problemas aparecem só nesta página.', request)
+    if acao in ('vigia', 'vigia_tirar'):
+        erro = monitor.salvar_vigia(f.get('url') if acao == 'vigia' else '', g['nome'])
+        if erro or (acao == 'vigia' and not f.get('url')):
+            return ir('/monitoramento#vigia', f"Não gravado: {erro or 'informe a URL.'}", request)
+        log(g, f"Monitoramento: vigia externo {'configurado' if acao == 'vigia' else 'removido'}")
+        if acao == 'vigia':
+            await run_in_threadpool(monitor.sinal)
+        return ir('/monitoramento#vigia', 'Vigia externo salvo.' if acao == 'vigia' else 'Vigia externo removido.', request)
+    if acao == 'teste':
+        n, erro = await run_in_threadpool(monitor.mandar, '[Portais] Teste do monitoramento', f"Este é um teste dos avisos de monitoramento, pedido por {g['nome']}. Nenhum problema aconteceu.\n\nhttps://{config.DOMINIO_GESTAO}/monitoramento")
+        log(g, f'Monitoramento: e-mail de teste enviado a {n} pessoa(s)')
+        return ir('/monitoramento#avisos', f'Teste enviado a {n} pessoa(s).' + (f' Falha em algum envio: {erro}.' if erro else ''), request)
+    raise HTTPException(400)
 
 # ---------- e-mail de saída ----------
 @r.get('/email')

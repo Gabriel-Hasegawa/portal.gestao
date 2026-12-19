@@ -8,6 +8,7 @@ Docs/diagnostico-*.txt
 Docs/*.tgz
 app/static/img/*.webp
 /segredos/
+/medidas/
 logs/
 # nó de portais (deploy/no): pacotes gerados, segredos importados e configuração local do nginx do nó
 /pacotes/

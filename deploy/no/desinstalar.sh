@@ -44,6 +44,7 @@ R=/var/lib/portal-remocao$SUF.sh
 MODO=$(envv PROXY_MODO); CONF=$(envv CONF_DIR); NGX=$(envv NGINX_C)
 { echo '#!/bin/bash'; echo "# remoção do nó $NOME (gerada por deploy/no/desinstalar.sh em $(date -Is))"
   echo "exec >> '$BK/remocao.log' 2>&1; echo \"\$(date -Is) início\""
+  echo "systemctl disable --now portal-medidor$SUF.timer; rm -f /etc/systemd/system/portal-medidor$SUF.service /etc/systemd/system/portal-medidor$SUF.timer"
   echo "systemctl disable --now portal-ativador$SUF.timer; rm -f /etc/systemd/system/portal-ativador$SUF.service /etc/systemd/system/portal-ativador$SUF.timer"
   echo "rm -rf /etc/systemd/system/portal-ativador$SUF.service.d; systemctl daemon-reload; rm -f /etc/cron.d/portal-backup$SUF"
   if [ "$MODO" = traefik ]; then echo "rm -f '$CONF/portal-orgaos$SUF.yml'"
