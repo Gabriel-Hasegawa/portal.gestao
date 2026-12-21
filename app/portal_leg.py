@@ -1,9 +1,10 @@
 """Portal do processo legislativo (Fase 5): proposições, sessões, comissões, contas, transmissões e participação.
 Só mostra o que foi publicado; dados pessoais de quem participa nunca aparecem."""
-import re
+import csv, io, re
 from pathlib import Path
+from urllib.parse import urlencode
 from fastapi import APIRouter, Request, HTTPException
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, JSONResponse, Response
 from . import config, db, legislativo as L
 from .web import templates, ctx_orgao, ler_form, ir
 
@@ -15,22 +16,37 @@ def leg(ctx):
         raise HTTPException(404, 'Esta seção não está disponível neste portal.')
     return ctx['orgao']['banco']
 
-def _proposicoes(b, q):
+POR_PAGINA_PROP = 50  # 21/12/2026: páginas de 50 em vez de só as 500 mais recentes
+
+def _proposicoes(b, q, pagina=1):
+    """Devolve (itens da página, total, página, páginas). A situação filtra pelo começo, sem diferença de maiúsculas
+    ("Aprovad" pega Aprovada e Aprovado)."""
     w, p = [], []
     if q.get('tipo'): w.append('tipo=%s'); p.append(q['tipo'])
     if (q.get('ano') or '').isdigit(): w.append('ano=%s'); p.append(int(q['ano']))
     if q.get('situacao'): w.append('situacao ILIKE %s'); p.append(q['situacao'][:40] + '%')
     if q.get('autor'): w.append('autor ILIKE %s'); p.append('%' + q['autor'][:80] + '%')
     if q.get('q'): w.append("(tipo || ' ' || numero || '/' || ano || ' ' || ementa || ' ' || autor) ILIKE %s"); p.append('%' + q['q'][:120] + '%')
-    return db.todos(b, 'SELECT * FROM proposicoes' + (' WHERE ' + ' AND '.join(w) if w else '') + ' ORDER BY ano DESC, tipo, numero DESC LIMIT 500', p)
+    where = ' WHERE ' + ' AND '.join(w) if w else ''
+    total = db.um(b, 'SELECT count(*) n FROM proposicoes' + where, p)['n']
+    paginas = max(1, -(-total // POR_PAGINA_PROP))
+    pg = min(max(1, pagina), paginas)
+    itens = db.todos(b, 'SELECT * FROM proposicoes' + where + ' ORDER BY ano DESC, tipo, numero DESC LIMIT %s OFFSET %s', p + [POR_PAGINA_PROP, (pg - 1) * POR_PAGINA_PROP])
+    return itens, total, pg, paginas
+
+def situacoes_prop(b):
+    """Situações distintas sem repetir as que só diferem em maiúsculas ("Encaminhada ao presidente/Presidente")."""
+    return [x['s'] for x in db.todos(b, "SELECT min(situacao) s FROM proposicoes WHERE situacao NOT IN ('', '-') GROUP BY lower(situacao) ORDER BY 1")]
 
 @r.get('/proposicoes')
 def proposicoes(request: Request):
     ctx = ctx_orgao(request); b = leg(ctx)
     q = {k: request.query_params.get(k, '').strip() for k in ('tipo', 'ano', 'situacao', 'autor', 'q')}
     anos = [x['ano'] for x in db.todos(b, 'SELECT DISTINCT ano FROM proposicoes ORDER BY ano DESC')]
-    return templates.TemplateResponse(request, 'portal/proposicoes.html', dict(ctx, notas=db.cfg(b, 'notas_fonte', {}) or {}, props=_proposicoes(b, q), f=q, tipos=L.TIPOS, anos=anos,
-        situacoes=[x['situacao'] for x in db.todos(b, 'SELECT DISTINCT situacao FROM proposicoes ORDER BY 1')], legal='proposicoes'))
+    pag = request.query_params.get('pagina', '')
+    props, total, pg, paginas = _proposicoes(b, q, int(pag) if pag.isdigit() else 1)
+    return templates.TemplateResponse(request, 'portal/proposicoes.html', dict(ctx, notas=db.cfg(b, 'notas_fonte', {}) or {}, props=props, total=total, pagina=pg, paginas=paginas,
+        qs=urlencode({k: v for k, v in q.items() if v}), f=q, tipos=L.TIPOS, anos=anos, situacoes=situacoes_prop(b), legal='proposicoes'))
 
 @r.get('/proposicoes/{pid}')
 def proposicao(request: Request, pid: int):
@@ -68,10 +84,60 @@ async def opiniao(request: Request, pid: int):
     db.exe(b, 'INSERT INTO opinioes (proposicao_id, posicao, texto) VALUES (%s,%s,%s)', (pid, f['posicao'], f['texto'][:1500]))
     return ir(f'/proposicoes/{pid}#opinar', 'Obrigado! Sua opinião será publicada depois da moderação, sem dados pessoais.', request)
 
+# ---------- sessões: filtros por ano e tipo, CSV e JSON (21/12/2026, PNTP 20.4, 20.6 e 20.7) ----------
+def _f_sessoes(request):
+    q = {k: request.query_params.get(k, '').strip()[:40] for k in ('ano', 'tipo')}
+    return {k: v for k, v in q.items() if v}
+
+def _sessoes(b, f):
+    w, p = [], []
+    if (f.get('ano') or '').isdigit(): w.append('extract(year FROM data)=%s'); p.append(int(f['ano']))
+    if f.get('tipo'): w.append('tipo=%s'); p.append(f['tipo'])
+    return db.todos(b, 'SELECT s.*, (SELECT count(*) FROM pauta_itens i WHERE i.sessao_id=s.id) n FROM sessoes s' + (' WHERE ' + ' AND '.join(w) if w else '') + ' ORDER BY data DESC, id DESC', p)
+
+def _sessao_aberta(b, s, completo=False):
+    """Só o que a Câmara publicou: pauta (itens), presença e votos aparecem quando a etapa está publicada."""
+    x = {'id': s['id'], 'nome': s['nome'], 'tipo': s['tipo'], 'data': s['data'].isoformat() if s['data'] else None, 'hora': s['hora'], 'situacao': s['situacao'],
+         'pauta_publicada': s['pauta_publicada'], 'presenca_publicada': s['presenca_publicada'], 'votacao_publicada': s['votacao_publicada'],
+         'ata_publicada': s['ata_publicada'], 'itens_na_pauta': s['n'], 'video': s['video_url'] or '', 'pagina': f"/sessoes/{s['id']}"}
+    if not completo:
+        return x
+    sid = s['id']
+    if s['pauta_publicada'] or s['votacao_publicada']:
+        itens = db.todos(b, 'SELECT id, ordem, descricao, resultado FROM pauta_itens WHERE sessao_id=%s ORDER BY ordem, id', (sid,))
+        for i in itens:
+            i['votos'] = [dict(vereador=v['nome'], voto=L.VOTOS.get(v['voto'], v['voto'])) for v in db.todos(b, 'SELECT ve.nome, vo.voto FROM votos vo JOIN vereadores ve ON ve.id=vo.vereador_id WHERE vo.item_id=%s ORDER BY ve.nome', (i['id'],))] if s['votacao_publicada'] else []
+            if not s['votacao_publicada']:
+                i['resultado'] = None
+            i.pop('id')
+        x['pauta'] = itens
+    if s['presenca_publicada']:
+        x['presenca'] = [dict(vereador=p['nome'], situacao=p['situacao']) for p in db.todos(b, 'SELECT ve.nome, p.situacao FROM presencas p JOIN vereadores ve ON ve.id=p.vereador_id WHERE p.sessao_id=%s ORDER BY ve.nome', (sid,))]
+    if s['ata_publicada']:
+        x['atas'] = [f"/documento/{d['arquivo']}" for d in db.todos(b, "SELECT arquivo FROM documentos WHERE sessao_id=%s AND tipo='ata' ORDER BY id", (sid,))]
+    return x
+
 @r.get('/sessoes')
 def sessoes(request: Request):
     ctx = ctx_orgao(request); b = leg(ctx)
-    return templates.TemplateResponse(request, 'portal/sessoes.html', dict(ctx, sessoes=db.todos(b, 'SELECT s.*, (SELECT count(*) FROM pauta_itens i WHERE i.sessao_id=s.id) n FROM sessoes s ORDER BY data DESC, id DESC'), legal='sessoes'))
+    f = _f_sessoes(request)
+    anos = [int(x['a']) for x in db.todos(b, 'SELECT DISTINCT extract(year FROM data)::int a FROM sessoes ORDER BY 1 DESC')]
+    tipos = [x['tipo'] for x in db.todos(b, 'SELECT DISTINCT tipo FROM sessoes ORDER BY 1')]
+    return templates.TemplateResponse(request, 'portal/sessoes.html', dict(ctx, sessoes=_sessoes(b, f), f=f, anos=anos, tipos=tipos, qs=urlencode(f), legal='sessoes'))
+
+@r.get('/sessoes.json')
+def sessoes_json(request: Request):
+    ctx = ctx_orgao(request); b = leg(ctx); f = _f_sessoes(request)
+    return JSONResponse({'orgao': ctx['orgao']['nome'], 'filtros': f, 'sessoes': [_sessao_aberta(b, s, True) for s in _sessoes(b, f)]},
+                        headers={'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=300'})
+
+@r.get('/sessoes.csv')
+def sessoes_csv(request: Request):
+    ctx = ctx_orgao(request); b = leg(ctx); f = _f_sessoes(request)
+    campos = ['id', 'nome', 'tipo', 'data', 'hora', 'situacao', 'itens_na_pauta', 'pauta_publicada', 'presenca_publicada', 'votacao_publicada', 'ata_publicada', 'video', 'pagina']
+    buf = io.StringIO(); w = csv.DictWriter(buf, fieldnames=campos, extrasaction='ignore')
+    w.writeheader(); [w.writerow(_sessao_aberta(b, s)) for s in _sessoes(b, f)]
+    return Response('\ufeff' + buf.getvalue(), media_type='text/csv; charset=utf-8', headers={'Content-Disposition': f'attachment; filename="{ctx["orgao"]["slug"]}-sessoes.csv"'})
 
 @r.get('/sessoes/{sid}')
 def sessao(request: Request, sid: int):

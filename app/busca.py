@@ -78,6 +78,13 @@ def buscar(ctx, q):
         return _grupo('Páginas do portal', out)
     tenta(paginas)
 
+    def secoes_transparencia():  # 21/12/2026: as seções do portal da transparência pelo nome e pela descrição (PNTP 1.4)
+        from . import transparencia as TR
+        out = [{'t': base['titulo'], 'd': _trecho(base.get('desc')), 'href': f'/transparencia/{nome}', 'meta': 'Transparência'}
+               for nome, base in TR.bases_do(o).items() if _casa(termos, base['titulo'], base.get('desc'), nome.replace('-', ' '))]
+        return _grupo('Seções da transparência', out, '/transparencia')
+    tenta(secoes_transparencia)
+
     if mods.get('carta'):
         def servicos():
             from . import carta as CT

@@ -232,8 +232,14 @@ ok(cm.get('/admin/participacao'), txt='/sessoes', nome='avaliação por página'
 # ---------- 9. PNTP (situação real) ----------
 r = ok(cm.get('/admin/pntp'), txt='20.11', nome='pntp')
 sit = {c: s for c, _, s, _, _ in L.pntp(CM)}
-if sit['20.7'] != 'parcial' or sit['20.6'] == 'pendente' or sit['20.5'] != 'atendido' or sit['20.8'] != 'atendido' or sit['20.10'] != 'atendido' or sit['20.1'] != 'parcial':
+# 21/12/2026: medição quesito a quesito (pntp_leg). 20.5 fica parcial (a página das comissões não tem download nem filtro),
+# 20.8 parcial (um exercício só não forma a série de três anos) e 20.10 pendente (diárias não são verba indenizatória).
+if sit['20.7'] != 'parcial' or sit['20.6'] == 'pendente' or sit['20.5'] != 'parcial' or sit['20.8'] != 'parcial' or sit['20.10'] != 'pendente' or sit['20.1'] != 'parcial':
     falha(f'PNTP: {sit}')
+from app import pntp_leg as PLG
+R20 = PLG.pntp20(CM)
+if not (R20['20.5']['itens']['disponibilidade'] and R20['20.5']['itens']['atualidade'] and R20['20.8']['itens']['disponibilidade'] and R20['20.8']['itens']['atualidade']):
+    falha(f"PNTP 20.5/20.8 por quesito: {R20['20.5']['itens']} {R20['20.8']['itens']}")
 if db.um(CM, "SELECT count(*) n FROM sessoes WHERE pauta_publicada AND pauta='' AND NOT EXISTS (SELECT 1 FROM pauta_itens i WHERE i.sessao_id=sessoes.id) AND data > '2028-03-10'")['n'] and sit['20.4'] == 'atendido':
     falha('20.4 atendido com pauta vazia')
 if not db.um(CM, "SELECT 1 FROM proposicao_autores a JOIN proposicoes p ON p.id=a.proposicao_id WHERE p.tipo='Indicação' AND a.vereador_id IS NOT NULL"): falha('autoria antiga não vinculada')

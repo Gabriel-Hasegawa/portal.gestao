@@ -939,8 +939,9 @@ async def vereador_adm_post(request: Request, vid: int):
             foto = await salvar_midia(request, u, arq, 'vereador', alt, cred)
     except ValueError as e:
         return ir(f'/admin/vereadores/{vid}', str(e), request)
+    from .legislativo import consertar_texto as CT  # 21/12/2026: texto colado com acentuação corrompida ("CÃ¢mara")
     db.exe(b, 'UPDATE vereadores SET apelido=%s, partido=%s, bio=%s, contato=%s, foto_url=%s, foto_alt=%s, foto_credito=%s WHERE id=%s',
-           (f.get('apelido', '')[:60], f['partido'][:20], f.get('bio', '')[:3000], f.get('contato', '')[:300], foto, alt[:300], cred[:300], vid))
+           (f.get('apelido', '')[:60], f['partido'][:20], CT(f.get('bio', ''))[:3000], f.get('contato', '')[:300], foto, CT(alt)[:300], CT(cred)[:300], vid))
     auditar(request, f"Atualizou o perfil do vereador {v['nome']}")
     return ir(f"/admin/vereadores?leg={v['legislatura']}", 'Perfil salvo.', request)
 

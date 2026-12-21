@@ -720,7 +720,9 @@ async def contas_post(request: Request):
 @r.get('/diarias')
 def diarias(request: Request):
     u = exige(request); b = leg_only(request)
-    return T('diarias', request, u, itens=db.todos(b, 'SELECT * FROM diarias_legislativo ORDER BY inicio DESC NULLS LAST, id DESC LIMIT 300'), decl=db.cfg(b, 'diarias_declaracao', {}) or {}, ano=config.hoje().year)
+    from . import pntp_leg as PLG
+    return T('diarias', request, u, itens=db.todos(b, 'SELECT * FROM diarias_legislativo ORDER BY inicio DESC NULLS LAST, id DESC LIMIT 300'), decl=db.cfg(b, 'diarias_declaracao', {}) or {}, ano=config.hoje().year,
+             verba=PLG.verba(b))
 
 @r.post('/diarias')
 async def diarias_post(request: Request):
@@ -741,10 +743,13 @@ async def diarias_post(request: Request):
             db.set_cfg(b, 'diarias_declaracao', d); msg = 'Declaração registrada.'
         elif acao == 'remover':
             db.exe(b, 'DELETE FROM diarias_legislativo WHERE id=%s', (int(f['id']),)); msg = 'Lançamento removido.'
+        elif acao == 'verba':  # 21/12/2026: PNTP 20.10 (verba indenizatória ou cota parlamentar), separada das diárias
+            from . import pntp_leg as PLG
+            PLG.gravar_verba(b, f, u['nome']); msg = 'Verba de gabinete registrada; aparece no portal em Vereadores.'
         else:
             raise HTTPException(400)
     except ValueError as e:
-        return ir('/admin/diarias', str(e) if 'Informe' in str(e) else 'Valor inválido.', request)
+        return ir('/admin/diarias', str(e) if 'Informe' in str(e) or acao == 'verba' else 'Valor inválido.', request)
     auditar(request, f'Diárias: {acao}')
     return ir('/admin/diarias', msg, request)
 

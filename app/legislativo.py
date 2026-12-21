@@ -200,39 +200,28 @@ def _sit(feito, total):
         return 'pendente'
     return 'atendido' if feito >= total else 'parcial'
 
+NOMES_PNTP20 = {'20.1': 'Composição e biografia dos vereadores', '20.2': 'Leis e atos produzidos', '20.3': 'Projetos com tramitação, autor, relator e documentos',
+                '20.4': 'Pauta das sessões do Plenário', '20.5': 'Pauta e pareceres das Comissões', '20.6': 'Atas das sessões com presença', '20.7': 'Votações nominais',
+                '20.8': 'Julgamento das contas do Prefeito', '20.9': 'Transmissão das sessões e audiências', '20.10': 'Verba indenizatória e cota parlamentar',
+                '20.11': 'Atividade dos parlamentares'}
+
 def pntp(b, hoje=None):
-    """Situação real de cada critério 20.1 a 20.11, calculada dos dados. Devolve [(cód, critério, situação, detalhe, link)]."""
-    hoje = hoje or config.hoje()
-    leg = legislatura_atual(b)
-    um = lambda sql, *p: db.um(b, sql, p)
-    v = um("SELECT count(*) n, count(*) FILTER (WHERE partido<>'') partido, count(*) FILTER (WHERE foto_url<>'' AND bio<>'') completo FROM vereadores WHERE legislatura=%s", leg)
-    r = []
-    r.append(('20.1', 'Composição e biografia dos vereadores', 'pendente' if not v['n'] else ('atendido' if v['completo'] == v['n'] else 'parcial'),
-              f"{v['n']} vereadores na {leg}ª Legislatura; {v['completo']} com foto oficial e biografia.", '/vereadores'))
-    leis = um("SELECT count(*) n, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM documentos d WHERE d.proposicao_id=p.id AND d.tipo IN ('lei','autografo'))) doc FROM proposicoes p WHERE p.tipo = ANY(%s) AND p.situacao IN ('Aprovada','Aprovado','Sancionada','Promulgada')", list(PROJETOS))
-    r.append(('20.2', 'Leis e atos produzidos', _sit(leis['doc'], leis['n']), f"{leis['n']} projetos aprovados; {leis['doc']} com autógrafo ou norma publicada em PDF.", '/proposicoes?situacao=Aprovada'))
-    pj = um("""SELECT count(*) n, count(*) FILTER (WHERE relator<>'' AND EXISTS (SELECT 1 FROM tramitacao t WHERE t.proposicao_id=p.id)
-               AND EXISTS (SELECT 1 FROM documentos d WHERE d.proposicao_id=p.id) AND EXISTS (SELECT 1 FROM proposicao_autores a WHERE a.proposicao_id=p.id)) ok
-               FROM proposicoes p WHERE p.tipo = ANY(%s) AND p.ano >= %s""", list(PROJETOS), hoje.year - 1)
-    r.append(('20.3', 'Projetos com tramitação, autor, relator e documentos', _sit(pj['ok'], pj['n']), f"{pj['n']} projetos de {hoje.year - 1}–{hoje.year}; {pj['ok']} completos.", '/proposicoes'))
-    ses = um("SELECT count(*) n, count(*) FILTER (WHERE pauta_publicada AND (pauta<>'' OR EXISTS (SELECT 1 FROM pauta_itens i WHERE i.sessao_id=s.id))) pauta, count(*) FILTER (WHERE ata_publicada AND presenca_publicada) ata, count(*) FILTER (WHERE votacao_publicada) vot, count(*) FILTER (WHERE video_url<>'' OR EXISTS (SELECT 1 FROM transmissoes t WHERE t.sessao_id=s.id AND t.video<>'')) video FROM sessoes s WHERE data <= %s AND data > %s", hoje, date(hoje.year - 1, hoje.month, min(hoje.day, 28)))
-    r.append(('20.4', 'Pauta das sessões do Plenário', _sit(ses['pauta'], ses['n']), f"{ses['n']} sessões nos últimos 12 meses; {ses['pauta']} com pauta publicada no portal (texto ou itens).", '/sessoes'))
-    com = um("SELECT count(*) n, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM comissao_reunioes r WHERE r.comissao_id=c.id AND r.publicada) OR EXISTS (SELECT 1 FROM pareceres p WHERE p.comissao_id=c.id AND p.publicado)) ok FROM comissoes c WHERE ativa")
-    r.append(('20.5', 'Pauta e pareceres das Comissões', _sit(com['ok'], com['n']), f"{com['n']} comissões ativas; {com['ok']} com pauta ou parecer publicado.", '/comissoes'))
-    r.append(('20.6', 'Atas das sessões com presença', _sit(ses['ata'], ses['n']), f"{ses['ata']} de {ses['n']} sessões com ata e presença publicadas.", '/sessoes'))
-    vi = um("SELECT count(DISTINCT s.id) n, count(DISTINCT s.id) FILTER (WHERE s.votacao_publicada) pub FROM sessoes s JOIN pauta_itens i ON i.sessao_id=s.id WHERE i.resultado IN ('aprovado','rejeitado') AND s.data <= %s", hoje)
-    r.append(('20.7', 'Votações nominais', _sit(vi['pub'], vi['n']), f"{vi['n']} sessões com itens votados; {vi['pub']} com votação nominal publicada.", '/sessoes'))
-    ct = um("SELECT count(*) n, count(*) FILTER (WHERE publicado AND decreto<>'' AND pauta_item_id IS NOT NULL AND EXISTS (SELECT 1 FROM documentos d WHERE d.contas_id=c.id AND d.tipo='parecer_tce')) ok FROM contas_julgamento c")
-    r.append(('20.8', 'Julgamento das contas do Prefeito', _sit(ct['ok'], ct['n']), f"{ct['n']} exercícios cadastrados; {ct['ok']} com parecer do TCESP, votação e decreto publicados.", '/contas'))
-    r.append(('20.9', 'Transmissão das sessões e audiências', _sit(ses['video'], ses['n']), f"{ses['video']} de {ses['n']} sessões com vídeo vinculado.", '/transmissoes'))
-    di = um('SELECT count(*) n FROM diarias_legislativo WHERE ano >= %s', hoje.year - 1)
-    decl = (db.cfg(b, 'diarias_declaracao') or {}).get(str(hoje.year))
-    r.append(('20.10', 'Diárias e verbas dos parlamentares', 'atendido' if di['n'] or decl else 'pendente',
-              f"{di['n']} lançamentos em {hoje.year - 1}–{hoje.year}." + (f" Declaração de {hoje.year}: {decl}" if decl else ''), '/transparencia/diarias-camara'))
-    at = um("""SELECT count(*) n, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM proposicao_autores a WHERE a.vereador_id=v.id)
-               AND EXISTS (SELECT 1 FROM presencas p JOIN sessoes s ON s.id=p.sessao_id WHERE p.vereador_id=v.id AND s.presenca_publicada)) ok FROM vereadores v WHERE legislatura=%s""", leg)
-    r.append(('20.11', 'Atividade dos parlamentares', _sit(at['ok'], at['n']), f"{at['ok']} de {at['n']} perfis com proposições vinculadas e presença publicada.", '/vereadores'))
-    return r
+    """Situação de cada critério 20.1 a 20.11 (21/12/2026: resumo da medição quesito a quesito de pntp_leg).
+    Devolve [(cód, critério, situação, detalhe, link)]."""
+    from . import pntp_leg as PLG, pntp as P
+    R = PLG.pntp20(b, hoje)
+    return [(c, NOMES_PNTP20[c], PLG.situacao(R[c], P.por_id(c)), R[c].get('det') or R[c].get('dica', ''), R[c].get('link', ''))
+            for c in sorted(R, key=lambda k: int(k.split('.')[1]))]
+
+def consertar_texto(s):
+    """Desfaz acentuação corrompida (UTF-8 lido como Windows-1252: "CÃ¢mara" → "Câmara", "â€”" → "—"); texto normal volta igual."""
+    s = s or ''
+    if not re.search('Ã|â€', s):
+        return s
+    try:
+        return s.encode('cp1252').decode('utf-8')
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return s
 
 def vincular_autores_antigos(b):
     """Proposições antigas (seed/importação sem autoria estruturada): cria os vínculos a partir do autor em texto,

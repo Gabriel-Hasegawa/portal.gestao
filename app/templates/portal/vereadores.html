@@ -29,4 +29,8 @@
 {% if not legs %}<section class="caixa" style="border-style:dashed"><h2>Composição ainda não cadastrada</h2><p style="margin:8px 0 0;color:var(--sub)">Os vereadores, os partidos e a Mesa Diretora aparecem aqui assim que a Câmara cadastrar a legislatura.</p></section>
 {% else %}<section class="caixa" style="border-style:dashed"><h2>Legislaturas anteriores</h2><p style="margin:8px 0 0;color:var(--sub)">{{ notas.acervo or 'A composição das legislaturas anteriores ainda não foi cadastrada. Quando for, cada legislatura ganha a mesma página com vereadores, partidos, votos e Mesas.' }}</p></section>{% endif %}
 {% endif %}
+{% if verba and verba.situacao %}<section class="caixa" id="verba" aria-labelledby="h-verba" style="margin-top:18px"><h2 id="h-verba">Verba indenizatória e cota parlamentar</h2>
+{% if verba.situacao == 'nao_paga' %}<p style="margin:8px 0 0">A Câmara não paga verba indenizatória nem cota parlamentar aos vereadores{% if verba.desde %} desde {{ verba.desde }}{% endif %}. {{ verba.fundamento }}</p>
+{% else %}{% if verba.fundamento %}<p style="margin:8px 0 0">{{ verba.fundamento }}</p>{% endif %}<p style="margin:8px 0 0"><strong>Norma:</strong> {% if verba.norma_url %}<a href="{{ verba.norma_url }}">{{ verba.norma }}</a>{% else %}{{ verba.norma }}{% endif %} · <a href="{{ verba.valores_url }}">Valores pagos</a></p>{% endif %}
+<p class="legal" style="margin-top:8px">Informação da Câmara de {{ verba.em[8:10] ~ '/' ~ verba.em[5:7] ~ '/' ~ verba.em[0:4] }}. Base legal: PNTP 2026, critério 20.10; LAI, art. 8º. Diárias pagas: <a href="/transparencia/diarias-camara">Diárias e verbas</a>.</p></section>{% endif %}
 {% endblock %}

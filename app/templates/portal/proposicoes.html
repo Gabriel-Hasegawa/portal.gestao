@@ -9,9 +9,10 @@
 <form class="filtros" method="get" action="/proposicoes" role="search" aria-label="Filtrar proposições">
 <label>Tipo<select name="tipo"><option value="">Todos</option>{% for t, s in tipos %}<option {{ 'selected' if f.tipo == t }}>{{ t }}</option>{% endfor %}</select></label>
 <label>Ano<select name="ano"><option value="">Todos</option>{% for a in anos %}<option {{ 'selected' if f.ano == a|string }}>{{ a }}</option>{% endfor %}</select></label>
-<label>Situação<select name="situacao"><option value="">Todas</option>{% for s in situacoes %}<option {{ 'selected' if f.situacao == s }}>{{ s }}</option>{% endfor %}</select></label>
+<label>Situação<select name="situacao"><option value="">Todas</option>{% set achou = namespace(v=false) %}{% for s in situacoes %}{% if f.situacao|lower == s|lower %}{% set achou.v = true %}{% endif %}<option {{ 'selected' if f.situacao|lower == s|lower }}>{{ s }}</option>{% endfor %}{% if f.situacao and not achou.v %}<option selected>{{ f.situacao }}</option>{% endif %}</select></label>
 <label>Autor<input name="autor" value="{{ f.autor }}"></label><label>Texto<input name="q" type="search" value="{{ f.q }}"></label>
 <span class="botoes"><button class="btn" type="submit">Filtrar</button><a class="btn sec" href="/proposicoes">Limpar</a></span></form>
-<p role="status" style="margin:14px 0 8px"><strong>{{ props|length }}</strong> proposição(ões){% if props|length == 500 %} (mostrando as 500 mais recentes){% endif %}</p>
+<p role="status" style="margin:14px 0 8px"><strong>{{ total }}</strong> proposição(ões){% if paginas > 1 %} · mostrando {{ (pagina - 1) * 50 + 1 }} a {{ (pagina - 1) * 50 + props|length }}{% endif %}</p>
 <ul class="lista-prop lista-prop-pag">{% for p in props %}{{ cartao_prop(p, limite=220) }}{% else %}<li><div class="pr"><p class="pr-em">Nenhuma proposição com esses filtros.</p></div></li>{% endfor %}</ul>
+{% if paginas > 1 %}<nav class="paginacao" aria-label="Páginas das proposições">{% if pagina > 1 %}<a class="btn sec" href="/proposicoes?{{ qs ~ '&' if qs }}pagina={{ pagina - 1 }}" rel="prev">‹ Anterior</a>{% endif %}<span>Página {{ pagina }} de {{ paginas }}</span>{% if pagina < paginas %}<a class="btn sec" href="/proposicoes?{{ qs ~ '&' if qs }}pagina={{ pagina + 1 }}" rel="next">Próxima ›</a>{% endif %}</nav>{% endif %}
 {% if notas.proposicoes %}<p class="legal" style="margin-top:10px">{{ notas.proposicoes }}</p>{% endif %}{% endblock %}

@@ -332,7 +332,7 @@ def vereadores(request: Request, leg: str = ''):
     legs = db.todos(b, 'SELECT * FROM legislaturas ORDER BY numero DESC')
     notas = db.cfg(b, 'notas_fonte', {}) or {}
     if not legs or leg == 'acervo':   # sem legislatura cadastrada: a página existe e diz isso (o link está no menu)
-        return templates.TemplateResponse(request, 'portal/vereadores.html', dict(ctx, legs=legs, leg=None, ver=[], mesas=[], legal='vereadores', notas=notas))
+        return templates.TemplateResponse(request, 'portal/vereadores.html', dict(ctx, legs=legs, leg=None, ver=[], mesas=[], legal='vereadores', notas=notas, verba=_verba(b)))
     num = int(leg) if leg.isdigit() else legs[0]['numero']
     lg = db.um(b, 'SELECT * FROM legislaturas WHERE numero=%s', (num,))
     if not lg:
@@ -348,7 +348,12 @@ def vereadores(request: Request, leg: str = ''):
             v['cargo'] = cargo.get(v['id'])
         funcoes(b, ver)
     return templates.TemplateResponse(request, 'portal/vereadores.html', dict(ctx, legs=legs, leg=lg, ver=ver, loop_atual=atual, props=props,
-        mesas=db.todos(b, 'SELECT * FROM mesas WHERE legislatura=%s ORDER BY bienio, id', (num,)), legal='vereadores', notas=notas))
+        mesas=db.todos(b, 'SELECT * FROM mesas WHERE legislatura=%s ORDER BY bienio, id', (num,)), legal='vereadores', notas=notas, verba=_verba(b)))
+
+def _verba(b):
+    """Verba indenizatória/cota parlamentar (PNTP 20.10), registrada em Painel → Diárias (21/12/2026)."""
+    from . import pntp_leg as PLG
+    return PLG.verba(b)
 
 @r.get('/vereador/{vid}')
 def vereador(request: Request, vid: int):

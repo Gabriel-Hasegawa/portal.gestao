@@ -13,5 +13,19 @@
 <div class="tabela"><table><thead><tr><th scope="col">Período</th><th scope="col">Beneficiário</th><th scope="col">Cargo</th><th scope="col">Destino</th><th scope="col">Motivo</th><th scope="col">Valor</th><th scope="col">Origem</th><th scope="col"><span class="sr">Ação</span></th></tr></thead><tbody>
 {% for d in itens %}<tr><td>{{ d.inicio|br }}{% if d.fim %} a {{ d.fim|br }}{% endif %}</td><td>{{ d.beneficiario }}</td><td>{{ d.cargo }}</td><td>{{ d.destino }}</td><td>{{ d.motivo }}</td><td>{{ d.valor|moeda }}</td><td>{{ d.fonte }}</td><td><form class="inline" method="post" action="/admin/diarias"><input type="hidden" name="csrf" value="{{ C }}"><input type="hidden" name="id" value="{{ d.id }}"><button class="btn perigo" name="acao" value="remover">Remover</button></form></td></tr>{% else %}<tr><td colspan="8">Nenhum lançamento.</td></tr>{% endfor %}
 </tbody></table></div>
-<section class="cx"><h2>Sem diárias no ano?</h2>{% if decl.get(ano|string) %}<p><span class="chip ok">{{ decl.get(ano|string) }}</span></p>{% else %}<form method="post" action="/admin/diarias"><input type="hidden" name="csrf" value="{{ C }}"><button class="btn sec" name="acao" value="declarar">Declarar que não houve pagamento em {{ ano }} até hoje</button></form>{% endif %}</section><p class="legal"><strong>Base legal:</strong> PNTP 2026, critério 20.10; LAI, art. 8º.</p>
+<section class="cx"><h2>Sem diárias no ano?</h2>{% if decl.get(ano|string) %}<p><span class="chip ok">{{ decl.get(ano|string) }}</span></p>{% else %}<form method="post" action="/admin/diarias"><input type="hidden" name="csrf" value="{{ C }}"><button class="btn sec" name="acao" value="declarar">Declarar que não houve pagamento em {{ ano }} até hoje</button></form>{% endif %}</section>
+<section class="cx" id="verba"><h2>Verba de gabinete (verba indenizatória ou cota parlamentar)</h2>
+<p>O PNTP (critério 20.10) pede a norma e os valores dessa verba, ou a declaração de que a Câmara não a paga. Diárias não contam para este critério. O que for salvo aqui aparece no portal, na página Vereadores.</p>
+{% if verba.situacao %}<p><span class="chip ok">{{ 'Declarado: a Câmara não paga' if verba.situacao == 'nao_paga' else 'Norma e valores informados' }}</span> em {{ verba.em[8:10] ~ '/' ~ verba.em[5:7] ~ '/' ~ verba.em[0:4] }} por {{ verba.por }}. Confirme de novo a cada ano.</p>{% endif %}
+<form class="campos" method="post" action="/admin/diarias"><input type="hidden" name="csrf" value="{{ C }}">
+<fieldset><legend>A Câmara paga verba indenizatória ou cota parlamentar aos vereadores?</legend>
+<label><input type="radio" name="situacao" value="nao_paga" {{ 'checked' if verba.situacao != 'paga' }}> Não: os vereadores recebem só o subsídio</label>
+<label><input type="radio" name="situacao" value="paga" {{ 'checked' if verba.situacao == 'paga' }}> Sim</label></fieldset>
+<label>Fundamento ou explicação<textarea name="fundamento" rows="2" placeholder="Ex.: Os vereadores recebem apenas o subsídio fixado pela Resolução nº 1/2024; não há verba de gabinete.">{{ verba.fundamento or '' }}</textarea></label>
+<div class="grade2"><label>Desde (ano)<input name="desde" inputmode="numeric" maxlength="4" value="{{ verba.desde or '' }}" placeholder="2021"></label>
+<label>Norma da verba (se paga)<input name="norma" value="{{ verba.norma or '' }}" placeholder="Resolução nº .../...."></label>
+<label>Link da norma<input name="norma_url" value="{{ verba.norma_url or '' }}" placeholder="/legislacao/123 ou https://..."></label>
+<label>Link dos valores pagos (se paga)<input name="valores_url" value="{{ verba.valores_url or '' }}" placeholder="https://..."></label></div>
+<button class="btn" name="acao" value="verba">Salvar</button></form></section>
+<p class="legal"><strong>Base legal:</strong> PNTP 2026, critérios 7.1 e 20.10; LAI, art. 8º.</p>
 {% endif %}{% endblock %}

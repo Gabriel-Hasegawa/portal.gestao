@@ -54,13 +54,10 @@ def _base(ctx, nome, tabela, data_sql, campos=None, filtro=True, filtro_falta=''
 
 
 def _dimensao20(ctx):
-    """Critérios 20.1–20.11 a partir da autoavaliação legislativa que já existia (legislativo.pntp)."""
-    res = {}
-    for cod, _, sit, det, link in L.pntp(ctx['banco'], ctx['hoje']):
-        ok = sit == 'atendido'
-        res[cod] = dict(itens={i: ok for i in ('disponibilidade', 'atualidade', 'serie', 'gravacao', 'filtro')},
-                        det=('' if ok else ('Parcial: ' if sit == 'parcial' else 'Pendente: ')) + det, link=link)
-    return res
+    """Critérios 20.1–20.11 (21/12/2026): medidos quesito a quesito em pntp_leg.pntp20, com o motivo de cada item.
+    Antes vinham de legislativo.pntp em "tudo ou nada" (parcial zerava tudo; completo marcava também gravação e filtro)."""
+    from . import pntp_leg as PLG
+    return PLG.pntp20(ctx['banco'], ctx['hoje'])
 
 
 def _saude(b, hoje):
