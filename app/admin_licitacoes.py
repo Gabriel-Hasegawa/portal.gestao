@@ -55,7 +55,7 @@ def _link(s):
 def _tela(request, u, x):
     b = request.state.orgao['banco']
     agora = db.um(b, f'SELECT {L.AGORA_SQL} t')['t']
-    return T('licitacao', request, u, x=x, situacoes=L.SITUACOES, modalidades=L.MODALIDADES, local=LA.local, aceitos=LA.ACEITOS, hoje=date.today(),
+    return T('licitacao', request, u, x=x, situacoes=L.SITUACOES, modalidades=L.MODALIDADES, local=LA.local, aceitos=LA.ACEITOS_LICITACAO, hoje=date.today(),
              anexos=L.anexos(b, x['id']) if x else [], tipos_anexo=L.TIPOS_ANEXO, novos=NOVOS, tam=LA.tamanho_txt,
              eventos=L.eventos(b, x['id'], publico=False) if x else [], agora=agora, pncp_link=L.pncp_link(x['pncp_id']) if x else '',
              agendada=bool(x and x.get('publicar_em') and x['publicar_em'] > agora))
@@ -208,7 +208,7 @@ async def salvar(request: Request):
         novos = _docs_do_form(f)
         for n in novos:  # só grava os arquivos depois de tudo conferido
             if n['arq']:
-                n['url'], n['tamanho'] = await run_in_threadpool(LA.guardar, o, await n['arq'].read(LA.LIMITE + 1))
+                n['url'], n['tamanho'] = await run_in_threadpool(LA.guardar, o, await n['arq'].read(LA.LIMITE + 1), LA.EXTRAS_LICITACAO)
             else:
                 n['url'], n['tamanho'] = n['link'], None
     except ValueError as e:

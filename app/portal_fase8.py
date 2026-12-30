@@ -267,7 +267,7 @@ def legislacao_arquivo(request: Request, nome: str, baixar: str = ''):
     import unicodedata
     base = unicodedata.normalize('NFKD', rot).encode('ascii', 'ignore').decode()
     base = re.sub(r'[^A-Za-z0-9]+', '-', base).strip('-') or 'ato'
-    disp = 'attachment' if baixar else 'inline'
+    disp = 'attachment' if baixar or ext in LA.SO_BAIXAR else 'inline'
     return FileResponse(f, media_type=LA.TIPOS[ext], headers={'Content-Disposition': f'{disp}; filename="{base}.{ext}"', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff'})
 
 @r.get('/legislacao/{lid}')

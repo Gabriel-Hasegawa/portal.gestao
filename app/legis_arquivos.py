@@ -10,6 +10,9 @@ Download de endereço externo (importação ou link informado no cadastro):
 - só https, só nome (sem IP, sem usuário/senha, sem porta especial) e só endereço público da internet, conferido em cada
   redirecionamento (até 5);
 - limite de tamanho; tipo conferido pelo conteúdo (PDF, DOCX, ODT, PNG, JPG ou WEBP);
+- 30/12/2026: os documentos de LICITAÇÃO aceitam também planilhas (XLSX, ODS), os formatos antigos do Office (DOC, XLS) e
+  ZIP (projetos, planilhas orçamentárias): `extras=EXTRAS_LICITACAO`. Conferido pelo conteúdo; recusa Office com macro
+  (vbaProject / _VBA_PROJECT / Macros) e ZIP com executável dentro; esses formatos são sempre entregues para baixar.
 - roda no worker, aos poucos (a cada minuto, por até 30 s), e pelo botão "Baixar agora" do painel; até 3 tentativas.
 """
 import re, secrets, time
@@ -21,8 +24,16 @@ from . import config, db
 LIMITE = 40 * 1024 * 1024
 TIPOS = {'pdf': 'application/pdf', 'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
          'odt': 'application/vnd.oasis.opendocument.text', 'png': 'image/png', 'jpg': 'image/jpeg', 'webp': 'image/webp'}
-ROTULO = {'pdf': 'PDF', 'docx': 'Word (DOCX)', 'odt': 'ODT', 'png': 'imagem', 'jpg': 'imagem', 'webp': 'imagem'}
+BASE = tuple(TIPOS)  # o que todo cadastro aceita
+TIPOS.update({'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'ods': 'application/vnd.oasis.opendocument.spreadsheet',
+              'doc': 'application/msword', 'xls': 'application/vnd.ms-excel', 'zip': 'application/zip'})
+ROTULO = {'pdf': 'PDF', 'docx': 'Word (DOCX)', 'odt': 'ODT', 'png': 'imagem', 'jpg': 'imagem', 'webp': 'imagem',
+          'xlsx': 'planilha (XLSX)', 'ods': 'planilha (ODS)', 'doc': 'Word (DOC)', 'xls': 'planilha (XLS)', 'zip': 'arquivo compactado (ZIP)'}
 ACEITOS = 'PDF, DOCX, ODT, PNG, JPG ou WEBP'
+EXTRAS_LICITACAO = ('xlsx', 'ods', 'doc', 'xls', 'zip')
+ACEITOS_LICITACAO = 'PDF, DOCX, ODT, XLSX, ODS, DOC, XLS, ZIP, PNG, JPG ou WEBP'
+SO_BAIXAR = {'doc', 'xls', 'xlsx', 'ods', 'zip'}  # nunca abrem no navegador
+PERIGOSOS = re.compile(r'\.(exe|com|bat|cmd|scr|pif|msi|msp|vbs|vbe|js|jse|wsf|wsh|ps1|psm1|lnk|jar|hta|dll|reg|cpl|sh|apk|app|iso|img)$', re.I)
 ARQ_OK = re.compile(r'^[0-9a-f]{32}\.(' + '|'.join(TIPOS) + r')$')
 PREFIXO = '/legislacao/arquivo/'
 TENTATIVAS = 3
@@ -34,24 +45,91 @@ def pasta(o):
     p.mkdir(parents=True, exist_ok=True)
     return p
 
-def detectar(dados: bytes) -> str:
+def _nomes_ole(dados: bytes):
+    """Nomes das entradas de um arquivo do Office antigo (formato OLE/CFB): só o diretório, sem abrir o conteúdo."""
+    import struct
+    ss = 1 << struct.unpack_from('<H', dados, 0x1E)[0]
+    if ss not in (512, 4096):
+        raise ValueError('arquivo do Office inválido')
+    nfat, dir1 = struct.unpack_from('<I', dados, 0x2C)[0], struct.unpack_from('<I', dados, 0x30)[0]
+    difat = list(struct.unpack_from('<109I', dados, 0x4C))[:min(nfat, 109)]
+    sec = lambda n: dados[512 + n * ss: 512 + (n + 1) * ss] if ss == 512 else dados[(n + 1) * ss: (n + 2) * ss]
+    fat = []
+    for n in difat:
+        fat += struct.unpack(f'<{ss // 4}I', sec(n).ljust(ss, b'\0'))
+    nomes, n, vistos = [], dir1, set()
+    while n < 0xFFFFFFFA and n not in vistos and len(vistos) < 4096:
+        vistos.add(n); s = sec(n)
+        for i in range(0, len(s) - 127, 128):
+            t = struct.unpack_from('<H', s, i + 64)[0]
+            if 2 <= t <= 64:
+                nomes.append(s[i:i + t - 2].decode('utf-16-le', 'replace'))
+        n = fat[n] if n < len(fat) else 0xFFFFFFFE
+    return nomes
+
+def _extra(dados: bytes, extras) -> str:
+    """Planilhas, Office antigo e ZIP (só onde o cadastro aceita: `extras`). Devolve a extensão ou '' se não for desses."""
+    import io, zipfile
+    if dados[:8] == b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1':
+        nomes = {x.lower() for x in _nomes_ole(dados)}
+        if nomes & {'_vba_project', '_vba_project_cur', 'macros', 'vba'}:
+            raise ValueError('documento com macro não é aceito: salve sem macro ou envie em PDF')
+        ext = 'doc' if 'worddocument' in nomes else 'xls' if nomes & {'workbook', 'book'} else ''
+        if ext in extras:
+            return ext
+        raise ValueError(f'formato não aceito: envie {ACEITOS_LICITACAO}')
+    if dados[:4] != b'PK\x03\x04':
+        return ''
+    try:
+        z = zipfile.ZipFile(io.BytesIO(dados)); nomes = z.namelist()
+    except zipfile.BadZipFile:
+        raise ValueError('arquivo compactado inválido')
+    if any(n.lower().endswith('vbaproject.bin') or n.lower().startswith('basic/') or '/basic/' in n.lower() for n in nomes):
+        raise ValueError('documento com macro não é aceito: salve sem macro ou envie em PDF')
+    if 'word/document.xml' in nomes:
+        return 'docx'
+    if 'xl/workbook.xml' in nomes:
+        return 'xlsx' if 'xlsx' in extras else ''
+    if 'mimetype' in nomes:
+        mt = z.read('mimetype').decode('ascii', 'ignore').strip()
+        if mt == 'application/vnd.oasis.opendocument.text':
+            return 'odt'
+        if mt == 'application/vnd.oasis.opendocument.spreadsheet':
+            return 'ods' if 'ods' in extras else ''
+    if 'zip' not in extras:
+        return ''
+    ruins = [n for n in nomes if PERIGOSOS.search(n.rstrip('/'))]
+    if ruins:
+        raise ValueError(f'o ZIP tem programa executável dentro ({ruins[0].rsplit("/", 1)[-1][:60]}): não é aceito')
+    return 'zip'
+
+def detectar(dados: bytes, extras=()) -> str:
     if not dados:
         raise ValueError('o arquivo está vazio')
     if len(dados) > LIMITE:
         raise ValueError(f'arquivo maior que {LIMITE // 1048576} MB')
     if dados.startswith(b'%PDF-'):
         return 'pdf'
+    if extras:
+        ext = _extra(dados, extras)
+        if ext:
+            return ext
     from . import anexos as AX
     if len(dados) > AX.LIMITE:
         raise ValueError(f'só PDF pode passar de {AX.LIMITE // 1048576} MB')
-    ext = AX.detectar(dados)
-    if ext not in TIPOS:
-        raise ValueError(f'formato não aceito: envie {ACEITOS}')
+    try:
+        ext = AX.detectar(dados)
+    except ValueError:
+        if extras:
+            raise ValueError(f'formato não aceito: envie {ACEITOS_LICITACAO}')
+        raise
+    if ext not in BASE + tuple(extras):
+        raise ValueError(f'formato não aceito: envie {ACEITOS_LICITACAO if extras else ACEITOS}')
     return ext
 
-def guardar(o, dados: bytes):
-    """Grava no repositório; devolve (url local, tamanho)."""
-    ext = detectar(dados)
+def guardar(o, dados: bytes, extras=()):
+    """Grava no repositório; devolve (url local, tamanho). `extras`: formatos a mais que o cadastro aceita (licitações)."""
+    ext = detectar(dados, extras)
     nome = f'{secrets.token_hex(16)}.{ext}'
     (pasta(o) / nome).write_bytes(dados)
     return PREFIXO + nome, len(dados)

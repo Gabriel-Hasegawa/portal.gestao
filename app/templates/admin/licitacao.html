@@ -30,19 +30,19 @@
 {% if x and x.pncp_id %}<p>{% if pncp_link %}<a href="{{ pncp_link }}" target="_blank" rel="noopener">abrir no PNCP ↗</a> · {% endif %}{% if x.pncp_sync_em %}lido em {{ x.pncp_sync_em|br }}{% else %}ainda não lido{% endif %}{% if x.pncp_situacao %} · situação no PNCP: <strong>{{ x.pncp_situacao }}</strong>{% endif %}{% if x.pncp_erro %} · <span class="chip alerta">{{ x.pncp_erro }}</span>{% endif %}
 <button class="btn sec pequeno" form="lic-pncp">Atualizar do PNCP agora</button></p>{% endif %}
 <h2>Documentos do processo</h2>
-<p class="legal">Inclua os documentos de cada fase, do aviso e do edital até a homologação, a ratificação e o extrato do contrato. Envie o arquivo ({{ aceitos }}; PDF até 40 MB) ou informe o link. Eles aparecem na página da licitação, na ordem das fases, e cada um entra na linha do tempo.</p>
+<p class="legal">Inclua os documentos de cada fase, do aviso e do edital até a homologação, a ratificação e o extrato do contrato. Envie o arquivo ({{ aceitos }}; até 40 MB, imagens até 20 MB; planilhas, DOC, XLS e ZIP aparecem para baixar) ou informe o link. Eles aparecem na página da licitação, na ordem das fases, e cada um entra na linha do tempo.</p>
 {% if anexos %}<ul class="lic-docs-adm">{% for a in anexos %}<li><span><strong>{{ a.tipo }}</strong>{% if a.titulo %} — {{ a.titulo }}{% endif %}{% if a.data %} · {{ a.data|br }}{% endif %}{% if a.origem == 'pncp' %} · <span class="chip">PNCP</span>{% endif %}
 · <a href="{{ a.url }}" target="_blank" rel="noopener">{% if local(a.url) %}abrir{% if a.tamanho %} ({{ tam(a.tamanho) }}){% endif %}{% else %}link externo{% endif %}</a></span>
 {% if a.origem != 'pncp' %}<label class="marca"><input type="checkbox" name="remover_anexo_{{ a.id }}" value="1"> remover</label>{% endif %}</li>{% endfor %}</ul>{% endif %}
 {# 11/12/2026: arrastar vários documentos de uma vez; a fase vem pelo nome do arquivo e pode ser corrigida antes de salvar #}
 <div class="lic-arrastar" id="lic-arrastar" data-tipos="{{ tipos_anexo|join('|') }}" hidden>
 <div class="lic-zona" tabindex="0" role="button" aria-describedby="lic-zona-d"><strong>Arraste os documentos para cá</strong> <span id="lic-zona-d">ou clique para escolher. A fase de cada um (edital, homologação…) é sugerida pelo nome do arquivo; confira antes de salvar.</span></div>
-<input type="file" id="lic-arquivos" multiple accept=".pdf,.docx,.odt,.png,.jpg,.jpeg,.webp,application/pdf" hidden>
+<input type="file" id="lic-arquivos" multiple accept=".pdf,.docx,.odt,.xlsx,.ods,.doc,.xls,.zip,.png,.jpg,.jpeg,.webp,application/pdf" hidden>
 <ol class="lic-fila" id="lic-fila" aria-live="polite"></ol></div>
 <fieldset class="lic-novos" id="lic-novos"><legend>Incluir documentos um a um</legend><p class="legal">Preencha, clique em “Incluir na lista” e repita para os demais. Os documentos são gravados ao salvar.</p>
 {% for i in range(1, novos + 1) %}<div class="lic-novo"><div class="grade2"><label>Fase<select name="novo_tipo_{{ i }}"><option value="">—</option>{% for t in tipos_anexo %}<option {{ 'selected' if i == 1 and not anexos and t == 'Edital' }}>{{ t }}</option>{% endfor %}</select></label>
 <label>Data do documento<input name="novo_data_{{ i }}" type="date"></label></div>
-<div class="grade2"><label>Arquivo<input type="file" name="novo_arquivo_{{ i }}" accept=".pdf,.docx,.odt,.png,.jpg,.jpeg,.webp,application/pdf"></label>
+<div class="grade2"><label>Arquivo<input type="file" name="novo_arquivo_{{ i }}" accept=".pdf,.docx,.odt,.xlsx,.ods,.doc,.xls,.zip,.png,.jpg,.jpeg,.webp,application/pdf"></label>
 <label>Ou link<input name="novo_link_{{ i }}" inputmode="url" placeholder="https://"></label></div>
 <label>Descrição (opcional)<input name="novo_titulo_{{ i }}" maxlength="200" placeholder="Ex.: Retificação nº 1 — novo prazo"></label></div>{% endfor %}
 </fieldset>

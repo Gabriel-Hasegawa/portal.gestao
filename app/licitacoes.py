@@ -170,7 +170,7 @@ def processar(o, segundos=30):
             db.exe(b, 'UPDATE licitacao_anexos SET baixar=FALSE WHERE id=%s', (x['id'],)); continue
         time.sleep(CC.PAUSA)
         try:
-            url, tam = LA.guardar(o, CC.baixar(x['url']))
+            url, tam = LA.guardar(o, CC.baixar(x['url']), LA.EXTRAS_LICITACAO)
             db.exe(b, "UPDATE licitacao_anexos SET url=%s, tamanho=%s, baixar=FALSE, baixar_erro='' WHERE id=%s", (url, tam, x['id']))
             ok += 1
         except Exception as e:
