@@ -10,7 +10,7 @@
 <style>:root{--largura-max:{{ tokens.largura_css }};--cor:{{ tokens.cor }};--cor-escura:{{ tokens.cor_escura }};--cor-clara:{{ tokens.cor_clara }};--destaque:{{ tokens.destaque }}}</style>
 <script>document.documentElement.classList.add('js');try{var p=JSON.parse(localStorage.getItem('acess')||'{}');var h=document.documentElement;if(p.hc)h.classList.add('hc');if(p.sub)h.classList.add('sub');if(p.fonte)h.style.fontSize=p.fonte+'%'}catch(e){}</script>
 </head>
-<body class="{{ orgao.tipo }}">{% if request.state.portal_oculto %}<div class="faixa-oculto" role="status"><strong>Portal oculto:</strong> só a equipe do órgão, com o painel aberto, vê esta página. Para publicar: Painel → Funcionalidades → Visibilidade do portal.</div>{% endif %}
+<body class="{{ orgao.tipo }}">{% if request.state.portal_oculto %}<div class="faixa-oculto" role="status"><strong>{{ 'Portal em manutenção' if request.state.portal_manutencao else 'Portal oculto' }}:</strong> só a equipe do órgão, com o painel aberto, vê esta página. Para publicar: Painel → Funcionalidades → Visibilidade do portal.</div>{% endif %}
 <a class="pular" href="#conteudo" accesskey="1">Ir para o conteúdo [1]</a>
 <a class="pular" href="#menu" accesskey="2">Ir para o menu [2]</a>
 <a class="pular" href="{{ ancora_busca or '/busca#q-busca' }}" accesskey="3">Ir para a busca [3]</a>

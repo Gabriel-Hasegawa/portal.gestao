@@ -351,10 +351,11 @@ def portal_oculto(o) -> bool:
     if c and agora - c[0] < 15:
         return c[1]
     try:
-        v = bool(db.cfg(o['banco'], 'portal_oculto', False))
+        bruto = db.cfg(o['banco'], 'portal_oculto', False)
     except Exception:
-        v = False
-    _OCULTO[o['slug']] = (agora, v)
+        bruto = False
+    v = bool(bruto)
+    _OCULTO[o['slug']] = (agora, v, bruto == 'manutencao')  # 31/12/2026: terceiro item = em manutenção
     return v
 
 def limpar_cache_oculto(slug=None):
@@ -381,6 +382,7 @@ class PortalOculto:
             scope['path'] = '/_p/_em_preparacao'
             scope['raw_path'] = b'/_p/_em_preparacao'
         scope['state']['portal_oculto'] = True
+        scope['state']['portal_manutencao'] = _OCULTO.get(o['slug'], (0, None))[2] if len(_OCULTO.get(o['slug'], ())) > 2 else False
         async def enviar(msg):
             if msg['type'] == 'http.response.start':
                 msg = dict(msg, headers=list(msg.get('headers', [])) + [(b'x-robots-tag', b'noindex, nofollow')])

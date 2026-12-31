@@ -465,19 +465,22 @@ def funcionalidades(request: Request):
             continue
         disponivel = m[3] != 'opc' or k in contratados
         lista.append({'chave': k, 'nome': m[1], 'desc': m[2], 'oferta': m[3], 'disponivel': disponivel, 'ligado': m[3] == 'obr' or (disponivel and ligados.get(k, True))})
-    return T('funcionalidades', request, u, lista=lista, oculto=bool(db.cfg(o['banco'], 'portal_oculto', False)))
+    return T('funcionalidades', request, u, lista=lista, oculto=bool(db.cfg(o['banco'], 'portal_oculto', False)), manutencao=db.cfg(o['banco'], 'portal_oculto', False) == 'manutencao')
 
 @r.post('/funcionalidades')
 async def funcionalidades_post(request: Request):
     u = exige(request, 'config'); f = await ler_form(request)
     o = request.state.orgao; k = f.get('chave', '')
     if k == '_visibilidade':  # portal oculto enquanto é configurado (só quem entrou no painel deste órgão vê o portal)
-        oculto = f.get('oculto') == '1'
+        # 31/12/2026: 'manutencao' = portal já publicado fechado para manutenção (mesmo filtro; o público vê "em manutenção")
+        v = f.get('oculto')
+        oculto = 'manutencao' if v == 'manutencao' else v == '1'
         db.set_cfg(o['banco'], 'portal_oculto', oculto)
         from .web import limpar_cache_oculto
         limpar_cache_oculto(o['slug'])
-        auditar(request, 'Visibilidade do portal: ' + ('OCULTO (só a equipe com o painel aberto vê)' if oculto else 'PUBLICADO (aberto ao público)'))
-        return ir('/admin/funcionalidades', 'Portal oculto: só a equipe, com o painel aberto, vê o portal.' if oculto else 'Portal publicado: aberto ao público.', request)
+        auditar(request, 'Visibilidade do portal: ' + ('EM MANUTENÇÃO (só a equipe com o painel aberto vê)' if oculto == 'manutencao' else 'OCULTO (só a equipe com o painel aberto vê)' if oculto else 'PUBLICADO (aberto ao público)'))
+        return ir('/admin/funcionalidades', 'Portal em manutenção: o público vê o aviso de manutenção; só a equipe, com o painel aberto, vê o portal.' if oculto == 'manutencao'
+                  else 'Portal oculto: só a equipe, com o painel aberto, vê o portal.' if oculto else 'Portal publicado: aberto ao público.', request)
     if k not in MOD or MOD[k][3] == 'obr':
         raise HTTPException(400)
     lig = db.cfg(o['banco'], 'modulos_ligados', {}) or {}

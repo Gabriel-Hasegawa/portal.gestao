@@ -538,5 +538,6 @@ def mapa(request: Request):
 def em_preparacao(request: Request):
     o = request.state.orgao
     ident = db.cfg(o['banco'], 'identidade', {}) or {}
-    return templates.TemplateResponse(request, 'portal/em_preparacao.html', dict(request=request, orgao=o, ident=ident, cor=ident.get('cor') or o['cor']),
-                                      status_code=503, headers={'Retry-After': '86400', 'Cache-Control': 'no-store'})
+    manut = db.cfg(o['banco'], 'portal_oculto', False) == 'manutencao'  # 31/12/2026
+    return templates.TemplateResponse(request, 'portal/em_preparacao.html', dict(request=request, orgao=o, ident=ident, cor=ident.get('cor') or o['cor'], manutencao=manut),
+                                      status_code=503, headers={'Retry-After': '3600' if manut else '86400', 'Cache-Control': 'no-store'})
